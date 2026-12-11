@@ -3,6 +3,7 @@ import { paraglideOptions } from './paraglide.config.js';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
 import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { cspDirectives } from './csp.config.js';
@@ -26,6 +27,44 @@ function excludeMock(enabled: boolean): Plugin {
 				? 'export function installMock() { throw new Error("The API mock is not part of this build."); }'
 				: null;
 		}
+	};
+}
+
+type ModuleGraph = { getModuleInfo(id: string): { importedIds: readonly string[] } | null };
+
+/**
+ * Paraglide compiles every message to its own module. Messages that the app shell uses are used by
+ * many pages too, so automatic chunking splits them into dozens of tiny chunks, and the client
+ * entry lists each of them for every route (the shell has a size budget: README, "Bundle size").
+ * This group keeps the messages statically reachable from the root and (app) layouts in one chunk;
+ * the shell loads them anyway. Messages have no side effects, so grouping changes no order. If the
+ * layouts move, the group captures nothing and chunking is automatic again.
+ */
+function shellMessages() {
+	const roots = [
+		'src/routes/+layout.svelte',
+		'src/routes/+layout.ts',
+		'src/routes/(app)/+layout.svelte',
+		'src/routes/(app)/+layout.ts',
+		'src/hooks.client.ts'
+	].map((file) => fileURLToPath(new URL(file, import.meta.url)));
+	const reached = new WeakMap<ModuleGraph, Set<string>>();
+	const shell = (graph: ModuleGraph) => {
+		let seen = reached.get(graph);
+		if (seen) return seen;
+		seen = new Set();
+		const queue = [...roots];
+		for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+			if (seen.has(id)) continue;
+			seen.add(id);
+			queue.push(...(graph.getModuleInfo(id)?.importedIds ?? []));
+		}
+		reached.set(graph, seen);
+		return seen;
+	};
+	return {
+		test: (id: string) => id.includes('virtual:paraglide/') && id.includes('/messages/'),
+		name: (id: string, graph: ModuleGraph) => (shell(graph).has(id) ? 'shell-messages' : null)
 	};
 }
 
@@ -63,7 +102,8 @@ export default defineConfig(({ mode }) => {
 		build: {
 			target: 'es2022',
 			sourcemap: process.env.ANALYZE === '1',
-			reportCompressedSize: false
+			reportCompressedSize: false,
+			rolldownOptions: { output: { codeSplitting: { groups: [shellMessages()] } } }
 		},
 		test: {
 			expect: { requireAssertions: true },

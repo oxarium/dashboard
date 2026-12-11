@@ -1,19 +1,29 @@
 // In-memory state of the development mock. Persisted to sessionStorage so a reload keeps the
 // mock "server" state (development only; this module is never part of a production build).
+import { seedDemoDatabases } from './database-demo';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
+	ApprovalAction,
 	ApprovalStatus,
 	AuditEvent,
 	Capacity,
 	ContainerSpec,
+	DatabaseKind,
+	DatabaseStatus,
+	DatabaseStatusMessage,
+	DatabaseTier,
+	DbRole,
 	EnvironmentKind,
+	ExtensionName,
 	InstanceState,
 	NodeStatus,
 	Pool,
+	RestoreTarget,
 	Role,
 	TokenScope,
-	UnschedulableReason
+	UnschedulableReason,
+	WorkspaceDatabaseGrant
 } from '#lib/api/types.js';
 
 export type MockAccount = {
@@ -71,6 +81,8 @@ export type MockVariable = {
 	environment_id: string;
 	key: string;
 	value: string;
+	/** Written by the platform (database URLs): users cannot set or delete it. */
+	managed: boolean;
 	updated_at: string;
 	updated_by: Actor;
 };
@@ -88,18 +100,33 @@ export type MockToken = {
 	creator_id: string;
 	created_at: string;
 };
+/** What a database approval does once approved (held server-side, never returned). */
+export type DatabaseApprovalPayload =
+	| { kind: 'create'; environment_id: string }
+	| { kind: 'backup' }
+	| { kind: 'restore'; target: RestoreTarget }
+	| { kind: 'rotate'; role: 'app' | 'migration' }
+	| { kind: 'extension'; name: ExtensionName; install: boolean }
+	/** database.session / database.query: nothing runs; the requester retries with X-Approval-Id. */
+	| { kind: 'retry' };
+
 export type MockApproval = {
 	id: string;
 	workspace_id: string;
 	status: ApprovalStatus;
-	action: 'variable.set' | 'variable.delete';
+	action: ApprovalAction;
 	resource: {
 		project_id: string;
 		project_name: string;
 		environment_id: string;
 		environment_name: string;
-		key: string;
+		environment_kind: EnvironmentKind;
+		/** variable.* only */
+		key: string | null;
 		replaces_existing?: boolean;
+		database_id?: string | null;
+		database_ref?: string | null;
+		detail?: string | null;
 	};
 	requested_by: Actor;
 	requested_at: string;
@@ -110,6 +137,10 @@ export type MockApproval = {
 	/** Held server-side only; never returned by the API. */
 	value: string | null;
 	reason: string | null;
+	/** database.* only, server-side: what approving does. */
+	payload?: DatabaseApprovalPayload | null;
+	/** database.session / database.query: the single-use retry was spent. */
+	retry_used?: boolean;
 };
 /** `workspace_id` is null for instance-level events (fleet, operators: `/v1/admin/audit`). */
 export type MockAudit = AuditEvent & { workspace_id: string | null };
@@ -171,8 +202,75 @@ export type MockInstance = {
 	message: string | null;
 };
 
+// ------------------------------------------------------------------ databases (iteration 3)
+
+/** A Postgres instance of a database. Not a workload instance: it has its own lifecycle. */
+export type MockDbInstance = {
+	id: string;
+	node_id: string;
+	state: InstanceState;
+	since: number;
+	address: string | null;
+	started_at: string | null;
+};
+export type MockBackup = {
+	name: string;
+	started_at: string;
+	finished_at: string;
+	size_bytes: number;
+};
+/** Which sample schema and rows a database serves (see ./catalog). */
+export type SampleCatalogName = 'storefront' | 'checkout' | 'starter' | 'workspace';
+export type MockDatabase = {
+	id: string;
+	ref: string;
+	kind: DatabaseKind;
+	workspace_id: string;
+	project_id: string | null;
+	environment_id: string | null;
+	tier: DatabaseTier;
+	status: DatabaseStatus;
+	status_message: DatabaseStatusMessage | null;
+	/** When the current status began (ms): drives the simulated progression. */
+	since: number;
+	size_bytes: number;
+	quota_bytes: number;
+	cpu_millis: number;
+	memory_bytes: number;
+	/** Application connections while awake (0 lets a free database fall asleep). */
+	connections: number;
+	/** Last query, schema read or login (ms). */
+	last_active: number | null;
+	sleep_after_s: number | null;
+	statement_timeout_ms: number;
+	/** Extensions in the spec. */
+	extensions: ExtensionName[];
+	/** Extensions present in the database (lags the spec while installing or dropping). */
+	installed: ExtensionName[];
+	extension_changes: { name: ExtensionName; install: boolean; at: number }[];
+	backups: MockBackup[];
+	/** A requested full backup finishes at this time (ms). */
+	backup_due: number | null;
+	catalog: SampleCatalogName;
+	/** Workspace DB: table grants per project id on the `shared` schema. */
+	access: Record<string, WorkspaceDatabaseGrant[]>;
+	instance: MockDbInstance | null;
+	/** The replacement built during a restore or move (make-before-break). */
+	next: MockDbInstance | null;
+	created_at: string;
+};
+export type MockDbSession = {
+	id: string;
+	database_id: string;
+	username: string;
+	role: DbRole;
+	created_by: Actor;
+	created_at: string;
+	expires_at: string;
+};
+
 export type MockDb = {
-	version: 2;
+	version: 4;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -193,6 +291,8 @@ export type MockDb = {
 	join_tokens: MockJoinToken[];
 	workloads: MockWorkload[];
 	instances: MockInstance[];
+	databases: MockDatabase[];
+	db_sessions: MockDbSession[];
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
@@ -233,7 +333,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 2,
+		version: 4,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -253,7 +353,9 @@ export function emptyDb(): MockDb {
 		nodes: [],
 		join_tokens: [],
 		workloads: [],
-		instances: []
+		instances: [],
+		databases: [],
+		db_sessions: []
 	};
 }
 
@@ -262,7 +364,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 2) return parsed;
+			if (parsed.version === 4) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
@@ -408,6 +510,7 @@ export function demoDb(): MockDb {
 					environment_id: env.id,
 					key,
 					value: 'mock-value',
+					managed: false,
 					updated_at: iso((k + 1) * 7 * HOUR + index * DAY),
 					updated_by: k % 3 === 2 ? { type: 'token', id: null, name: 'Claude Code' } : ownerActor
 				});
@@ -477,6 +580,7 @@ export function demoDb(): MockDb {
 				project_name: project.name,
 				environment_id: env.id,
 				environment_name: env.name,
+				environment_kind: env.kind,
 				key,
 				replaces_existing: replaces
 			},
@@ -578,6 +682,7 @@ export function demoDb(): MockDb {
 		});
 	}
 	seedFleet(db, ownerActor);
+	seedDemoDatabases(db, ownerActor);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;
 }
@@ -593,7 +698,10 @@ function seedFleet(db: MockDb, operator: Actor): void {
 		['compute', 30],
 		['compute', 12],
 		['db-free', 20],
-		['builder', 8]
+		['builder', 8],
+		// Iteration 3: a second free database server and one for paid databases.
+		['db-free', 18],
+		['db-paid', 18]
 	];
 	for (const [pool, days] of servers) addNode(db, pool, now - days * DAY, 'ready');
 	const byName = (hostname: string) => db.nodes.find((n) => n.hostname === hostname)!;
@@ -610,6 +718,8 @@ function seedFleet(db: MockDb, operator: Actor): void {
 			resources: { cpu_millis: cpu, memory_bytes: mib * 1024 * 1024 },
 			ports: [],
 			sandbox: 'runc',
+			identity: null,
+			network: 'bridge',
 			health: null,
 			...extra
 		}) satisfies ContainerSpec;

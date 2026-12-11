@@ -1,0 +1,296 @@
+<script lang="ts">
+	import { ApiError } from '#lib/api/errors.js';
+	import type { QueryResult } from '#lib/api/types.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Kbd from '#lib/components/common/Kbd.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { toast } from 'svelte-sonner';
+	import { runQuery } from './api';
+	import { consoleMemory } from './console.svelte';
+	import { useDatabase } from './context.svelte';
+	import DataGrid from './DataGrid.svelte';
+	import SqlEditor from './SqlEditor.svelte';
+	import SqlError from './SqlError.svelte';
+	import { positionToOffset } from './sql-errors';
+
+	/**
+	 * SQL console. Read-only unless write mode is turned on (on production only after a
+	 * confirmation that names the environment). History stays in memory for this tab.
+	 */
+	const database = useDatabase();
+	const db = $derived(database.db);
+
+	const LIMITS = [500, 1000, 5000] as const;
+	const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+	const TIMEOUT_MS = 10_000;
+
+	let sql = $state(consoleMemory.draft(database.db.id) ?? '');
+	$effect(() => consoleMemory.setDraft(db.id, sql));
+
+	let limit = $state<(typeof LIMITS)[number]>(1000);
+	let write = $state(false);
+	let confirmWrite = $state(false);
+	let running = $state(false);
+	let result = $state<QueryResult | null>(null);
+	let error = $state<unknown>(null);
+	/** What ran, and where in the editor it started (a selection can run on its own). */
+	let ran = $state<{ sql: string; from: number; editor: string } | null>(null);
+	let editor = $state<HTMLTextAreaElement | null>(null);
+
+	const readGate = $derived(database.gate('query_read'));
+	const writeGate = $derived(database.gate('query_write'));
+	const history = $derived(consoleMemory.history(db.id));
+
+	// The mark follows the statement only while the editor still holds the text that failed.
+	const errorAt = $derived.by(() => {
+		if (!ran || ran.editor !== sql) return null;
+		if (!(error instanceof ApiError) || !error.postgres?.position) return null;
+		return ran.from + positionToOffset(ran.sql, error.postgres.position);
+	});
+
+	async function run() {
+		if (running || !readGate.allowed) return;
+		const area = editor;
+		const selected =
+			area && area.selectionEnd > area.selectionStart
+				? { text: sql.slice(area.selectionStart, area.selectionEnd), from: area.selectionStart }
+				: null;
+		const text = selected?.text ?? sql;
+		if (!text.trim()) return;
+		running = true;
+		error = null;
+		ran = { sql: text, from: selected?.from ?? 0, editor: sql };
+		const asWrite = write;
+		try {
+			const change = await runQuery(db.id, {
+				sql: text,
+				read_only: !asWrite,
+				max_rows: limit,
+				timeout_ms: TIMEOUT_MS
+			});
+			if (change.kind === 'pending') {
+				toast.info(m.db_change_pending());
+				return;
+			}
+			result = change.value;
+			consoleMemory.record(db.id, {
+				sql: text,
+				write: asWrite,
+				ok: true,
+				rows: change.value.row_count,
+				durationMs: change.value.duration_ms
+			});
+		} catch (err) {
+			error = err;
+			result = null;
+			consoleMemory.record(db.id, {
+				sql: text,
+				write: asWrite,
+				ok: false,
+				rows: null,
+				durationMs: null
+			});
+			if (errorAt !== null && area) {
+				area.focus();
+				area.setSelectionRange(errorAt, errorAt);
+			}
+		} finally {
+			running = false;
+		}
+	}
+
+	function toggleWrite() {
+		if (write) {
+			write = false;
+		} else if (database.production) {
+			confirmWrite = true;
+		} else {
+			write = true;
+		}
+	}
+
+	function load(entry: { sql: string }) {
+		sql = entry.sql;
+		editor?.focus();
+	}
+</script>
+
+{#if !readGate.allowed}
+	<p class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-gray-11">
+		{readGate.reason}
+	</p>
+{:else}
+	<div class="grid min-w-0 gap-3">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			<Button onclick={run} disabled={running || !sql.trim()}>
+				<PlayIcon aria-hidden="true" />
+				{running ? m.sql_running() : m.sql_run()}
+			</Button>
+			<span class="hidden text-xs text-gray-11 sm:inline">
+				<Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
+				<Kbd>Enter</Kbd>
+			</span>
+			<label
+				class={cn(
+					'flex items-center gap-2 text-sm',
+					writeGate.allowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+				)}
+				data-tooltip={writeGate.reason}
+			>
+				<button
+					type="button"
+					role="switch"
+					aria-checked={write}
+					aria-label={writeGate.allowed
+						? m.sql_write_mode()
+						: `${m.sql_write_mode()}. ${writeGate.reason}`}
+					aria-disabled={!writeGate.allowed}
+					class={cn(
+						'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+						write ? 'border-warning-text bg-warning-text' : 'border-line-strong bg-gray-4'
+					)}
+					onclick={() => writeGate.allowed && toggleWrite()}
+				>
+					<span
+						class={cn(
+							'inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform',
+							write ? 'translate-x-4' : 'translate-x-0.5'
+						)}
+					></span>
+				</button>
+				<span aria-hidden="true">{m.sql_write_mode()}</span>
+			</label>
+			<label class="ml-auto flex items-center gap-2 text-sm text-gray-11">
+				{m.sql_row_limit()}
+				<select
+					onchange={(event) => (limit = Number(event.currentTarget.value) as typeof limit)}
+					class="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] text-foreground tabular-nums"
+				>
+					{#each LIMITS as option (option)}
+						<option value={option} selected={option === limit}>{formatNumber(option)}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
+
+		{#if write}
+			<p
+				class="flex items-center gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
+				role="status"
+			>
+				<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
+				{m.sql_write_banner({ env: database.label })}
+			</p>
+		{/if}
+
+		<SqlEditor
+			bind:value={sql}
+			bind:element={editor}
+			{errorAt}
+			onrun={run}
+			describedby={error ? 'sql-error-region' : undefined}
+		/>
+
+		<div id="sql-error-region" class="grid gap-3" aria-live="polite">
+			{#if error}
+				<SqlError {error} sql={ran?.sql} />
+			{:else if result}
+				<p
+					class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-11"
+					data-testid="sql-summary"
+				>
+					<span class="font-mono text-[12.5px] text-foreground">{result.command_tag}</span>
+					<span class="tabular-nums">{m.sql_rows({ count: formatNumber(result.row_count) })}</span>
+					<span class="tabular-nums">
+						{m.sql_duration({ ms: formatNumber(result.duration_ms) })}
+					</span>
+				</p>
+				{#if result.truncated}
+					<p
+						class="flex items-center gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
+					>
+						<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
+						{m.sql_truncated({ count: formatNumber(result.rows.length) })}
+					</p>
+				{/if}
+			{/if}
+		</div>
+
+		{#if result && !error}
+			{#if result.columns.length === 0 || result.rows.length === 0}
+				<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+					{m.sql_no_rows()}
+				</p>
+			{:else}
+				<DataGrid
+					columns={result.columns}
+					rows={result.rows}
+					label={m.grid_label()}
+					class="h-[min(60vh,600px)]"
+				/>
+			{/if}
+		{/if}
+
+		<details class="rounded-xl border bg-surface text-sm">
+			<summary class="cursor-pointer px-4 py-2 font-medium select-none">
+				{m.sql_history()}
+				<span class="text-gray-11 tabular-nums">({history.length})</span>
+			</summary>
+			{#if history.length === 0}
+				<p class="border-t px-4 py-3 text-gray-11">{m.sql_history_empty()}</p>
+			{:else}
+				<ul class="max-h-72 divide-y overflow-y-auto border-t">
+					{#each history as entry (entry.id)}
+						<li>
+							<button
+								type="button"
+								class="flex w-full min-w-0 items-center gap-3 px-4 py-1.5 text-left hover:bg-gray-2"
+								onclick={() => load(entry)}
+							>
+								<span
+									class={cn(
+										'size-1.5 shrink-0 rounded-full',
+										entry.ok ? 'bg-success-text' : 'bg-danger-text'
+									)}
+									aria-hidden="true"
+								></span>
+								<span class="sr-only">
+									{entry.ok ? m.sql_history_ok() : m.sql_history_failed()}
+								</span>
+								<code class="min-w-0 flex-1 truncate font-mono text-[12.5px]">{entry.sql}</code>
+								{#if entry.write}
+									<span class="text-xs text-warning-text">{m.sql_history_write()}</span>
+								{/if}
+								<span class="shrink-0 text-xs text-gray-11">
+									<RelativeTime iso={new Date(entry.at).toISOString()} />
+								</span>
+							</button>
+						</li>
+					{/each}
+				</ul>
+				<div class="border-t px-4 py-2">
+					<Button variant="ghost" size="sm" onclick={() => consoleMemory.clearHistory(db.id)}>
+						{m.sql_history_clear()}
+					</Button>
+				</div>
+			{/if}
+		</details>
+	</div>
+{/if}
+
+<ConfirmDialog
+	bind:open={confirmWrite}
+	title={m.sql_write_title({ env: database.label })}
+	description={m.sql_write_body({ env: database.label })}
+	confirmLabel={m.sql_write_turn_on()}
+	onConfirm={() => {
+		write = true;
+		return Promise.resolve();
+	}}
+/>

@@ -42,6 +42,16 @@ allocated first, make-before-break on drains and spec changes) and instance life
   late, `'up'` brings it back). Its instances become lost and are replaced elsewhere.
 - `sessionStorage['oxarium-mock-require-mfa'] = '0'` turns off the two-step requirement.
 
+Managed databases are simulated too: Storefront production (paid, point-in-time restore, sample
+tables), a sleeping preview, a failed one (`unschedulable`) and environments without one. A small
+fake SQL engine answers the console and fails like Postgres (SQLSTATE and position). Creating takes
+about 2 s; restore, move and tier change 3 s.
+
+- `window.oxariumMock.node('db-paid-1', 'down')` fails the databases on that server (and `'up'`).
+- `sessionStorage['oxarium-mock-db-sleep-s']` sets how long a free database idles before it sleeps
+  (default 90).
+- `sessionStorage['oxarium-mock-databases'] = '0'` hides the `databases` feature.
+
 ## Run against the backend
 
 Start the backend on `http://localhost:8480`, then:
@@ -88,6 +98,38 @@ lazy-loaded route chunks.
   cordon, drain and remove, add server (`/servers/add?pool=…`), system workloads, operators and the
   instance audit log (`/v1/admin/audit`).
 - Lists poll only while the tab is visible: servers and workloads every 5 s, the overview every 10 s.
+
+## Databases
+
+Shown only when `/v1/meta` lists the `databases` feature (404 otherwise). See
+[`../contract/database.md`](../contract/database.md).
+
+- Each environment has `…/env/<env>/database` with Overview, Tables, SQL, Backups and Settings; the
+  Workspace DB has the same at `/w/<ws>/database` and its access grants in workspace settings.
+  Operators get `/servers/databases` (filters in the URL, change tier, move) and the databases of a
+  server on its page.
+- What a role may do is computed per environment (`features/databases/permissions.ts`, the
+  contract's table); refused buttons stay visible with the reason. The Workspace DB counts as
+  production. The API decides in the end.
+- A database page polls every 5 s only while the database is changing state and the tab is visible.
+- `DATABASE_URL` and `DATABASE_MIGRATION_URL` (`WORKSPACE_DATABASE_URL`) are managed: locked in the
+  variables list and refused as keys in the editor.
+
+## Bundle size
+
+`npm run build && npm run size` prints the JavaScript each route loads. The app shell (entry, root
+and `(app)` layouts) must stay at or below **100 KB gzip**; every route node and every chunk it
+imports adds a few hundred bytes of preload metadata to the shell's entry. Therefore:
+
+- `vite.config.ts` keeps the messages the shell uses in one chunk (`shellMessages`); otherwise
+  Paraglide's one-module-per-message output splits into dozens of tiny chunks.
+- A database page is one route (`database/[[tab=dbtab]]`, matcher in `src/params.ts`). Its
+  sections after the overview load on demand (`DatabaseTab.svelte`), prefetched when the tab is
+  hovered or focused.
+- Shell code stays free of feature code: database query keys and enumerations live in
+  `features/databases/`, not in `#lib/api/keys.js` or `#lib/api/types.js`.
+- `bind:group` and `bind:value` on a native `<select>` pull extra Svelte runtime into the chunk the
+  shell loads; the database forms use `checked`/`selected` with change handlers instead.
 
 ## Two-step verification requirement
 

@@ -155,7 +155,12 @@
 
 {#if sheetWanted}
 	{#await loadSheet() then { default: CreateTokenSheet }}
-		<CreateTokenSheet bind:open={creating} workspaceId={ws.id} projects={projectList} />
+		<CreateTokenSheet
+			bind:open={creating}
+			workspaceId={ws.id}
+			projects={projectList}
+			role={shell.role}
+		/>
 	{/await}
 {/if}
 <ConfirmDialog

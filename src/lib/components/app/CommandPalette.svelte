@@ -86,7 +86,7 @@
 
 					{#if shell.operator}
 						<Command.Group heading={m.nav_servers()}>
-							{#each serversNav() as item (item.id)}
+							{#each serversNav(shell) as item (item.id)}
 								<Command.Item
 									value={item.id}
 									keywords={[m.nav_servers(), item.label]}

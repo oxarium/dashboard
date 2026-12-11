@@ -158,3 +158,39 @@ describe('helpers', () => {
 		expect(hasCode(new Error('last_owner'), 'last_owner')).toBe(false);
 	});
 });
+
+describe('query_failed', () => {
+	it('keeps what Postgres said, and only for query_failed', () => {
+		const error = toApiError({
+			status: 422,
+			code: 'query_failed',
+			title: 'Query failed',
+			detail: 'syntax error at or near "FORM"',
+			sqlstate: '42601',
+			position: 10
+		});
+		expect(error.message).toBe(errorMessage('query_failed'));
+		expect(error.postgres).toEqual({
+			sqlstate: '42601',
+			position: 10,
+			message: 'syntax error at or near "FORM"'
+		});
+		const other = toApiError({ status: 409, code: 'conflict', title: 'x', detail: 'internal' });
+		expect(other.postgres).toBeUndefined();
+	});
+
+	it('drops malformed SQLSTATEs and positions', () => {
+		const error = toApiError({
+			status: 422,
+			code: 'query_failed',
+			title: 'x',
+			sqlstate: '<b>',
+			position: -3
+		});
+		expect(error.postgres).toEqual({
+			sqlstate: undefined,
+			position: undefined,
+			message: undefined
+		});
+	});
+});

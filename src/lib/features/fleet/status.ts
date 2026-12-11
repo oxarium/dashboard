@@ -10,7 +10,8 @@ import type {
 } from '#lib/api/types.js';
 import { m } from '#lib/paraglide/messages.js';
 
-export type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'progress';
+/** `idle`: resting on purpose (a sleeping database), not a problem. */
+export type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'progress' | 'idle';
 
 export type StatusView = { label: string; tone: Tone };
 
@@ -37,12 +38,14 @@ const INSTANCE: Record<InstanceState, () => StatusView> = {
 	stopping: () => ({ label: m.instance_stopping(), tone: 'progress' }),
 	stopped: () => ({ label: m.instance_stopped(), tone: 'neutral' }),
 	failed: () => ({ label: m.instance_failed(), tone: 'danger' }),
-	lost: () => ({ label: m.instance_lost(), tone: 'danger' })
+	lost: () => ({ label: m.instance_lost(), tone: 'danger' }),
+	sleeping: () => ({ label: m.instance_sleeping(), tone: 'idle' })
 };
 
 export const healthView = (health: NodeHealth): StatusView => HEALTH[health]();
 export const statusView = (status: NodeStatus): StatusView => STATUS[status]();
-export const instanceView = (state: InstanceState): StatusView => INSTANCE[state]();
+export const instanceView = (state: InstanceState): StatusView =>
+	(INSTANCE[state] ?? (() => ({ label: state, tone: 'neutral' as const })))();
 
 /** Pool names are product vocabulary ("db-free"); shown as-is, in monospace. */
 export const poolLabel = (pool: Pool): string => pool;

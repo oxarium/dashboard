@@ -20,6 +20,7 @@ const LABELS: Record<string, () => string> = {
 	'approval.requested': m.audit_approval_requested,
 	'approval.approved': m.audit_approval_approved,
 	'approval.rejected': m.audit_approval_rejected,
+	'approval.expired': m.audit_approval_expired,
 	'workspace.deleted': m.audit_workspace_deleted,
 	'member.invitation_revoked': m.audit_member_invitation_revoked,
 	'token.used_first': m.audit_token_used_first,
@@ -28,10 +29,13 @@ const LABELS: Record<string, () => string> = {
 	'account.mfa_enabled': m.audit_account_mfa_enabled,
 	'account.mfa_disabled': m.audit_account_mfa_disabled,
 	'account.password_changed': m.audit_account_password_changed,
+	'account.session_revoked': m.audit_account_session_revoked,
 	// Instance level (fleet, operators): /v1/admin/audit
 	'node.joined': m.audit_node_joined,
 	'node.cordoned': m.audit_node_cordoned,
 	'node.uncordoned': m.audit_node_uncordoned,
+	'node.ready': m.audit_node_ready,
+	'node.health_changed': m.audit_node_health_changed,
 	'node.draining': m.audit_node_draining,
 	'node.removed': m.audit_node_removed,
 	'join_token.created': m.audit_join_token_created,
@@ -41,8 +45,32 @@ const LABELS: Record<string, () => string> = {
 	'workload.deleted': m.audit_workload_deleted,
 	'instance.restart_requested': m.audit_instance_restart_requested,
 	'operator.granted': m.audit_operator_granted,
-	'operator.revoked': m.audit_operator_revoked
+	'operator.revoked': m.audit_operator_revoked,
+	// Databases (iteration 3)
+	'database.created': m.audit_database_created,
+	'database.ready': m.audit_database_ready,
+	'database.deleted': m.audit_database_deleted,
+	'database.settings_updated': m.audit_database_settings_updated,
+	'database.backup_requested': m.audit_database_backup_requested,
+	'database.restore_requested': m.audit_database_restore_requested,
+	'database.restored': m.audit_database_restored,
+	'database.credentials_rotated': m.audit_database_credentials_rotated,
+	'database.extension_added': m.audit_database_extension_added,
+	'database.extension_removed': m.audit_database_extension_removed,
+	'database.query': m.audit_database_query,
+	'database.session_created': m.audit_database_session_created,
+	'database.session_revoked': m.audit_database_session_revoked,
+	'database.tunnel_opened': m.audit_database_tunnel_opened,
+	'database.tunnel_closed': m.audit_database_tunnel_closed,
+	'database.moved': m.audit_database_moved,
+	'database.tier_changed': m.audit_database_tier_changed,
+	'database.failed': m.audit_database_failed,
+	'workspace_database.created': m.audit_workspace_database_created,
+	'workspace_database.access_updated': m.audit_workspace_database_access_updated
 };
+
+/** Every action this dashboard has words for (copy parity tests). */
+export const LABELLED_ACTIONS = Object.keys(LABELS);
 
 /** Human label for known actions; unknown actions show their code as-is. */
 export function actionLabel(action: string): string {
@@ -56,6 +84,8 @@ export const ACTION_FILTERS = [
 	{ value: 'member.', label: m.nav_members },
 	{ value: 'token.', label: m.nav_tokens },
 	{ value: 'approval.', label: m.nav_approvals },
+	{ value: 'database.', label: m.nav_databases },
+	{ value: 'workspace_database.', label: m.wsdb_title },
 	{ value: 'workspace.', label: m.audit_filter_workspace },
 	{ value: 'account.', label: m.nav_account }
 ] as const;
@@ -65,6 +95,7 @@ export const FLEET_ACTION_FILTERS = [
 	{ value: 'join_token.', label: m.audit_filter_join_tokens },
 	{ value: 'workload.', label: m.nav_workloads },
 	{ value: 'instance.', label: m.audit_filter_instances },
+	{ value: 'database.', label: m.nav_databases },
 	{ value: 'operator.', label: m.nav_operators }
 ] as const;
 
@@ -79,6 +110,12 @@ export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
 	if (environment) parts.push(environment);
 	const pool = text(meta.pool);
 	if (pool) parts.push(pool);
+	const ref = text(meta.ref) ?? text(meta.database_ref);
+	if (ref) parts.push(ref);
+	for (const key of ['role', 'extension', 'tier', 'node']) {
+		const value = text(meta[key]);
+		if (value) parts.push(value);
+	}
 	const from = text(meta.from);
 	const to = text(meta.to);
 	if (from !== null && to !== null) parts.push(`${from} → ${to}`);

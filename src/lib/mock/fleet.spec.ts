@@ -11,6 +11,8 @@ const spec = {
 	resources: { cpu_millis: 500, memory_bytes: 256 * 1024 * 1024 },
 	ports: [],
 	sandbox: 'runc' as const,
+	identity: null,
+	network: 'bridge' as const,
 	health: null
 };
 const system = { type: 'system' as const, id: null, name: 'System' };

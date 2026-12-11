@@ -12,6 +12,9 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import CreateEnvironmentDialog from '#lib/features/environments/CreateEnvironmentDialog.svelte';
 	import { deleteEnvironment, environmentsQuery } from '#lib/features/environments/api.js';
+	import { projectDatabasesQuery } from '#lib/features/databases/api.js';
+	import { databaseStatusView } from '#lib/features/databases/status.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -24,6 +27,14 @@
 	let { data }: PageProps = $props();
 	const shell = useShell();
 	const environments = createQuery(() => environmentsQuery(data.projectId));
+	const withDatabases = $derived(shell.has('databases'));
+	const databases = createQuery(() => ({
+		...projectDatabasesQuery(data.projectId),
+		enabled: withDatabases
+	}));
+	const databaseByEnv = $derived(
+		new Map((databases.data ?? []).map((db) => [db.environment_id, db] as const))
+	);
 	let creating = $state(false);
 	let removing = $state<Environment | null>(null);
 	let confirmOpen = $state(false);
@@ -60,6 +71,9 @@
 					<Table.Head>{m.field_name()}</Table.Head>
 					<Table.Head>{m.field_kind()}</Table.Head>
 					<Table.Head class="text-right">{m.nav_variables()}</Table.Head>
+					{#if withDatabases}
+						<Table.Head class="hidden sm:table-cell">{m.nav_database()}</Table.Head>
+					{/if}
 					<Table.Head class="hidden text-right sm:table-cell">{m.field_created()}</Table.Head>
 					<Table.Head class="w-12"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 				</Table.Row>
@@ -79,6 +93,22 @@
 						<Table.Cell class="text-right tabular-nums">
 							{formatNumber(env.variables_count)}
 						</Table.Cell>
+						{#if withDatabases}
+							{@const db = databaseByEnv.get(env.id)}
+							<Table.Cell class="hidden sm:table-cell">
+								<a
+									href={to.database(shell.workspace!.slug, data.projectId, env.name)}
+									class="inline-flex items-center gap-2 hover:underline"
+								>
+									{#if db}
+										<StatusBadge view={databaseStatusView(db.status)} />
+									{:else}
+										<span class="text-[13px] text-gray-11">–</span>
+										<span class="sr-only">{m.db_empty({ env: env.name })}</span>
+									{/if}
+								</a>
+							</Table.Cell>
+						{/if}
 						<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 							<RelativeTime iso={env.created_at} />
 						</Table.Cell>

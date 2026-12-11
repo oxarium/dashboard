@@ -22,6 +22,9 @@ export const to = {
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),
 	variables: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]', { ws, project, env }),
+	database: (ws: string, project: string, env: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/database/[[tab=dbtab]]', { ws, project, env }),
+	workspaceDatabase: (ws: string) => resolve('/(app)/w/[ws]/database/[[tab=dbtab]]', { ws }),
 	// Servers area (instance operators)
 	servers: () => resolve('/(app)/servers'),
 	nodes: () => resolve('/(app)/servers/nodes'),
@@ -29,13 +32,19 @@ export const to = {
 	addServer: () => resolve('/(app)/servers/add'),
 	workloads: () => resolve('/(app)/servers/workloads'),
 	workload: (workload: string) => resolve('/(app)/servers/workloads/[workload]', { workload }),
+	adminDatabases: () => resolve('/(app)/servers/databases'),
+	adminDatabase: (database: string) => resolve('/(app)/servers/databases/[database]', { database }),
 	operators: () => resolve('/(app)/servers/operators'),
 	serversAudit: () => resolve('/(app)/servers/audit')
 };
 
+// `resolve` takes a union of per-route argument tuples; with this many routes TypeScript can no
+// longer match a `Path` union against it, so the pathname form is called through its plain shape.
+const resolvePathname = resolve as unknown as (path: Path) => ResolvedPathname;
+
 /** For already validated root-relative paths (see `safeNext`). */
 export function resolvePath(path: string): ResolvedPathname {
-	return resolve(path.replace(/^\/+/, '') as Path);
+	return resolvePathname(path.replace(/^\/+/, '') as Path);
 }
 
 /** Appends a query string to a resolved path (keeps the branded type for navigation). */

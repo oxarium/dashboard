@@ -2568,6 +2568,1066 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Databases of the project's environments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DatabaseList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the environment's database (one per environment)
+         * @description Writes the managed variables DATABASE_URL and DATABASE_MIGRATION_URL.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created (status provisioning) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete the database (admin+, humans only; confirm_name = ref)
+         * @description Removes the managed variables. The volume is deleted after 24 h; backups follow retention.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Deleting */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change settings (admin+, humans only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDatabaseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** Retained backups and the restore window */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Take a full backup now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Requested */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore in place to a point in time or a backup (make-before-break) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RestoreRequest"];
+                };
+            };
+            responses: {
+                /** @description Restoring */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/credentials/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New password for a role; the managed variable is updated, the old password stops working */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RotateCredentialsRequest"];
+                };
+            };
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Rotated */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** Allowed extensions and whether each is installed */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExtensionList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/extensions/{extension}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+                extension: components["parameters"]["ExtensionName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Install an allowed extension */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                    extension: components["parameters"]["ExtensionName"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Installing or installed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Extension"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Drop an extension (fails while objects depend on it) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                    extension: components["parameters"]["ExtensionName"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Dropping */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** Schemas, tables and columns for navigation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DatabaseSchema"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/query": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
+                "X-Approval-Id"?: components["parameters"]["ApprovalHeader"];
+            };
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run one SQL statement (read-only unless read_only is false) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
+                    "X-Approval-Id"?: components["parameters"]["ApprovalHeader"];
+                };
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QueryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QueryResult"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** Active temporary logins (no passwords) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbSessionList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a temporary login (password shown once) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
+                    "X-Approval-Id"?: components["parameters"]["ApprovalHeader"];
+                };
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateDbSessionRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DbSessionCreated"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/sessions/{db_session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+                db_session_id: components["parameters"]["DbSessionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a temporary login and end its connections */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                    db_session_id: components["parameters"]["DbSessionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * WebSocket byte tunnel to the database (subprotocol oxarium-tunnel.v1)
+         * @description Postgres traffic from `oxa db tunnel`. Authentication inside the tunnel uses a temporary login (POST .../sessions). Cookie sessions must send an allowed Origin.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Switching protocols */
+                101: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The Workspace DB (404 if not created) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Create the Workspace DB (admin+, humans only)
+         * @description Writes WORKSPACE_DATABASE_URL into every environment of every project.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/database/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Each project's role and table grants in the Workspace DB */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceDatabaseAccessList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/database/access/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a project's table grants on the shared schema (admin+, humans only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PutWorkspaceDatabaseAccessRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceDatabaseAccess"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every database on the instance */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    node_id?: string;
+                    tier?: components["schemas"]["DatabaseTier"];
+                    status?: components["schemas"]["DatabaseStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabasePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/databases/{database_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabase"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change tier or sizing; a tier change moves the database */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminUpdateDatabaseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabase"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/admin/databases/{database_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move to another node (rebuilt from backup storage) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoveDatabaseRequest"];
+                };
+            };
+            responses: {
+                /** @description Moving */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabase"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2582,19 +3642,23 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "rate_limited" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "rate_limited" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format */
                 code: string;
             }[];
             request_id?: string;
+            /** @description query_failed only: Postgres SQLSTATE */
+            sqlstate?: string;
+            /** @description query_failed only: 1-based character position in the statement */
+            position?: number;
         };
         Meta: {
             version: string;
             setup_required: boolean;
             /** @description Feature flags the dashboard uses to show navigation sections */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet")[];
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -2790,6 +3854,8 @@ export interface components {
         };
         Variable: {
             key: string;
+            /** @description Written by the platform (e.g. DATABASE_URL); cannot be set or deleted by users */
+            managed: boolean;
             /** Format: date-time */
             updated_at: string;
             updated_by: components["schemas"]["Actor"];
@@ -2798,7 +3864,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write";
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -2843,7 +3909,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query";
             resource: {
                 /** Format: uuid */
                 project_id: string;
@@ -2851,8 +3917,15 @@ export interface components {
                 /** Format: uuid */
                 environment_id: string;
                 environment_name: string;
-                key: string;
+                environment_kind: components["schemas"]["EnvironmentKind"];
+                /** @description variable.* only */
+                key?: string | null;
                 replaces_existing?: boolean;
+                /** Format: uuid */
+                database_id?: string | null;
+                database_ref?: string | null;
+                /** @description database.* only: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", or the first 300 characters of a query */
+                detail?: string | null;
             };
             requested_by: components["schemas"]["Actor"];
             /** Format: date-time */
@@ -2879,7 +3952,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.draining, node.removed, join_token.created, join_token.revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated */
             action: string;
             resource?: {
                 type?: string;
@@ -2945,10 +4018,12 @@ export interface components {
             instances: components["schemas"]["Instance"][];
         };
         /** @enum {string} */
-        InstanceState: "pending" | "pulling" | "starting" | "running" | "stopping" | "stopped" | "failed" | "lost";
+        InstanceState: "pending" | "pulling" | "starting" | "running" | "stopping" | "stopped" | "failed" | "lost" | "sleeping";
         Instance: {
             /** Format: uuid */
             id: string;
+            /** @enum {string} */
+            kind: "container" | "postgres";
             /** Format: uuid */
             workload_id: string;
             workload_name: string;
@@ -3030,6 +4105,25 @@ export interface components {
              * @enum {string}
              */
             sandbox: "runc" | "gvisor";
+            /**
+             * @description System workloads only: service certificate (fleet-protocol.md)
+             * @default null
+             * @enum {string|null}
+             */
+            identity: "db-router" | null;
+            /**
+             * @description System workloads only
+             * @default bridge
+             * @enum {string}
+             */
+            network: "bridge" | "host";
+            /** @description network host only: ports the agent opens */
+            host_ports?: {
+                port: number;
+                /** @enum {string} */
+                interface: "overlay" | "advertise" | "loopback";
+                allow_from?: string[];
+            }[];
             health?: {
                 http_path: string;
                 port: number;
@@ -3096,6 +4190,241 @@ export interface components {
             /** Format: date-time */
             granted_at: string;
         };
+        /** @enum {string} */
+        DatabaseKind: "project" | "workspace";
+        /** @enum {string} */
+        DatabaseTier: "free" | "paid";
+        /** @enum {string} */
+        DatabaseStatus: "provisioning" | "ready" | "sleeping" | "restoring" | "moving" | "failed" | "deleting";
+        /** @enum {string} */
+        DbRole: "app" | "migration" | "readonly";
+        /** @enum {string} */
+        ExtensionName: "vector" | "pg_stat_statements" | "pgcrypto" | "citext" | "pg_trgm";
+        Database: {
+            /** Format: uuid */
+            id: string;
+            ref: string;
+            kind: components["schemas"]["DatabaseKind"];
+            /** Format: uuid */
+            workspace_id: string;
+            /** Format: uuid */
+            project_id: string | null;
+            /** Format: uuid */
+            environment_id: string | null;
+            tier: components["schemas"]["DatabaseTier"];
+            status: components["schemas"]["DatabaseStatus"];
+            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing");
+            /** @example 18 */
+            postgres_version: string;
+            size_bytes: number | null;
+            quota_bytes: number;
+            /** @description Client connections at the last report */
+            connections: number | null;
+            /** Format: date-time */
+            last_active_at: string | null;
+            /** @description null = never sleeps */
+            sleep_after_s: number | null;
+            statement_timeout_ms: number;
+            extensions: components["schemas"]["ExtensionName"][];
+            connection: {
+                /** @example db.oxarium.internal */
+                host: string;
+                /** @example 5432 */
+                port: number;
+                /** @example main */
+                database: string;
+                /** @description Router user names per role, e.g. app.k3x9p2m7q4r8tz (Workspace DB lists project roles instead) */
+                users: {
+                    [key: string]: string;
+                };
+                /** @description Managed variables that hold the URLs */
+                variables: string[];
+            };
+            backup: {
+                /** @enum {string} */
+                mode: "daily" | "pitr";
+                retention_days: number;
+                /** Format: date-time */
+                earliest_restore_at: string | null;
+                /** Format: date-time */
+                latest_restore_at: string | null;
+                /** Format: date-time */
+                last_backup_at: string | null;
+                /** @description false while WAL archiving fails or no backup in 36 h */
+                healthy: boolean;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        DatabaseList: {
+            data: components["schemas"]["Database"][];
+        };
+        UpdateDatabaseRequest: {
+            statement_timeout_ms?: number;
+        };
+        Backup: {
+            name: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            size_bytes: number;
+        };
+        BackupList: {
+            data: components["schemas"]["Backup"][];
+            /** @enum {string} */
+            mode: "daily" | "pitr";
+            /** Format: date-time */
+            earliest_restore_at: string | null;
+            /** Format: date-time */
+            latest_restore_at: string | null;
+        };
+        RestoreRequest: {
+            target: {
+                /** Format: date-time */
+                time: string;
+            } | {
+                backup: string;
+            };
+            /** @description The database ref */
+            confirm_name: string;
+        };
+        RotateCredentialsRequest: {
+            /** @enum {string} */
+            role: "app" | "migration";
+        };
+        Extension: {
+            name: components["schemas"]["ExtensionName"];
+            installed: boolean;
+            version: string | null;
+        };
+        ExtensionList: {
+            data: components["schemas"]["Extension"][];
+        };
+        DatabaseSchema: {
+            schemas: {
+                name: string;
+                /** @description Platform-owned (_platform */
+                locked: boolean;
+                tables: {
+                    name: string;
+                    /** @enum {string} */
+                    kind: "table" | "view" | "materialized_view" | "partitioned_table";
+                    rows_estimate: number | null;
+                    size_bytes: number | null;
+                    columns: {
+                        name: string;
+                        /** @example timestamptz */
+                        type: string;
+                        nullable: boolean;
+                        primary_key: boolean;
+                        default?: string | null;
+                    }[];
+                }[];
+            }[];
+        };
+        QueryRequest: {
+            sql: string;
+            /** @default true */
+            read_only: boolean;
+            /** @default 500 */
+            max_rows: number;
+            /** @default 10000 */
+            timeout_ms: number;
+        };
+        QueryResult: {
+            columns: {
+                name: string;
+                /** @description Postgres type name */
+                type: string;
+            }[];
+            rows: (string | number | boolean | null)[][];
+            /** @description Rows returned or affected */
+            row_count: number;
+            truncated: boolean;
+            /** @example SELECT 20 */
+            command_tag: string;
+            duration_ms: number;
+        };
+        CreateDbSessionRequest: {
+            role: components["schemas"]["DbRole"];
+            /** @default 3600 */
+            ttl_s: number;
+        };
+        DbSession: {
+            /** Format: uuid */
+            id: string;
+            /** @example s_7hq2m4xk.k3x9p2m7q4r8tz */
+            username: string;
+            role: components["schemas"]["DbRole"];
+            created_by: components["schemas"]["Actor"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        DbSessionCreated: components["schemas"]["DbSession"] & {
+            /** @description Shown once */
+            password: string;
+        };
+        DbSessionList: {
+            data: components["schemas"]["DbSession"][];
+        };
+        WorkspaceDatabaseGrant: {
+            /**
+             * @default shared
+             * @enum {string}
+             */
+            schema: "shared";
+            table: string;
+            privileges: ("select" | "insert" | "update" | "delete")[];
+        };
+        WorkspaceDatabaseAccess: {
+            /** Format: uuid */
+            project_id: string;
+            project_name: string;
+            /** @example project_ab12cd34ef56gh */
+            role: string;
+            grants: components["schemas"]["WorkspaceDatabaseGrant"][];
+        };
+        WorkspaceDatabaseAccessList: {
+            data: components["schemas"]["WorkspaceDatabaseAccess"][];
+        };
+        PutWorkspaceDatabaseAccessRequest: {
+            grants: components["schemas"]["WorkspaceDatabaseGrant"][];
+        };
+        AdminDatabase: components["schemas"]["Database"] & {
+            workspace_name: string;
+            project_name: string | null;
+            environment_name: string | null;
+            /** Format: uuid */
+            node_id: string | null;
+            node_hostname: string | null;
+            /** Format: uuid */
+            instance_id: string | null;
+            memory_bytes: number;
+        };
+        AdminDatabasePage: {
+            data: components["schemas"]["AdminDatabase"][];
+            next_cursor: string | null;
+        };
+        AdminUpdateDatabaseRequest: {
+            tier?: components["schemas"]["DatabaseTier"];
+            memory_bytes?: number;
+            sleep_after_s?: number | null;
+        };
+        MoveDatabaseRequest: {
+            /**
+             * Format: uuid
+             * @description null = let the scheduler choose
+             */
+            node_id?: string | null;
+            /**
+             * @description Restore latest from storage even if the current node is down (may lose up to 60 s of WAL)
+             * @default false
+             */
+            force: boolean;
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -3119,6 +4448,11 @@ export interface components {
         Cursor: string;
         NodeId: string;
         WorkloadId: string;
+        DatabaseId: string;
+        DbSessionId: string;
+        ExtensionName: components["schemas"]["ExtensionName"];
+        /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
+        ApprovalHeader: string;
     };
     requestBodies: never;
     headers: never;

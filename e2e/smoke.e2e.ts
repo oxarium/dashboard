@@ -162,6 +162,7 @@ test('unsafe next parameter is ignored after sign-in', async ({ page }) => {
 });
 
 test('every screen renders without errors or policy violations', async ({ page }) => {
+	test.setTimeout(60_000);
 	const problems = watchForViolations(page);
 	page.on('console', (message) => {
 		if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
@@ -184,6 +185,13 @@ test('every screen renders without errors or policy violations', async ({ page }
 		project!,
 		`${project}/env/production`,
 		`${project}/settings`,
+		`${project}/env/production/database`,
+		`${project}/env/production/database/tables`,
+		`${project}/env/production/database/sql`,
+		`${project}/env/production/database/backups`,
+		`${project}/env/production/database/settings`,
+		`${project}/env/preview/database`,
+		`${workspace}/database`,
 		'/account',
 		'/account/security',
 		'/account/sessions',
@@ -193,7 +201,8 @@ test('every screen renders without errors or policy violations', async ({ page }
 		'/servers/add',
 		'/servers/workloads',
 		'/servers/operators',
-		'/servers/audit'
+		'/servers/audit',
+		'/servers/databases'
 	];
 	for (const path of screens) {
 		await page.goto(path);
@@ -203,7 +212,8 @@ test('every screen renders without errors or policy violations', async ({ page }
 	// Detail pages of the Servers area.
 	for (const [list, pattern] of [
 		['/servers/nodes', /\/servers\/nodes\/[^/]+$/],
-		['/servers/workloads', /\/servers\/workloads\/[^/]+$/]
+		['/servers/workloads', /\/servers\/workloads\/[^/]+$/],
+		['/servers/databases', /\/servers\/databases\/[^/]+$/]
 	] as const) {
 		await page.goto(list);
 		await page.locator('main table tbody a').first().click();

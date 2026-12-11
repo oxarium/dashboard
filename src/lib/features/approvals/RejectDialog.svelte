@@ -9,7 +9,7 @@
 		open = $bindable(false),
 		keyName,
 		onconfirm
-	}: { open?: boolean; keyName: string; onconfirm: (note: string) => void } = $props();
+	}: { open?: boolean; keyName: string | null; onconfirm: (note: string) => void } = $props();
 
 	let note = $state('');
 	$effect(() => {
@@ -27,7 +27,11 @@
 	<Dialog.Content>
 		<form class="grid gap-4" onsubmit={submit}>
 			<Dialog.Header>
-				<Dialog.Title>{m.approvals_reject_title({ key: keyName })}</Dialog.Title>
+				<Dialog.Title>
+					{keyName
+						? m.approvals_reject_title({ key: keyName })
+						: m.approvals_reject_title_generic()}
+				</Dialog.Title>
 			</Dialog.Header>
 			<Field id="reject-note" label={m.approvals_note_optional()}>
 				{#snippet children(props)}

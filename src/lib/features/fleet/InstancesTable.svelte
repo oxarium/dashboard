@@ -13,8 +13,20 @@
 	import { actionFailed } from './feedback';
 	import { instanceView } from './status';
 
-	/** Instances of a node (shows the workload) or of a workload (shows the node). */
-	let { instances, show }: { instances: Instance[]; show: 'workload' | 'node' } = $props();
+	/**
+	 * Instances of a node (shows the workload) or of a workload (shows the node). Database
+	 * instances (`kind: postgres`) have no workload page: they link to their database when
+	 * `databases` knows it (keyed by instance id or database id).
+	 */
+	let {
+		instances,
+		show,
+		databases
+	}: {
+		instances: Instance[];
+		show: 'workload' | 'node';
+		databases?: ReadonlyMap<string, { id: string; ref: string }>;
+	} = $props();
 
 	const restarting = new SvelteSet<string>();
 
@@ -48,7 +60,21 @@
 			{#each instances as instance (instance.id)}
 				<Table.Row>
 					<Table.Cell>
-						{#if show === 'workload'}
+						{@const database =
+							instance.kind === 'postgres'
+								? (databases?.get(instance.id) ?? databases?.get(instance.workload_id))
+								: undefined}
+						{#if show === 'workload' && database}
+							<a
+								href={to.adminDatabase(database.id)}
+								class="font-mono text-[13px] font-medium hover:underline"
+							>
+								{instance.workload_name}
+								<span class="font-normal text-gray-11">· {database.ref}</span>
+							</a>
+						{:else if show === 'workload' && instance.kind === 'postgres'}
+							<span class="font-mono text-[13px] font-medium">{instance.workload_name}</span>
+						{:else if show === 'workload'}
 							<a
 								href={to.workload(instance.workload_id)}
 								class="font-mono text-[13px] font-medium hover:underline"

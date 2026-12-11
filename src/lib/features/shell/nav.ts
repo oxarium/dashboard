@@ -95,7 +95,7 @@ export function serversEntry(shell: Shell): NavItem | null {
 }
 
 /** Sections of the Servers area, for the second-level panel and the command palette. */
-export function serversNav(): {
+export function serversNav(shell: Pick<Shell, 'has'>): {
 	id: string;
 	label: string;
 	href: ResolvedPathname;
@@ -105,6 +105,9 @@ export function serversNav(): {
 		{ id: 'servers-overview', label: m.nav_overview(), href: to.servers(), exact: true },
 		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes() },
 		{ id: 'servers-workloads', label: m.nav_workloads(), href: to.workloads() },
+		...(shell.has('databases')
+			? [{ id: 'servers-databases', label: m.nav_databases(), href: to.adminDatabases() }]
+			: []),
 		{ id: 'servers-operators', label: m.nav_operators(), href: to.operators() },
 		{ id: 'servers-audit', label: m.nav_audit(), href: to.serversAudit() }
 	];

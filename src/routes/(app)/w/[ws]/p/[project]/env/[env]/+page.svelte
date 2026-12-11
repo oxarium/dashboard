@@ -23,6 +23,8 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import ClockIcon from '@lucide/svelte/icons/clock';
+	import DatabaseIcon from '@lucide/svelte/icons/database';
+	import LockIcon from '@lucide/svelte/icons/lock';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
@@ -52,8 +54,14 @@
 		const map = new Map<string, Approval>();
 		const fromServer = approvals.data?.pages.flatMap((p) => p.data) ?? [];
 		for (const approval of [...localPending, ...fromServer]) {
-			if (approval.resource.environment_id === envId && approval.status === 'pending') {
-				map.set(approval.resource.key, approval);
+			const key = approval.resource.key;
+			if (
+				key &&
+				approval.action.startsWith('variable.') &&
+				approval.resource.environment_id === envId &&
+				approval.status === 'pending'
+			) {
+				map.set(key, approval);
 			}
 		}
 		return map;
@@ -65,8 +73,9 @@
 		search ? rows.filter((v) => v.key.includes(search.trim().toUpperCase())) : rows
 	);
 	const existingKeys = $derived(new Set(rows.map((v) => v.key)));
+	const managedKeys = $derived(new Set(rows.filter((v) => v.managed).map((v) => v.key)));
 	const pendingOnly = $derived(
-		[...pendingByKey.values()].filter((a) => !existingKeys.has(a.resource.key))
+		[...pendingByKey.values()].filter((a) => !existingKeys.has(a.resource.key ?? ''))
 	);
 
 	// Editor state. The draft (including the secret value) lives only until it is saved or closed.
@@ -110,6 +119,7 @@
 		const previous = queryClient.getQueryData<Variable[]>(queryKey);
 		const optimistic: Variable = {
 			key,
+			managed: false,
 			updated_at: new Date().toISOString(),
 			updated_by: { type: 'account', id: shell.account.id, name: shell.account.name }
 		};
@@ -178,6 +188,12 @@
 		{/if}
 	{/snippet}
 	{#snippet actions()}
+		{#if env && shell.has('databases')}
+			<Button variant="outline" href={to.database(ws.slug, data.projectId, env.name)}>
+				<DatabaseIcon aria-hidden="true" />
+				{m.nav_database()}
+			</Button>
+		{/if}
 		{#if canWrite}
 			<Button onclick={() => openEditor()}>{m.variables_add()}</Button>
 		{/if}
@@ -249,6 +265,16 @@
 					<Table.Row class="group">
 						<Table.Cell class="max-w-0 truncate font-mono text-[13px]">
 							{variable.key}
+							{#if variable.managed}
+								<span
+									class="ml-1.5 inline-flex align-[-2px] text-gray-11"
+									data-tooltip={m.variables_managed_hint()}
+									data-testid="variable-managed"
+								>
+									<LockIcon class="size-3.5" aria-hidden="true" />
+									<span class="sr-only">({m.variables_managed()})</span>
+								</span>
+							{/if}
 							{#if pending}
 								<a
 									href={to.approvals(ws.slug)}
@@ -269,27 +295,29 @@
 						</Table.Cell>
 						{#if canWrite}
 							<Table.Cell class="text-right">
-								<div class="flex justify-end gap-0.5">
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={m.variables_edit_named({ key: variable.key })}
-										onclick={() => openEditor(variable.key)}
-									>
-										<PencilIcon aria-hidden="true" />
-									</Button>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={m.variables_delete_named({ key: variable.key })}
-										onclick={() => {
-											removing = variable.key;
-											confirmOpen = true;
-										}}
-									>
-										<Trash2Icon aria-hidden="true" />
-									</Button>
-								</div>
+								{#if !variable.managed}
+									<div class="flex justify-end gap-0.5">
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label={m.variables_edit_named({ key: variable.key })}
+											onclick={() => openEditor(variable.key)}
+										>
+											<PencilIcon aria-hidden="true" />
+										</Button>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label={m.variables_delete_named({ key: variable.key })}
+											onclick={() => {
+												removing = variable.key;
+												confirmOpen = true;
+											}}
+										>
+											<Trash2Icon aria-hidden="true" />
+										</Button>
+									</div>
+								{/if}
 							</Table.Cell>
 						{/if}
 					</Table.Row>
@@ -312,6 +340,7 @@
 		bind:open={sheetOpen}
 		bind:draft
 		{existingKeys}
+		{managedKeys}
 		environmentName={env.name}
 		environmentKind={env.kind}
 		error={sheetError}

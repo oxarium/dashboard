@@ -86,7 +86,7 @@
 		class={cn('flex w-56 shrink-0 flex-col gap-1 border-r bg-surface p-3', className)}
 	>
 		<p class="px-2 pb-2 text-sm font-semibold">{m.nav_servers()}</p>
-		{#each serversNav() as item (item.id)}
+		{#each serversNav(shell) as item (item.id)}
 			<a
 				class={link}
 				href={item.href}

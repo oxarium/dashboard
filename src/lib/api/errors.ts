@@ -15,12 +15,15 @@ export class ApiError extends Error {
 	readonly code: ErrorCode;
 	readonly fields: Record<string, string>;
 	readonly requestId: string | undefined;
+	/** `query_failed` only: what Postgres said (see `postgresError`). */
+	readonly postgres: PostgresError | undefined;
 
 	constructor(init: {
 		status: number;
 		code: ErrorCode;
 		fields?: Record<string, string>;
 		requestId?: string;
+		postgres?: PostgresError;
 	}) {
 		super(errorMessage(init.code));
 		this.name = 'ApiError';
@@ -28,8 +31,21 @@ export class ApiError extends Error {
 		this.code = init.code;
 		this.fields = init.fields ?? {};
 		this.requestId = init.requestId;
+		this.postgres = init.postgres;
 	}
 }
+
+/**
+ * A Postgres error from the SQL console (`422 query_failed`). The message is the database's own
+ * text about the user's own statement, shown as plain text next to our copy; it is the one place
+ * where server text is displayed, because without it a console is useless.
+ */
+export type PostgresError = {
+	sqlstate: string | undefined;
+	/** 1-based character position in the statement. */
+	position: number | undefined;
+	message: string | undefined;
+};
 
 const CODE_COPY: Record<ErrorCode, () => string> = {
 	bad_request: m.error_bad_request,
@@ -54,6 +70,15 @@ const CODE_COPY: Record<ErrorCode, () => string> = {
 	mfa_setup_required: m.error_mfa_setup_required,
 	last_operator: m.error_last_operator,
 	node_not_drained: m.error_node_not_drained,
+	variable_managed: m.error_variable_managed,
+	database_exists: m.error_database_exists,
+	database_busy: m.error_database_busy,
+	database_not_ready: m.error_database_not_ready,
+	query_failed: m.error_query_failed,
+	extension_not_allowed: m.error_extension_not_allowed,
+	extension_in_use: m.error_extension_in_use,
+	restore_target_out_of_range: m.error_restore_target_out_of_range,
+	approval_invalid: m.error_approval_invalid,
 	rate_limited: m.error_rate_limited,
 	payload_too_large: m.error_payload_too_large,
 	internal: m.error_internal,
@@ -99,11 +124,13 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		for (const item of error.errors ?? []) {
 			fields[item.field] ??= fieldMessage(item.field, item.code);
 		}
+		const code = isKnownCode(error.code) ? error.code : statusFallback(error.status);
 		return new ApiError({
 			status: error.status,
-			code: isKnownCode(error.code) ? error.code : statusFallback(error.status),
+			code,
 			fields,
-			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined
+			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined,
+			...(code === 'query_failed' ? { postgres: postgresError(error) } : {})
 		});
 	}
 	if (response) {
@@ -115,6 +142,18 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 	}
 	// fetch() rejected: offline, DNS, CORS or the server is down.
 	return new ApiError({ status: 0, code: error instanceof TypeError ? 'network' : 'unknown' });
+}
+
+function postgresError(problem: Problem): PostgresError {
+	const position = problem.position;
+	return {
+		sqlstate:
+			typeof problem.sqlstate === 'string' && /^[0-9A-Z]{5}$/.test(problem.sqlstate)
+				? problem.sqlstate
+				: undefined,
+		position: Number.isInteger(position) && position! > 0 ? position : undefined,
+		message: typeof problem.detail === 'string' ? problem.detail.slice(0, 2000) : undefined
+	};
 }
 
 /** When the body is not a problem document we still say something useful based on the status. */

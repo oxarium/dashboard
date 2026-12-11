@@ -15,7 +15,9 @@ import type {
 import {
 	randomToken,
 	uuid,
+	type MockDatabase,
 	type MockDb,
+	type MockDbInstance,
 	type MockInstance,
 	type MockJoinToken,
 	type MockNode,
@@ -58,6 +60,24 @@ function requests(spec: ContainerSpec) {
 	return { cpu: spec.resources.cpu_millis, memory: spec.resources.memory_bytes };
 }
 
+/**
+ * Database instances (iteration 3) placed on a node, including a replacement being built during a
+ * restore or move. A sleeping instance keeps its place (and its reservation).
+ */
+export function databaseInstancesOn(
+	db: MockDb,
+	nodeId: string
+): { database: MockDatabase; instance: MockDbInstance }[] {
+	const found: { database: MockDatabase; instance: MockDbInstance }[] = [];
+	for (const database of db.databases) {
+		for (const instance of [database.instance, database.next]) {
+			if (instance && instance.node_id === nodeId && instance.state !== 'lost')
+				found.push({ database, instance });
+		}
+	}
+	return found;
+}
+
 export function allocatedOn(db: MockDb, nodeId: string): Capacity {
 	const total: Capacity = { cpu_millis: 0, memory_bytes: 0, disk_bytes: 0 };
 	for (const instance of db.instances) {
@@ -68,7 +88,19 @@ export function allocatedOn(db: MockDb, nodeId: string): Capacity {
 		total.cpu_millis += r.cpu;
 		total.memory_bytes += r.memory;
 	}
+	for (const { database } of databaseInstancesOn(db, nodeId)) {
+		total.cpu_millis += database.cpu_millis;
+		total.memory_bytes += database.memory_bytes;
+	}
 	return total;
+}
+
+/** Instances on a node: workload instances that are active plus database instances. */
+function instanceCount(db: MockDb, nodeId: string): number {
+	return (
+		db.instances.filter((i) => i.node_id === nodeId && isActive(i)).length +
+		databaseInstancesOn(db, nodeId).length
+	);
 }
 
 function seed(text: string): number {
@@ -107,7 +139,7 @@ export function nodeView(db: MockDb, node: MockNode, now = Date.now()) {
 		instance_subnet: node.instance_subnet,
 		agent_version: node.agent_version,
 		arch: node.arch,
-		instances_count: db.instances.filter((i) => i.node_id === node.id && isActive(i)).length,
+		instances_count: instanceCount(db, node.id),
 		last_report_at: node.last_report_at,
 		joined_at: node.joined_at
 	};
@@ -118,6 +150,7 @@ export function instanceView(db: MockDb, instance: MockInstance) {
 	const node = db.nodes.find((n) => n.id === instance.node_id);
 	return {
 		id: instance.id,
+		kind: 'container' as const,
 		workload_id: instance.workload_id,
 		workload_name: workload?.name ?? '',
 		node_id: instance.node_id,
@@ -182,7 +215,7 @@ export function overviewView(db: MockDb, now = Date.now()) {
 		entry.capacity.disk_bytes += node.capacity.disk_bytes;
 		entry.allocated.cpu_millis += allocated.cpu_millis;
 		entry.allocated.memory_bytes += allocated.memory_bytes;
-		entry.instances += db.instances.filter((i) => i.node_id === node.id && isActive(i)).length;
+		entry.instances += instanceCount(db, node.id);
 		pools.set(node.pool, entry);
 	}
 	const order: Pool[] = ['system', 'edge', 'compute', 'db-free', 'db-paid', 'builder'];
@@ -275,13 +308,16 @@ function retiring(db: MockDb, workload: MockWorkload, instance: MockInstance): b
 	return db.nodes.find((n) => n.id === instance.node_id)?.status === 'draining';
 }
 
-function fits(db: MockDb, node: MockNode, spec: ContainerSpec): boolean {
+/** Whether `cpu` millicores and `memory` bytes still fit on the node (pool overcommit applied). */
+export function fitsOn(db: MockDb, node: MockNode, cpu: number, memory: number): boolean {
 	const used = allocatedOn(db, node.id);
+	const limit = node.capacity.memory_bytes * (OVERCOMMIT[node.pool] ?? 1);
+	return used.cpu_millis + cpu <= node.capacity.cpu_millis && used.memory_bytes + memory <= limit;
+}
+
+function fits(db: MockDb, node: MockNode, spec: ContainerSpec): boolean {
 	const r = requests(spec);
-	const memory = node.capacity.memory_bytes * (OVERCOMMIT[node.pool] ?? 1);
-	return (
-		used.cpu_millis + r.cpu <= node.capacity.cpu_millis && used.memory_bytes + r.memory <= memory
-	);
+	return fitsOn(db, node, r.cpu, r.memory);
 }
 
 function pickNode(db: MockDb, workload: MockWorkload, now: number): MockNode | null {
@@ -326,10 +362,6 @@ function explain(db: MockDb, workload: MockWorkload, now: number): Unschedulable
 }
 
 function place(db: MockDb, workload: MockWorkload, node: MockNode, now: number): MockInstance {
-	const base = node.instance_subnet.replace(/\.0\/24$/, '');
-	const used = new Set(db.instances.filter((i) => i.node_id === node.id).map((i) => i.address));
-	let host = 2;
-	while (used.has(`${base}.${host}`)) host++;
 	const instance: MockInstance = {
 		id: uuid(now),
 		workload_id: workload.id,
@@ -337,13 +369,25 @@ function place(db: MockDb, workload: MockWorkload, node: MockNode, now: number):
 		generation: workload.generation,
 		state: 'pending',
 		since: now,
-		address: `${base}.${host}`,
+		address: freeAddress(db, node),
 		restarts: 0,
 		started_at: null,
 		message: null
 	};
 	db.instances.push(instance);
 	return instance;
+}
+
+/** The next unused address in the node's instance subnet (workload and database instances). */
+export function freeAddress(db: MockDb, node: MockNode): string {
+	const base = node.instance_subnet.replace(/\.0\/24$/, '');
+	const used = new Set([
+		...db.instances.filter((i) => i.node_id === node.id).map((i) => i.address),
+		...databaseInstancesOn(db, node.id).map(({ instance }) => instance.address)
+	]);
+	let host = 2;
+	while (used.has(`${base}.${host}`)) host++;
+	return `${base}.${host}`;
 }
 
 function stop(instance: MockInstance, now: number): void {
@@ -461,9 +505,9 @@ export function tick(db: MockDb, now = Date.now()): void {
 
 	for (const node of db.nodes) {
 		if (node.status !== 'draining') continue;
-		node.drained = !db.instances.some(
-			(i) => i.node_id === node.id && (isActive(i) || i.state === 'stopping')
-		);
+		node.drained =
+			!db.instances.some((i) => i.node_id === node.id && (isActive(i) || i.state === 'stopping')) &&
+			databaseInstancesOn(db, node.id).length === 0;
 	}
 }
 

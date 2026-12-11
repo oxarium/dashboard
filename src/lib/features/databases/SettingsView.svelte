@@ -1,0 +1,305 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { describeError, hasCode } from '#lib/api/errors.js';
+	import { keys } from '#lib/api/keys.js';
+	import { dbKeys } from './keys';
+	import { queryClient } from '#lib/api/query-client.js';
+	import type { Extension, ExtensionName } from '#lib/api/types.js';
+	import { EXTENSIONS } from './constants';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Field from '#lib/components/common/Field.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { documentVisible } from '#lib/features/fleet/live.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+	import {
+		applyDatabase,
+		deleteDatabase,
+		dropExtension,
+		extensionsQuery,
+		installExtension,
+		refreshDatabase,
+		rotateCredentials,
+		updateDatabase
+	} from './api';
+	import { useDatabase } from './context.svelte';
+	import GatedButton from './GatedButton.svelte';
+
+	const database = useDatabase();
+	const db = $derived(database.db);
+
+	// ------------------------------------------------------------------ statement timeout
+	const settingsGate = $derived(database.gate('settings'));
+	let seconds = $state(String(Math.round(database.db.statement_timeout_ms / 1000)));
+	let timeoutError = $state<string>();
+	let saving = $state(false);
+
+	async function saveTimeout(event: SubmitEvent) {
+		event.preventDefault();
+		if (!settingsGate.allowed || saving) return;
+		const value = Number(seconds);
+		if (!Number.isInteger(value) || value < 1 || value > 600) {
+			timeoutError = m.db_timeout_range();
+			return;
+		}
+		timeoutError = undefined;
+		saving = true;
+		try {
+			applyDatabase(await updateDatabase(db.id, value * 1000));
+			toast.success(m.settings_saved());
+		} catch (error) {
+			timeoutError = describeError(error);
+		} finally {
+			saving = false;
+		}
+	}
+
+	// ------------------------------------------------------------------------ extensions
+	type ExtensionState = 'on' | 'off' | 'installing' | 'dropping';
+	const extensionGate = $derived(database.gate('extension'));
+	const extensions = createQuery(() => ({
+		...extensionsQuery(db.id),
+		refetchInterval: (query: { state: { data?: Extension[] } }) =>
+			documentVisible() && pendingIn(query.state.data) ? 3000 : false,
+		refetchIntervalInBackground: false
+	}));
+
+	function stateOf(name: ExtensionName, list: Extension[] | undefined): ExtensionState {
+		const wanted = db.extensions.includes(name);
+		const installed = list?.find((e) => e.name === name)?.installed ?? false;
+		if (wanted) return installed ? 'on' : 'installing';
+		return installed ? 'dropping' : 'off';
+	}
+	function pendingIn(list: Extension[] | undefined): boolean {
+		return EXTENSIONS.some((name) => {
+			const state = stateOf(name, list);
+			return state === 'installing' || state === 'dropping';
+		});
+	}
+
+	let busy = $state<ExtensionName | null>(null);
+	let extensionErrors = $state<Partial<Record<ExtensionName, string>>>({});
+
+	async function toggle(name: ExtensionName, on: boolean) {
+		if (!extensionGate.allowed || busy) return;
+		busy = name;
+		extensionErrors = { ...extensionErrors, [name]: undefined };
+		try {
+			const result = on ? await installExtension(db.id, name) : await dropExtension(db.id, name);
+			if (result.kind === 'pending') toast.info(m.db_change_pending());
+			await Promise.all([
+				refreshDatabase(db),
+				queryClient.invalidateQueries({ queryKey: dbKeys.extensions(db.id) })
+			]);
+		} catch (error) {
+			const inUse = !on && hasCode(error, 'extension_in_use');
+			extensionErrors = {
+				...extensionErrors,
+				[name]: inUse ? m.db_extension_in_use({ name }) : describeError(error)
+			};
+		} finally {
+			busy = null;
+		}
+	}
+
+	const DESCRIPTION: Record<ExtensionName, () => string> = {
+		vector: m.db_ext_vector,
+		pg_stat_statements: m.db_ext_pg_stat_statements,
+		pgcrypto: m.db_ext_pgcrypto,
+		citext: m.db_ext_citext,
+		pg_trgm: m.db_ext_pg_trgm
+	};
+
+	// ------------------------------------------------------------------------- passwords
+	const rotateGate = $derived(database.gate('rotate'));
+	let rotating = $state<'app' | 'migration' | null>(null);
+	let rotateOpen = $state(false);
+	const ROTATABLE = ['app', 'migration'] as const;
+	const VARIABLE = { app: 'DATABASE_URL', migration: 'DATABASE_MIGRATION_URL' } as const;
+	const rotateBody = $derived.by(() => {
+		if (!rotating) return '';
+		const variable = VARIABLE[rotating];
+		return db.connection.variables.includes(variable)
+			? m.db_rotate_body({ variable })
+			: m.db_rotate_body_generic();
+	});
+
+	async function rotate() {
+		const role = rotating;
+		if (!role) return;
+		const result = await rotateCredentials(db.id, role);
+		toast.success(result.kind === 'pending' ? m.db_change_pending() : m.db_rotated({ role }));
+		void refreshDatabase(db);
+	}
+
+	// ---------------------------------------------------------------------------- delete
+	const deleteGate = $derived(database.gate('delete'));
+	let deleteOpen = $state(false);
+
+	async function remove(typed: string) {
+		await deleteDatabase(db.id, typed);
+		toast.success(m.db_deleted({ ref: db.ref }));
+		applyDatabase({ ...db, status: 'deleting' });
+		void refreshDatabase(db);
+		if (db.environment_id) {
+			void queryClient.invalidateQueries({ queryKey: keys.variables(db.environment_id) });
+		}
+		if (db.project_id) {
+			void queryClient.invalidateQueries({ queryKey: keys.environments(db.project_id) });
+		}
+		void goto(database.base);
+	}
+
+	const section = 'grid gap-3';
+	const panel = 'rounded-xl border bg-surface';
+</script>
+
+<div class="grid max-w-3xl gap-8">
+	<section aria-labelledby="db-timeout" class={section}>
+		<h2 id="db-timeout" class="text-sm font-semibold">{m.db_statement_timeout()}</h2>
+		<form
+			class="{panel} flex flex-wrap items-end gap-3 px-4 py-4"
+			onsubmit={saveTimeout}
+			novalidate
+		>
+			<Field id="db-timeout-seconds" label={m.db_seconds_unit()} error={timeoutError} class="w-40">
+				{#snippet children(props)}
+					<Input
+						{...props}
+						type="number"
+						inputmode="numeric"
+						min="1"
+						max="600"
+						step="1"
+						bind:value={seconds}
+						readonly={!settingsGate.allowed}
+						class="tabular-nums"
+					/>
+				{/snippet}
+			</Field>
+			<div class={timeoutError ? 'mb-6' : ''}>
+				<GatedButton gate={settingsGate} type="submit" disabled={saving}>
+					{saving ? m.state_saving() : m.action_save()}
+				</GatedButton>
+			</div>
+		</form>
+	</section>
+
+	<section aria-labelledby="db-extensions" class={section}>
+		<h2 id="db-extensions" class="text-sm font-semibold">{m.db_extensions()}</h2>
+		{#if extensions.isPending}
+			<RowsSkeleton rows={5} columns={2} />
+		{:else if extensions.isError}
+			<QueryError error={extensions.error} retry={() => extensions.refetch()} />
+		{:else}
+			<ul class="{panel} divide-y" data-testid="db-extensions">
+				{#each EXTENSIONS as name (name)}
+					{@const state = stateOf(name, extensions.data)}
+					{@const on = state === 'on' || state === 'installing'}
+					{@const error = extensionErrors[name]}
+					<li class="grid gap-1 px-4 py-2.5">
+						<div class="flex items-center gap-3">
+							<div class="grid min-w-0 flex-1 gap-0.5">
+								<span class="font-mono text-[13px]">{name}</span>
+								<span class="text-xs text-gray-11">{DESCRIPTION[name]()}</span>
+							</div>
+							{#if state === 'installing' || state === 'dropping'}
+								<span class="text-xs text-accent-text" role="status">
+									{state === 'installing' ? m.db_extension_installing() : m.db_extension_dropping()}
+								</span>
+							{/if}
+							<button
+								type="button"
+								role="switch"
+								aria-checked={on}
+								aria-label={extensionGate.allowed
+									? m.db_extension_toggle({ name })
+									: `${m.db_extension_toggle({ name })}. ${extensionGate.reason}`}
+								aria-disabled={!extensionGate.allowed ||
+									busy !== null ||
+									state === 'dropping' ||
+									state === 'installing'}
+								data-tooltip={extensionGate.reason}
+								class={cn(
+									'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
+									on ? 'border-foreground bg-foreground' : 'border-line-strong bg-gray-4'
+								)}
+								onclick={() => {
+									if (state === 'on' || state === 'off') void toggle(name, !on);
+								}}
+							>
+								<span
+									class={cn(
+										'inline-block size-3.5 rounded-full bg-surface shadow-sm transition-transform',
+										on ? 'translate-x-4' : 'translate-x-0.5'
+									)}
+								></span>
+							</button>
+						</div>
+						{#if error}
+							<p class="text-sm text-danger-text" role="alert">{error}</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	<section aria-labelledby="db-passwords" class={section}>
+		<h2 id="db-passwords" class="text-sm font-semibold">{m.db_credentials()}</h2>
+		<ul class="{panel} divide-y">
+			{#each ROTATABLE as role (role)}
+				<li class="flex flex-wrap items-center gap-3 px-4 py-2.5">
+					<span class="font-mono text-[13px]">{role}</span>
+					{#if db.connection.variables.includes(VARIABLE[role])}
+						<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
+					{/if}
+					<GatedButton
+						class="ml-auto"
+						gate={rotateGate}
+						label={m.db_rotate_named({ role })}
+						onclick={() => {
+							rotating = role;
+							rotateOpen = true;
+						}}
+					>
+						{m.db_rotate()}
+					</GatedButton>
+				</li>
+			{/each}
+		</ul>
+	</section>
+
+	<section aria-labelledby="db-delete" class={section}>
+		<h2 id="db-delete" class="text-sm font-semibold text-danger-text">{m.db_delete()}</h2>
+		<div class="{panel} flex flex-wrap items-center gap-3 border-danger/30 px-4 py-3">
+			<p class="min-w-0 flex-1 text-sm text-gray-11">
+				{m.db_delete_body({ days: db.backup.retention_days })}
+			</p>
+			<GatedButton gate={deleteGate} variant="destructive" onclick={() => (deleteOpen = true)}>
+				{m.db_delete()}
+			</GatedButton>
+		</div>
+	</section>
+</div>
+
+<ConfirmDialog
+	bind:open={rotateOpen}
+	title={m.db_rotate_title({ role: rotating ?? '' })}
+	description={rotateBody}
+	confirmLabel={m.db_rotate()}
+	onConfirm={rotate}
+/>
+<TypeToConfirm
+	bind:open={deleteOpen}
+	title={m.db_delete_title({ ref: db.ref })}
+	description={m.db_delete_body({ days: db.backup.retention_days })}
+	name={db.ref}
+	confirmLabel={m.db_delete()}
+	onConfirm={remove}
+/>

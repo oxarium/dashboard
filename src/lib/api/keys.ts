@@ -42,4 +42,5 @@ export const keys = {
 	workload: (workloadId: string) => ['fleet', 'workload', workloadId] as const,
 	operators: ['fleet', 'operators'] as const,
 	adminAudit: (filters: AuditFilters) => ['fleet', 'audit', filters] as const
+	// Database keys live in features/databases/keys.ts (kept out of the app shell).
 };

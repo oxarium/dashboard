@@ -58,6 +58,38 @@ export type UpdateSystemWorkloadRequest = S['UpdateSystemWorkloadRequest'];
 export type Operation = S['Operation'];
 export type Operator = S['Operator'];
 
+// Databases (iteration 3, see contract/database.md).
+export type DatabaseKind = S['DatabaseKind'];
+export type DatabaseTier = S['DatabaseTier'];
+export type DatabaseStatus = S['DatabaseStatus'];
+export type DatabaseStatusMessage = NonNullable<S['Database']['status_message']>;
+export type DbRole = S['DbRole'];
+export type ExtensionName = S['ExtensionName'];
+export type Database = S['Database'];
+export type DatabaseList = S['DatabaseList'];
+export type Backup = S['Backup'];
+export type BackupList = S['BackupList'];
+export type RestoreRequest = S['RestoreRequest'];
+export type RestoreTarget = RestoreRequest['target'];
+export type Extension = S['Extension'];
+export type DatabaseSchema = S['DatabaseSchema'];
+export type SchemaInfo = DatabaseSchema['schemas'][number];
+export type TableInfo = SchemaInfo['tables'][number];
+export type ColumnInfo = TableInfo['columns'][number];
+export type QueryRequest = S['QueryRequest'];
+export type QueryResult = S['QueryResult'];
+export type QueryValue = QueryResult['rows'][number][number];
+export type DbSession = S['DbSession'];
+export type DbSessionCreated = S['DbSessionCreated'];
+export type WorkspaceDatabaseGrant = S['WorkspaceDatabaseGrant'];
+export type GrantPrivilege = WorkspaceDatabaseGrant['privileges'][number];
+export type WorkspaceDatabaseAccess = S['WorkspaceDatabaseAccess'];
+export type AdminDatabase = S['AdminDatabase'];
+export type AdminDatabasePage = S['AdminDatabasePage'];
+export type AdminUpdateDatabaseRequest = S['AdminUpdateDatabaseRequest'];
+export type MoveDatabaseRequest = S['MoveDatabaseRequest'];
+export type ApprovalAction = Approval['action'];
+
 export const POOLS = [
 	'system',
 	'edge',
@@ -83,7 +115,9 @@ export const TOKEN_SCOPES = [
 	'variables:write',
 	'approvals:read',
 	'audit:read',
-	'members:read'
+	'members:read',
+	'databases:read',
+	'databases:write'
 ] as const satisfies readonly TokenScope[];
 
 const RANK: Record<Role, number> = { viewer: 0, developer: 1, admin: 2, owner: 3 };

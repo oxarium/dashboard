@@ -1,0 +1,363 @@
+// Databases (iteration 3): project and Workspace DBs, console, backups, logins; operators' view
+// under /v1/admin/databases. Writes by people never need approval, but every write still handles
+// `202` (held for approval) because the same endpoints serve tokens.
+import { ApiError, api, unwrap, unwrapWithStatus } from '#lib/api/client.js';
+import { hasCode } from '#lib/api/errors.js';
+import { dbKeys, type DatabaseFilters } from './keys';
+import type {
+	AdminDatabase,
+	AdminUpdateDatabaseRequest,
+	Approval,
+	Database,
+	DbRole,
+	DbSessionCreated,
+	Extension,
+	ExtensionName,
+	MoveDatabaseRequest,
+	QueryRequest,
+	QueryResult,
+	RestoreTarget,
+	WorkspaceDatabaseAccess,
+	WorkspaceDatabaseGrant
+} from '#lib/api/types.js';
+import { queryClient } from '#lib/api/query-client.js';
+import { documentVisible } from '#lib/features/fleet/live.js';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+import { isTransitional } from './status';
+
+/** Status is polled every 5 s while it is changing and the tab is visible; otherwise not at all. */
+export const POLL_MS = 5_000;
+
+type WithStatus = { state: { data?: Pick<Database, 'status'> | null | undefined } };
+
+function pollWhileTransitional() {
+	return {
+		refetchInterval: (query: WithStatus): number | false =>
+			documentVisible() && isTransitional(query.state.data?.status) ? POLL_MS : false,
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: true
+	} as const;
+}
+
+const dbPath = (databaseId: string) => ({ params: { path: { database_id: databaseId } } });
+
+// ------------------------------------------------------------------------------ queries
+
+export const projectDatabasesQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: dbKeys.projectDatabases(projectId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					api.GET('/v1/projects/{project_id}/databases', {
+						params: { path: { project_id: projectId } }
+					})
+				)
+			).data,
+		refetchInterval: (query): number | false =>
+			documentVisible() && (query.state.data ?? []).some((db) => isTransitional(db.status))
+				? POLL_MS
+				: false,
+		refetchIntervalInBackground: false
+	});
+
+export const databaseQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.database(databaseId),
+		queryFn: () => unwrap(api.GET('/v1/databases/{database_id}', dbPath(databaseId))),
+		...pollWhileTransitional()
+	});
+
+/** The Workspace DB, or null when it has not been created (404). */
+export const workspaceDatabaseQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: dbKeys.workspaceDatabase(workspaceId),
+		queryFn: async (): Promise<Database | null> => {
+			try {
+				return await unwrap(
+					api.GET('/v1/workspaces/{workspace_id}/database', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				);
+			} catch (error) {
+				if (hasCode(error, 'not_found')) return null;
+				throw error;
+			}
+		},
+		...pollWhileTransitional()
+	});
+
+export const backupsQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.backups(databaseId),
+		queryFn: () => unwrap(api.GET('/v1/databases/{database_id}/backups', dbPath(databaseId)))
+	});
+
+export const extensionsQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.extensions(databaseId),
+		queryFn: async () =>
+			(await unwrap(api.GET('/v1/databases/{database_id}/extensions', dbPath(databaseId)))).data
+	});
+
+export const schemaQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.schema(databaseId),
+		queryFn: async () =>
+			(await unwrap(api.GET('/v1/databases/{database_id}/schema', dbPath(databaseId)))).schemas,
+		staleTime: 60_000
+	});
+
+export const sessionsQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.sessions(databaseId),
+		queryFn: async () =>
+			(await unwrap(api.GET('/v1/databases/{database_id}/sessions', dbPath(databaseId)))).data
+	});
+
+/** One page of the table viewer: generated, read-only SQL (see sql.ts). */
+export const rowsQuery = (databaseId: string, sql: string, maxRows: number) =>
+	queryOptions({
+		queryKey: dbKeys.rows(databaseId, sql),
+		queryFn: async () => {
+			const change = await runQuery(databaseId, {
+				sql,
+				read_only: true,
+				max_rows: maxRows,
+				timeout_ms: 10_000
+			});
+			// Read-only statements never wait for approval; treat anything else as a failure.
+			if (change.kind !== 'applied') throw new ApiError({ status: 202, code: 'unknown' });
+			return change.value;
+		},
+		staleTime: 30_000,
+		gcTime: 60_000,
+		retry: false
+	});
+
+export const workspaceAccessQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: dbKeys.workspaceDatabaseAccess(workspaceId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					api.GET('/v1/workspaces/{workspace_id}/database/access', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				)
+			).data
+	});
+
+export const adminDatabasesQuery = (filters: DatabaseFilters = {}) =>
+	infiniteQueryOptions({
+		queryKey: dbKeys.adminDatabases(filters),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				api.GET('/v1/admin/databases', {
+					params: {
+						query: {
+							limit: 50,
+							...(filters.nodeId ? { node_id: filters.nodeId } : {}),
+							...(filters.tier ? { tier: filters.tier } : {}),
+							...(filters.status ? { status: filters.status } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined,
+		refetchInterval: (query): number | false =>
+			documentVisible() &&
+			(query.state.data?.pages ?? []).some((page) =>
+				page.data.some((db) => isTransitional(db.status))
+			)
+				? POLL_MS
+				: false,
+		refetchIntervalInBackground: false
+	});
+
+export const adminDatabaseQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.adminDatabase(databaseId),
+		queryFn: () => unwrap(api.GET('/v1/admin/databases/{database_id}', dbPath(databaseId))),
+		...pollWhileTransitional()
+	});
+
+// ---------------------------------------------------------------------------- changes
+
+/** A write either took effect or waits for an owner/admin to approve it (202). */
+export type Change<T> = { kind: 'applied'; value: T } | { kind: 'pending'; approval: Approval };
+
+async function change<T>(
+	call: Promise<{ data?: unknown; error?: unknown; response: Response }>
+): Promise<Change<T>> {
+	const { status, data } = await unwrapWithStatus(call);
+	return status === 202
+		? { kind: 'pending', approval: data as Approval }
+		: { kind: 'applied', value: data as T };
+}
+
+const approvalHeader = (approvalId?: string) =>
+	approvalId ? { 'X-Approval-Id': approvalId } : undefined;
+
+export const createDatabase = (environmentId: string): Promise<Change<Database>> =>
+	change<Database>(
+		api.POST('/v1/environments/{environment_id}/database', {
+			params: { path: { environment_id: environmentId } }
+		})
+	);
+
+export const createWorkspaceDatabase = (workspaceId: string): Promise<Database> =>
+	unwrap(
+		api.POST('/v1/workspaces/{workspace_id}/database', {
+			params: { path: { workspace_id: workspaceId } }
+		})
+	);
+
+export const updateDatabase = (databaseId: string, statementTimeoutMs: number): Promise<Database> =>
+	unwrap(
+		api.PATCH('/v1/databases/{database_id}', {
+			...dbPath(databaseId),
+			body: { statement_timeout_ms: statementTimeoutMs }
+		})
+	);
+
+export async function deleteDatabase(databaseId: string, confirmName: string): Promise<void> {
+	await unwrap(
+		api.DELETE('/v1/databases/{database_id}', {
+			...dbPath(databaseId),
+			body: { confirm_name: confirmName }
+		})
+	);
+}
+
+export const backupNow = (databaseId: string): Promise<Change<undefined>> =>
+	change<undefined>(api.POST('/v1/databases/{database_id}/backups', dbPath(databaseId)));
+
+export const restoreDatabase = (
+	databaseId: string,
+	target: RestoreTarget,
+	confirmName: string
+): Promise<Change<Database>> =>
+	change<Database>(
+		api.POST('/v1/databases/{database_id}/restore', {
+			...dbPath(databaseId),
+			body: { target, confirm_name: confirmName }
+		})
+	);
+
+export const rotateCredentials = (
+	databaseId: string,
+	role: 'app' | 'migration'
+): Promise<Change<undefined>> =>
+	change<undefined>(
+		api.POST('/v1/databases/{database_id}/credentials/rotate', {
+			...dbPath(databaseId),
+			body: { role }
+		})
+	);
+
+const extensionPath = (databaseId: string, name: ExtensionName) => ({
+	params: { path: { database_id: databaseId, extension: name } }
+});
+
+export const installExtension = (
+	databaseId: string,
+	name: ExtensionName
+): Promise<Change<Extension>> =>
+	change<Extension>(
+		api.PUT('/v1/databases/{database_id}/extensions/{extension}', extensionPath(databaseId, name))
+	);
+
+export const dropExtension = (
+	databaseId: string,
+	name: ExtensionName
+): Promise<Change<undefined>> =>
+	change<undefined>(
+		api.DELETE(
+			'/v1/databases/{database_id}/extensions/{extension}',
+			extensionPath(databaseId, name)
+		)
+	);
+
+export const runQuery = (
+	databaseId: string,
+	body: QueryRequest,
+	approvalId?: string
+): Promise<Change<QueryResult>> =>
+	change<QueryResult>(
+		api.POST('/v1/databases/{database_id}/query', {
+			params: { path: { database_id: databaseId }, header: approvalHeader(approvalId) },
+			body
+		})
+	);
+
+export const createSession = (
+	databaseId: string,
+	role: DbRole,
+	ttlSeconds: number
+): Promise<Change<DbSessionCreated>> =>
+	change<DbSessionCreated>(
+		api.POST('/v1/databases/{database_id}/sessions', {
+			...dbPath(databaseId),
+			body: { role, ttl_s: ttlSeconds }
+		})
+	);
+
+export async function revokeSession(databaseId: string, sessionId: string): Promise<void> {
+	await unwrap(
+		api.DELETE('/v1/databases/{database_id}/sessions/{db_session_id}', {
+			params: { path: { database_id: databaseId, db_session_id: sessionId } }
+		})
+	);
+}
+
+export const putWorkspaceAccess = (
+	workspaceId: string,
+	projectId: string,
+	grants: WorkspaceDatabaseGrant[]
+): Promise<WorkspaceDatabaseAccess> =>
+	unwrap(
+		api.PUT('/v1/workspaces/{workspace_id}/database/access/{project_id}', {
+			params: { path: { workspace_id: workspaceId, project_id: projectId } },
+			body: { grants }
+		})
+	);
+
+export const adminUpdateDatabase = (
+	databaseId: string,
+	body: AdminUpdateDatabaseRequest
+): Promise<AdminDatabase> =>
+	unwrap(api.PATCH('/v1/admin/databases/{database_id}', { ...dbPath(databaseId), body }));
+
+export const moveDatabase = (
+	databaseId: string,
+	body: MoveDatabaseRequest
+): Promise<AdminDatabase> =>
+	unwrap(api.POST('/v1/admin/databases/{database_id}/move', { ...dbPath(databaseId), body }));
+
+/** Puts a database the API just returned into every cache that shows it. */
+export function applyDatabase(db: Database): void {
+	queryClient.setQueryData(dbKeys.database(db.id), db);
+	if (db.project_id) {
+		queryClient.setQueryData<Database[]>(dbKeys.projectDatabases(db.project_id), (list) => {
+			if (!list) return list;
+			return list.some((item) => item.id === db.id)
+				? list.map((item) => (item.id === db.id ? db : item))
+				: [...list, db];
+		});
+	} else {
+		queryClient.setQueryData(dbKeys.workspaceDatabase(db.workspace_id), db);
+	}
+}
+
+/** After a change: the database, its lists and its project's list are refetched once. */
+export async function refreshDatabase(db: Pick<Database, 'id' | 'project_id' | 'workspace_id'>) {
+	await Promise.all([
+		queryClient.invalidateQueries({ queryKey: dbKeys.database(db.id) }),
+		db.project_id
+			? queryClient.invalidateQueries({ queryKey: dbKeys.projectDatabases(db.project_id) })
+			: queryClient.invalidateQueries({ queryKey: dbKeys.workspaceDatabase(db.workspace_id) })
+	]);
+}

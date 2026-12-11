@@ -1,12 +1,50 @@
 // Request handlers implementing the contract (contract/openapi.yaml) against MockDb.
 // Development only. Behaviour mirrors the contract closely enough to build and test the UI:
 // roles, CSRF-free cookie session, bearer tokens, approvals (202) for token changes on production,
-// the two-step verification requirement and the fleet (`/v1/admin/*`, simulated in ./fleet).
+// the two-step verification requirement, the fleet (`/v1/admin/*`, simulated in ./fleet) and
+// managed databases (./database-routes, simulated in ./databases).
 import type { Actor, ContainerSpec, Pool, Role, TokenScope } from '#lib/api/types.js';
-import { POOLS, TOKEN_SCOPES, hasRole } from '#lib/api/types.js';
+import { POOLS, TOKEN_SCOPES } from '#lib/api/types.js';
+import {
+	DAY,
+	EMAIL,
+	Problem,
+	accountView,
+	actorOf,
+	approvalView,
+	audit,
+	changeReason,
+	empty,
+	environmentById,
+	fail,
+	isOperator,
+	json,
+	memberWorkspaces,
+	mfaRequired,
+	nameRules,
+	now,
+	ownersOf,
+	paginate,
+	problemResponse,
+	projectById,
+	requireAccount,
+	requireOperator,
+	requireRole,
+	requireScope,
+	roleIn,
+	startSession,
+	str,
+	tokenView,
+	uniqueSlug,
+	validate,
+	workspaceById,
+	workspaceView,
+	type Ctx,
+	type Handler,
+	type Principal
+} from './context';
 import {
 	randomToken,
-	slugify,
 	uuid,
 	type MockAccount,
 	type MockApproval,
@@ -25,297 +63,8 @@ import {
 	workloadView
 } from './fleet';
 import { randomSecret, verifyTotp } from './totp';
-
-type Principal =
-	| { kind: 'account'; account: MockAccount; sessionId: string }
-	| { kind: 'token'; token: MockToken };
-
-type Ctx = {
-	db: MockDb;
-	req: Request;
-	url: URL;
-	params: Record<string, string>;
-	body: Record<string, unknown>;
-	principal: Principal | null;
-};
-
-type Handler = (ctx: Ctx) => Response | Promise<Response>;
-
-const DAY = 24 * 3600 * 1000;
-const now = () => new Date().toISOString();
-
-// ------------------------------------------------------------------ responses
-
-class Problem extends Error {
-	constructor(
-		readonly status: number,
-		readonly code: string,
-		readonly errors?: { field: string; code: string }[]
-	) {
-		super(code);
-	}
-}
-
-function json(status: number, body: unknown): Response {
-	return new Response(JSON.stringify(body), {
-		status,
-		headers: { 'content-type': 'application/json', 'x-request-id': uuid() }
-	});
-}
-
-function empty(): Response {
-	return new Response(null, { status: 204, headers: { 'x-request-id': uuid() } });
-}
-
-function problemResponse(problem: Problem): Response {
-	const requestId = uuid();
-	return new Response(
-		JSON.stringify({
-			type: 'about:blank',
-			title: problem.code.replace(/_/g, ' '),
-			status: problem.status,
-			code: problem.code,
-			detail: `Mock: ${problem.code}`,
-			...(problem.errors ? { errors: problem.errors } : {}),
-			request_id: requestId
-		}),
-		{
-			status: problem.status,
-			headers: { 'content-type': 'application/problem+json', 'x-request-id': requestId }
-		}
-	);
-}
-
-const fail = (status: number, code: string, errors?: { field: string; code: string }[]): never => {
-	throw new Problem(status, code, errors);
-};
-
-// ------------------------------------------------------------------ validation helpers
-
-function str(body: Record<string, unknown>, field: string): string {
-	const value = body[field];
-	return typeof value === 'string' ? value : '';
-}
-
-function validate(rules: [field: string, ok: boolean, code: string][]): void {
-	const errors = rules.filter(([, ok]) => !ok).map(([field, , code]) => ({ field, code }));
-	if (errors.length) fail(422, 'validation_failed', errors);
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function nameRules(field: string, value: string, max: number): [string, boolean, string][] {
-	return [
-		[field, value.trim().length > 0, 'required'],
-		[field, value.length <= max, 'too_long']
-	];
-}
-
-// ------------------------------------------------------------------ auth helpers
-
-function requireAccount(ctx: Ctx): MockAccount {
-	if (!ctx.principal) fail(401, 'unauthenticated');
-	if (ctx.principal!.kind !== 'account') fail(403, 'forbidden');
-	return (ctx.principal as { account: MockAccount }).account;
-}
-
-function actorOf(principal: Principal): Actor {
-	return principal.kind === 'account'
-		? { type: 'account', id: principal.account.id, name: principal.account.name }
-		: { type: 'token', id: principal.token.id, name: principal.token.name };
-}
-
-/** Role of the caller in a workspace; tokens get a role from their scopes. */
-function roleIn(ctx: Ctx, workspaceId: string): Role {
-	const p = ctx.principal;
-	if (!p) return fail(401, 'unauthenticated');
-	if (p.kind === 'token') {
-		if (p.token.workspace_id !== workspaceId) fail(404, 'not_found');
-		return p.token.scopes.some((s) => s.endsWith(':write')) ? 'developer' : 'viewer';
-	}
-	const membership = ctx.db.memberships.find(
-		(m) => m.workspace_id === workspaceId && m.account_id === p.account.id
-	);
-	if (!membership) fail(404, 'not_found');
-	return membership!.role;
-}
-
-function requireRole(ctx: Ctx, workspaceId: string, min: Role): Role {
-	const role = roleIn(ctx, workspaceId);
-	if (!hasRole(role, min)) fail(403, 'forbidden');
-	return role;
-}
-
-function requireScope(ctx: Ctx, scope: TokenScope, projectId?: string): void {
-	const p = ctx.principal;
-	if (p?.kind !== 'token') return;
-	if (!p.token.scopes.includes(scope)) fail(403, 'forbidden');
-	if (projectId && p.token.project_id && p.token.project_id !== projectId) fail(404, 'not_found');
-}
-
-/** X-Change-Reason (AG-05): trimmed, control characters stripped, at most 500 characters. */
-function changeReason(ctx: Ctx): string | null {
-	// eslint-disable-next-line no-control-regex -- stripping control characters is the point
-	const raw = (ctx.req.headers.get('x-change-reason') ?? '').replace(/[\u0000-\u001f\u007f]/g, '');
-	const reason = raw.trim().slice(0, 500);
-	return reason || null;
-}
-
-function audit(
-	ctx: Ctx,
-	workspaceId: string | null,
-	action: string,
-	resource: { type: string; id: string | null; name: string } | null,
-	extra: { project_id?: string | null; metadata?: Record<string, unknown>; actor?: Actor } = {}
-): void {
-	ctx.db.audit.unshift({
-		id: uuid(),
-		workspace_id: workspaceId,
-		occurred_at: now(),
-		actor:
-			extra.actor ??
-			(ctx.principal ? actorOf(ctx.principal) : { type: 'system', id: null, name: 'System' }),
-		action,
-		resource,
-		project_id: extra.project_id ?? null,
-		ip: '127.0.0.1',
-		metadata: {
-			...(extra.metadata ?? {}),
-			...(changeReason(ctx) ? { reason: changeReason(ctx) } : {})
-		}
-	});
-}
-
-// ------------------------------------------------------------------ lookups
-
-function workspaceById(ctx: Ctx, id: string) {
-	const ws = ctx.db.workspaces.find((w) => w.id === id);
-	if (!ws) fail(404, 'not_found');
-	roleIn(ctx, ws!.id);
-	return ws!;
-}
-
-function projectById(ctx: Ctx, id: string) {
-	const project = ctx.db.projects.find((p) => p.id === id);
-	if (!project) fail(404, 'not_found');
-	roleIn(ctx, project!.workspace_id);
-	requireScope(ctx, 'projects:read', project!.id);
-	return project!;
-}
-
-function environmentById(ctx: Ctx, id: string) {
-	const env = ctx.db.environments.find((e) => e.id === id);
-	if (!env) fail(404, 'not_found');
-	const project = projectById(ctx, env!.project_id);
-	return { env: env!, project };
-}
-
-function workspaceView(ctx: Ctx, wsId: string) {
-	const ws = ctx.db.workspaces.find((w) => w.id === wsId)!;
-	return {
-		id: ws.id,
-		name: ws.name,
-		slug: ws.slug,
-		role: roleIn(ctx, ws.id),
-		created_at: ws.created_at
-	};
-}
-
-function isOperator(db: MockDb, accountId: string): boolean {
-	return db.operators.some((o) => o.account_id === accountId);
-}
-
-/** WS-04: owners and admins of any workspace, and operators, must use TOTP. */
-function mfaRequired(db: MockDb, a: MockAccount): boolean {
-	if (a.mfa_enabled) return false;
-	return (
-		isOperator(db, a.id) ||
-		db.memberships.some((m) => m.account_id === a.id && (m.role === 'owner' || m.role === 'admin'))
-	);
-}
-
-function accountView(db: MockDb, a: MockAccount) {
-	return {
-		id: a.id,
-		email: a.email,
-		name: a.name,
-		mfa_enabled: a.mfa_enabled,
-		mfa_required: mfaRequired(db, a),
-		operator: isOperator(db, a.id),
-		created_at: a.created_at
-	};
-}
-
-/** `/v1/admin/*`: cookie sessions of operators only; everyone else gets 404. */
-function requireOperator(ctx: Ctx): MockAccount {
-	const p = ctx.principal;
-	if (!p) return fail(401, 'unauthenticated');
-	if (p.kind !== 'account' || !isOperator(ctx.db, p.account.id)) fail(404, 'not_found');
-	return (p as { account: MockAccount }).account;
-}
-
-function tokenView(t: MockToken) {
-	return {
-		id: t.id,
-		name: t.name,
-		prefix: t.prefix,
-		scopes: t.scopes,
-		project_id: t.project_id,
-		expires_at: t.expires_at,
-		last_used_at: t.last_used_at,
-		created_by: t.created_by,
-		created_at: t.created_at
-	};
-}
-
-function approvalView(a: MockApproval) {
-	if (a.status === 'pending' && Date.parse(a.expires_at) < Date.now()) {
-		a.status = 'expired';
-		a.value = null;
-	}
-	const { value: _secret, ...rest } = a;
-	void _secret;
-	return rest;
-}
-
-function paginate<T>(ctx: Ctx, items: T[]) {
-	const limit = Math.min(Math.max(Number(ctx.url.searchParams.get('limit') ?? 50) || 50, 1), 100);
-	const cursor = ctx.url.searchParams.get('cursor');
-	const start = cursor ? Number(atob(cursor)) || 0 : 0;
-	const data = items.slice(start, start + limit);
-	const next = start + limit < items.length ? btoa(String(start + limit)) : null;
-	return { data, next_cursor: next };
-}
-
-function startSession(ctx: Ctx, account: MockAccount): void {
-	const session = {
-		id: uuid(),
-		account_id: account.id,
-		created_at: now(),
-		last_seen_at: now(),
-		ip: '127.0.0.1',
-		user_agent: navigator.userAgent
-	};
-	ctx.db.sessions.push(session);
-	ctx.db.current_session = session.id;
-}
-
-function memberWorkspaces(ctx: Ctx, accountId: string) {
-	return ctx.db.memberships
-		.filter((m) => m.account_id === accountId)
-		.map((m) => workspaceView(ctx, m.workspace_id));
-}
-
-function uniqueSlug(taken: string[], name: string): string {
-	const base = slugify(name);
-	let slug = base;
-	for (let i = 2; taken.includes(slug); i++) slug = `${base}-${i}`;
-	return slug;
-}
-
-function ownersOf(db: MockDb, workspaceId: string): number {
-	return db.memberships.filter((m) => m.workspace_id === workspaceId && m.role === 'owner').length;
-}
+import { applyDatabaseApproval, databaseRoutes } from './database-routes';
+import { databaseInstanceViews, dropDatabases, tickDatabases } from './databases';
 
 // ------------------------------------------------------------------ routes
 
@@ -339,7 +88,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					'approvals',
 					'audit',
 					'mfa',
-					'fleet'
+					'fleet',
+					// Iteration 3; off with sessionStorage['oxarium-mock-databases'] = '0'.
+					...(typeof sessionStorage !== 'undefined' &&
+					sessionStorage.getItem('oxarium-mock-databases') === '0'
+						? []
+						: ['databases'])
 				]
 			})
 	],
@@ -736,6 +490,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const envIds = new Set(
 				db.environments.filter((e) => projectIds.has(e.project_id)).map((e) => e.id)
 			);
+			dropDatabases(db, (d) => d.workspace_id === ws.id);
 			db.workspaces = db.workspaces.filter((w) => w !== ws);
 			db.memberships = db.memberships.filter((m) => m.workspace_id !== ws.id);
 			db.projects = db.projects.filter((p) => !projectIds.has(p.id));
@@ -1022,6 +777,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const envIds = new Set(
 				ctx.db.environments.filter((e) => e.project_id === project.id).map((e) => e.id)
 			);
+			dropDatabases(ctx.db, (d) => d.project_id === project.id);
 			ctx.db.projects = ctx.db.projects.filter((p) => p !== project);
 			ctx.db.environments = ctx.db.environments.filter((e) => !envIds.has(e.id));
 			ctx.db.variables = ctx.db.variables.filter((v) => !envIds.has(v.environment_id));
@@ -1093,6 +849,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			requireRole(ctx, project.workspace_id, 'developer');
 			requireScope(ctx, 'projects:write', project.id);
 			if (env.kind === 'production') fail(403, 'production_protected');
+			dropDatabases(ctx.db, (d) => d.environment_id === env.id);
 			ctx.db.environments = ctx.db.environments.filter((e) => e !== env);
 			ctx.db.variables = ctx.db.variables.filter((v) => v.environment_id !== env.id);
 			audit(
@@ -1116,7 +873,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const data = ctx.db.variables
 				.filter((v) => v.environment_id === env.id)
 				.sort((a, b) => a.key.localeCompare(b.key))
-				.map(({ key, updated_at, updated_by }) => ({ key, updated_at, updated_by }));
+				.map(({ key, managed, updated_at, updated_by }) => ({
+					key,
+					managed,
+					updated_at,
+					updated_by
+				}));
 			return json(200, { data });
 		}
 	],
@@ -1135,6 +897,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				['value', typeof value !== 'string' || value.length <= 32768, 'too_long']
 			]);
 			const existing = ctx.db.variables.find((v) => v.environment_id === env.id && v.key === key);
+			// Database URLs are written by the platform.
+			if (existing?.managed) fail(409, 'variable_managed');
 			if (ctx.principal!.kind === 'token' && env.kind === 'production') {
 				const approval: MockApproval = {
 					id: uuid(),
@@ -1146,6 +910,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 						project_name: project.name,
 						environment_id: env.id,
 						environment_name: env.name,
+						environment_kind: env.kind,
 						key,
 						replaces_existing: Boolean(existing)
 					},
@@ -1172,6 +937,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				environment_id: env.id,
 				key,
 				value: '',
+				managed: false,
 				updated_at: now(),
 				updated_by: actorOf(ctx.principal!)
 			};
@@ -1186,7 +952,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				{ type: 'variable', id: null, name: key },
 				{ project_id: project.id, metadata: { environment: env.name, replaced: Boolean(existing) } }
 			);
-			return json(200, { key, updated_at: variable.updated_at, updated_by: variable.updated_by });
+			return json(200, {
+				key,
+				managed: false,
+				updated_at: variable.updated_at,
+				updated_by: variable.updated_by
+			});
 		}
 	],
 	[
@@ -1199,6 +970,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const key = decodeURIComponent(ctx.params.key);
 			const existing = ctx.db.variables.find((v) => v.environment_id === env.id && v.key === key);
 			if (!existing) fail(404, 'not_found');
+			if (existing!.managed) fail(409, 'variable_managed');
 			if (ctx.principal!.kind === 'token' && env.kind === 'production') {
 				const approval: MockApproval = {
 					id: uuid(),
@@ -1210,6 +982,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 						project_name: project.name,
 						environment_id: env.id,
 						environment_name: env.name,
+						environment_kind: env.kind,
 						key,
 						replaces_existing: true
 					},
@@ -1359,8 +1132,14 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const actor: Actor = { type: 'account', id: account.id, name: account.name };
 			const { environment_id: envId, key, project_id: projectId } = approval!.resource;
 			const env = ctx.db.environments.find((e) => e.id === envId);
-			if (env) {
-				const existing = ctx.db.variables.find((v) => v.environment_id === envId && v.key === key);
+			const isVariable = approval!.action.startsWith('variable.') && key !== null;
+			approval!.status = 'approved';
+			approval!.decided_by = actor;
+			approval!.decided_at = now();
+			if (!isVariable) applyDatabaseApproval(ctx, approval!);
+			const existing = ctx.db.variables.find((v) => v.environment_id === envId && v.key === key);
+			// A variable that became managed (a database was created meanwhile) is left alone.
+			if (isVariable && env && !existing?.managed) {
 				if (approval!.action === 'variable.delete') {
 					ctx.db.variables = ctx.db.variables.filter((v) => v !== existing);
 				} else if (existing) {
@@ -1370,24 +1149,19 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				} else {
 					ctx.db.variables.push({
 						environment_id: envId,
-						key,
+						key: key,
 						value: approval!.value ?? '',
+						managed: false,
 						updated_at: now(),
 						updated_by: approval!.requested_by
 					});
 				}
 			}
-			approval!.status = 'approved';
-			approval!.decided_by = actor;
-			approval!.decided_at = now();
 			approval!.value = null;
-			audit(
-				ctx,
-				approval!.workspace_id,
-				'approval.approved',
-				{ type: 'variable', id: null, name: key },
-				{ project_id: projectId }
-			);
+			audit(ctx, approval!.workspace_id, 'approval.approved', approvalResource(approval!), {
+				project_id: projectId,
+				metadata: { action: approval!.action }
+			});
 			return json(200, approvalView(approval!));
 		}
 	],
@@ -1407,13 +1181,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			approval!.decided_at = now();
 			approval!.note = note || null;
 			approval!.value = null;
-			audit(
-				ctx,
-				approval!.workspace_id,
-				'approval.rejected',
-				{ type: 'variable', id: null, name: approval!.resource.key },
-				{ project_id: approval!.resource.project_id }
-			);
+			audit(ctx, approval!.workspace_id, 'approval.rejected', approvalResource(approval!), {
+				project_id: approval!.resource.project_id,
+				metadata: { action: approval!.action }
+			});
 			return json(200, approvalView(approval!));
 		}
 	],
@@ -1467,7 +1238,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const node = nodeOr404(ctx);
 			return json(200, {
 				...nodeView(ctx.db, node),
-				instances: visibleInstances(ctx.db, (i) => i.node_id === node.id)
+				instances: [
+					...visibleInstances(ctx.db, (i) => i.node_id === node.id),
+					...databaseInstanceViews(ctx.db, node.id)
+				]
 			});
 		}
 	],
@@ -1782,7 +1556,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				.map(({ workspace_id: _w, ...e }) => e);
 			return json(200, paginate(ctx, items));
 		}
-	]
+	],
+
+	// ---------------------------------------------------------------- databases (./database-routes)
+	...databaseRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
@@ -1795,6 +1572,19 @@ function workloadOr404(ctx: Ctx) {
 	const workload = ctx.db.workloads.find((w) => w.id === ctx.params.workload);
 	if (!workload) fail(404, 'not_found');
 	return workload!;
+}
+
+/** What an approval is about, for its audit events. */
+function approvalResource(approval: MockApproval) {
+	const {
+		key,
+		database_id: databaseId,
+		database_ref: databaseRef,
+		environment_name
+	} = approval.resource;
+	return key !== null
+		? { type: 'variable', id: null, name: key }
+		: { type: 'database', id: databaseId ?? null, name: databaseRef ?? environment_name };
 }
 
 function operatorView(a: MockAccount, grantedAt: string) {
@@ -1838,6 +1628,9 @@ function checkSpec(value: unknown): ContainerSpec {
 		resources: { cpu_millis: cpu!, memory_bytes: memory! },
 		ports: spec.ports ?? [],
 		sandbox: spec.sandbox ?? 'runc',
+		identity: spec.identity ?? null,
+		network: spec.network ?? 'bridge',
+		...(spec.host_ports ? { host_ports: spec.host_ports } : {}),
 		health: spec.health ?? null
 	};
 }
@@ -1919,6 +1712,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 		return problemResponse(new Problem(403, 'mfa_setup_required'));
 	}
 	tick(db);
+	tickDatabases(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { describeError } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
+	import { dbKeys } from '#lib/features/databases/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Approval, ApprovalPage } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
@@ -13,6 +14,7 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import ApprovalSummary from '#lib/features/approvals/ApprovalSummary.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
+	import { decisionToast } from '#lib/features/approvals/actions.js';
 	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -52,11 +54,7 @@
 						}))
 					}
 			);
-			toast.success(
-				result.status === 'approved'
-					? m.approvals_approved_toast({ key: approval.resource.key })
-					: m.approvals_rejected_toast({ key: approval.resource.key })
-			);
+			toast.success(decisionToast(approval, result.status === 'approved'));
 			void queryClient.invalidateQueries({ queryKey: keys.approvalsAll(ws.id) });
 			void queryClient.invalidateQueries({ queryKey: keys.summary(ws.id) });
 			void queryClient.invalidateQueries({
@@ -65,6 +63,16 @@
 			void queryClient.invalidateQueries({
 				queryKey: keys.environments(approval.resource.project_id)
 			});
+			if (approval.action.startsWith('database.')) {
+				void queryClient.invalidateQueries({
+					queryKey: dbKeys.projectDatabases(approval.resource.project_id)
+				});
+				if (approval.resource.database_id) {
+					void queryClient.invalidateQueries({
+						queryKey: dbKeys.database(approval.resource.database_id)
+					});
+				}
+			}
 		} catch (error) {
 			toast.error(describeError(error));
 			void queryClient.invalidateQueries({ queryKey: keys.approvalsAll(ws.id) });
@@ -200,6 +208,6 @@
 
 <RejectDialog
 	bind:open={rejectOpen}
-	keyName={rejecting?.resource.key ?? ''}
+	keyName={rejecting?.resource.key ?? null}
 	onconfirm={(note) => rejecting && decide(rejecting, 'reject', note)}
 />

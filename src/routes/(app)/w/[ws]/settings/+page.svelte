@@ -10,6 +10,7 @@
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import WorkspaceDatabaseSection from '#lib/features/databases/WorkspaceDatabaseSection.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { deleteWorkspace, renameWorkspace } from '#lib/features/workspace/api.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -95,6 +96,10 @@
 			{/if}
 		</form>
 	</section>
+
+	{#if shell.has('databases')}
+		<WorkspaceDatabaseSection />
+	{/if}
 
 	{#if isOwner}
 		<section

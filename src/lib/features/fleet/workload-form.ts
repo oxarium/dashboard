@@ -18,6 +18,8 @@ export type WorkloadForm = {
 	healthPath: string;
 	healthPort: string;
 	sandbox: ContainerSpec['sandbox'];
+	/** Operator-only fields the form does not edit (e.g. the DB router's): kept as they are. */
+	service: Pick<ContainerSpec, 'identity' | 'network' | 'host_ports'>;
 };
 
 export const MAX_REPLICAS = 100;
@@ -36,7 +38,8 @@ export function emptyWorkloadForm(pool: Pool = 'system'): WorkloadForm {
 		ports: '',
 		healthPath: '',
 		healthPort: '',
-		sandbox: 'runc'
+		sandbox: 'runc',
+		service: { identity: null, network: 'bridge' }
 	};
 }
 
@@ -57,7 +60,12 @@ export function formFromWorkload(workload: SystemWorkload): WorkloadForm {
 		ports: (spec.ports ?? []).map((p) => `${p.name}:${p.container_port}`).join('\n'),
 		healthPath: spec.health?.http_path ?? '',
 		healthPort: spec.health ? String(spec.health.port) : '',
-		sandbox: spec.sandbox
+		sandbox: spec.sandbox,
+		service: {
+			identity: spec.identity ?? null,
+			network: spec.network ?? 'bridge',
+			...(spec.host_ports ? { host_ports: spec.host_ports } : {})
+		}
 	};
 }
 
@@ -144,6 +152,7 @@ export function specFromForm(form: WorkloadForm, { checkName = true } = {}): Par
 			resources: { cpu_millis: form.cpuMillis, memory_bytes: mibToBytes(form.memoryMib) },
 			ports,
 			sandbox: form.sandbox,
+			...form.service,
 			health
 		}
 	};

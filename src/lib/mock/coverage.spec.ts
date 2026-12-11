@@ -20,15 +20,30 @@ function contractOperations(): string[] {
 	return operations;
 }
 
+/**
+ * Operations the browser mock deliberately leaves out, as written in the contract. Only for
+ * transports a browser `fetch` cannot serve (a WebSocket upgrade used by the CLI); each needs a
+ * reason here. A mock route for one of them may answer 409/426, but it never counts as coverage.
+ */
+const OUT_OF_SCOPE: readonly string[] = [
+	// The CLI's WebSocket byte tunnel (`oxa db tunnel`); the dashboard never opens it.
+	'GET /v1/databases/{database_id}/tunnel'
+];
+
 describe('API mock', () => {
 	const operations = contractOperations();
+	const covered = operations.filter((operation) => !OUT_OF_SCOPE.includes(operation));
 
 	it('reads the contract', () => {
 		expect(operations.length).toBeGreaterThan(40);
 	});
 
-	it.each(operations)('implements %s', (operation) => {
+	it.each(covered)('implements %s', (operation) => {
 		const [method, path] = operation.split(' ') as [string, string];
 		expect(handles(method, path.replace(/\{[^}]+\}/g, 'sample-id'))).toBe(true);
+	});
+
+	it.each(OUT_OF_SCOPE)('lists %s as out of scope, and it exists in the contract', (operation) => {
+		expect(operations).toContain(operation);
 	});
 });

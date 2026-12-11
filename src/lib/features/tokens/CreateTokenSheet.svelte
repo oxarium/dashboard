@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
-	import type { ApiTokenCreated, Project, TokenScope } from '#lib/api/types.js';
+	import type { ApiTokenCreated, Project, Role, TokenScope } from '#lib/api/types.js';
 	import { TOKEN_SCOPES } from '#lib/api/types.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FieldError from '#lib/components/common/FieldError.svelte';
@@ -17,13 +17,26 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
 	import { createToken } from './api';
-	import { DEFAULT_SCOPES, EXPIRY_OPTIONS, SCOPE_LABEL, type Expiry } from './scopes';
+	import {
+		DEFAULT_SCOPES,
+		EXPIRY_OPTIONS,
+		SCOPE_LABEL,
+		scopeAllowed,
+		scopeBlocker,
+		type Expiry
+	} from './scopes';
 
 	let {
 		open = $bindable(false),
 		workspaceId,
-		projects
-	}: { open?: boolean; workspaceId: string; projects: Project[] } = $props();
+		projects,
+		role
+	}: {
+		open?: boolean;
+		workspaceId: string;
+		projects: Project[];
+		role: Role | undefined;
+	} = $props();
 
 	let name = $state('');
 	let scopes = $state<TokenScope[]>([...DEFAULT_SCOPES]);
@@ -67,7 +80,7 @@
 		await form.run(async () => {
 			created = await createToken(workspaceId, {
 				name: name.trim(),
-				scopes: TOKEN_SCOPES.filter((s) => scopes.includes(s)),
+				scopes: TOKEN_SCOPES.filter((s) => scopes.includes(s) && scopeAllowed(role, s)),
 				project_id: projectId || null,
 				expires_in_days: expiry === 0 ? null : expiry
 			});
@@ -122,15 +135,24 @@
 					>
 						<legend class="mb-2 text-sm font-medium">{m.tokens_scopes()}</legend>
 						{#each TOKEN_SCOPES as scope (scope)}
-							<label class="flex items-start gap-2.5 rounded-lg px-1 py-1 hover:bg-gray-2">
+							{@const blocker = scopeBlocker(role, scope)}
+							<label
+								class="flex items-start gap-2.5 rounded-lg px-1 py-1 hover:bg-gray-2"
+								data-tooltip={blocker ?? undefined}
+							>
 								<Checkbox
-									checked={scopes.includes(scope)}
+									checked={!blocker && scopes.includes(scope)}
+									disabled={blocker !== null}
 									onCheckedChange={(checked) => toggle(scope, checked)}
+									aria-describedby={blocker ? `scope-${scope.replace(':', '-')}-why` : undefined}
 									class="mt-0.5"
 								/>
-								<span class="grid gap-0.5 leading-tight">
+								<span class="grid gap-0.5 leading-tight {blocker ? 'opacity-60' : ''}">
 									<span class="font-mono text-[12.5px]">{scope}</span>
 									<span class="text-sm text-gray-11">{SCOPE_LABEL[scope]()}</span>
+									{#if blocker}
+										<span id="scope-{scope.replace(':', '-')}-why" class="sr-only">{blocker}</span>
+									{/if}
 								</span>
 							</label>
 						{/each}

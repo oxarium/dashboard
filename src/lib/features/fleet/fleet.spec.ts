@@ -297,6 +297,31 @@ describe('workload form', () => {
 		expect(formFieldFor('spec.image')).toBe('image');
 		expect(formFieldFor('whatever')).toBeUndefined();
 	});
+
+	it('keeps operator-only fields it does not edit (the DB router)', () => {
+		const base = specFromForm({ ...emptyWorkloadForm('edge'), name: 'db-router', image: 'r' });
+		if (!base.ok) throw new Error('spec');
+		const hostPorts = [{ port: 5432, interface: 'overlay' as const, allow_from: ['10.96.0.0/12'] }];
+		const form = formFromWorkload({
+			id: '1',
+			name: 'db-router',
+			pool: 'edge',
+			replicas: 1,
+			generation: 1,
+			spec: { ...base.spec, identity: 'db-router', network: 'host', host_ports: hostPorts },
+			status: { placed: 1, running: 1, unschedulable_reason: null },
+			created_at: '',
+			updated_at: ''
+		});
+		const again = specFromForm({ ...form, replicas: 2 }, { checkName: false });
+		expect(again.ok).toBe(true);
+		if (!again.ok) return;
+		expect(again.spec.identity).toBe('db-router');
+		expect(again.spec.network).toBe('host');
+		expect(again.spec.host_ports).toEqual(hostPorts);
+		expect(base.spec.identity).toBeNull();
+		expect(base.spec.network).toBe('bridge');
+	});
 });
 
 describe('instance audit', () => {

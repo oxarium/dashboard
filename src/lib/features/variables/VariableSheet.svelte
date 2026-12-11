@@ -23,6 +23,7 @@
 		open = $bindable(false),
 		draft = $bindable(),
 		existingKeys,
+		managedKeys = new Set<string>(),
 		environmentName,
 		environmentKind,
 		error,
@@ -32,6 +33,8 @@
 		open?: boolean;
 		draft: VariableDraft;
 		existingKeys: ReadonlySet<string>;
+		/** Keys the platform writes (database URLs): never set by hand. */
+		managedKeys?: ReadonlySet<string>;
 		environmentName: string;
 		environmentKind: EnvironmentKind;
 		error?: string | undefined;
@@ -44,14 +47,17 @@
 	let touched = $state(false);
 
 	const keyInvalid = $derived(draft.key.length > 0 && !VARIABLE_KEY.test(draft.key));
+	const keyManaged = $derived(managedKeys.has(draft.key));
 	const replaces = $derived(!draft.editing && existingKeys.has(draft.key));
 	const keyError = $derived(
 		fieldErrors.key ??
 			(keyInvalid
 				? m.variables_key_invalid()
-				: touched && !draft.key
-					? m.field_required()
-					: undefined)
+				: keyManaged
+					? m.variables_key_managed()
+					: touched && !draft.key
+						? m.field_required()
+						: undefined)
 	);
 	const valueError = $derived(
 		fieldErrors.value ?? (draft.value.length > VARIABLE_VALUE_MAX ? m.field_too_long() : undefined)
@@ -60,7 +66,7 @@
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		touched = true;
-		if (!draft.key || keyInvalid) {
+		if (!draft.key || keyInvalid || keyManaged) {
 			keyEl?.focus();
 			return;
 		}

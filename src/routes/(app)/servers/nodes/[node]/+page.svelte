@@ -34,13 +34,34 @@
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { adminDatabasesQuery } from '#lib/features/databases/api.js';
+	import { databaseStatusView } from '#lib/features/databases/status.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const shell = useShell();
 	const node = createQuery(() => nodeQuery(params.node));
 	const data = $derived(node.data);
+
+	// Databases placed on this server (db pools only): their instances link to the database.
+	const isDbNode = $derived(data?.pool === 'db-free' || data?.pool === 'db-paid');
+	const databases = createInfiniteQuery(() => ({
+		...adminDatabasesQuery({ nodeId: params.node }),
+		enabled: shell.has('databases') && isDbNode
+	}));
+	const databaseList = $derived(databases.data?.pages.flatMap((p) => p.data) ?? []);
+	// Postgres instances (`kind`) are looked up by instance id, or by database id.
+	const databaseLookup = $derived(
+		new Map(
+			databaseList.flatMap((db) => [
+				[db.id, db] as const,
+				...(db.instance_id ? [[db.instance_id, db] as const] : [])
+			])
+		)
+	);
 
 	// Drain progress: instances left out of those there when the drain was first seen.
 	const remaining = $derived(
@@ -289,9 +310,48 @@
 		{#if data.instances.length === 0}
 			<EmptyState title={m.node_no_instances()} />
 		{:else}
-			<InstancesTable instances={data.instances} show="workload" />
+			<InstancesTable instances={data.instances} show="workload" databases={databaseLookup} />
 		{/if}
 	</section>
+
+	{#if shell.has('databases') && isDbNode}
+		<section aria-labelledby="databases-heading" class="mt-8">
+			<h2 id="databases-heading" class="mb-3 text-base font-semibold">
+				{m.nav_databases()}
+				<span class="ml-1 font-normal text-gray-11 tabular-nums">
+					{formatNumber(databaseList.length)}
+				</span>
+			</h2>
+			{#if databases.isPending}
+				<Skeleton class="h-24 rounded-xl" />
+			{:else if databases.isError}
+				<QueryError error={databases.error} retry={() => databases.refetch()} />
+			{:else if databaseList.length === 0}
+				<EmptyState title={m.node_no_databases()} />
+			{:else}
+				<ul
+					class="divide-y overflow-hidden rounded-xl border bg-surface"
+					data-testid="node-databases"
+				>
+					{#each databaseList as db (db.id)}
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+							<a
+								href={to.adminDatabase(db.id)}
+								class="font-mono text-[13px] font-medium hover:underline"
+							>
+								{db.ref}
+							</a>
+							<StatusBadge view={databaseStatusView(db.status)} />
+							<span class="min-w-0 truncate text-gray-11">
+								{db.workspace_name}{db.environment_name ? ` / ${db.environment_name}` : ''}
+							</span>
+							<span class="ml-auto text-gray-11 tabular-nums">{bytes(db.memory_bytes)}</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 
 	{#if data.status !== 'removed'}
 		<section
