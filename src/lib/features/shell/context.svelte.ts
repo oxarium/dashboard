@@ -1,0 +1,76 @@
+import type { Account, Environment, Feature, Project, Role, Workspace } from '#lib/api/types.js';
+import { hasRole } from '#lib/api/types.js';
+import { getContext, setContext } from 'svelte';
+
+/** Feature keys from `GET /v1/meta`. Navigation only shows what the server enables. */
+export type { Feature };
+
+export type ShellState = {
+	readonly account: Account;
+	readonly workspaces: Workspace[];
+	readonly workspace: Workspace | undefined;
+	readonly project: Project | undefined;
+	readonly environments: Environment[];
+	readonly environment: Environment | undefined;
+	readonly features: ReadonlySet<string>;
+};
+
+export class Shell {
+	#get: () => ShellState;
+
+	constructor(get: () => ShellState) {
+		this.#get = get;
+	}
+
+	get account() {
+		return this.#get().account;
+	}
+	get workspaces() {
+		return this.#get().workspaces;
+	}
+	get workspace() {
+		return this.#get().workspace;
+	}
+	get project() {
+		return this.#get().project;
+	}
+	get environments() {
+		return this.#get().environments;
+	}
+	get environment() {
+		return this.#get().environment;
+	}
+	get role(): Role | undefined {
+		return this.workspace?.role;
+	}
+
+	has(feature: Feature): boolean {
+		return this.#get().features.has(feature);
+	}
+
+	can(min: Role): boolean {
+		return hasRole(this.role, min);
+	}
+
+	/** Instance operator on a server that has the fleet: may see the Servers area. */
+	get operator(): boolean {
+		return this.account.operator && this.has('fleet');
+	}
+
+	/** Must turn on two-step verification before changing anything (reads still work). */
+	get mfaPending(): boolean {
+		return this.account.mfa_required && !this.account.mfa_enabled;
+	}
+}
+
+const KEY = Symbol('shell');
+
+export function provideShell(shell: Shell): Shell {
+	return setContext(KEY, shell);
+}
+
+export function useShell(): Shell {
+	const shell = getContext<Shell | undefined>(KEY);
+	if (!shell) throw new Error('useShell() outside the app shell');
+	return shell;
+}

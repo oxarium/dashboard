@@ -1,0 +1,90 @@
+import { PUBLIC_API_URL } from '$app/env/public';
+import createClient, { type Middleware } from 'openapi-fetch';
+import { ApiError, toApiError } from './errors';
+import type { paths } from './schema';
+
+type Listener = () => void;
+let sessionLostListener: Listener | undefined;
+let mfaSetupListener: Listener | undefined;
+
+/** Registered once by the app shell: called when the server says the session is gone. */
+export function onSessionLost(listener: Listener): void {
+	sessionLostListener = listener;
+}
+
+/**
+ * Registered by the signed-in shell: called when a change was refused because the account
+ * must turn on two-step verification first (`403 mfa_setup_required`). The caller still gets
+ * the error, so forms keep their input and show their own message.
+ */
+export function onMfaSetupRequired(listener: Listener | undefined): void {
+	mfaSetupListener = listener;
+}
+
+const SESSION_GONE = new Set(['unauthenticated', 'session_expired']);
+
+async function problemCode(response: Response): Promise<string | undefined> {
+	try {
+		const body: unknown = await response.clone().json();
+		const code = (body as { code?: unknown } | null)?.code;
+		return typeof code === 'string' ? code : undefined;
+	} catch {
+		// Not a problem document; leave it to the caller.
+		return undefined;
+	}
+}
+
+const sessionMiddleware: Middleware = {
+	async onResponse({ response }) {
+		if (response.status === 401 && sessionLostListener) {
+			const code = await problemCode(response);
+			if (code && SESSION_GONE.has(code)) sessionLostListener();
+		} else if (response.status === 403 && mfaSetupListener) {
+			if ((await problemCode(response)) === 'mfa_setup_required') mfaSetupListener();
+		}
+		return undefined;
+	}
+};
+
+export const api = createClient<paths>({
+	baseUrl: PUBLIC_API_URL,
+	credentials: 'include',
+	headers: { Accept: 'application/json' },
+	// Resolve fetch lazily so the development mock can replace it.
+	fetch: (request) => globalThis.fetch(request)
+});
+api.use(sessionMiddleware);
+
+type Result<T> = { data?: T; error?: unknown; response: Response };
+
+/** Awaits an openapi-fetch call and returns its data, or throws an ApiError. */
+export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
+	let result: Result<T>;
+	try {
+		result = await call;
+	} catch (error) {
+		throw toApiError(error);
+	}
+	if (result.error !== undefined || !result.response.ok) {
+		throw toApiError(result.error, result.response);
+	}
+	return result.data as T;
+}
+
+/** Like unwrap, but also returns the HTTP status (needed where 200 and 202 mean different things). */
+export async function unwrapWithStatus<T>(
+	call: Promise<Result<T>>
+): Promise<{ status: number; data: T }> {
+	let result: Result<T>;
+	try {
+		result = await call;
+	} catch (error) {
+		throw toApiError(error);
+	}
+	if (result.error !== undefined || !result.response.ok) {
+		throw toApiError(result.error, result.response);
+	}
+	return { status: result.response.status, data: result.data as T };
+}
+
+export { ApiError };

@@ -1,0 +1,160 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { locales } from '#lib/paraglide/runtime.js';
+import { withLocale } from '#lib/i18n/test-locale.js';
+import {
+	ApiError,
+	ERROR_CODES,
+	describeError,
+	errorMessage,
+	fieldMessage,
+	hasCode,
+	isKnownCode,
+	statusFallback,
+	toApiError
+} from './errors';
+
+/** Problem codes enumerated by the contract (read from the generated schema). */
+function contractCodes(): string[] {
+	const schema = readFileSync(new URL('./schema.d.ts', import.meta.url), 'utf8');
+	const line = schema.match(/code: ("bad_request"[^;]+);/)?.[1] ?? '';
+	return [...line.matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
+}
+
+describe('error copy', () => {
+	it('covers every problem code in the contract', () => {
+		const codes = contractCodes();
+		expect(codes.length).toBeGreaterThan(10);
+		for (const code of codes) expect(isKnownCode(code), code).toBe(true);
+	});
+
+	it.each(locales)('has one short sentence per code in %s', (locale) => {
+		withLocale(locale, () => {
+			const seen = new Set<string>();
+			for (const code of ERROR_CODES) {
+				const text = errorMessage(code);
+				expect(text.trim(), code).not.toBe('');
+				expect(text.length, code).toBeLessThan(140);
+				expect(text, code).not.toMatch(/[{}]/);
+				seen.add(text);
+			}
+			// Distinct codes deserve distinct copy.
+			expect(seen.size).toBe(ERROR_CODES.length);
+		});
+	});
+
+	it.each(['mfa_setup_required', 'last_operator', 'node_not_drained'] as const)(
+		'has copy for the iteration-2 code %s in every language',
+		(code) => {
+			const texts = locales.map((locale) =>
+				withLocale(locale, () => {
+					const text = errorMessage(code);
+					expect(text.trim()).not.toBe('');
+					expect(text).not.toBe(errorMessage('unknown'));
+					return text;
+				})
+			);
+			expect(new Set(texts).size).toBe(locales.length);
+		}
+	);
+
+	it('differs between languages', () => {
+		const id = withLocale('id', () => errorMessage('invalid_credentials'));
+		const en = withLocale('en', () => errorMessage('invalid_credentials'));
+		expect(id).not.toBe(en);
+	});
+});
+
+describe('toApiError', () => {
+	it('maps a problem document and never uses the server detail', () => {
+		const error = toApiError({
+			type: 'about:blank',
+			title: 'Conflict',
+			status: 409,
+			code: 'name_taken',
+			detail: '<script>alert(1)</script> internal detail',
+			request_id: 'req_1'
+		});
+		expect(error).toBeInstanceOf(ApiError);
+		expect(error.status).toBe(409);
+		expect(error.code).toBe('name_taken');
+		expect(error.requestId).toBe('req_1');
+		expect(error.message).toBe(errorMessage('name_taken'));
+		expect(error.message).not.toContain('internal detail');
+	});
+
+	it('maps field errors to our own copy, first error per field wins', () => {
+		const error = toApiError({
+			status: 422,
+			code: 'validation_failed',
+			title: 'Invalid',
+			errors: [
+				{ field: 'email', code: 'invalid_format', message: 'server text' },
+				{ field: 'email', code: 'required', message: 'second' },
+				{ field: 'password', code: 'too_short', message: 'x' },
+				{ field: 'name', code: 'something_new', message: 'x' }
+			]
+		});
+		expect(Object.keys(error.fields).sort()).toEqual(['email', 'name', 'password']);
+		expect(error.fields.email).toBe(fieldMessage('email', 'invalid_format'));
+		expect(error.fields.password).toBe(fieldMessage('password', 'too_short'));
+		expect(error.fields.name).toBe(fieldMessage('name', 'invalid_format'));
+		expect(Object.values(error.fields).join(' ')).not.toContain('server text');
+	});
+
+	it('falls back on the status for unknown codes', () => {
+		expect(toApiError({ status: 403, code: 'brand_new_code', title: 'x' }).code).toBe('forbidden');
+	});
+
+	it('uses the response when the body is not a problem', () => {
+		const response = new Response('oops', { status: 502, headers: { 'x-request-id': 'req_2' } });
+		const error = toApiError('oops', response);
+		expect(error.code).toBe('internal');
+		expect(error.requestId).toBe('req_2');
+	});
+
+	it('treats a rejected fetch as a network error', () => {
+		expect(toApiError(new TypeError('Failed to fetch')).code).toBe('network');
+		expect(toApiError(new Error('boom')).code).toBe('unknown');
+	});
+
+	it('returns an ApiError unchanged', () => {
+		const error = new ApiError({ status: 404, code: 'not_found' });
+		expect(toApiError(error)).toBe(error);
+	});
+});
+
+describe('statusFallback', () => {
+	it.each([
+		[400, 'bad_request'],
+		[401, 'unauthenticated'],
+		[403, 'forbidden'],
+		[404, 'not_found'],
+		[409, 'conflict'],
+		[413, 'payload_too_large'],
+		[418, 'bad_request'],
+		[422, 'validation_failed'],
+		[429, 'rate_limited'],
+		[500, 'internal'],
+		[503, 'internal'],
+		[200, 'unknown']
+	] as const)('%i -> %s', (status, code) => {
+		expect(statusFallback(status)).toBe(code);
+	});
+});
+
+describe('helpers', () => {
+	it('describeError never leaks foreign error text', () => {
+		expect(describeError(new Error('secret token plt_abc'))).toBe(errorMessage('unknown'));
+		expect(describeError(new ApiError({ status: 429, code: 'rate_limited' }))).toBe(
+			errorMessage('rate_limited')
+		);
+	});
+
+	it('hasCode matches only ApiErrors with one of the codes', () => {
+		const error = new ApiError({ status: 409, code: 'last_owner' });
+		expect(hasCode(error, 'conflict', 'last_owner')).toBe(true);
+		expect(hasCode(error, 'conflict')).toBe(false);
+		expect(hasCode(new Error('last_owner'), 'last_owner')).toBe(false);
+	});
+});

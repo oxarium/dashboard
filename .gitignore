@@ -1,0 +1,30 @@
+node_modules
+
+# Output
+/build
+/build-mock
+/.svelte-kit
+.wrangler
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.mock
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Tests
+/test-results
+/playwright-report
+/reports
+
+# Paraglide (generated)
+src/lib/paraglide
+project.inlang/cache/

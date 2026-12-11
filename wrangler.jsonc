@@ -1,0 +1,11 @@
+// Assets-only Worker: serves the static SPA from ./build. No bindings (no D1, KV, R2, Durable Objects).
+// The dashboard talks only to the control plane API (PUBLIC_API_URL at build time).
+{
+	"name": "paas-dashboard",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./build",
+		"not_found_handling": "single-page-application",
+		"html_handling": "auto-trailing-slash"
+	}
+}

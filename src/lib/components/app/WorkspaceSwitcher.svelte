@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import { SWITCHER_TRIGGER, switcherContent } from './triggers.svelte';
+
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+	const shell = useShell();
+	let creating = $state(false);
+	let wanted = $state(false);
+	const loadDialog = () => import('./CreateWorkspaceDialog.svelte');
+</script>
+
+<DropdownMenu.Root bind:open>
+	<DropdownMenu.Trigger class={SWITCHER_TRIGGER} aria-label={m.switcher_workspace()}>
+		{@render switcherContent(shell.workspace?.name ?? m.switcher_workspace(), false)}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content align="start" class="w-64">
+		<DropdownMenu.Group>
+			<DropdownMenu.GroupHeading>{m.switcher_workspaces()}</DropdownMenu.GroupHeading>
+			{#each shell.workspaces as ws (ws.id)}
+				<DropdownMenu.Item onSelect={() => goto(to.workspace(ws.slug))}>
+					<span class="truncate">{ws.name}</span>
+					{#if ws.id === shell.workspace?.id}
+						<CheckIcon class="ml-auto" aria-label={m.switcher_current()} />
+					{/if}
+				</DropdownMenu.Item>
+			{/each}
+		</DropdownMenu.Group>
+		<DropdownMenu.Separator />
+		<DropdownMenu.Item
+			onSelect={() => {
+				wanted = true;
+				creating = true;
+			}}
+		>
+			<PlusIcon aria-hidden="true" />
+			{m.workspace_create_title()}
+		</DropdownMenu.Item>
+	</DropdownMenu.Content>
+</DropdownMenu.Root>
+
+{#if wanted}
+	{#await loadDialog() then { default: CreateWorkspaceDialog }}
+		<CreateWorkspaceDialog bind:open={creating} />
+	{/await}
+{/if}

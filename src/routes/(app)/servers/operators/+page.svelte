@@ -1,0 +1,185 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { hasCode } from '#lib/api/errors.js';
+	import { keys } from '#lib/api/keys.js';
+	import { queryClient } from '#lib/api/query-client.js';
+	import type { Operator } from '#lib/api/types.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Field from '#lib/components/common/Field.svelte';
+	import FormError from '#lib/components/common/FormError.svelte';
+	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { FormController } from '#lib/components/common/form.svelte.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { grantOperator, operatorsQuery, revokeOperator } from '#lib/features/fleet/api.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+
+	const shell = useShell();
+	const operators = createQuery(() => operatorsQuery());
+	const list = $derived(operators.data ?? []);
+	const last = $derived(list.length <= 1);
+
+	let email = $state('');
+	let formEl = $state<HTMLFormElement | null>(null);
+	const form = new FormController(() => formEl);
+
+	async function grant(event: SubmitEvent) {
+		event.preventDefault();
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+			form.setFields({ email: m.field_email_invalid() });
+			return;
+		}
+		await form.run(
+			async () => {
+				const operator = await grantOperator(email.trim());
+				queryClient.setQueryData<Operator[]>(keys.operators, (current) => [
+					...(current ?? []).filter((o) => o.account_id !== operator.account_id),
+					operator
+				]);
+				toast.success(m.operator_granted({ name: operator.name }));
+				email = '';
+			},
+			{
+				onError(error) {
+					// Unknown email (`404 not_found`) and already an operator (`409 conflict`)
+					// belong next to the field.
+					if (hasCode(error, 'not_found')) form.fields = { email: m.operator_no_account() };
+					else if (hasCode(error, 'conflict')) form.fields = { email: m.operator_already() };
+					else return false;
+					return true;
+				}
+			}
+		);
+	}
+
+	let revoking = $state<Operator | null>(null);
+	let revokeOpen = $state(false);
+	async function revoke() {
+		const operator = revoking;
+		if (!operator) return;
+		await revokeOperator(operator.account_id);
+		queryClient.setQueryData<Operator[]>(keys.operators, (current) =>
+			current?.filter((o) => o.account_id !== operator.account_id)
+		);
+		toast.success(m.operator_revoked({ name: operator.name }));
+		if (operator.account_id === shell.account.id) {
+			// No longer an operator: the Servers area is gone for this account.
+			await queryClient.invalidateQueries({ queryKey: keys.me });
+			await goto(to.home(), { replace: true });
+		}
+	}
+</script>
+
+<PageHeader title={m.nav_operators()} />
+
+<form
+	bind:this={formEl}
+	onsubmit={grant}
+	novalidate
+	class="mb-6 flex flex-wrap items-start gap-3 rounded-xl border bg-surface p-4"
+>
+	<FormError message={form.error} />
+	<Field
+		id="operator-email"
+		label={m.field_email()}
+		error={form.fields.email}
+		class="min-w-64 flex-1"
+	>
+		{#snippet children(props)}
+			<Input
+				{...props}
+				type="email"
+				bind:value={email}
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck={false}
+				maxlength={254}
+				placeholder="nama@contoh.id"
+				oninput={() => form.clear('email')}
+			/>
+		{/snippet}
+	</Field>
+	<Button type="submit" class="mt-6" disabled={form.pending}>
+		{form.pending ? m.state_working() : m.operator_grant()}
+	</Button>
+</form>
+
+{#if operators.isPending}
+	<RowsSkeleton rows={2} columns={4} />
+{:else if operators.isError && !operators.data}
+	<QueryError error={operators.error} retry={() => operators.refetch()} />
+{:else}
+	<div class="overflow-x-auto rounded-xl border bg-surface">
+		<Table.Root>
+			<Table.Header>
+				<Table.Row class="hover:bg-transparent">
+					<Table.Head>{m.field_name()}</Table.Head>
+					<Table.Head class="hidden md:table-cell">{m.field_email()}</Table.Head>
+					<Table.Head>{m.mfa_title()}</Table.Head>
+					<Table.Head class="hidden text-right sm:table-cell">{m.operator_since()}</Table.Head>
+					<Table.Head class="w-24"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each list as operator (operator.account_id)}
+					<Table.Row>
+						<Table.Cell>
+							<span class="font-medium">{operator.name}</span>
+							{#if operator.account_id === shell.account.id}
+								<span class="ml-1 text-sm text-gray-11">{m.members_you()}</span>
+							{/if}
+						</Table.Cell>
+						<Table.Cell class="hidden text-gray-11 md:table-cell">{operator.email}</Table.Cell>
+						<Table.Cell>
+							<StatusBadge
+								view={operator.mfa_enabled
+									? { label: m.mfa_on(), tone: 'success' }
+									: { label: m.mfa_off(), tone: 'warning' }}
+							/>
+						</Table.Cell>
+						<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
+							<RelativeTime iso={operator.granted_at} />
+						</Table.Cell>
+						<Table.Cell class="text-right">
+							<Button
+								variant="ghost"
+								size="sm"
+								class="text-danger-text"
+								disabled={last}
+								aria-describedby={last ? 'last-operator' : undefined}
+								onclick={() => {
+									revoking = operator;
+									revokeOpen = true;
+								}}
+							>
+								{m.action_revoke()}<span class="sr-only"> {operator.name}</span>
+							</Button>
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+	</div>
+	{#if last}
+		<p id="last-operator" class="mt-2 text-sm text-gray-11">{m.error_last_operator()}</p>
+	{/if}
+{/if}
+
+<ConfirmDialog
+	bind:open={revokeOpen}
+	title={m.operator_revoke_title({ name: revoking?.name ?? '' })}
+	description={revoking?.account_id === shell.account.id
+		? m.operator_revoke_self()
+		: m.operator_revoke_body()}
+	confirmLabel={m.action_revoke()}
+	onConfirm={revoke}
+/>

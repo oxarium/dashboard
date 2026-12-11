@@ -1,0 +1,45 @@
+import { resolve } from '$app/paths';
+import type { Path, ResolvedPathname } from '$app/types';
+
+/** Typed URL builders. Every in-app link goes through these (base path aware). */
+export const to = {
+	home: () => resolve(''),
+	login: () => resolve('/login'),
+	setup: () => resolve('/setup'),
+	invite: (token: string) => resolve('/invite/[token]', { token }),
+	account: () => resolve('/(app)/account'),
+	security: () => resolve('/(app)/account/security'),
+	sessions: () => resolve('/(app)/account/sessions'),
+	workspace: (ws: string) => resolve('/(app)/w/[ws]', { ws }),
+	projects: (ws: string) => resolve('/(app)/w/[ws]/projects', { ws }),
+	members: (ws: string) => resolve('/(app)/w/[ws]/members', { ws }),
+	tokens: (ws: string) => resolve('/(app)/w/[ws]/tokens', { ws }),
+	approvals: (ws: string) => resolve('/(app)/w/[ws]/approvals', { ws }),
+	audit: (ws: string) => resolve('/(app)/w/[ws]/audit', { ws }),
+	workspaceSettings: (ws: string) => resolve('/(app)/w/[ws]/settings', { ws }),
+	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
+	projectSettings: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),
+	variables: (ws: string, project: string, env: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]', { ws, project, env }),
+	// Servers area (instance operators)
+	servers: () => resolve('/(app)/servers'),
+	nodes: () => resolve('/(app)/servers/nodes'),
+	node: (node: string) => resolve('/(app)/servers/nodes/[node]', { node }),
+	addServer: () => resolve('/(app)/servers/add'),
+	workloads: () => resolve('/(app)/servers/workloads'),
+	workload: (workload: string) => resolve('/(app)/servers/workloads/[workload]', { workload }),
+	operators: () => resolve('/(app)/servers/operators'),
+	serversAudit: () => resolve('/(app)/servers/audit')
+};
+
+/** For already validated root-relative paths (see `safeNext`). */
+export function resolvePath(path: string): ResolvedPathname {
+	return resolve(path.replace(/^\/+/, '') as Path);
+}
+
+/** Appends a query string to a resolved path (keeps the branded type for navigation). */
+export function withQuery(path: ResolvedPathname, query: Record<string, string>): ResolvedPathname {
+	const search = new URLSearchParams(query).toString();
+	return (search ? `${path}?${search}` : path) as ResolvedPathname;
+}

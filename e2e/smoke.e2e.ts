@@ -1,0 +1,225 @@
+import { expect, test, type Page } from '@playwright/test';
+import { totp } from './totp';
+
+const OWNER = { name: 'Rani Wijaya', email: 'rani@example.com', password: 'correct horse battery' };
+
+/** Fails the test on any CSP / Trusted Types violation or uncaught error. */
+function watchForViolations(page: Page): string[] {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		const text = message.text();
+		if (/Content Security Policy|TrustedHTML|TrustedScript|Trusted Type/i.test(text)) {
+			problems.push(`console: ${text}`);
+		}
+	});
+	return problems;
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('paas-mock-latency', '0');
+		document.addEventListener('securitypolicyviolation', (event) => {
+			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
+		});
+	});
+});
+
+test('setup, sign in, project, variable, token change held for approval, approve', async ({
+	page
+}) => {
+	const problems = watchForViolations(page);
+
+	// Fresh mock database: the server needs its first owner.
+	await page.goto('/?mock=reset');
+	await expect(page).toHaveURL(/\/setup$/);
+	await expect(page.getByRole('heading', { name: 'Initial setup' })).toBeVisible();
+
+	await page.getByLabel('Setup token').fill('mock-setup-token');
+	await page.getByLabel('Name', { exact: true }).fill(OWNER.name);
+	await page.getByLabel('Email').fill(OWNER.email);
+	await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
+	await page.getByLabel('Workspace name').fill('Acme');
+	await page.getByRole('button', { name: 'Create owner account' }).click();
+
+	// The owner must use two-step verification: setup flows straight into enrollment,
+	// with the QR code already there, then continues to the workspace.
+	await expect(page).toHaveURL(/\/account\/security\?next=%2Fw%2Facme$/);
+	const secret = (await page.locator('main code').first().textContent())!.replace(/\s/g, '');
+	await page.getByLabel('6-digit code').fill(totp(secret).code);
+	await page.getByRole('button', { name: 'Confirm' }).click();
+	await expect(page.getByRole('heading', { name: 'Recovery codes' })).toBeVisible();
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await expect(page.getByText('Turn on two-step verification to make changes.')).toHaveCount(0);
+
+	// Sign out, then sign in again (password, then the authenticator code).
+	await page.getByRole('button', { name: 'Account menu' }).click();
+	await page.getByRole('menuitem', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/login/);
+	await page.getByLabel('Email').fill(OWNER.email);
+	await page.getByLabel('Password', { exact: true }).fill(OWNER.password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByLabel('Code from your authenticator app').fill(totp(secret).code);
+	await expect(page).toHaveURL(/\/w\/acme$/);
+
+	// Create a project; it starts with a production environment.
+	await page
+		.getByRole('navigation', { name: 'Workspace navigation' })
+		.getByRole('link', { name: 'Projects' })
+		.click();
+	await page.getByRole('button', { name: 'Create project' }).first().click();
+	const createProject = page.getByRole('dialog');
+	await createProject.getByLabel('Name').fill('Billing API');
+	await createProject.getByRole('button', { name: 'Create project' }).click();
+	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
+	const projectUrl = new URL(page.url());
+	const projectId = projectUrl.pathname.split('/').at(-1)!;
+	await expect(page.getByRole('cell', { name: 'production', exact: true }).first()).toBeVisible();
+
+	// Set a variable in production from the dashboard (applies immediately).
+	await page.goto(`${projectUrl.pathname}/env/production`);
+	await page.getByRole('button', { name: 'Add variable' }).first().click();
+	const sheet = page.getByRole('dialog');
+	await sheet.getByLabel('Key').fill('database url');
+	await expect(sheet.getByLabel('Key')).toHaveValue('DATABASE_URL');
+	await sheet.getByLabel('Value').fill('postgres://db.internal/billing');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('cell', { name: 'DATABASE_URL', exact: true })).toBeVisible();
+	// Values are write-only: never rendered back.
+	await expect(page.getByText('postgres://db.internal/billing')).toHaveCount(0);
+
+	// Create an API token that may write variables.
+	await page.goto('/w/acme/tokens');
+	await page.getByRole('button', { name: 'Create token' }).first().click();
+	const tokenSheet = page.getByRole('dialog');
+	await tokenSheet.getByLabel('Name').fill('ci deploy');
+	await tokenSheet.getByText('variables:write').click();
+	await tokenSheet.getByRole('button', { name: 'Create token' }).click();
+	const token = (await tokenSheet.locator('output').textContent())!.trim();
+	expect(token).toMatch(/^plt_/);
+	await tokenSheet.getByRole('button', { name: 'Done' }).click();
+	await expect(page.getByRole('row', { name: /^ci deploy plt_/ })).toBeVisible();
+	// The secret is shown once and is gone after closing.
+	await expect(page.getByText(token)).toHaveCount(0);
+
+	// The token changes production: held for approval (202).
+	const status = await page.evaluate(
+		async ({ projectId, token }) => {
+			const envs = (await (
+				await fetch(`/v1/projects/${projectId}/environments`, { credentials: 'include' })
+			).json()) as { data: { id: string; name: string }[] };
+			const production = envs.data.find((env) => env.name === 'production')!;
+			const response = await fetch(`/v1/environments/${production.id}/variables/API_KEY`, {
+				method: 'PUT',
+				headers: {
+					authorization: `Bearer ${token}`,
+					'content-type': 'application/json',
+					'x-change-reason': 'Rotate the billing provider key.'
+				},
+				body: JSON.stringify({ value: 'k-123' })
+			});
+			return response.status;
+		},
+		{ projectId, token }
+	);
+	expect(status).toBe(202);
+
+	// The approvals inbox shows it, with the agent's stated reason; approving applies it.
+	await page.goto('/w/acme/approvals');
+	await expect(page.getByText('API_KEY').first()).toBeVisible();
+	await expect(page.getByText('Rotate the billing provider key.')).toBeVisible();
+	await page.getByRole('button', { name: 'Approve' }).first().click();
+	await expect(page.getByText('Change to API_KEY approved and applied.')).toBeVisible();
+
+	await page.goto(`${projectUrl.pathname}/env/production`);
+	await expect(page.getByRole('cell', { name: 'API_KEY', exact: true })).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
+
+test('production headers are served', async ({ request }) => {
+	const response = await request.get('/login');
+	const headers = response.headers();
+	expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+	expect(headers['content-security-policy']).toContain("script-src 'self'");
+	expect(headers['content-security-policy']).not.toMatch(/script-src[^;]*unsafe-inline/);
+	expect(headers['x-content-type-options']).toBe('nosniff');
+	expect(headers['referrer-policy']).toBe('no-referrer');
+	expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+});
+
+test('unsafe next parameter is ignored after sign-in', async ({ page }) => {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\//);
+	await page.goto('/login?next=https%3A%2F%2Fevil.example%2F');
+	// A developer: no two-step requirement, so sign-in goes straight through.
+	await page.getByLabel('Email').fill('sari@example.com');
+	await page.getByLabel('Password', { exact: true }).fill('password1234');
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/w\//);
+});
+
+test('every screen renders without errors or policy violations', async ({ page }) => {
+	const problems = watchForViolations(page);
+	page.on('console', (message) => {
+		if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
+	});
+
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/[^/]+$/);
+	const workspace = new URL(page.url()).pathname;
+	const project = await page.locator('main table a').first().getAttribute('href');
+	expect(project).toBeTruthy();
+
+	const screens = [
+		workspace,
+		`${workspace}/projects`,
+		`${workspace}/members`,
+		`${workspace}/tokens`,
+		`${workspace}/approvals`,
+		`${workspace}/audit`,
+		`${workspace}/settings`,
+		project!,
+		`${project}/env/production`,
+		`${project}/settings`,
+		'/account',
+		'/account/security',
+		'/account/sessions',
+		'/servers',
+		'/servers/nodes',
+		'/servers/nodes?pool=compute&removed=1',
+		'/servers/add',
+		'/servers/workloads',
+		'/servers/operators',
+		'/servers/audit'
+	];
+	for (const path of screens) {
+		await page.goto(path);
+		await expect(page.locator('main h1').first(), path).toBeVisible();
+		await expect(page.getByText('Something went wrong'), path).toHaveCount(0);
+	}
+	// Detail pages of the Servers area.
+	for (const [list, pattern] of [
+		['/servers/nodes', /\/servers\/nodes\/[^/]+$/],
+		['/servers/workloads', /\/servers\/workloads\/[^/]+$/]
+	] as const) {
+		await page.goto(list);
+		await page.locator('main table tbody a').first().click();
+		await expect(page).toHaveURL(pattern);
+		await expect(page.locator('main h1').first()).toBeVisible();
+	}
+
+	// Keyboard: the command palette opens with Ctrl+K and navigates.
+	await page.goto(workspace);
+	await expect(page.locator('main h1').first()).toBeVisible();
+	await page.keyboard.press('Control+k');
+	const palette = page.getByRole('dialog');
+	await expect(palette).toBeVisible();
+	await page.keyboard.type('audit');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/audit$/);
+
+	expect(problems).toEqual([]);
+});

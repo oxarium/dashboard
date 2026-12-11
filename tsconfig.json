@@ -1,0 +1,23 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"noImplicitReturns": true,
+		"noFallthroughCasesInSwitch": true,
+		"noImplicitOverride": true,
+		"types": ["$app/types", "node"]
+	},
+	"include": [
+		"src",
+		"e2e",
+		"e2e-integration",
+		"vite.config.ts",
+		"csp.config.js",
+		"paraglide.config.js",
+		"prettier.config.js",
+		"eslint.config.js",
+		"playwright.config.ts",
+		"playwright.integration.config.ts"
+	],
+	"exclude": ["node_modules", "build", "build-mock", "src/lib/paraglide"]
+}

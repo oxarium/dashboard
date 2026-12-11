@@ -1,0 +1,45 @@
+import type { ApprovalStatus, NodeHealth, Pool } from './types';
+
+export type AuditFilters = {
+	action?: string;
+	actorType?: 'account' | 'token' | 'system';
+	projectId?: string;
+};
+
+export type NodeFilters = { pool?: Pool; health?: NodeHealth; includeRemoved?: boolean };
+
+/**
+ * Query keys. Hierarchical so that invalidating a parent (e.g. a workspace) refreshes
+ * everything below it.
+ */
+export const keys = {
+	meta: ['meta'] as const,
+	me: ['me'] as const,
+	sessions: ['me', 'sessions'] as const,
+	workspace: (workspaceId: string) => ['workspace', workspaceId] as const,
+	summary: (workspaceId: string) => ['workspace', workspaceId, 'summary'] as const,
+	projects: (workspaceId: string) => ['workspace', workspaceId, 'projects'] as const,
+	members: (workspaceId: string) => ['workspace', workspaceId, 'members'] as const,
+	invitations: (workspaceId: string) => ['workspace', workspaceId, 'invitations'] as const,
+	tokens: (workspaceId: string) => ['workspace', workspaceId, 'tokens'] as const,
+	approvals: (workspaceId: string, status?: ApprovalStatus | 'decided') =>
+		['workspace', workspaceId, 'approvals', status ?? 'all'] as const,
+	approvalsAll: (workspaceId: string) => ['workspace', workspaceId, 'approvals'] as const,
+	audit: (workspaceId: string, filters: AuditFilters) =>
+		['workspace', workspaceId, 'audit', filters] as const,
+	project: (projectId: string) => ['project', projectId] as const,
+	environments: (projectId: string) => ['project', projectId, 'environments'] as const,
+	variables: (environmentId: string) => ['environment', environmentId, 'variables'] as const,
+	invitationPreview: (token: string) => ['invitation', token] as const,
+	// Servers area. Everything under ['fleet'] is refreshed together after a change.
+	fleet: ['fleet'] as const,
+	overview: ['fleet', 'overview'] as const,
+	nodes: (filters: NodeFilters) => ['fleet', 'nodes', filters] as const,
+	nodesAll: ['fleet', 'nodes'] as const,
+	node: (nodeId: string) => ['fleet', 'node', nodeId] as const,
+	joinTokens: ['fleet', 'join-tokens'] as const,
+	workloads: ['fleet', 'workloads'] as const,
+	workload: (workloadId: string) => ['fleet', 'workload', workloadId] as const,
+	operators: ['fleet', 'operators'] as const,
+	adminAudit: (filters: AuditFilters) => ['fleet', 'audit', filters] as const
+};

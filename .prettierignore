@@ -1,0 +1,11 @@
+package-lock.json
+/static/
+/build
+/build-mock
+/.svelte-kit
+/test-results
+/playwright-report
+/reports
+src/lib/paraglide
+src/lib/api/schema.d.ts
+project.inlang/cache

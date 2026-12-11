@@ -1,0 +1,10 @@
+# Self-host mode for integration tests: the backend serves the dashboard build on one origin.
+# Used by dashboard/scripts/integration.sh together with backend/compose.yaml (paths are relative to backend/).
+services:
+  backend:
+    environment:
+      DASHBOARD_DIR: /dashboard
+      ALLOWED_ORIGINS: http://localhost:8480,http://127.0.0.1:8480,http://localhost:5180,http://127.0.0.1:5180
+      PUBLIC_DASHBOARD_URL: http://localhost:8480
+    volumes:
+      - ../dashboard/build:/dashboard:ro

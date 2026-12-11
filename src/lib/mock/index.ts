@@ -1,0 +1,70 @@
+// Development-only mock of the API contract. Loaded through a dynamic import guarded by the
+// build-time constant PUBLIC_API_MOCK, so production builds contain none of this code.
+// `scripts/postbuild.mjs` fails a production build if this marker string shows up in the output.
+import { demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
+import { setNodeState } from './fleet';
+import { handle } from './handlers';
+
+declare global {
+	interface Window {
+		/** Development hooks of the mock (never in production builds). */
+		paasMock?: { node: (hostname: string, state: 'down' | 'suspect' | 'up') => boolean };
+	}
+}
+
+export const MOCK_MARKER = '__PAAS_API_MOCK__';
+
+let db: MockDb;
+let installed = false;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Replaces `fetch` for API paths. `?mock=demo` loads a populated workspace (signed in as the owner,
+ * rani@example.com / password1234); `?mock=reset` starts empty (setup token: mock-setup-token).
+ * Returns the URL without the `mock` parameter when one was consumed.
+ */
+export function installMock(apiBase: string, location: URL): URL | null {
+	let cleaned: URL | null = null;
+	const preset = location.searchParams.get('mock');
+	if (!installed) {
+		db = preset === 'demo' ? demoDb() : preset === 'reset' ? emptyDb() : loadDb();
+		saveDb(db);
+	}
+	if (preset) {
+		cleaned = new URL(location);
+		cleaned.searchParams.delete('mock');
+	}
+	if (installed) return cleaned;
+	installed = true;
+
+	const realFetch = globalThis.fetch.bind(globalThis);
+	const base = apiBase || window.location.origin;
+	const latency = Number(sessionStorage.getItem('paas-mock-latency') ?? '') || 0;
+
+	globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+		const request = new Request(input, init);
+		const url = new URL(request.url);
+		const isApi =
+			url.origin === new URL(base).origin &&
+			(url.pathname.startsWith('/v1/') ||
+				url.pathname === '/healthz' ||
+				url.pathname === '/readyz');
+		if (!isApi) return realFetch(input, init);
+		// Feels like a network without slowing tests down: 60-180 ms unless overridden.
+		await sleep(latency || 60 + Math.random() * 120);
+		const response = await handle(db, request, url);
+		saveDb(db);
+		return response;
+	};
+	// Simulate a server going silent or coming back: paasMock.node('compute-2', 'down').
+	window.paasMock = {
+		node(hostname, state) {
+			const ok = setNodeState(db, hostname, state);
+			saveDb(db);
+			return ok;
+		}
+	};
+	console.info(`[mock] ${MOCK_MARKER} active. API calls are served in the browser.`);
+	return cleaned;
+}
