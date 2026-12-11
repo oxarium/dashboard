@@ -132,7 +132,7 @@ export type MockNode = {
 	arch: string;
 	joined_at: string;
 	last_report_at: string | null;
-	/** Simulation: whether the agent still reports (see `window.paasMock.node`). */
+	/** Simulation: whether the agent still reports (see `window.oxariumMock.node`). */
 	alive: boolean;
 };
 export type MockJoinToken = {
@@ -196,7 +196,7 @@ export type MockDb = {
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
-const STORAGE_KEY = 'paas-mock-db';
+const STORAGE_KEY = 'oxarium-mock-db';
 
 /** UUIDv7 (time ordered), as the real API uses. */
 export function uuid(at = Date.now()): string {
@@ -419,8 +419,8 @@ export function demoDb(): MockDb {
 		id: uuid(Date.now() - 20 * DAY),
 		workspace_id: ws.id,
 		name: 'Claude Code',
-		prefix: 'plt_7hQm',
-		secret: 'plt_7hQmDemoSecretNotReal',
+		prefix: 'oxt_7hQm',
+		secret: 'oxt_7hQmDemoSecretNotReal',
 		scopes: ['projects:read', 'variables:read', 'variables:write'],
 		project_id: null,
 		expires_at: new Date(Date.now() + 70 * DAY).toISOString(),
@@ -433,8 +433,8 @@ export function demoDb(): MockDb {
 		id: uuid(Date.now() - 40 * DAY),
 		workspace_id: ws.id,
 		name: 'GitHub Actions',
-		prefix: 'plt_c2Lx',
-		secret: 'plt_c2LxDemoSecretNotReal',
+		prefix: 'oxt_c2Lx',
+		secret: 'oxt_c2LxDemoSecretNotReal',
 		scopes: ['projects:read', 'variables:read'],
 		project_id: db.projects[1].id,
 		expires_at: null,
@@ -618,7 +618,7 @@ function seedFleet(db: MockDb, operator: Actor): void {
 			'control-plane',
 			'system',
 			2,
-			spec('ghcr.io/paas/control:0.2.0', 500, 512, {
+			spec('ghcr.io/oxarium/control:0.2.0', 500, 512, {
 				ports: [{ name: 'https', container_port: 8443, protocol: 'tcp' }],
 				health: {
 					http_path: '/readyz',
@@ -635,7 +635,7 @@ function seedFleet(db: MockDb, operator: Actor): void {
 			'ingress',
 			'edge',
 			2,
-			spec('ghcr.io/paas/ingress:0.2.0', 500, 256, {
+			spec('ghcr.io/oxarium/ingress:0.2.0', 500, 256, {
 				ports: [
 					{ name: 'http', container_port: 80, protocol: 'tcp' },
 					{ name: 'https', container_port: 443, protocol: 'tcp' }

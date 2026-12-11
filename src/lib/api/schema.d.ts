@@ -2803,7 +2803,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
-            /** @description First characters, e.g. plt_3fK9 */
+            /** @description First characters, e.g. oxt_3fK9 */
             prefix: string;
             scopes: components["schemas"]["TokenScope"][];
             /**
@@ -2997,7 +2997,7 @@ export interface components {
         JoinTokenCreated: components["schemas"]["JoinToken"] & {
             /** @description Shown once */
             token: string;
-            /** @description Shown once. Full `paas-node join ...` command including server URL and CA pin */
+            /** @description Shown once. Full `oxarium-node join ...` command including server URL and CA pin */
             command: string;
         };
         CreateJoinTokenRequest: {

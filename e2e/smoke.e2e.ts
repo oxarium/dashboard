@@ -19,7 +19,7 @@ function watchForViolations(page: Page): string[] {
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
 		localStorage.setItem('locale', 'en');
-		sessionStorage.setItem('paas-mock-latency', '0');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
 		document.addEventListener('securitypolicyviolation', (event) => {
 			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
 		});
@@ -98,9 +98,9 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await tokenSheet.getByText('variables:write').click();
 	await tokenSheet.getByRole('button', { name: 'Create token' }).click();
 	const token = (await tokenSheet.locator('output').textContent())!.trim();
-	expect(token).toMatch(/^plt_/);
+	expect(token).toMatch(/^oxt_/);
 	await tokenSheet.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('row', { name: /^ci deploy plt_/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: /^ci deploy oxt_/ })).toBeVisible();
 	// The secret is shown once and is gone after closing.
 	await expect(page.getByText(token)).toHaveCount(0);
 

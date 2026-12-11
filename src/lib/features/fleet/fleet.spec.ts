@@ -220,7 +220,7 @@ describe('workload form', () => {
 		const result = specFromForm({
 			...emptyWorkloadForm('edge'),
 			name: 'ingress',
-			image: 'ghcr.io/paas/ingress:0.2.0',
+			image: 'ghcr.io/oxarium/ingress:0.2.0',
 			command: '/bin/ingress\n',
 			args: '--listen\n:443 with space',
 			env: 'LOG_LEVEL=info\nGREETING=a=b',

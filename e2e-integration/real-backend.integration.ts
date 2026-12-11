@@ -169,7 +169,7 @@ test('project, variable, agent token held for approval, approve', async ({ brows
 	await tokenSheet.getByText('variables:write').click();
 	await tokenSheet.getByRole('button', { name: 'Create token' }).click();
 	const secret = (await tokenSheet.locator('output').textContent())!.trim();
-	expect(secret).toMatch(/^plt_/);
+	expect(secret).toMatch(/^oxt_/);
 	await tokenSheet.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByText(secret)).toHaveCount(0);
 
@@ -304,7 +304,7 @@ test('servers: overview, join command, operators, instance audit', async ({ brow
 	await page.goto('/servers/add?pool=compute');
 	await page.getByRole('button', { name: 'Create join command' }).click();
 	const command = page.locator('main pre');
-	await expect(command).toContainText('paas-node join');
+	await expect(command).toContainText('oxarium-node join');
 	await expect(command).toContainText('--token ');
 	await expect(page.getByText('Waiting for the server…')).toBeVisible();
 

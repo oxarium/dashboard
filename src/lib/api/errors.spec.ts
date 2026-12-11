@@ -145,7 +145,7 @@ describe('statusFallback', () => {
 
 describe('helpers', () => {
 	it('describeError never leaks foreign error text', () => {
-		expect(describeError(new Error('secret token plt_abc'))).toBe(errorMessage('unknown'));
+		expect(describeError(new Error('secret token oxt_abc'))).toBe(errorMessage('unknown'));
 		expect(describeError(new ApiError({ status: 429, code: 'rate_limited' }))).toBe(
 			errorMessage('rate_limited')
 		);

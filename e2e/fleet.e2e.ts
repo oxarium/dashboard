@@ -18,7 +18,7 @@ function watch(page: Page): string[] {
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
 		localStorage.setItem('locale', 'en');
-		sessionStorage.setItem('paas-mock-latency', '0');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
 		document.addEventListener('securitypolicyviolation', (event) => {
 			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
 		});
@@ -97,8 +97,8 @@ test('fleet: add server, it joins, run a workload, drain it, remove it', async (
 	await page.goto('/servers/add?pool=compute');
 	await page.getByRole('button', { name: 'Create join command' }).click();
 	const command = page.locator('main pre');
-	await expect(command).toContainText('paas-node join --server https://');
-	await expect(command).toContainText('--token pjt_');
+	await expect(command).toContainText('oxarium-node join --server https://');
+	await expect(command).toContainText('--token oxj_');
 	await expect(page.getByText('Waiting for the server…')).toBeVisible();
 	await expect(page).toHaveURL(/\/servers\/nodes\/[^/]+$/, { timeout: 20_000 });
 	await expect(page.getByRole('heading', { name: 'compute-4' })).toBeVisible();

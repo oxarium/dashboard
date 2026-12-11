@@ -8,11 +8,11 @@ import { handle } from './handlers';
 declare global {
 	interface Window {
 		/** Development hooks of the mock (never in production builds). */
-		paasMock?: { node: (hostname: string, state: 'down' | 'suspect' | 'up') => boolean };
+		oxariumMock?: { node: (hostname: string, state: 'down' | 'suspect' | 'up') => boolean };
 	}
 }
 
-export const MOCK_MARKER = '__PAAS_API_MOCK__';
+export const MOCK_MARKER = '__OXARIUM_API_MOCK__';
 
 let db: MockDb;
 let installed = false;
@@ -40,7 +40,7 @@ export function installMock(apiBase: string, location: URL): URL | null {
 
 	const realFetch = globalThis.fetch.bind(globalThis);
 	const base = apiBase || window.location.origin;
-	const latency = Number(sessionStorage.getItem('paas-mock-latency') ?? '') || 0;
+	const latency = Number(sessionStorage.getItem('oxarium-mock-latency') ?? '') || 0;
 
 	globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 		const request = new Request(input, init);
@@ -57,8 +57,8 @@ export function installMock(apiBase: string, location: URL): URL | null {
 		saveDb(db);
 		return response;
 	};
-	// Simulate a server going silent or coming back: paasMock.node('compute-2', 'down').
-	window.paasMock = {
+	// Simulate a server going silent or coming back: oxariumMock.node('compute-2', 'down').
+	window.oxariumMock = {
 		node(hostname, state) {
 			const ok = setNodeState(db, hostname, state);
 			saveDb(db);

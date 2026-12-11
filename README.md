@@ -30,17 +30,17 @@ build if any mock code is found in `build/`.
   - `dimas@example.com`: admin and operator without two-step verification, to see the
     `mfa_setup_required` flow.
   - `sari@example.com`: developer.
-- Simulated latency is 60–180 ms (set `sessionStorage['paas-mock-latency']` to a number of ms to change it).
+- Simulated latency is 60–180 ms (set `sessionStorage['oxarium-mock-latency']` to a number of ms to change it).
 
 The mock also simulates the fleet (Servers area): eight servers in four pools, one of them down,
 system workloads (one that cannot be placed), basic scheduling (one replica per server, least
 allocated first, make-before-break on drains and spec changes) and instance lifecycles.
 
 - A join command makes a new server join about 3 s later. Set
-  `sessionStorage['paas-mock-autojoin'] = '0'` to keep tokens unused.
-- `window.paasMock.node('compute-2', 'down')` stops a server's heartbeats (`'suspect'` makes it
+  `sessionStorage['oxarium-mock-autojoin'] = '0'` to keep tokens unused.
+- `window.oxariumMock.node('compute-2', 'down')` stops a server's heartbeats (`'suspect'` makes it
   late, `'up'` brings it back). Its instances become lost and are replaced elsewhere.
-- `sessionStorage['paas-mock-require-mfa'] = '0'` turns off the two-step requirement.
+- `sessionStorage['oxarium-mock-require-mfa'] = '0'` turns off the two-step requirement.
 
 ## Run against the backend
 
@@ -95,7 +95,7 @@ Owners, admins and operators must turn on two-step verification (`Account.mfa_re
 they do, reads work and changes get `403 mfa_setup_required`. The dashboard:
 
 - sends them to Account → Security once per tab session, with the setup already started and a
-  `next` to go back to (`sessionStorage['paas-mfa-prompted']` remembers that it did);
+  `next` to go back to (`sessionStorage['oxarium-mfa-prompted']` remembers that it did);
 - shows a short notice bar while browsing;
 - opens the setup in a dialog when a change is refused, keeping what was typed; after setup, the
   user submits again.

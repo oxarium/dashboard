@@ -591,10 +591,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const account = requireAccount(ctx);
 			if (account.mfa_enabled) fail(409, 'conflict');
 			account.totp_pending = randomSecret();
-			const label = encodeURIComponent(`PaaS:${account.email}`);
+			const label = encodeURIComponent(`Oxarium:${account.email}`);
 			return json(200, {
 				secret: account.totp_pending,
-				otpauth_uri: `otpauth://totp/${label}?secret=${account.totp_pending}&issuer=PaaS&algorithm=SHA1&digits=6&period=30`
+				otpauth_uri: `otpauth://totp/${label}?secret=${account.totp_pending}&issuer=Oxarium&algorithm=SHA1&digits=6&period=30`
 			});
 		}
 	],
@@ -1280,7 +1280,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				],
 				['expires_in_days', days === null || (days >= 1 && days <= 365), 'invalid_format']
 			]);
-			const secret = `plt_${randomToken(32)}`;
+			const secret = `oxt_${randomToken(32)}`;
 			const token: MockToken = {
 				id: uuid(),
 				workspace_id: ws.id,
@@ -1903,7 +1903,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	}
 	// WS-04: interactive accounts that must use TOTP can read but not change anything until
 	// they turn it on (except /v1/auth/*, /v1/me/*, /v1/invitations/*). Bearer tokens are never answered this way. Off with
-	// sessionStorage['paas-mock-require-mfa'] = '0' (like REQUIRE_MFA=false on the server).
+	// sessionStorage['oxarium-mock-require-mfa'] = '0' (like REQUIRE_MFA=false on the server).
 	if (
 		principal?.kind === 'account' &&
 		!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
@@ -1914,7 +1914,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 		!path.startsWith('/v1/invitations/') &&
 		mfaRequired(db, principal.account) &&
 		(typeof sessionStorage === 'undefined' ||
-			sessionStorage.getItem('paas-mock-require-mfa') !== '0')
+			sessionStorage.getItem('oxarium-mock-require-mfa') !== '0')
 	) {
 		return problemResponse(new Problem(403, 'mfa_setup_required'));
 	}

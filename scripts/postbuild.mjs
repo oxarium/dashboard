@@ -46,7 +46,7 @@ async function* files(root) {
 
 if (!mock) {
 	// Strings that only exist in src/lib/mock. Any hit means the mock leaked into production.
-	const markers = ['__PAAS_API_MOCK__', 'mock-setup-token', 'paas-mock-db'];
+	const markers = ['__OXARIUM_API_MOCK__', 'mock-setup-token', 'oxarium-mock-db'];
 	let scanned = 0;
 	for await (const file of files(dir)) {
 		if (!/\.(js|html|json|css|map)$/.test(file)) continue;

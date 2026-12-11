@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
 import { cspDirectives } from './csp.config.js';
 
 const MOCK_ENTRY = '#lib/mock/index.js';
-const MOCK_STUB = '\0paas-mock-disabled';
+const MOCK_STUB = '\0oxarium-mock-disabled';
 
 /**
  * Outside mock mode, the mock entry resolves to an empty stub. The import is already behind a
@@ -16,7 +16,7 @@ const MOCK_STUB = '\0paas-mock-disabled';
  */
 function excludeMock(enabled: boolean): Plugin {
 	return {
-		name: 'paas:exclude-mock',
+		name: 'oxarium:exclude-mock',
 		enforce: 'pre',
 		resolveId(id) {
 			return !enabled && id === MOCK_ENTRY ? MOCK_STUB : null;

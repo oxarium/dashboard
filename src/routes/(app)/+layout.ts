@@ -12,7 +12,7 @@ import type { LayoutLoad } from './$types';
  * Sent to the TOTP setup once per tab session; after that they may browse (reads still work),
  * reloads included. Not a secret: only remembers that the prompt was shown.
  */
-const PROMPTED_KEY = 'paas-mfa-prompted';
+const PROMPTED_KEY = 'oxarium-mfa-prompted';
 let prompted = readPrompted();
 onClientReset(() => {
 	prompted = false;

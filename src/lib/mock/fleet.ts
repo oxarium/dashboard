@@ -211,10 +211,11 @@ export function createJoinToken(
 	actor: Actor,
 	now = Date.now()
 ) {
-	const secret = `pjt_${randomToken(24)}`;
+	const secret = `oxj_${randomToken(24)}`;
 	// A server "runs the command" a few seconds later, unless switched off for manual testing.
 	const autoJoin =
-		typeof sessionStorage === 'undefined' || sessionStorage.getItem('paas-mock-autojoin') !== '0';
+		typeof sessionStorage === 'undefined' ||
+		sessionStorage.getItem('oxarium-mock-autojoin') !== '0';
 	const token: MockJoinToken = {
 		id: uuid(now),
 		pool,
@@ -229,10 +230,10 @@ export function createJoinToken(
 	const pin = Array.from({ length: 64 }, (_, i) => '0123456789abcdef'[seed(secret + i) % 16]).join(
 		''
 	);
-	const host = typeof location === 'undefined' ? 'paas.example.com' : location.hostname;
+	const host = typeof location === 'undefined' ? 'oxarium.example.com' : location.hostname;
 	return {
 		token,
-		command: `paas-node join --server https://${host}:8443 --token ${secret} --ca-pin sha256:${pin}`
+		command: `oxarium-node join --server https://${host}:8443 --token ${secret} --ca-pin sha256:${pin}`
 	};
 }
 
@@ -251,7 +252,7 @@ export function addNode(
 		pool,
 		status,
 		drained: false,
-		labels: { zone: index % 2 ? 'jkt-1' : 'jkt-2', 'paas.dev/pool': pool },
+		labels: { zone: index % 2 ? 'jkt-1' : 'jkt-2', 'oxarium.dev/pool': pool },
 		capacity: SIZES[pool],
 		overlay_address: `10.100.0.${index + 10}`,
 		instance_subnet: `10.200.${index}.0/24`,
