@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { notOnServer } from '#lib/api/errors.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -142,6 +143,11 @@
 				<Skeleton class="h-3.5" style="width: {width}%" />
 			{/each}
 		</div>
+	{:else if notOnServer(logs.error)}
+		<EmptyState
+			title={m.pillar_unavailable({ name: m.compute_tab_logs() })}
+			icon={ScrollTextIcon}
+		/>
 	{:else if logs.isError}
 		<QueryError error={logs.error} retry={() => logs.refetch()} />
 	{:else if lines.length === 0}

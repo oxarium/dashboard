@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { describeError, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
@@ -77,6 +77,8 @@
 
 {#if domains.isPending}
 	<RowsSkeleton rows={3} columns={3} />
+{:else if notOnServer(domains.error)}
+	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} icon={GlobeIcon} />
 {:else if domains.isError}
 	<QueryError error={domains.error} retry={() => domains.refetch()} />
 {:else if list.length === 0}

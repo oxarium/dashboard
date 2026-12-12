@@ -150,9 +150,9 @@ test('project, variable, agent token held for approval, approve', async ({ brows
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
 	projectPath = new URL(page.url()).pathname;
 	const projectId = projectPath.split('/').at(-1)!;
-	await expect(page.getByRole('cell', { name: 'production', exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Work in production' })).toBeVisible();
 
-	await page.goto(`${projectPath}/env/production`);
+	await page.goto(`${projectPath}/env/production/variables`);
 	await page.getByRole('button', { name: 'Add variable' }).first().click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Key').fill('database url');
@@ -204,7 +204,7 @@ test('project, variable, agent token held for approval, approve', async ({ brows
 	await page.getByRole('button', { name: 'Approve' }).first().click();
 	await expect(page.getByText('Change to API_KEY approved and applied.')).toBeVisible();
 
-	await page.goto(`${projectPath}/env/production`);
+	await page.goto(`${projectPath}/env/production/variables`);
 	await expect(page.getByRole('cell', { name: 'API_KEY', exact: true })).toBeVisible();
 
 	await page.goto(`${workspacePath}/audit`);
@@ -324,5 +324,188 @@ test('servers: overview, join command, operators, instance audit', async ({ brow
 	await expect(page.getByText('Created join command').first()).toBeVisible();
 
 	expect(problems).toEqual([]);
+	await done();
+});
+
+/** Every API answer of 400 and above while a screen loads, as `METHOD path status code`. */
+function apiFailures(page: Page): string[] {
+	const failures: string[] = [];
+	page.on('response', (response) => {
+		const url = new URL(response.url());
+		if (!url.pathname.startsWith('/v1/') || response.status() < 400) return;
+		void response
+			.text()
+			.catch(() => '')
+			.then((body) => {
+				const code = /"code":"([^"]+)"/.exec(body)?.[1] ?? '';
+				failures.push(
+					`${response.request().method()} ${url.pathname} ${response.status()} ${code}`.trim()
+				);
+			});
+	});
+	return failures;
+}
+
+test('compute: a service and a deployment made through the API show on every screen', async ({
+	browser
+}) => {
+	test.setTimeout(120_000);
+	const { page, done } = await ownerPage(browser);
+	const problems = watch(page);
+	const failures = apiFailures(page);
+	const projectId = projectPath.split('/').at(-1)!;
+	await page.goto(projectPath);
+	await expect(page.locator('main h1').first()).toBeVisible();
+
+	// The dashboard has no "new service" form (services come from a deploy): make them the way
+	// the CLI does.
+	const made = await page.evaluate(async (projectId) => {
+		const json = { 'content-type': 'application/json' };
+		const read = async (response: Response) => ({
+			status: response.status,
+			body: (await response.json().catch(() => null)) as Record<string, unknown> | null
+		});
+		const envs = (await (await fetch(`/v1/projects/${projectId}/environments`)).json()) as {
+			data: { id: string; name: string }[];
+		};
+		const environment = envs.data.find((env) => env.name === 'production')!;
+		const service = await read(
+			await fetch(`/v1/projects/${projectId}/services`, {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({ name: 'web', kind: 'web', config: { port: 8080 } })
+			})
+		);
+		const worker = await read(
+			await fetch(`/v1/projects/${projectId}/services`, {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({ name: 'jobs', kind: 'worker' })
+			})
+		);
+		const deployment = await read(
+			await fetch(`/v1/environments/${environment.id}/deployments`, {
+				method: 'POST',
+				headers: json,
+				body: JSON.stringify({
+					source: {
+						type: 'images',
+						images: {
+							web: 'registry.invalid/acme/web@sha256:' + 'a'.repeat(64),
+							jobs: 'registry.invalid/acme/jobs@sha256:' + 'b'.repeat(64)
+						}
+					}
+				})
+			})
+		);
+		const summary = await read(await fetch(`/v1/projects/${projectId}/summary`));
+		return { environment: environment.id, service, worker, deployment, summary };
+	}, projectId);
+	console.info('MADE', JSON.stringify(made));
+	expect(made.service.status).toBe(201);
+	expect(made.worker.status).toBe(201);
+	expect(made.summary.status).toBe(200);
+
+	const compute = `${projectPath}/env/production/compute`;
+	const seen: string[] = [];
+	for (const path of [
+		projectPath,
+		compute,
+		`${compute}/deployments`,
+		`${compute}/domains`,
+		`${compute}/logs`,
+		`${projectPath}/env/production/variables`,
+		`${projectPath}/env/production/database`,
+		`${projectPath}/auth`,
+		`${projectPath}/billing`,
+		`${projectPath}/analytics`,
+		`${projectPath}/settings`,
+		workspacePath,
+		`${workspacePath}/projects`,
+		`${workspacePath}/members`,
+		`${workspacePath}/tokens`,
+		`${workspacePath}/approvals`,
+		`${workspacePath}/audit`,
+		`${workspacePath}/settings`,
+		`${workspacePath}/sign-in`,
+		`${workspacePath}/billing`,
+		`${workspacePath}/ledgers`,
+		`${workspacePath}/database`,
+		'/account',
+		'/account/security',
+		'/account/sessions',
+		'/servers',
+		'/servers/nodes',
+		'/servers/add',
+		'/servers/workloads',
+		'/servers/operators',
+		'/servers/audit',
+		'/servers/databases'
+	]) {
+		const before = failures.length;
+		await page.goto(path);
+		await expect(page.locator('main h1').first(), path).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		const alerts = await page.locator('main [role="alert"]').allTextContents();
+		const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 260);
+		seen.push(
+			`${path}\n    api: ${failures.slice(before).join('; ') || 'ok'}\n    alerts: ${alerts.join(' | ') || 'none'}\n    text: ${text}`
+		);
+	}
+	console.info('SEEN\n' + seen.join('\n'));
+	if (process.env.SHOTS) {
+		for (const [name, path] of [
+			['overview', projectPath],
+			['compute', compute],
+			['deployments', `${compute}/deployments`]
+		]) {
+			await page.goto(path);
+			await page.waitForLoadState('networkidle');
+			await page.screenshot({ path: `${process.env.SHOTS}/real-${name}.png`, fullPage: true });
+		}
+	}
+
+	// The services and the deployment are on the Compute screens.
+	await page.goto(compute);
+	await expect(page.getByText('web', { exact: true }).first()).toBeVisible();
+	await expect(page.getByText('jobs', { exact: true }).first()).toBeVisible();
+	// The audit log has words for what just happened.
+	await page.goto(`${workspacePath}/audit`);
+	await expect(page.getByText('Created service').first()).toBeVisible();
+	await expect(page.getByText('Started deployment').first()).toBeVisible();
+
+	// This backend (Compute slice 1) has no domains, logs, deploy settings or registry logins
+	// yet, and no feature name tells the dashboard so: those lists answer 404, and the screens
+	// say "isn't on this server yet". A workspace without a database is a 404 by contract.
+	const expected404 =
+		/\/(domains|logs|deploy-settings|registry-credentials) 404 not_found$|\/workspaces\/[^/]+\/database 404 not_found$/;
+	await page.goto(`${compute}/domains`);
+	await expect(page.getByText("Domains isn't on this server yet")).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add domain' })).toHaveCount(0);
+	await page.goto(`${compute}/logs`);
+	await expect(page.getByText("Logs isn't on this server yet")).toBeVisible();
+	await page.goto(`${projectPath}/settings`);
+	await expect(page.getByRole('heading', { name: 'Environments' })).toBeVisible();
+	await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+
+	// Nothing secret is kept in the browser: the session is an HttpOnly cookie, storage holds
+	// interface preferences only.
+	const stored = await page.evaluate(() => ({
+		local: Object.keys(localStorage).sort(),
+		session: Object.keys(sessionStorage).sort(),
+		values: [...Object.values(localStorage), ...Object.values(sessionStorage)].join(' '),
+		cookie: document.cookie
+	}));
+	expect(
+		stored.local.filter(
+			(key) => !['locale', 'theme', 'last-workspace', 'oxarium-env'].includes(key)
+		)
+	).toEqual([]);
+	expect(stored.session.filter((key) => !/^sveltekit:|mfa-prompted$/.test(key))).toEqual([]);
+	expect(stored.values).not.toMatch(/oxt_|password|secret/i);
+	expect(stored.cookie).not.toMatch(/sid/);
+
+	expect(problems).toEqual([]);
+	expect(failures.filter((line) => !expected404.test(line))).toEqual([]);
 	await done();
 });

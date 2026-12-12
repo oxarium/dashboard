@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { notOnServer } from '#lib/api/errors.js';
 	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { domainsQuery } from '#lib/features/compute/api.js';
 	import DeploymentsView from '#lib/features/compute/DeploymentsView.svelte';
 	import DomainsView from '#lib/features/compute/DomainsView.svelte';
 	import LogsView from '#lib/features/compute/LogsView.svelte';
@@ -13,6 +15,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import CpuIcon from '@lucide/svelte/icons/cpu';
+	import { createQuery } from '@tanstack/svelte-query';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -40,6 +43,11 @@
 			: []
 	);
 	let addingDomain = $state(false);
+	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
+	const domains = createQuery(() => ({
+		...domainsQuery(data.environmentId),
+		enabled: tab === 'domains'
+	}));
 </script>
 
 {#if !shell.has('compute')}
@@ -51,7 +59,7 @@
 			<EnvBadge kind={env.kind} />
 		{/snippet}
 		{#snippet actions()}
-			{#if tab === 'domains' && shell.can('admin')}
+			{#if tab === 'domains' && shell.can('admin') && !notOnServer(domains.error)}
 				<Button onclick={() => (addingDomain = true)}>{m.compute_domain_add()}</Button>
 			{/if}
 		{/snippet}

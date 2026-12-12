@@ -3,10 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Integration tests against the real backend (no mock).
  *
- * Start the backend (`../backend/scripts/dev-env.sh`) on a fresh database and the dashboard
- * (`npm run dev`, port 5180, proxies /v1 to :8480), then:
- *   SETUP_TOKEN=... npx playwright test -c playwright.integration.config.ts
- * `scripts/integration.sh` does all of this.
+ * `scripts/integration.sh` builds the dashboard, starts the backend in its own compose project
+ * (fresh database, never the development stack) serving that build, and runs these tests:
+ *   scripts/integration.sh
  */
 export default defineConfig({
 	testDir: 'e2e-integration',

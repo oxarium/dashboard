@@ -128,6 +128,15 @@ function isProblem(value: unknown): value is Problem {
 }
 
 /** Builds an ApiError from whatever openapi-fetch returned (or threw). */
+/**
+ * A list the server has no route for: an older server, or a part that is not built yet. The page
+ * says so instead of "not found" (the project or environment itself is there, or the shell
+ * would not have rendered).
+ */
+export function notOnServer(error: unknown): boolean {
+	return error instanceof ApiError && error.status === 404;
+}
+
 export function toApiError(error: unknown, response?: Response): ApiError {
 	if (error instanceof ApiError) return error;
 	if (isProblem(error)) {
