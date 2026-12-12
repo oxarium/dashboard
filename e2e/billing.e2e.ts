@@ -246,10 +246,9 @@ test('billing: providers inherited from the workspace, a refused key, settings',
 	// Settings: the seller on receipts; the prefix is fixed once there are payments.
 	await tabs(page).getByRole('link', { name: 'Settings' }).click();
 	await expect(page.getByLabel('Seller name')).toHaveValue('PT Acme Niaga');
-	await page.getByLabel('Reference prefix').fill('SHOP');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Fixed once the project has payments.')).toBeVisible();
-	await page.getByLabel('Reference prefix').fill('SF');
+	await expect(page.getByLabel('Reference prefix')).toHaveAttribute('readonly', '');
+	await expect(page.getByLabel('Currency')).toHaveAttribute('readonly', '');
+	await expect(page.getByText('Fixed once the project has payments.')).toHaveCount(2);
 	await page.getByLabel('Receipt footer').fill('Thank you for your order');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Billing settings saved')).toBeVisible();

@@ -39,6 +39,8 @@
 	};
 	let draft = $state<Draft>({ ...blank });
 	let saved = $state<Draft>({ ...blank });
+	// Receipts carry the prefix and the currency: both are fixed once the project has a payment.
+	const locked = $derived(settings.data?.locked ?? false);
 	let allowTest = $state(false);
 	$effect(() => {
 		const server = settings.data;
@@ -170,12 +172,13 @@
 						id="reference-prefix"
 						label={m.billing_settings_prefix()}
 						error={form.fields.reference_prefix}
+						hint={locked ? m.billing_settings_fixed() : undefined}
 					>
 						{#snippet children(props)}
 							<Input
 								{...props}
 								bind:value={draft.reference_prefix}
-								readonly={!admin}
+								readonly={!admin || locked}
 								maxlength={6}
 								autocomplete="off"
 								autocapitalize="characters"
@@ -189,12 +192,13 @@
 						id="billing-currency"
 						label={m.billing_settings_currency()}
 						error={form.fields.currency}
+						hint={locked ? m.billing_settings_fixed() : undefined}
 					>
 						{#snippet children(props)}
 							<Input
 								{...props}
 								bind:value={draft.currency}
-								readonly={!admin}
+								readonly={!admin || locked}
 								maxlength={3}
 								autocomplete="off"
 								autocapitalize="characters"
