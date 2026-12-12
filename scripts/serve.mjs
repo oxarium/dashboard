@@ -47,7 +47,21 @@ async function loadRules() {
 	return rules;
 }
 
-const rules = await loadRules();
+let rules = await loadRules();
+let rulesFrom = await headersChanged();
+
+/** When `_headers` was last written (0 if there is none). */
+async function headersChanged() {
+	return (await stat(join(root, '_headers')).catch(() => null))?.mtimeMs ?? 0;
+}
+
+/** A rebuilt directory has new script hashes in its CSP: serve them, not the ones read at start. */
+async function refreshRules() {
+	const changed = await headersChanged();
+	if (changed === rulesFrom) return;
+	rulesFrom = changed;
+	rules = await loadRules();
+}
 
 function headersFor(pathname) {
 	const headers = new Map();
@@ -76,6 +90,7 @@ createServer(async (req, res) => {
 		return;
 	}
 	const file = (await fileFor(url.pathname)) ?? join(root, 'index.html');
+	await refreshRules();
 	const headers = headersFor(url.pathname);
 	headers.set('content-type', TYPES[extname(file)] ?? 'application/octet-stream');
 	res.writeHead(200, Object.fromEntries(headers));
