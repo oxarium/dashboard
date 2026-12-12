@@ -66,12 +66,13 @@ import { randomSecret, verifyTotp } from './totp';
 import { applyDatabaseApproval, databaseRoutes } from './database-routes';
 import { databaseInstanceViews, dropDatabases, tickDatabases } from './databases';
 import {
-	PILLAR_FEATURES,
-	dropEnvironmentPillars,
-	dropPillars,
-	pillarRoutes,
-	tickPillars
-} from './pillars';
+	computeRoutes,
+	dropCompute,
+	dropEnvironmentCompute,
+	markConfigStale,
+	tickCompute
+} from './compute';
+import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
 
 // ------------------------------------------------------------------ routes
 
@@ -101,12 +102,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					sessionStorage.getItem('oxarium-mock-databases') === '0'
 						? []
 						: ['databases']),
-					// Not in the contract yet (./pillars); off with
+					// Drafted or not in the contract yet (./compute, ./pillars); off with
 					// sessionStorage['oxarium-mock-pillars'] = '0' to see what a real server shows today.
 					...(typeof sessionStorage !== 'undefined' &&
 					sessionStorage.getItem('oxarium-mock-pillars') === '0'
 						? []
-						: PILLAR_FEATURES)
+						: (['compute', 'builds', ...PILLAR_FEATURES] as const))
 				]
 			})
 	],
@@ -791,6 +792,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				ctx.db.environments.filter((e) => e.project_id === project.id).map((e) => e.id)
 			);
 			dropDatabases(ctx.db, (d) => d.project_id === project.id);
+			dropCompute(ctx.db, project.id);
 			dropPillars(ctx.db, project.id);
 			ctx.db.projects = ctx.db.projects.filter((p) => p !== project);
 			ctx.db.environments = ctx.db.environments.filter((e) => !envIds.has(e.id));
@@ -864,7 +866,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			requireScope(ctx, 'projects:write', project.id);
 			if (env.kind === 'production') fail(403, 'production_protected');
 			dropDatabases(ctx.db, (d) => d.environment_id === env.id);
-			dropEnvironmentPillars(ctx.db, project.id, env.id);
+			dropEnvironmentCompute(ctx.db, project.id, env.id);
 			ctx.db.environments = ctx.db.environments.filter((e) => e !== env);
 			ctx.db.variables = ctx.db.variables.filter((v) => v.environment_id !== env.id);
 			audit(
@@ -960,6 +962,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			variable.updated_at = now();
 			variable.updated_by = actorOf(ctx.principal!);
 			if (!existing) ctx.db.variables.push(variable);
+			markConfigStale(ctx.db, project.id, env.id);
 			audit(
 				ctx,
 				project.workspace_id,
@@ -1014,6 +1017,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				return json(202, approvalView(approval));
 			}
 			ctx.db.variables = ctx.db.variables.filter((v) => v !== existing);
+			markConfigStale(ctx.db, project.id, env.id);
 			audit(
 				ctx,
 				project.workspace_id,
@@ -1576,7 +1580,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	// ---------------------------------------------------------------- databases (./database-routes)
 	...databaseRoutes,
 
-	// ------------------------------------------- compute, auth, billing, analytics (./pillars)
+	// ------------------------------------------- compute (./compute, the iteration-4 draft)
+	...computeRoutes,
+
+	// ------------------------------------------- auth, billing, analytics (./pillars)
 	...pillarRoutes
 ];
 
@@ -1731,7 +1738,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	}
 	tick(db);
 	tickDatabases(db);
-	tickPillars(db);
+	tickCompute(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {

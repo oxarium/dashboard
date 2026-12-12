@@ -1,8 +1,7 @@
-// Mock of the four pillars the contract does not define yet: compute, end-user auth, billing and
-// analytics (development only). The shapes are the dashboard's proposal, see
-// `#lib/features/{compute,enduser,billing,analytics}/api.ts`. The demo workspace gets projects in
+// Mock of the three pillars the contract does not define yet: end-user auth, billing and
+// analytics (development only; compute follows the contract draft in ./compute). The shapes are the dashboard's proposal, see
+// `#lib/features/{enduser,billing,analytics}/api.ts`. The demo workspace gets projects in
 // different states (busy, failing, quiet, empty); a project created by hand starts empty.
-import type { Actor } from '#lib/api/types.js';
 import type { Analytics, AnalyticsRange, AnalyticsTotals } from '#lib/features/analytics/api.js';
 import type {
 	BillingSummary,
@@ -14,19 +13,9 @@ import type {
 	Provider,
 	WebhookDelivery
 } from '#lib/features/billing/api.js';
-import type {
-	Deployment,
-	DeploymentStatus,
-	Domain,
-	LogLine,
-	Service,
-	ServiceKind
-} from '#lib/features/compute/api.js';
 import type { Attribute, AuthSettings, EndUser, SignInMethod } from '#lib/features/enduser/api.js';
 import {
-	actorOf,
 	empty,
-	environmentById,
 	fail,
 	json,
 	now,
@@ -38,18 +27,14 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
-import { slugify, uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
+import { slugify, uuid, type MockDb, type MockProject } from './db';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-const MIB = 1024 * 1024;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
 export type MockPillars = {
-	services: Service[];
-	deployments: Deployment[];
-	domains: Domain[];
 	auth: Pick<AuthSettings, 'methods' | 'branding'> & { redirect_uris: string[] };
 	users: EndUser[];
 	attributes: Attribute[];
@@ -65,7 +50,7 @@ export type MockPillars = {
 	seed: number;
 };
 
-export const PILLAR_FEATURES = ['compute', 'auth', 'billing', 'analytics'] as const;
+export const PILLAR_FEATURES = ['auth', 'billing', 'analytics'] as const;
 
 /** Deterministic pseudo-random numbers, so a project's sample data is stable across reloads. */
 function random(seed: number) {
@@ -81,9 +66,6 @@ function random(seed: number) {
 
 function emptyPillars(project: MockProject, seed = 1): MockPillars {
 	return {
-		services: [],
-		deployments: [],
-		domains: [],
 		auth: {
 			methods: { google: false, email_code: true, password: true },
 			branding: { app_name: project.name, accent: '#0b7a75', logo_url: null },
@@ -110,125 +92,10 @@ export function dropPillars(db: MockDb, projectId: string): void {
 	if (db.pillars) delete db.pillars[projectId];
 }
 
-/** An environment was deleted: its services, their deployments and domains go with it. */
-export function dropEnvironmentPillars(db: MockDb, projectId: string, environmentId: string): void {
-	const state = db.pillars?.[projectId];
-	if (!state) return;
-	const gone = new Set(
-		state.services.filter((s) => s.environment_id === environmentId).map((s) => s.id)
-	);
-	state.services = state.services.filter((s) => !gone.has(s.id));
-	state.deployments = state.deployments.filter((d) => !gone.has(d.service_id));
-	state.domains = state.domains.filter((d) => !gone.has(d.service_id));
-}
-
 // ------------------------------------------------------------------ demo data
 
 const FIRST = ['Ayu', 'Bagus', 'Citra', 'Dewi', 'Eko', 'Fitri', 'Gilang', 'Hana', 'Indra', 'Joko'];
 const LAST = ['Saputra', 'Wulandari', 'Hidayat', 'Permata', 'Nugroho', 'Maharani', 'Kurniawan'];
-const COMMITS = [
-	'Fix cart total rounding',
-	'Add QRIS as default method',
-	'Cache product list for 60 s',
-	'Bump dependencies',
-	'Handle expired sessions on checkout',
-	'Show shipping estimate',
-	'Retry webhook on 5xx',
-	'Tune image sizes',
-	'Add order export',
-	'Fix timezone in reports'
-];
-
-function service(
-	env: MockEnvironment,
-	project: MockProject,
-	wsSlug: string,
-	name: string,
-	kind: ServiceKind,
-	framework: string | null,
-	extra: Partial<Service> = {}
-): Service {
-	const prod = env.kind === 'production';
-	const host = `${name === 'web' ? '' : `${name}-`}${project.slug}${prod ? '' : `-${env.name}`}-${wsSlug}.oxarium.app`;
-	const serves = kind === 'web' || kind === 'api';
-	return {
-		id: uuid(),
-		environment_id: env.id,
-		name,
-		kind,
-		status: 'running',
-		url: serves ? `https://${host}` : null,
-		framework,
-		schedule: kind === 'cron' ? '0 19 * * *' : null,
-		replicas: { desired: 1, ready: 1 },
-		limits: { cpu_millis: 500, memory_bytes: (kind === 'web' ? 512 : 256) * MIB },
-		usage: { cpu_millis: 40, memory_bytes: (kind === 'web' ? 210 : 96) * MIB },
-		scale_to_zero: serves,
-		last_request_at: serves ? iso(2 * MIN) : null,
-		deployment: null,
-		created_at: env.created_at,
-		...extra
-	};
-}
-
-function deployment(
-	svc: Service,
-	rand: () => number,
-	msAgo: number,
-	status: DeploymentStatus,
-	actor: Actor,
-	extra: Partial<Deployment> = {}
-): Deployment {
-	const duration = Math.round(35_000 + rand() * 90_000);
-	const done = status !== 'queued' && status !== 'building' && status !== 'deploying';
-	const sha = Array.from({ length: 40 }, () => Math.floor(rand() * 16).toString(16)).join('');
-	return {
-		id: uuid(Date.now() - msAgo),
-		service_id: svc.id,
-		service_name: svc.name,
-		status,
-		source: actor.type === 'token' ? 'mcp' : rand() < 0.75 ? 'git' : 'cli',
-		commit: {
-			sha,
-			message: COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update',
-			branch: 'main'
-		},
-		failure: null,
-		created_by: actor,
-		created_at: iso(msAgo),
-		finished_at: done ? iso(msAgo - duration) : null,
-		duration_ms: done ? duration : null,
-		...extra
-	};
-}
-
-function history(
-	state: MockPillars,
-	svc: Service,
-	rand: () => number,
-	actors: Actor[],
-	count: number,
-	latest: Partial<Deployment> & { status?: DeploymentStatus } = {}
-): void {
-	for (let i = count - 1; i >= 0; i -= 1) {
-		const actor = actors[Math.floor(rand() * actors.length)] ?? actors[0];
-		const ago = (i * 1.7 + rand()) * DAY + 20 * MIN;
-		const item =
-			i === 0
-				? deployment(svc, rand, ago, latest.status ?? 'live', actor, latest)
-				: deployment(svc, rand, ago, 'superseded', actor);
-		state.deployments.unshift(item);
-		if (i === 0) svc.deployment = item;
-	}
-	// The newest deployment decides what runs; a failed one leaves the previous version live.
-	if (svc.deployment?.status === 'failed') {
-		const previous = state.deployments.find(
-			(d) => d.service_id === svc.id && d.status === 'superseded'
-		);
-		if (previous) previous.status = 'live';
-	}
-}
-
 function people(rand: () => number, count: number): EndUser[] {
 	const users: EndUser[] = [];
 	for (let i = 0; i < count; i += 1) {
@@ -347,95 +214,14 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 /** Fills the demo workspace: four projects in four different situations. */
 export function seedDemoPillars(db: MockDb): void {
 	db.pillars = {};
-	const ws = db.workspaces[0];
-	if (!ws) return;
-	const owner = db.accounts[0];
-	const dev = db.accounts[2] ?? owner;
-	const token = db.tokens[0];
-	const actors: Actor[] = [
-		...(owner ? [{ type: 'account' as const, id: owner.id, name: owner.name }] : []),
-		...(dev ? [{ type: 'account' as const, id: dev.id, name: dev.name }] : []),
-		...(token ? [{ type: 'token' as const, id: token.id, name: token.name }] : [])
-	];
-	if (actors.length === 0) return;
-	const envs = (project: MockProject) => db.environments.filter((e) => e.project_id === project.id);
 	const named = (name: string) => db.projects.find((p) => p.name === name);
 
-	// Storefront: everything in use, one preview deployment in flight.
+	// Storefront: everything in use.
 	const storefront = named('Storefront');
 	if (storefront) {
 		const rand = random(11);
 		const state = (db.pillars[storefront.id] = emptyPillars(storefront, 11));
 		state.reference_prefix = 'SF';
-		for (const env of envs(storefront)) {
-			const prod = env.kind === 'production';
-			const web = service(env, storefront, ws.slug, 'web', 'web', 'Next.js');
-			const api = service(env, storefront, ws.slug, 'api', 'api', 'Hono');
-			const list = [web, api];
-			if (prod) {
-				list.push(
-					service(env, storefront, ws.slug, 'worker', 'worker', 'Bun'),
-					service(env, storefront, ws.slug, 'nightly-report', 'cron', 'Bun')
-				);
-				web.replicas = { desired: 2, ready: 2 };
-				web.usage = { cpu_millis: 180, memory_bytes: 302 * MIB };
-			} else {
-				api.status = 'sleeping';
-				api.usage = null;
-				api.replicas = { desired: 1, ready: 0 };
-				api.last_request_at = iso(3 * HOUR);
-			}
-			for (const svc of list) {
-				history(state, svc, rand, actors, prod ? 6 : 3);
-				state.domains.push({
-					id: uuid(),
-					hostname: svc.url ? new URL(svc.url).hostname : '',
-					service_id: svc.id,
-					service_name: svc.name,
-					status: 'active',
-					managed: true,
-					dns: null,
-					created_at: svc.created_at
-				});
-			}
-			state.domains = state.domains.filter((d) => d.hostname);
-			state.services.push(...list);
-			if (prod) {
-				state.domains.push(
-					{
-						id: uuid(),
-						hostname: 'toko.example.com',
-						service_id: web.id,
-						service_name: web.name,
-						status: 'active',
-						managed: false,
-						dns: null,
-						created_at: iso(20 * DAY)
-					},
-					{
-						id: uuid(),
-						hostname: 'api.toko.example.com',
-						service_id: api.id,
-						service_name: api.name,
-						status: 'pending_dns',
-						managed: false,
-						dns: { type: 'CNAME', name: 'api.toko', value: `edge.${ws.slug}.oxarium.app` },
-						created_at: iso(40 * MIN)
-					}
-				);
-			} else {
-				// A deployment in flight: it builds, rolls out and goes live while you watch.
-				const next = deployment(web, rand, 20_000, 'building', actors.at(-1)!, {
-					commit: {
-						sha: 'a41c9e07d2b6f1385c0e9a7b4d2f6c81e3905b7a',
-						message: 'Show shipping estimate',
-						branch: env.name
-					}
-				});
-				state.deployments.unshift(next);
-				web.status = 'deploying';
-			}
-		}
 		state.auth.methods = { google: true, email_code: true, password: false };
 		state.auth.redirect_uris = ['https://toko.example.com/auth/callback'];
 		state.users = people(rand, 64);
@@ -454,26 +240,12 @@ export function seedDemoPillars(db: MockDb): void {
 		state.traffic = 480;
 	}
 
-	// Checkout: a failed deployment and manual transfers waiting for someone.
+	// Checkout: manual transfers waiting for someone.
 	const checkout = named('Checkout');
 	if (checkout) {
 		const rand = random(23);
 		const state = (db.pillars[checkout.id] = emptyPillars(checkout, 23));
 		state.reference_prefix = 'CO';
-		for (const env of envs(checkout)) {
-			const web = service(env, checkout, ws.slug, 'web', 'web', 'Vite');
-			const api = service(env, checkout, ws.slug, 'api', 'api', 'Go');
-			history(state, web, rand, actors, 4);
-			history(
-				state,
-				api,
-				rand,
-				actors,
-				4,
-				env.kind === 'production' ? { status: 'failed', failure: 'health_check_failed' } : {}
-			);
-			state.services.push(web, api);
-		}
 		state.users = people(rand, 18);
 		state.products = [product('Order', 'one_time', 100_000)];
 		state.connection = {
@@ -488,16 +260,11 @@ export function seedDemoPillars(db: MockDb): void {
 		state.traffic = 90;
 	}
 
-	// Search: runs, but nothing on top of it yet (no script, no products).
+	// Search: a handful of users, nothing else yet (no script, no products).
 	const search = named('Search');
 	if (search) {
 		const rand = random(37);
 		const state = (db.pillars[search.id] = emptyPillars(search, 37));
-		for (const env of envs(search)) {
-			const api = service(env, search, ws.slug, 'api', 'api', 'Rust');
-			history(state, api, rand, actors, 2);
-			state.services.push(api);
-		}
 		state.users = people(rand, 5);
 	}
 	// "Billing API" stays empty: the first-run state of every pillar.
@@ -515,41 +282,6 @@ function workspaceConnection(db: MockDb, project: MockProject): Connection | nul
 		bank: null,
 		updated_at: ws.created_at
 	};
-}
-
-// ------------------------------------------------------------------ simulation
-
-const BUILD_MS = 9_000;
-const ROLLOUT_MS = 6_000;
-
-/** Moves deployments along: building → deploying → live. Called before every request. */
-export function tickPillars(db: MockDb): void {
-	for (const state of Object.values(db.pillars ?? {})) {
-		for (const item of state.deployments) {
-			if (item.status !== 'queued' && item.status !== 'building' && item.status !== 'deploying')
-				continue;
-			const age = Date.now() - Date.parse(item.created_at);
-			const svc = state.services.find((s) => s.id === item.service_id);
-			if (age < BUILD_MS) item.status = 'building';
-			else if (age < BUILD_MS + ROLLOUT_MS) item.status = 'deploying';
-			else {
-				for (const other of state.deployments) {
-					if (other.service_id === item.service_id && other.status === 'live')
-						other.status = 'superseded';
-				}
-				item.status = 'live';
-				item.finished_at = now();
-				item.duration_ms = age;
-				if (svc) {
-					svc.status = 'running';
-					svc.deployment = item;
-					svc.replicas.ready = svc.replicas.desired;
-					svc.usage ??= { cpu_millis: 30, memory_bytes: 120 * MIB };
-				}
-			}
-			if (svc && item.status !== 'live') svc.status = 'deploying';
-		}
-	}
 }
 
 // ------------------------------------------------------------------ views
@@ -693,58 +425,6 @@ function analyticsView(state: MockPillars, range: AnalyticsRange): Analytics {
 	};
 }
 
-const LOG_LINES = [
-	'GET /api/products 200 12ms',
-	'GET /api/cart 200 8ms',
-	'POST /api/checkout 201 143ms',
-	'GET /healthz 200 1ms',
-	'cache miss products:list',
-	'GET /api/orders/8821 404 4ms',
-	'session refreshed user=4f2a',
-	'webhook payment.paid delivered in 212ms',
-	'POST /api/checkout 502 upstream timed out',
-	'pool: 3 idle, 1 active connections'
-];
-
-function logsView(svc: Service, search: string): LogLine[] {
-	const rand = random(svc.id.charCodeAt(2) * 131 + svc.id.charCodeAt(5));
-	const lines: LogLine[] = [];
-	let at = Date.now() - 20_000;
-	for (let i = 0; i < 160; i += 1) {
-		const message = LOG_LINES[Math.floor(rand() * LOG_LINES.length)] ?? '';
-		const failed = / 50\d /.test(message);
-		lines.push({
-			id: `${svc.id}-${i}`,
-			at: new Date(at).toISOString(),
-			stream: failed ? 'stderr' : 'stdout',
-			message
-		});
-		at -= Math.round(2_000 + rand() * 40_000);
-	}
-	if (svc.deployment) {
-		const start = Date.parse(svc.deployment.created_at);
-		for (const [i, message] of [
-			`Detected ${svc.framework ?? 'Dockerfile'}`,
-			'Installing dependencies',
-			'Building',
-			'Image pushed (48 MB)',
-			'Health check passed'
-		].entries()) {
-			lines.push({
-				id: `${svc.id}-b${i}`,
-				at: new Date(start + i * 7_000).toISOString(),
-				stream: 'build',
-				message
-			});
-		}
-	}
-	const needle = search.trim().toLowerCase();
-	return lines
-		.filter((line) => !needle || line.message.toLowerCase().includes(needle))
-		.sort((a, b) => b.at.localeCompare(a.at))
-		.slice(0, 200);
-}
-
 // ------------------------------------------------------------------ routes
 
 function projectState(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer') {
@@ -753,13 +433,7 @@ function projectState(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer'
 	return { project, state: pillarsOf(ctx.db, project) };
 }
 
-function environmentState(ctx: Ctx, min: 'viewer' | 'developer' = 'viewer') {
-	const { env, project } = environmentById(ctx, ctx.params.environment ?? '');
-	requireRole(ctx, project.workspace_id, min);
-	return { env, project, state: pillarsOf(ctx.db, project) };
-}
-
-/** Finds the project that owns an item (a service, a user, …) and checks the caller's role. */
+/** Finds the project that owns an item (a user, a payment, …) and checks the caller's role. */
 function owning<T extends { id: string }>(
 	ctx: Ctx,
 	pick: (state: MockPillars) => T[],
@@ -777,154 +451,9 @@ function owning<T extends { id: string }>(
 	return fail(404, 'not_found');
 }
 
-const HOSTNAME = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const ATTRIBUTE_NAME = /^[a-z][a-z0-9_]{0,39}$/;
 
 export const pillarRoutes: [method: string, pattern: string, handler: Handler][] = [
-	// ---------------------------------------------------------------- compute
-	[
-		'GET',
-		'/v1/environments/:environment/services',
-		(ctx) => {
-			const { env, state } = environmentState(ctx);
-			return json(200, { data: state.services.filter((s) => s.environment_id === env.id) });
-		}
-	],
-	[
-		'GET',
-		'/v1/environments/:environment/deployments',
-		(ctx) => {
-			const { env, state } = environmentState(ctx);
-			const ids = new Set(
-				state.services.filter((s) => s.environment_id === env.id).map((s) => s.id)
-			);
-			return json(
-				200,
-				paginate(
-					ctx,
-					state.deployments.filter((d) => ids.has(d.service_id))
-				)
-			);
-		}
-	],
-	[
-		'GET',
-		'/v1/environments/:environment/domains',
-		(ctx) => {
-			const { env, state } = environmentState(ctx);
-			const ids = new Set(
-				state.services.filter((s) => s.environment_id === env.id).map((s) => s.id)
-			);
-			return json(200, { data: state.domains.filter((d) => ids.has(d.service_id)) });
-		}
-	],
-	[
-		'POST',
-		'/v1/environments/:environment/domains',
-		(ctx) => {
-			const { env, project, state } = environmentState(ctx, 'developer');
-			const hostname = str(ctx.body, 'hostname').trim().toLowerCase();
-			const svc = state.services.find(
-				(s) => s.id === str(ctx.body, 'service_id') && s.environment_id === env.id
-			);
-			validate([
-				['hostname', hostname.length > 0, 'required'],
-				['hostname', !hostname || HOSTNAME.test(hostname), 'invalid_format'],
-				['service_id', Boolean(svc?.url), 'invalid_format']
-			]);
-			const taken = Object.values(ctx.db.pillars ?? {}).some((other) =>
-				other.domains.some((d) => d.hostname === hostname)
-			);
-			if (taken) fail(409, 'name_taken', [{ field: 'hostname', code: 'taken' }]);
-			const ws = ctx.db.workspaces.find((w) => w.id === project.workspace_id);
-			const domain: Domain = {
-				id: uuid(),
-				hostname,
-				service_id: svc!.id,
-				service_name: svc!.name,
-				status: 'pending_dns',
-				managed: false,
-				dns: {
-					type: 'CNAME',
-					name: hostname.split('.').slice(0, -2).join('.') || '@',
-					value: `edge.${ws?.slug ?? 'workspace'}.oxarium.app`
-				},
-				created_at: now()
-			};
-			state.domains.push(domain);
-			return json(201, domain);
-		}
-	],
-	[
-		'DELETE',
-		'/v1/domains/:domain',
-		(ctx) => {
-			const { item, state } = owning(ctx, (s) => s.domains, ctx.params.domain ?? '', 'developer');
-			if (item.managed) fail(409, 'conflict');
-			state.domains = state.domains.filter((d) => d.id !== item.id);
-			return empty();
-		}
-	],
-	[
-		'GET',
-		'/v1/services/:service/logs',
-		(ctx) => {
-			const service = ctx.params.service ?? '';
-			for (const [projectId, state] of Object.entries(ctx.db.pillars ?? {})) {
-				const svc = state.services.find((s) => s.id === service);
-				if (!svc) continue;
-				projectById(ctx, projectId);
-				return json(200, { data: logsView(svc, ctx.url.searchParams.get('query') ?? '') });
-			}
-			return fail(404, 'not_found');
-		}
-	],
-	[
-		'POST',
-		'/v1/services/:service/rollback',
-		(ctx) => {
-			const { item: svc, state } = owning(
-				ctx,
-				(s) => s.services,
-				ctx.params.service ?? '',
-				'developer'
-			);
-			const target = state.deployments.find(
-				(d) => d.id === str(ctx.body, 'deployment_id') && d.service_id === svc.id
-			);
-			if (!target || target.status === 'failed' || target.status === 'live') fail(409, 'conflict');
-			const next: Deployment = {
-				...target!,
-				id: uuid(),
-				status: 'deploying',
-				// A rollback reuses the image: no build, straight to the rollout.
-				created_at: new Date(Date.now() - BUILD_MS).toISOString(),
-				created_by: actorOf(ctx.principal!),
-				finished_at: null,
-				duration_ms: null,
-				failure: null
-			};
-			for (const other of state.deployments) {
-				if (other.service_id === svc.id && other.status === 'failed') other.status = 'rolled_back';
-			}
-			state.deployments.unshift(next);
-			svc.status = 'deploying';
-			return json(202, next);
-		}
-	],
-	[
-		'POST',
-		'/v1/services/:service/restart',
-		(ctx) => {
-			const { item: svc } = owning(ctx, (s) => s.services, ctx.params.service ?? '', 'developer');
-			svc.status = 'running';
-			svc.replicas.ready = svc.replicas.desired;
-			svc.usage = { cpu_millis: 25, memory_bytes: 90 * MIB };
-			svc.last_request_at = now();
-			return json(200, svc);
-		}
-	],
-
 	// ---------------------------------------------------------------- auth (end users)
 	[
 		'GET',

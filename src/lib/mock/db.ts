@@ -1,6 +1,7 @@
 // In-memory state of the development mock. Persisted to sessionStorage so a reload keeps the
 // mock "server" state (development only; this module is never part of a production build).
 import { seedDemoDatabases } from './database-demo';
+import { seedDemoCompute, type MockCompute } from './compute';
 import { seedDemoPillars, type MockPillars } from './pillars';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
@@ -271,7 +272,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 4;
+	version: 5;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -294,7 +295,9 @@ export type MockDb = {
 	instances: MockInstance[];
 	databases: MockDatabase[];
 	db_sessions: MockDbSession[];
-	/** Compute, auth, billing and analytics per project id (see ./pillars). */
+	/** Services, deployments and domains per project id (see ./compute). */
+	compute?: Record<string, MockCompute>;
+	/** Auth, billing and analytics per project id (see ./pillars). */
 	pillars?: Record<string, MockPillars>;
 };
 
@@ -336,7 +339,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 4,
+		version: 5,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -367,7 +370,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 4) return parsed;
+			if (parsed.version === 5) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
@@ -686,6 +689,7 @@ export function demoDb(): MockDb {
 	}
 	seedFleet(db, ownerActor);
 	seedDemoDatabases(db, ownerActor);
+	seedDemoCompute(db);
 	seedDemoPillars(db);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;

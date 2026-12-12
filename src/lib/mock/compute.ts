@@ -1,0 +1,1133 @@
+// Mock of the compute pillar, following the contract's iteration-4 draft (`compute.md`):
+// services and what each environment runs of them, deployments with builds and a migration plan,
+// domains, cron runs and logs. Development only. Time moves things along (`tickCompute`): a
+// deployment builds, releases and becomes ready while you watch.
+import type { Actor } from '#lib/api/types.js';
+import type {
+	CronRun,
+	Deployment,
+	DeploymentBuild,
+	DeploymentStatus,
+	Domain,
+	LogLine,
+	LogStream,
+	ServiceKind,
+	ServiceRuntime
+} from '#lib/features/compute/api.js';
+import {
+	actorOf,
+	empty,
+	environmentById,
+	fail,
+	json,
+	now,
+	paginate,
+	requireRole,
+	str,
+	validate,
+	type Ctx,
+	type Handler
+} from './context';
+import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
+
+const SEC = 1_000;
+const MIN = 60 * SEC;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+const MIB = 1024 * 1024;
+const APPS_DOMAIN = 'oxarium.app';
+const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
+
+type Definition = { id: string; name: string; kind: ServiceKind; builder: string; static: boolean };
+
+export type MockCompute = {
+	/** Immutable project ref: names hostnames and registry repositories. */
+	ref: string;
+	services: Definition[];
+	runtimes: ServiceRuntime[];
+	deployments: Deployment[];
+	domains: Domain[];
+	/** Cron runs by `<environment>/<service>`, newest first. */
+	runs: Record<string, CronRun[]>;
+};
+
+/** Deterministic pseudo-random numbers, so sample data is stable across reloads. */
+function random(seed: number) {
+	let state = seed >>> 0 || 1;
+	return () => {
+		state = (state + 0x6d2b79f5) >>> 0;
+		let t = state;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+function projectRef(project: MockProject): string {
+	const rand = random(
+		[...project.id].reduce((hash, ch) => Math.imul(hash, 31) + ch.charCodeAt(0), 7)
+	);
+	const letters = 'abcdefghijkmnpqrstuvwxyz';
+	const all = `${letters}23456789`;
+	let ref = letters[Math.floor(rand() * letters.length)] ?? 'k';
+	while (ref.length < 10) ref += all[Math.floor(rand() * all.length)] ?? 'x';
+	return ref;
+}
+
+export function computeOf(db: MockDb, project: MockProject): MockCompute {
+	db.compute ??= {};
+	return (db.compute[project.id] ??= {
+		ref: projectRef(project),
+		services: [],
+		runtimes: [],
+		deployments: [],
+		domains: [],
+		runs: {}
+	});
+}
+
+export function dropCompute(db: MockDb, projectId: string): void {
+	if (db.compute) delete db.compute[projectId];
+}
+
+/** An environment was deleted: what it ran goes with it (the definitions stay). */
+export function dropEnvironmentCompute(db: MockDb, projectId: string, environmentId: string): void {
+	const state = db.compute?.[projectId];
+	if (!state) return;
+	state.runtimes = state.runtimes.filter((r) => r.environment_id !== environmentId);
+	state.deployments = state.deployments.filter((d) => d.environment_id !== environmentId);
+	state.domains = state.domains.filter((d) => d.environment_id !== environmentId);
+}
+
+/** Variables changed: running services keep the old values until a restart or a deployment. */
+export function markConfigStale(db: MockDb, projectId: string, environmentId: string): void {
+	for (const runtime of db.compute?.[projectId]?.runtimes ?? []) {
+		if (runtime.environment_id === environmentId && runtime.runtime === 'container')
+			runtime.config_stale = runtime.status !== 'not_deployed';
+	}
+}
+
+// ------------------------------------------------------------------ building blocks
+
+const COMMITS = [
+	'Fix cart total rounding',
+	'Add QRIS as default method',
+	'Cache product list for 60 s',
+	'Bump dependencies',
+	'Handle expired sessions on checkout',
+	'Show shipping estimate',
+	'Retry webhook on 5xx',
+	'Tune image sizes',
+	'Add order export',
+	'Fix timezone in reports'
+];
+const AUTHORS = ['rani', 'dimas', 'sari'];
+
+const hex = (rand: () => number, length: number) =>
+	Array.from({ length }, () => Math.floor(rand() * 16).toString(16)).join('');
+
+function hostname(state: MockCompute, env: MockEnvironment, service: string): string {
+	return env.kind === 'production'
+		? `${service}-${state.ref}.${APPS_DOMAIN}`
+		: `${service}-${env.name}-${state.ref}.${APPS_DOMAIN}`;
+}
+
+function image(state: MockCompute, service: string, rand: () => number): string {
+	return `registry.${APPS_DOMAIN}/${state.ref}/${service}@sha256:${hex(rand, 64)}`;
+}
+
+function instance(deploymentId: string, memory: number, startedAgo: number) {
+	return {
+		id: uuid(),
+		deployment_id: deploymentId,
+		state: 'running' as const,
+		healthy: true,
+		restarts: 0,
+		started_at: iso(startedAgo),
+		memory_bytes: memory,
+		cpu_millis: 20 + Math.round(memory / MIB / 8),
+		last_exit: null
+	};
+}
+
+function define(
+	state: MockCompute,
+	name: string,
+	kind: ServiceKind,
+	builder: string,
+	isStatic = false
+): Definition {
+	const existing = state.services.find((s) => s.name === name);
+	if (existing) return existing;
+	const definition = { id: uuid(), name, kind, builder, static: isStatic };
+	state.services.push(definition);
+	return definition;
+}
+
+function runtimeFor(
+	state: MockCompute,
+	env: MockEnvironment,
+	definition: Definition,
+	extra: Partial<ServiceRuntime> = {}
+): ServiceRuntime {
+	const serves = definition.kind === 'web' || definition.kind === 'api';
+	const paid = env.kind === 'production';
+	const runtime: ServiceRuntime = {
+		service_id: definition.id,
+		service_name: definition.name,
+		kind: definition.kind,
+		environment_id: env.id,
+		runtime: definition.static ? 'static' : 'container',
+		tier: paid ? 'paid' : 'free',
+		status: 'not_deployed',
+		status_message: null,
+		deployment_id: null,
+		image: null,
+		url: serves ? `https://${hostname(state, env, definition.name)}` : null,
+		internal_host: serves ? `${definition.name}.internal` : null,
+		replicas: 1,
+		resources: definition.static
+			? { cpu_millis: 50, memory_bytes: 32 * MIB }
+			: paid
+				? { cpu_millis: 500, memory_bytes: 512 * MIB }
+				: { cpu_millis: 250, memory_bytes: 256 * MIB },
+		sleep_after_s: definition.kind === 'worker' || definition.kind === 'cron' || paid ? null : 300,
+		public: serves,
+		config_stale: false,
+		instances: [],
+		last_request_at: null,
+		...(definition.kind === 'cron'
+			? { schedule: '0 18 * * *', next_run_at: nextRun(), last_run: null }
+			: {}),
+		...extra
+	};
+	state.runtimes.push(runtime);
+	if (serves) {
+		state.domains.push({
+			id: uuid(),
+			environment_id: env.id,
+			service_id: definition.id,
+			hostname: hostname(state, env, definition.name),
+			kind: 'default',
+			status: 'active',
+			status_message: null,
+			redirect_to: null,
+			dns_records: [],
+			certificate_expires_at: iso(-62 * DAY),
+			checked_at: iso(2 * HOUR),
+			created_at: env.created_at
+		});
+	}
+	return runtime;
+}
+
+function nextRun(): string {
+	const next = new Date();
+	next.setUTCHours(18, 0, 0, 0);
+	if (next.getTime() <= Date.now()) next.setUTCDate(next.getUTCDate() + 1);
+	return next.toISOString();
+}
+
+function build(
+	state: MockCompute,
+	definition: Definition,
+	rand: () => number,
+	extra: Partial<DeploymentBuild> = {}
+): DeploymentBuild {
+	return {
+		service_id: definition.id,
+		service_name: definition.name,
+		state: 'succeeded',
+		location: 'external',
+		builder: definition.builder,
+		runtime: definition.static ? 'static' : 'container',
+		start: definition.static
+			? null
+			: definition.builder === 'nextjs'
+				? 'next start -p $PORT'
+				: null,
+		image: image(state, definition.name, rand),
+		image_bytes: Math.round((definition.static ? 6 : 40 + rand() * 90) * MIB),
+		duration_ms: Math.round((20 + rand() * 70) * SEC),
+		reused: false,
+		strategy: 'rolling',
+		...extra
+	};
+}
+
+type DeploymentInput = {
+	env: MockEnvironment;
+	project: MockProject;
+	definitions: Definition[];
+	ago: number;
+	status: DeploymentStatus;
+	actor: Actor;
+	branch?: string;
+	extra?: Partial<Deployment>;
+};
+
+function deploy(state: MockCompute, rand: () => number, input: DeploymentInput): Deployment {
+	const { env, project, definitions, ago, status, actor } = input;
+	const numbers = state.deployments.filter((d) => d.environment_id === env.id).map((d) => d.number);
+	const done = status === 'ready' || status === 'failed' || status === 'canceled';
+	const total = Math.round((45 + rand() * 80) * SEC);
+	const item: Deployment = {
+		id: uuid(Date.now() - ago),
+		number: Math.max(0, ...numbers) + 1,
+		project_id: project.id,
+		environment_id: env.id,
+		status,
+		status_message: null,
+		status_detail: null,
+		source: { type: actor.type === 'token' ? 'upload' : 'images' },
+		trigger: 'api',
+		git: {
+			repository: `acme/${project.slug}`,
+			sha: hex(rand, 40),
+			branch: input.branch ?? (env.kind === 'production' ? 'main' : env.name),
+			message: COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update',
+			author: AUTHORS[Math.floor(rand() * AUTHORS.length)] ?? 'rani',
+			pull_request: env.kind === 'production' ? null : 40 + Math.floor(rand() * 60)
+		},
+		builds: definitions.map((d) => build(state, d, rand)),
+		migrations: { database_id: null, pending: [], applied_count: 0, destructive: false },
+		release_command: null,
+		approval_id: null,
+		schema_newer: false,
+		created_by: actor,
+		created_at: iso(ago),
+		started_at: iso(ago - 2 * SEC),
+		finished_at: done ? iso(ago - total) : null,
+		...input.extra
+	};
+	state.deployments.unshift(item);
+	return item;
+}
+
+/** Makes `deployment` the one that runs: every service it built gets its image and instances. */
+function activate(state: MockCompute, deployment: Deployment, sleeping: string[] = []): void {
+	const startedAgo = Date.now() - Date.parse(deployment.finished_at ?? deployment.created_at);
+	for (const built of deployment.builds) {
+		const runtime = state.runtimes.find(
+			(r) => r.environment_id === deployment.environment_id && r.service_id === built.service_id
+		);
+		if (!runtime) continue;
+		runtime.deployment_id = deployment.id;
+		runtime.image = built.image;
+		runtime.status_message = null;
+		runtime.config_stale = false;
+		if (runtime.kind === 'cron') {
+			runtime.status = 'scheduled';
+			runtime.instances = [];
+		} else if (sleeping.includes(runtime.service_name)) {
+			runtime.status = 'sleeping';
+			runtime.instances = [];
+			runtime.last_request_at = iso(3 * HOUR);
+		} else {
+			// A stable share per service, so cards do not all show the same bar.
+			const share =
+				0.28 + (runtime.service_id.charCodeAt(runtime.service_id.length - 1) % 9) * 0.06;
+			const used = Math.round(runtime.resources.memory_bytes * share);
+			runtime.status = 'running';
+			runtime.instances = Array.from({ length: Math.max(1, runtime.replicas) }, () =>
+				instance(deployment.id, used, startedAgo)
+			);
+			runtime.last_request_at = runtime.url ? iso(2 * MIN) : null;
+		}
+	}
+}
+
+/** Fills the demo workspace: four projects in four different situations. */
+export function seedDemoCompute(db: MockDb): void {
+	db.compute = {};
+	const owner = db.accounts[0];
+	const developer = db.accounts[2] ?? owner;
+	const token = db.tokens[0];
+	if (!owner || !developer) return;
+	const people: Actor[] = [
+		{ type: 'account', id: owner.id, name: owner.name },
+		{ type: 'account', id: developer.id, name: developer.name }
+	];
+	const agent: Actor | undefined = token && { type: 'token', id: token.id, name: token.name };
+	const pick = (rand: () => number) => people[Math.floor(rand() * people.length)] ?? people[0];
+	const envs = (project: MockProject) => db.environments.filter((e) => e.project_id === project.id);
+	const named = (name: string) => db.projects.find((p) => p.name === name);
+
+	// Storefront: four services in production, previews on the free tier, one deploy in flight.
+	const storefront = named('Storefront');
+	if (storefront) {
+		const rand = random(11);
+		const state = computeOf(db, storefront);
+		const web = define(state, 'web', 'web', 'nextjs');
+		const api = define(state, 'api', 'api', 'bun');
+		const worker = define(state, 'worker', 'worker', 'bun');
+		const nightly = define(state, 'nightly-report', 'cron', 'bun');
+		for (const env of envs(storefront)) {
+			const prod = env.kind === 'production';
+			const definitions = prod ? [web, api, worker, nightly] : [web, api];
+			for (const definition of definitions) runtimeFor(state, env, definition);
+			if (prod) {
+				const front = state.runtimes.find(
+					(r) => r.environment_id === env.id && r.service_id === web.id
+				);
+				if (front) front.replicas = 2;
+			}
+			const count = prod ? 7 : 3;
+			let latest: Deployment | undefined;
+			for (let i = count - 1; i >= 0; i -= 1) {
+				latest = deploy(state, rand, {
+					env,
+					project: storefront,
+					definitions,
+					ago: (i * 1.6 + rand()) * DAY + 25 * MIN,
+					status: 'ready',
+					actor: pick(rand)
+				});
+			}
+			if (latest) activate(state, latest, prod ? [] : ['api']);
+			if (prod) {
+				const key = `${env.id}/${nightly.id}`;
+				state.runs[key] = Array.from({ length: 6 }, (_, i) => {
+					const at = Date.parse(nextRun()) - (i + 1) * DAY;
+					return {
+						scheduled_for: new Date(at).toISOString(),
+						started_at: new Date(at + 2 * SEC).toISOString(),
+						finished_at: new Date(at + (40 + i * 3) * SEC).toISOString(),
+						state: i === 3 ? ('failed' as const) : ('succeeded' as const),
+						exit_code: i === 3 ? 1 : 0,
+						trigger: 'schedule' as const
+					};
+				});
+				const cron = state.runtimes.find(
+					(r) => r.environment_id === env.id && r.service_id === nightly.id
+				);
+				if (cron) cron.last_run = state.runs[key]?.[0] ?? null;
+				state.domains.push(
+					customDomain(state, env, web, 'toko.example.com', 'active', 20 * DAY),
+					customDomain(state, env, api, 'api.toko.example.com', 'pending_dns', 40 * MIN)
+				);
+			} else if (env.name !== 'preview') {
+				// In flight: it builds, releases and goes live while you watch.
+				deploy(state, rand, {
+					env,
+					project: storefront,
+					definitions,
+					ago: 4 * SEC,
+					status: 'building',
+					actor: agent ?? pick(rand),
+					extra: {
+						trigger: 'github_pull_request',
+						source: { type: 'git' },
+						builds: definitions.map((d) =>
+							build(state, d, rand, {
+								state: 'pending',
+								location: 'builder',
+								image: null,
+								image_bytes: null,
+								duration_ms: null,
+								strategy: null
+							})
+						)
+					}
+				});
+			}
+		}
+	}
+
+	// Checkout: the last production deploy failed its health check; the one before still serves.
+	const checkout = named('Checkout');
+	if (checkout) {
+		const rand = random(23);
+		const state = computeOf(db, checkout);
+		const web = define(state, 'web', 'web', 'vite', true);
+		const api = define(state, 'api', 'api', 'go');
+		for (const env of envs(checkout)) {
+			const definitions = [web, api];
+			for (const definition of definitions) runtimeFor(state, env, definition);
+			let latest: Deployment | undefined;
+			for (let i = 3; i >= 1; i -= 1) {
+				latest = deploy(state, rand, {
+					env,
+					project: checkout,
+					definitions,
+					ago: (i * 2 + rand()) * DAY,
+					status: 'ready',
+					actor: pick(rand)
+				});
+			}
+			if (latest) activate(state, latest);
+			if (env.kind === 'production') {
+				deploy(state, rand, {
+					env,
+					project: checkout,
+					definitions,
+					ago: 50 * MIN,
+					status: 'failed',
+					actor: pick(rand),
+					extra: {
+						status_message: 'unhealthy',
+						status_detail:
+							'api: GET /healthz did not answer 2xx within 60 s\n' +
+							'  listening on :8080\n' +
+							'  panic: MIDTRANS_SERVER_KEY is not set\n' +
+							'  exit status 2'
+					}
+				});
+			} else {
+				markConfigStale(db, checkout.id, env.id);
+			}
+		}
+	}
+
+	// Search: one small API, nothing else.
+	const search = named('Search');
+	if (search) {
+		const rand = random(37);
+		const state = computeOf(db, search);
+		const api = define(state, 'api', 'api', 'rust');
+		for (const env of envs(search)) {
+			runtimeFor(state, env, api);
+			const first = deploy(state, rand, {
+				env,
+				project: search,
+				definitions: [api],
+				ago: 4 * DAY,
+				status: 'ready',
+				actor: pick(rand)
+			});
+			activate(state, first, env.kind === 'production' ? [] : ['api']);
+		}
+	}
+	// "Billing API" has no services: the first-run state.
+}
+
+function customDomain(
+	state: MockCompute,
+	env: MockEnvironment,
+	definition: Definition,
+	name: string,
+	status: Domain['status'],
+	ago: number
+): Domain {
+	const active = status === 'active';
+	const verified = status !== 'pending_verification';
+	return {
+		id: uuid(),
+		environment_id: env.id,
+		service_id: definition.id,
+		hostname: name,
+		kind: 'custom',
+		status,
+		status_message: null,
+		redirect_to: null,
+		dns_records: [
+			{
+				type: 'TXT',
+				name: `_oxarium.${name}`,
+				value: `oxarium-verify=${uuid().replace(/-/g, '').slice(0, 24)}`,
+				purpose: 'ownership',
+				found: verified
+			},
+			{
+				type: 'CNAME',
+				name,
+				value: hostname(state, env, definition.name),
+				purpose: 'routing',
+				found: active
+			}
+		],
+		certificate_expires_at: active ? iso(-70 * DAY) : null,
+		checked_at: iso(Math.min(ago, 3 * MIN)),
+		created_at: iso(ago)
+	};
+}
+
+// ------------------------------------------------------------------ simulation
+
+/** How long each stage of a deployment takes in the mock. */
+const STAGES: [status: DeploymentStatus, until: number][] = [
+	['queued', 2 * SEC],
+	['building', 14 * SEC],
+	['planned', 15 * SEC],
+	['migrating', 17 * SEC],
+	['releasing', 23 * SEC]
+];
+const MOVING = new Set<DeploymentStatus>([
+	'queued',
+	'building',
+	'planned',
+	'migrating',
+	'releasing'
+]);
+const START_MS = 6 * SEC;
+
+/** Moves deployments, restarts, cron runs and domain checks along. Called before every request. */
+export function tickCompute(db: MockDb): void {
+	for (const state of Object.values(db.compute ?? {})) {
+		for (const item of state.deployments) {
+			if (!MOVING.has(item.status)) continue;
+			const age = Date.now() - Date.parse(item.started_at ?? item.created_at);
+			const stage = STAGES.find(([, until]) => age < until)?.[0];
+			const built = age >= 14 * SEC || item.source.type === 'deployment';
+			for (const [i, entry] of item.builds.entries()) {
+				if (entry.reused || entry.state === 'succeeded') continue;
+				// One service after the other, like a build on a small builder.
+				const share = (14 * SEC - 2 * SEC) / item.builds.length;
+				const from = 2 * SEC + i * share;
+				if (built || age >= from + share) {
+					entry.state = 'succeeded';
+					entry.duration_ms = Math.round(share);
+					entry.image_bytes ??= 64 * MIB;
+					entry.image ??= `registry.${APPS_DOMAIN}/${state.ref}/${entry.service_name}@sha256:${uuid().replace(/-/g, '').repeat(2)}`;
+				} else if (age >= from) entry.state = 'building';
+			}
+			if (stage) {
+				item.status = stage;
+				continue;
+			}
+			for (const entry of item.builds) entry.strategy = 'rolling';
+			item.status = 'ready';
+			item.finished_at = now();
+			activate(state, item);
+		}
+		for (const runtime of state.runtimes) {
+			if (runtime.status !== 'starting') continue;
+			const since = Date.parse(runtime.instances[0]?.started_at ?? now());
+			if (Date.now() - since < START_MS) continue;
+			runtime.status = 'running';
+			for (const one of runtime.instances) {
+				one.state = 'running';
+				one.healthy = true;
+			}
+		}
+		for (const runs of Object.values(state.runs)) {
+			const run = runs[0];
+			if (run?.state !== 'running' || !run.started_at) continue;
+			if (Date.now() - Date.parse(run.started_at) < 8 * SEC) continue;
+			run.state = 'succeeded';
+			run.exit_code = 0;
+			run.finished_at = now();
+		}
+		for (const domain of state.domains) {
+			if (domain.status !== 'issuing' || !domain.checked_at) continue;
+			if (Date.now() - Date.parse(domain.checked_at) < 6 * SEC) continue;
+			domain.status = 'active';
+			domain.certificate_expires_at = iso(-90 * DAY);
+		}
+	}
+}
+
+// ------------------------------------------------------------------ logs
+
+const RUNTIME_LINES: [stream: LogStream, line: string][] = [
+	['stdout', 'GET /api/products 200 12ms'],
+	['stdout', 'GET /api/cart 200 8ms'],
+	['stdout', 'POST /api/checkout 201 143ms'],
+	['stdout', 'GET /healthz 200 1ms'],
+	['stdout', 'cache miss products:list'],
+	['stdout', 'GET /api/orders/8821 404 4ms'],
+	['stdout', 'session refreshed user=4f2a'],
+	['stdout', 'webhook payment.paid delivered in 212ms'],
+	['stderr', 'POST /api/checkout 502 upstream timed out after 10000ms'],
+	['stdout', 'pool: 3 idle, 1 active connections'],
+	['stderr', 'warn: slow query 812ms SELECT * FROM orders WHERE status = $1'],
+	['system', 'instance woke in 1.4 s']
+];
+
+/** One line per slot of absolute time, so the same moment shows the same line on every request. */
+function runtimeLogs(state: MockCompute, environmentId: string, since: number, until: number) {
+	const runtimes = state.runtimes.filter(
+		(r) => r.environment_id === environmentId && r.deployment_id && r.kind !== 'cron'
+	);
+	const lines: LogLine[] = [];
+	const SLOT = 20 * SEC;
+	for (const runtime of runtimes) {
+		const seed = [...runtime.service_id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+		// Bounded like the real scan: never more than the newest slots of the range.
+		const first = Math.max(Math.floor(since / SLOT), Math.floor(until / SLOT) - 1500);
+		for (let slot = Math.floor(until / SLOT); slot >= first; slot -= 1) {
+			const rand = random(seed * 977 + slot);
+			if (rand() < (runtime.status === 'sleeping' ? 0.92 : 0.35)) continue;
+			// Mostly ordinary output; errors and platform notes are the exception.
+			const roll = rand();
+			const kind = roll < 0.05 ? 'stderr' : roll < 0.07 ? 'system' : 'stdout';
+			const pool = RUNTIME_LINES.filter(([stream]) => stream === kind);
+			const [stream, line] = pool[Math.floor(rand() * pool.length)] ?? ['stdout', ''];
+			const ts = slot * SLOT + Math.floor(rand() * SLOT);
+			if (ts < since || ts > until) continue;
+			lines.push({
+				ts: new Date(ts).toISOString(),
+				stream,
+				service_id: runtime.service_id,
+				service_name: runtime.service_name,
+				instance_id: runtime.instances[0]?.id ?? null,
+				deployment_id: runtime.deployment_id,
+				line
+			});
+		}
+	}
+	return lines.sort((a, b) => b.ts.localeCompare(a.ts));
+}
+
+function buildLogs(item: Deployment): LogLine[] {
+	const start = Date.parse(item.started_at ?? item.created_at);
+	const lines: LogLine[] = [];
+	let at = start;
+	const say = (stream: LogStream, service: DeploymentBuild | null, line: string, step = 900) => {
+		at += step;
+		lines.push({
+			ts: new Date(at).toISOString(),
+			stream,
+			service_id: service?.service_id ?? null,
+			service_name: service?.service_name ?? null,
+			instance_id: null,
+			deployment_id: item.id,
+			line
+		});
+	};
+	if (item.source.type === 'deployment') {
+		say('system', null, 'Reusing the images of an earlier deployment; nothing to build');
+	}
+	for (const entry of item.builds) {
+		if (entry.reused || entry.state === 'pending') continue;
+		say(
+			'build',
+			entry,
+			`Detected ${entry.builder ?? 'dockerfile'} (${entry.runtime ?? 'container'})`
+		);
+		say('build', entry, 'Restoring layer cache');
+		say('build', entry, 'Installing dependencies', 2_400);
+		if (entry.state === 'building') continue;
+		say('build', entry, 'Building', 3_800);
+		say(
+			'build',
+			entry,
+			`Pushed ${entry.image?.split('@')[1]?.slice(0, 19) ?? 'image'} (${Math.round((entry.image_bytes ?? 0) / MIB)} MiB)`
+		);
+	}
+	const reached = (status: DeploymentStatus) =>
+		['migrating', 'releasing', 'ready'].indexOf(item.status) >=
+		['migrating', 'releasing', 'ready'].indexOf(status);
+	if (item.status === 'failed' && item.status_detail) {
+		say('system', null, 'Starting new instances');
+		for (const line of item.status_detail.split('\n')) say('stderr', null, line.trim(), 300);
+		say('system', null, 'New instances removed; the previous deployment keeps serving');
+		return lines;
+	}
+	if (reached('migrating')) say('system', null, 'No pending migrations');
+	if (reached('releasing')) say('system', null, 'Starting new instances', 1_200);
+	if (item.status === 'ready') {
+		say('system', null, 'Health checks passed', 3_000);
+		say('system', null, 'Routes switched; old instances drained');
+	}
+	return lines;
+}
+
+// ------------------------------------------------------------------ routes
+
+function scope(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer') {
+	const { env, project } = environmentById(ctx, ctx.params.environment ?? '');
+	requireRole(ctx, project.workspace_id, min);
+	return { env, project, state: computeOf(ctx.db, project) };
+}
+
+/** Finds the project that owns a deployment or a domain and checks the caller's role. */
+function owning<T extends { id: string }>(
+	ctx: Ctx,
+	pick: (state: MockCompute) => T[],
+	id: string,
+	min: 'viewer' | 'developer' | 'admin'
+): { item: T; state: MockCompute; project: MockProject } {
+	for (const [projectId, state] of Object.entries(ctx.db.compute ?? {})) {
+		const item = pick(state).find((candidate) => candidate.id === id);
+		const project = ctx.db.projects.find((p) => p.id === projectId);
+		if (item && project) {
+			requireRole(ctx, project.workspace_id, min);
+			return { item, state, project };
+		}
+	}
+	return fail(404, 'not_found');
+}
+
+function runtimeOf(ctx: Ctx, min: 'viewer' | 'developer' | 'admin') {
+	const found = scope(ctx, min);
+	const runtime = found.state.runtimes.find(
+		(r) => r.environment_id === found.env.id && r.service_id === ctx.params.service
+	);
+	if (!runtime) return fail(404, 'not_found');
+	return { ...found, runtime };
+}
+
+/** A new deployment that reuses the images of `from` (rollback, promote). */
+function redeploy(
+	ctx: Ctx,
+	state: MockCompute,
+	from: Deployment,
+	env: MockEnvironment,
+	kind: 'rollback' | 'promote'
+): Deployment {
+	const numbers = state.deployments.filter((d) => d.environment_id === env.id).map((d) => d.number);
+	for (const other of state.deployments) {
+		if (
+			other.environment_id === env.id &&
+			(other.status === 'queued' || other.status === 'building')
+		)
+			other.status = 'superseded';
+	}
+	const next: Deployment = {
+		...from,
+		id: uuid(),
+		number: Math.max(0, ...numbers) + 1,
+		environment_id: env.id,
+		status: 'migrating',
+		status_message: null,
+		status_detail: null,
+		source: { type: 'deployment', deployment_id: from.id, kind },
+		trigger: 'api',
+		builds: from.builds.map((entry) => ({
+			...entry,
+			reused: true,
+			duration_ms: null,
+			strategy: null
+		})),
+		approval_id: null,
+		schema_newer: false,
+		created_by: actorOf(ctx.principal!),
+		created_at: now(),
+		// No build: start the clock where migrations would begin.
+		started_at: new Date(Date.now() - 15 * SEC).toISOString(),
+		finished_at: null
+	};
+	state.deployments.unshift(next);
+	return next;
+}
+
+const HOSTNAME = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+export const computeRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/environments/:environment/services',
+		(ctx) => {
+			const { env, state } = scope(ctx);
+			return json(200, { data: state.runtimes.filter((r) => r.environment_id === env.id) });
+		}
+	],
+	[
+		'PATCH',
+		'/v1/environments/:environment/services/:service',
+		(ctx) => {
+			const { env, runtime } = runtimeOf(ctx, env_min(ctx));
+			const { replicas, sleep_after_s: sleep, resources } = ctx.body;
+			const free = runtime.tier === 'free';
+			validate([
+				[
+					'replicas',
+					replicas === undefined ||
+						(Number.isInteger(replicas) && Number(replicas) >= 0 && Number(replicas) <= 10),
+					'invalid_format'
+				],
+				['replicas', !(free && Number(replicas) > 1), 'invalid_format'],
+				['sleep_after_s', !(free && sleep === null), 'invalid_format'],
+				[
+					'sleep_after_s',
+					sleep === undefined ||
+						sleep === null ||
+						(Number.isInteger(sleep) && Number(sleep) >= 60 && Number(sleep) <= 86_400),
+					'invalid_format'
+				]
+			]);
+			if (typeof replicas === 'number') {
+				runtime.replicas = replicas;
+				if (replicas === 0) {
+					runtime.status = 'stopped';
+					runtime.instances = [];
+				} else if (runtime.deployment_id && runtime.kind !== 'cron') {
+					const used = Math.round(runtime.resources.memory_bytes * 0.45);
+					runtime.instances = Array.from(
+						{ length: replicas },
+						(_, i) =>
+							runtime.instances[i] ?? {
+								...instance(runtime.deployment_id!, used, 0),
+								state: 'starting',
+								healthy: null
+							}
+					);
+					runtime.status = runtime.instances.some((one) => one.state !== 'running')
+						? 'starting'
+						: 'running';
+				}
+			}
+			if (sleep === null || typeof sleep === 'number') runtime.sleep_after_s = sleep;
+			if (resources && typeof resources === 'object') {
+				const next = resources as { cpu_millis?: unknown; memory_bytes?: unknown };
+				if (typeof next.cpu_millis === 'number') runtime.resources.cpu_millis = next.cpu_millis;
+				if (typeof next.memory_bytes === 'number')
+					runtime.resources.memory_bytes = next.memory_bytes;
+			}
+			if (typeof ctx.body.public === 'boolean' && runtime.kind === 'api') {
+				runtime.public = ctx.body.public;
+				const state = computeOf(ctx.db, environmentById(ctx, env.id).project);
+				runtime.url = runtime.public
+					? `https://${hostname(state, env, runtime.service_name)}`
+					: null;
+			}
+			return json(200, runtime);
+		}
+	],
+	[
+		'GET',
+		'/v1/environments/:environment/services/:service/runs',
+		(ctx) => {
+			const { env, state, runtime } = runtimeOf(ctx, 'viewer');
+			return json(200, { data: state.runs[`${env.id}/${runtime.service_id}`] ?? [] });
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/services/:service/runs',
+		(ctx) => {
+			const { env, state, runtime } = runtimeOf(ctx, 'developer');
+			if (runtime.kind !== 'cron' || !runtime.deployment_id) fail(409, 'conflict');
+			const runs = (state.runs[`${env.id}/${runtime.service_id}`] ??= []);
+			if (runs[0]?.state === 'running') fail(409, 'conflict');
+			const run: CronRun = {
+				scheduled_for: now(),
+				started_at: now(),
+				finished_at: null,
+				state: 'running',
+				exit_code: null,
+				trigger: 'manual'
+			};
+			runs.unshift(run);
+			runs.length = Math.min(runs.length, 100);
+			runtime.last_run = run;
+			return empty();
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/restart',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'developer');
+			const only = Array.isArray(ctx.body.service_ids) ? (ctx.body.service_ids as unknown[]) : null;
+			for (const runtime of state.runtimes) {
+				if (runtime.environment_id !== env.id || !runtime.deployment_id) continue;
+				if (only && !only.includes(runtime.service_id)) continue;
+				runtime.config_stale = false;
+				if (runtime.kind === 'cron' || runtime.replicas === 0) continue;
+				const used = Math.round(runtime.resources.memory_bytes * 0.3);
+				runtime.status = 'starting';
+				runtime.instances = Array.from({ length: runtime.replicas }, () => ({
+					...instance(runtime.deployment_id!, used, 0),
+					state: 'starting' as const,
+					healthy: null
+				}));
+			}
+			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/environments/:environment/deployments',
+		(ctx) => {
+			const { env, state } = scope(ctx);
+			const status = ctx.url.searchParams.get('status');
+			return json(
+				200,
+				paginate(
+					ctx,
+					state.deployments.filter(
+						(d) => d.environment_id === env.id && (!status || d.status === status)
+					)
+				)
+			);
+		}
+	],
+	[
+		'GET',
+		'/v1/deployments/:deployment',
+		(ctx) =>
+			json(200, owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'viewer').item)
+	],
+	[
+		'GET',
+		'/v1/deployments/:deployment/logs',
+		(ctx) => {
+			const { item } = owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'developer');
+			return json(200, { data: buildLogs(item), next_cursor: null, complete: true });
+		}
+	],
+	[
+		'POST',
+		'/v1/deployments/:deployment/cancel',
+		(ctx) => {
+			const { item } = owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'developer');
+			if (
+				!['awaiting_upload', 'queued', 'building', 'planned', 'awaiting_approval'].includes(
+					item.status
+				)
+			)
+				fail(
+					409,
+					item.status === 'migrating' || item.status === 'releasing'
+						? 'deployment_in_progress'
+						: 'conflict'
+				);
+			item.status = 'canceled';
+			item.finished_at = now();
+			for (const entry of item.builds) if (entry.state !== 'succeeded') entry.state = 'skipped';
+			return json(200, item);
+		}
+	],
+	[
+		'POST',
+		'/v1/deployments/:deployment/promote',
+		(ctx) => {
+			const { item, state, project } = owning(
+				ctx,
+				(s) => s.deployments,
+				ctx.params.deployment ?? '',
+				'developer'
+			);
+			const target = ctx.db.environments.find(
+				(e) =>
+					e.project_id === project.id &&
+					(typeof ctx.body.environment_id === 'string'
+						? e.id === ctx.body.environment_id
+						: e.kind === 'production')
+			);
+			if (!target || item.status !== 'ready' || target.id === item.environment_id)
+				return fail(409, 'deployment_not_promotable');
+			for (const entry of item.builds) {
+				const definition = state.services.find((s) => s.id === entry.service_id);
+				const exists = state.runtimes.some(
+					(r) => r.environment_id === target.id && r.service_id === entry.service_id
+				);
+				if (definition && !exists) runtimeFor(state, target, definition);
+			}
+			return json(201, redeploy(ctx, state, item, target, 'promote'));
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/rollback',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'developer');
+			const running = new Set(
+				state.runtimes.filter((r) => r.environment_id === env.id).map((r) => r.deployment_id)
+			);
+			const wanted = typeof ctx.body.deployment_id === 'string' ? ctx.body.deployment_id : null;
+			const target = state.deployments.find(
+				(d) =>
+					d.environment_id === env.id &&
+					d.status === 'ready' &&
+					(wanted ? d.id === wanted : !running.has(d.id))
+			);
+			if (!target) return fail(409, 'no_rollback_target');
+			return json(201, redeploy(ctx, state, target, env, 'rollback'));
+		}
+	],
+	[
+		'GET',
+		'/v1/environments/:environment/logs',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'developer');
+			const query = ctx.url.searchParams;
+			const until = Date.parse(query.get('until') ?? '') || Date.now();
+			const since = Date.parse(query.get('since') ?? '') || until - HOUR;
+			const needle = (query.get('q') ?? '').toLowerCase();
+			const service = query.get('service_id');
+			const stream = query.get('stream');
+			const limit = Math.min(1000, Math.max(1, Number(query.get('limit')) || 200));
+			const offset = Number(query.get('cursor')) || 0;
+			const lines = runtimeLogs(state, env.id, since, until).filter(
+				(line) =>
+					(!service || line.service_id === service) &&
+					(!stream || line.stream === stream) &&
+					(!needle || line.line.toLowerCase().includes(needle))
+			);
+			const page = lines.slice(offset, offset + limit);
+			const more = offset + limit < lines.length;
+			return json(200, {
+				data: page,
+				next_cursor: more ? String(offset + limit) : null,
+				complete: !more
+			});
+		}
+	],
+	[
+		'GET',
+		'/v1/environments/:environment/domains',
+		(ctx) => {
+			const { env, state } = scope(ctx);
+			return json(200, { data: state.domains.filter((d) => d.environment_id === env.id) });
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/domains',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'admin');
+			const name = str(ctx.body, 'hostname').trim().toLowerCase();
+			const definition = state.services.find((s) => s.id === str(ctx.body, 'service_id'));
+			const runs = state.runtimes.some(
+				(r) => r.environment_id === env.id && r.service_id === definition?.id && r.url
+			);
+			validate([
+				['hostname', name.length > 0, 'required'],
+				['hostname', !name || HOSTNAME.test(name), 'invalid_format'],
+				['hostname', !name.endsWith(`.${APPS_DOMAIN}`), 'invalid_format'],
+				['service_id', Boolean(definition && runs), 'invalid_format']
+			]);
+			const taken = Object.values(ctx.db.compute ?? {}).some((other) =>
+				other.domains.some((d) => d.hostname === name)
+			);
+			if (taken) fail(409, 'domain_taken', [{ field: 'hostname', code: 'taken' }]);
+			const domain = customDomain(state, env, definition!, name, 'pending_verification', 0);
+			state.domains.push(domain);
+			return json(201, domain);
+		}
+	],
+	[
+		'GET',
+		'/v1/domains/:domain',
+		(ctx) => json(200, owning(ctx, (s) => s.domains, ctx.params.domain ?? '', 'viewer').item)
+	],
+	[
+		'POST',
+		'/v1/domains/:domain/verify',
+		(ctx) => {
+			const { item } = owning(ctx, (s) => s.domains, ctx.params.domain ?? '', 'developer');
+			// The mock pretends one more record was found on every check.
+			const missing = item.dns_records.find((record) => !record.found);
+			if (missing) missing.found = true;
+			item.checked_at = now();
+			if (item.kind === 'custom' && item.status !== 'active') {
+				item.status = item.dns_records.every((record) => record.found)
+					? 'issuing'
+					: item.dns_records.some((record) => record.purpose === 'ownership' && record.found)
+						? 'pending_dns'
+						: 'pending_verification';
+				item.status_message = null;
+			}
+			return json(200, item);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/domains/:domain',
+		(ctx) => {
+			const { item, state } = owning(ctx, (s) => s.domains, ctx.params.domain ?? '', 'admin');
+			if (item.kind === 'default') fail(409, 'conflict');
+			state.domains = state.domains.filter((d) => d.id !== item.id);
+			return empty();
+		}
+	]
+];
+
+/** Changing what production runs is for admins; previews are open to developers. */
+function env_min(ctx: Ctx): 'developer' | 'admin' {
+	const { env } = environmentById(ctx, ctx.params.environment ?? '');
+	return env.kind === 'production' ? 'admin' : 'developer';
+}
