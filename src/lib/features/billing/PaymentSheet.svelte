@@ -14,9 +14,11 @@
 	import { dateTime, money } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import ImageIcon from '@lucide/svelte/icons/image';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { billingKeys, markRefunded, paymentQuery, proofLink, type Payment } from './api';
+	import { billingKeys, markRefunded, paymentQuery, type Payment } from './api';
+	import ProofPanel from './ProofPanel.svelte';
 	import {
 		deliveryStatusView,
 		EVENT_SOURCE,
@@ -28,7 +30,7 @@
 
 	/**
 	 * One payment, start to finish: what the provider said, what the project's backend was told,
-	 * and for an admin the two things done by hand: opening the proof and recording a refund.
+	 * and for an admin the two things done by hand: looking at the proof and recording a refund.
 	 */
 	let {
 		open = $bindable(false),
@@ -57,23 +59,12 @@
 	/** Links come from the API: they are followed only when they are plain https. */
 	const safe = (url: string | null | undefined) => (url?.startsWith('https://') ? url : undefined);
 
-	let opening = $state(false);
-	async function openProof() {
-		// The tab is opened by the click itself, then pointed at the short-lived link.
-		const tab = window.open('about:blank', '_blank');
-		if (tab) tab.opener = null;
-		opening = true;
-		try {
-			const url = safe((await proofLink(projectId, payment.id)).url);
-			if (url && tab) tab.location.replace(url);
-			else tab?.close();
-		} catch (error) {
-			tab?.close();
-			toast.error(describeError(error));
-		} finally {
-			opening = false;
-		}
-	}
+	let proofOpen = $state(false);
+	$effect(() => {
+		// A closed sheet, or another payment, starts with the proof hidden again.
+		void payment.id;
+		if (!open) proofOpen = false;
+	});
 
 	let refunding = $state(false);
 	let amount = $state('');
@@ -163,9 +154,15 @@
 					<Button size="sm" onclick={() => onreview(payment)}>{m.billing_review_open()}</Button>
 				{/if}
 				{#if admin && shown.has_proof}
-					<Button variant="outline" size="sm" disabled={opening} onclick={openProof}>
-						<ExternalLinkIcon aria-hidden="true" />
-						{m.billing_proof_open()}
+					<Button
+						variant="outline"
+						size="sm"
+						aria-expanded={proofOpen}
+						aria-controls="payment-proof"
+						onclick={() => (proofOpen = !proofOpen)}
+					>
+						<ImageIcon aria-hidden="true" />
+						{proofOpen ? m.billing_proof_hide() : m.billing_proof_view()}
 					</Button>
 				{/if}
 				{#if safe(detail.data?.receipt_url)}
@@ -186,6 +183,17 @@
 					</Button>
 				{/if}
 			</div>
+
+			{#if admin && shown.has_proof && proofOpen}
+				{#key payment.id}
+					<ProofPanel
+						id="payment-proof"
+						{projectId}
+						paymentId={payment.id}
+						reference={shown.reference}
+					/>
+				{/key}
+			{/if}
 
 			{#if refunding}
 				<form
