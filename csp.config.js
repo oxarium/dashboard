@@ -33,7 +33,9 @@ export function cspDirectives({ apiUrl }) {
 		// Positioning of popovers/tooltips (Floating UI) and toasts is written to `style` attributes.
 		// Scripts stay strict; only attribute styles are allowed inline.
 		'style-src-attr': ['unsafe-inline'],
-		'img-src': ['self', 'data:'],
+		// `blob:` is for files the page fetched itself through the API and shows from memory (a
+		// payment's proof of transfer). No other origin may be an image source.
+		'img-src': ['self', 'data:', 'blob:'],
 		'font-src': ['self'],
 		'connect-src': ['self', ...apiSources(apiUrl)],
 		'manifest-src': ['self'],
