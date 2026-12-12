@@ -22,7 +22,7 @@ export class ProofError extends Error {
 
 /** The kind of a proof file, or null when the bytes are not what the type says they are. */
 export function proofKind(contentType: string | null, bytes: Uint8Array): ProofKind | null {
-	const declared = (contentType ?? '').split(';')[0]!.trim().toLowerCase();
+	const declared = (contentType ?? '').split(';')[0].trim().toLowerCase();
 	const signature = SIGNATURE[declared as ProofKind] as number[] | undefined;
 	if (!signature) return null;
 	return signature.every((byte, index) => bytes[index] === byte) ? (declared as ProofKind) : null;

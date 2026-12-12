@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';

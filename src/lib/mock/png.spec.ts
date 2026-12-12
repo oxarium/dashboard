@@ -23,14 +23,14 @@ describe('grayPng', () => {
 		const parts = chunks(grayPng(3, 2, pixels));
 		expect(parts.map((part) => part.type)).toEqual(['IHDR', 'IDAT', 'IEND']);
 		// zlib checks the stored-block lengths and the Adler-32 checksum.
-		const rows = inflateSync(parts[1]!.data);
+		const rows = inflateSync(parts[1].data);
 		expect([...rows]).toEqual([0, 0, 64, 128, 0, 255, 10, 20]);
 	});
 
 	it('splits data larger than one stored block', () => {
 		const slip = sampleSlip(7);
 		expect([...slip.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
-		const rows = inflateSync(chunks(slip)[1]!.data);
+		const rows = inflateSync(chunks(slip)[1].data);
 		expect(rows.length).toBe(320 * 241);
 	});
 

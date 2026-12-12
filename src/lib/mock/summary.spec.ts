@@ -55,7 +55,7 @@ describe('project summary', () => {
 		const [projectId, state] = Object.entries(db.compute ?? {}).find(
 			([, compute]) => compute.runtimes.length > 0
 		)!;
-		const environmentId = state.runtimes[0]!.environment_id;
+		const environmentId = state.runtimes[0].environment_id;
 		const { body } = await get(
 			db,
 			`/v1/projects/${projectId}/summary?environment_id=${environmentId}`
@@ -69,11 +69,8 @@ describe('project summary', () => {
 		const db = demoDb();
 		signIn(db);
 		const [first, second] = db.projects;
-		const other = db.environments.find((e) => e.project_id === second!.id)!;
-		const { status } = await get(
-			db,
-			`/v1/projects/${first!.id}/summary?environment_id=${other.id}`
-		);
+		const other = db.environments.find((e) => e.project_id === second.id)!;
+		const { status } = await get(db, `/v1/projects/${first.id}/summary?environment_id=${other.id}`);
 		expect(status).toBe(404);
 	});
 });
