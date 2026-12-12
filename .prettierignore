@@ -8,4 +8,5 @@ package-lock.json
 /reports
 src/lib/paraglide
 src/lib/api/schema.d.ts
+src/lib/api/schema-draft.d.ts
 project.inlang/cache

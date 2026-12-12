@@ -10,7 +10,15 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['src/lib/api/schema.d.ts', 'src/lib/paraglide/**', 'build/**', 'build-mock/**'] },
+	{
+		ignores: [
+			'src/lib/api/schema.d.ts',
+			'src/lib/api/schema-draft.d.ts',
+			'src/lib/paraglide/**',
+			'build/**',
+			'build-mock/**'
+		]
+	},
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

@@ -2,6 +2,7 @@ import { PUBLIC_API_URL } from '$app/env/public';
 import createClient, { type Middleware } from 'openapi-fetch';
 import { ApiError, toApiError } from './errors';
 import type { paths } from './schema';
+import type { paths as draftPaths } from './schema-draft';
 
 type Listener = () => void;
 let sessionLostListener: Listener | undefined;
@@ -54,6 +55,13 @@ export const api = createClient<paths>({
 	fetch: (request) => globalThis.fetch(request)
 });
 api.use(sessionMiddleware);
+
+/**
+ * The same client, typed by a contract draft that is not merged yet (`npm run gen:api:draft`,
+ * today iteration 4: compute). Only called when `/v1/meta` lists the feature the draft adds.
+ * When the draft lands in `contract/openapi.yaml`, its callers move to `api` and this goes.
+ */
+export const draftApi = api as unknown as ReturnType<typeof createClient<draftPaths>>;
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 

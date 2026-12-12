@@ -26,6 +26,7 @@
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
 		"gen:api": "openapi-typescript ../contract/openapi.yaml -o src/lib/api/schema.d.ts",
+		"gen:api:draft": "git -C ../contract show iteration-4:openapi.yaml > .svelte-kit/openapi-draft.yaml && openapi-typescript .svelte-kit/openapi-draft.yaml -o src/lib/api/schema-draft.d.ts",
 		"size": "node scripts/bundle-report.mjs",
 		"fonts": "sh scripts/subset-fonts.sh"
 	},
