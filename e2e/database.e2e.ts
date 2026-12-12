@@ -121,6 +121,8 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	await expect(created).toContainText('oxa db tunnel --env production --port 54329');
 	await dialog.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByText(/postgres:\/\/s_/)).toHaveCount(0);
+	// The dialog is gone before the page is used again (its submit button has the same name).
+	await expect(dialog).toBeHidden();
 	await page.getByRole('button', { name: 'Create login' }).click();
 	await expect(dialog.getByTestId('db-login-created')).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
