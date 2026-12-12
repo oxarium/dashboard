@@ -33,7 +33,9 @@
 
 	const shell = useShell();
 	// Logs can contain what the app prints: developers and up (compute.md, permissions).
-	const allowed = $derived(shell.can('developer'));
+	// Logs need object storage on the server (`logs` in `Meta.features`).
+	const offered = $derived(shell.has('logs'));
+	const allowed = $derived(shell.can('developer') && offered);
 
 	let serviceId = $state('');
 	let stream = $state<LogStream | ''>('');
@@ -103,7 +105,9 @@
 	);
 </script>
 
-{#if !allowed}
+{#if !offered}
+	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} icon={ScrollTextIcon} />
+{:else if !allowed}
 	<EmptyState title={m.compute_logs_role()} icon={LockIcon} />
 {:else}
 	<div class="mb-4 flex flex-wrap items-center gap-2">
