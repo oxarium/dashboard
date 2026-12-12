@@ -5,13 +5,14 @@
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { signOut } from '#lib/features/auth/session.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { serversNav, workspaceNav } from '#lib/features/shell/nav.js';
+	import { projectNav, serversNav, workspaceNav } from '#lib/features/shell/nav.js';
 	import { changeLanguage, getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { theme } from '#lib/theme.svelte.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { Command as CommandPrimitive } from 'bits-ui';
+	import NavIcon from './NavIcon.svelte';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CornerDownLeftIcon from '@lucide/svelte/icons/corner-down-left';
 	import LanguagesIcon from '@lucide/svelte/icons/languages';
@@ -22,7 +23,6 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import UserIcon from '@lucide/svelte/icons/user';
-	import VariableIcon from '@lucide/svelte/icons/variable';
 	import { createInfiniteQuery } from '@tanstack/svelte-query';
 
 	/** Jump anywhere, or start a common action. Opened with ⌘K / Ctrl+K (see AppShell). */
@@ -69,6 +69,21 @@
 						{m.palette_empty()}
 					</CommandPrimitive.Empty>
 
+					{#if ws && shell.project}
+						<Command.Group heading={shell.project.name}>
+							{#each projectNav(shell) as item (item.id)}
+								<Command.Item
+									value="project-nav-{item.id}"
+									keywords={[item.label, shell.project.name]}
+									onSelect={() => go(item.href)}
+								>
+									<NavIcon name={item.icon} />
+									{item.label}
+								</Command.Item>
+							{/each}
+						</Command.Group>
+					{/if}
+
 					{#if ws}
 						<Command.Group heading={m.palette_go_to()}>
 							{#each nav as item (item.id)}
@@ -77,7 +92,7 @@
 									keywords={[item.label]}
 									onSelect={() => go(item.href)}
 								>
-									<item.icon aria-hidden="true" />
+									<NavIcon name={item.icon} />
 									{item.label}
 								</Command.Item>
 							{/each}
@@ -94,24 +109,6 @@
 								>
 									<ServerIcon aria-hidden="true" />
 									{item.label}
-								</Command.Item>
-							{/each}
-						</Command.Group>
-					{/if}
-
-					{#if ws && shell.project}
-						<Command.Group heading={shell.project.name}>
-							{#each shell.environments as env (env.id)}
-								<Command.Item
-									value="env-{env.id}"
-									keywords={[env.name, m.nav_variables()]}
-									onSelect={() => go(to.variables(ws.slug, shell.project!.id, env.name))}
-								>
-									<VariableIcon aria-hidden="true" />
-									<span>{m.nav_variables()} · <span class="font-mono">{env.name}</span></span>
-									{#if env.kind === 'production'}
-										<span class="ml-auto text-xs text-warning-text">{m.env_kind_production()}</span>
-									{/if}
 								</Command.Item>
 							{/each}
 						</Command.Group>

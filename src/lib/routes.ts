@@ -20,8 +20,16 @@ export const to = {
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
 	projectSettings: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),
+	projectAuth: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/auth/[[tab=tab]]', { ws, project }),
+	projectBilling: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/billing/[[tab=tab]]', { ws, project }),
+	projectAnalytics: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/analytics', { ws, project }),
+	compute: (ws: string, project: string, env: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/[[tab=tab]]', { ws, project, env }),
 	variables: (ws: string, project: string, env: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/env/[env]', { ws, project, env }),
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/variables', { ws, project, env }),
 	database: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/database/[[tab=dbtab]]', { ws, project, env }),
 	workspaceDatabase: (ws: string) => resolve('/(app)/w/[ws]/database/[[tab=dbtab]]', { ws }),

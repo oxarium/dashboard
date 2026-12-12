@@ -1,22 +1,22 @@
 <script lang="ts" module>
+	import NavIcon from '#lib/components/app/NavIcon.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 
 	/** Shared by the lightweight placeholders (LazyMenu) and the real menu triggers. */
 	export const SWITCHER_TRIGGER =
-		'flex h-7 max-w-48 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3';
+		'flex h-8 max-w-44 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium outline-none transition-colors hover:bg-gray-12/5 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-12/5 sm:max-w-52';
 
 	export const ACCOUNT_TRIGGER =
-		'flex size-8 items-center justify-center rounded-full border border-line-strong bg-gray-3 text-xs font-semibold outline-none hover:bg-gray-4 focus-visible:ring-2 focus-visible:ring-ring';
+		'flex size-8 items-center justify-center rounded-full border border-line-strong bg-card text-xs font-semibold shadow-[var(--elev-xs),var(--edge)] outline-none transition-[border-color,box-shadow] hover:border-gray-8 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-gray-8';
 
-	export function environmentTrigger(production: boolean, empty: boolean): string {
+	/** The environment chip. Production is tinted: every change made under it is live. */
+	export function environmentTrigger(production: boolean): string {
 		return cn(
-			'flex h-7 max-w-48 items-center gap-1.5 rounded-md border px-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
+			'flex h-7 max-w-40 items-center gap-1.5 rounded-full border pr-1.5 pl-2.5 text-[13px] font-medium shadow-xs outline-none transition-[border-color,background-color] focus-visible:ring-2 focus-visible:ring-ring',
 			production
-				? 'border-warning-line bg-warning-subtle text-warning-text hover:brightness-95'
-				: 'border-transparent hover:bg-gray-3 aria-expanded:bg-gray-3',
-			empty && 'text-gray-11'
+				? 'border-warning-line bg-warning-subtle text-warning-text hover:border-warning-solid/60 aria-expanded:border-warning-solid/60'
+				: 'border-line-strong bg-card hover:border-gray-8 aria-expanded:border-gray-8'
 		);
 	}
 
@@ -31,18 +31,29 @@
 		);
 	}
 
-	export { switcherContent, environmentContent };
+	export { switcherContent, environmentContent, environmentDot };
 </script>
 
 {#snippet switcherContent(text: string, muted: boolean)}
 	<span class="truncate {muted ? 'text-gray-11' : ''}">{text}</span>
-	<ChevronsUpDownIcon class="size-3.5 shrink-0 text-gray-11" aria-hidden="true" />
+	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0 text-gray-10" />
+{/snippet}
+
+{#snippet environmentDot(production: boolean)}
+	<span
+		class={cn(
+			'size-1.5 shrink-0 rounded-full',
+			production ? 'bg-warning-solid text-warning-solid motion-safe:animate-beat' : 'bg-gray-9'
+		)}
+		aria-hidden="true"
+	></span>
 {/snippet}
 
 {#snippet environmentContent(name: string, production: boolean)}
+	{@render environmentDot(production)}
 	<span class="truncate font-mono text-[12.5px]">{name}</span>
 	{#if production}
 		<span class="sr-only">({m.env_kind_production()})</span>
 	{/if}
-	<ChevronsUpDownIcon class="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0 opacity-60" />
 {/snippet}

@@ -4,6 +4,10 @@
 	import { environmentsQuery } from '#lib/features/environments/api.js';
 	import { projectQuery } from '#lib/features/projects/api.js';
 	import { provideShell, Shell } from '#lib/features/shell/context.svelte.js';
+	import {
+		currentEnvironment,
+		rememberEnvironment
+	} from '#lib/features/shell/current-env.svelte.js';
 	import { meQuery, metaQuery } from '#lib/features/workspace/api.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { LayoutProps } from './$types';
@@ -25,6 +29,12 @@
 	const features = $derived(new Set(meta.data?.features ?? []));
 	const workspace = $derived(me.data?.workspaces.find((w) => w.slug === page.params.ws));
 	const envList = $derived(projectId ? (environments.data ?? []) : []);
+	// Always one environment inside a project: the URL's, else the one last used there.
+	const environment = $derived(currentEnvironment(projectId, envList, page.params.env));
+	$effect(() => {
+		if (projectId && page.params.env && environment?.name === page.params.env)
+			rememberEnvironment(projectId, page.params.env);
+	});
 
 	provideShell(
 		new Shell(() => ({
@@ -33,7 +43,7 @@
 			workspace,
 			project: projectId ? project.data : undefined,
 			environments: envList,
-			environment: envList.find((e) => e.name === page.params.env),
+			environment,
 			features
 		}))
 	);

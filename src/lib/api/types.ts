@@ -33,7 +33,12 @@ export type ApprovalStatus = S['ApprovalStatus'];
 export type ApprovalPage = S['ApprovalPage'];
 export type AuditEvent = S['AuditEvent'];
 export type AuditPage = S['AuditPage'];
-export type Feature = Meta['features'][number];
+/**
+ * Pillars the dashboard has screens for while the contract does not list them in `Meta.features`
+ * yet. A server that does not send them gets the "not on this server" state, never made-up data.
+ */
+export type PlannedFeature = 'compute' | 'auth' | 'billing' | 'analytics';
+export type Feature = Meta['features'][number] | PlannedFeature;
 
 // Fleet (iteration 2, operators only). `Node` would clash with the DOM type, hence FleetNode.
 export type Pool = S['Pool'];

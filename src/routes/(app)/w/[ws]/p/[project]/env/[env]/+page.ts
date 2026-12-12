@@ -1,14 +1,9 @@
-import { queryClient } from '#lib/api/query-client.js';
-import { environmentsQuery } from '#lib/features/environments/api.js';
-import { variablesQuery } from '#lib/features/variables/api.js';
-import { error } from '@sveltejs/kit';
+import { to } from '#lib/routes.js';
+import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
-export const load: PageLoad = async ({ params, parent }) => {
-	const { projectId } = await parent();
-	const environments = await queryClient.ensureQueryData(environmentsQuery(projectId));
-	const environment = environments.find((e) => e.name === params.env);
-	if (!environment) error(404, 'not_found');
-	void queryClient.prefetchQuery(variablesQuery(environment.id));
-	return { environmentId: environment.id };
+// An environment has no page of its own: its sections are compute, database and variables.
+// Old links to `/env/<name>` meant the variables.
+export const load: PageLoad = ({ params }) => {
+	redirect(307, to.variables(params.ws, params.project, params.env));
 };
