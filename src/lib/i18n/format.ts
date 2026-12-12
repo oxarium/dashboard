@@ -102,3 +102,13 @@ export function duration(ms: number): string {
 	const minutes = Math.floor(seconds / 60);
 	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
 }
+
+/** Time of day with seconds ("14:03:27"), for log lines. */
+export function clock(iso: string, locale = tag()): string {
+	return new Intl.DateTimeFormat(locale, {
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23'
+	}).format(new Date(iso));
+}

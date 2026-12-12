@@ -1,153 +1,299 @@
-// Compute pillar (PRD: DP-01…DP-11). Proposed API, not in the contract yet: see #lib/api/preview.
-import { preview, type Page } from '#lib/api/preview.js';
-import type { Actor } from '#lib/api/types.js';
+// Compute pillar (PRD DP-01…DP-11), as drafted in the contract's iteration 4 (`compute.md`).
+// Typed by the draft schema until it is merged; called only when `/v1/meta` lists `compute`.
+import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
+import type { components } from '#lib/api/schema-draft.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
-export type ServiceKind = 'web' | 'api' | 'worker' | 'cron';
-export type ServiceStatus = 'running' | 'sleeping' | 'deploying' | 'failed' | 'stopped';
-export type DeploymentStatus =
-	'queued' | 'building' | 'deploying' | 'live' | 'failed' | 'superseded' | 'rolled_back';
-export type DeploymentSource = 'git' | 'cli' | 'mcp';
-export type DeploymentFailure =
-	'build_failed' | 'health_check_failed' | 'out_of_memory' | 'timeout';
+type Schemas = components['schemas'];
+export type ServiceKind = Schemas['ServiceKind'];
+export type ServiceStatus = Schemas['ServiceStatus'];
+export type ServiceRuntime = Schemas['ServiceRuntime'];
+export type ServiceInstance = Schemas['ServiceInstance'];
+export type UpdateServiceRuntime = Schemas['UpdateServiceRuntimeRequest'];
+export type CronRun = Schemas['CronRun'];
+export type Deployment = Schemas['Deployment'];
+export type DeploymentStatus = Schemas['DeploymentStatus'];
+export type DeploymentBuild = Schemas['DeploymentBuild'];
+export type MigrationPlan = Schemas['MigrationPlan'];
+export type Domain = Schemas['Domain'];
+export type DomainStatus = Schemas['DomainStatus'];
+export type DnsRecord = Schemas['DnsRecord'];
+export type LogLine = Schemas['LogLine'];
+export type LogStream = Schemas['LogStream'];
+export type LogPage = Schemas['LogPage'];
 
-export type Deployment = {
-	id: string;
-	service_id: string;
-	service_name: string;
-	status: DeploymentStatus;
-	source: DeploymentSource;
-	commit: { sha: string; message: string; branch: string } | null;
-	failure: DeploymentFailure | null;
-	created_by: Actor;
-	created_at: string;
-	finished_at: string | null;
-	duration_ms: number | null;
-};
-
-export type Service = {
-	id: string;
-	environment_id: string;
-	name: string;
-	kind: ServiceKind;
-	status: ServiceStatus;
-	/** Public address of a web or api service; workers and cron jobs have none. */
-	url: string | null;
-	framework: string | null;
-	/** Cron expression (UTC), cron services only. */
-	schedule: string | null;
-	replicas: { desired: number; ready: number };
-	limits: { cpu_millis: number; memory_bytes: number };
-	/** Last report; null while sleeping or stopped. */
-	usage: { cpu_millis: number; memory_bytes: number } | null;
-	/** Sleeps when idle and wakes on the next request (DP-10). */
-	scale_to_zero: boolean;
-	last_request_at: string | null;
-	deployment: Deployment | null;
-	created_at: string;
-};
-
-export type DomainStatus = 'pending_dns' | 'issuing_certificate' | 'active' | 'failed';
-export type Domain = {
-	id: string;
-	hostname: string;
-	service_id: string;
-	service_name: string;
-	status: DomainStatus;
-	/** The built-in subdomain: always there, cannot be removed. */
-	managed: boolean;
-	/** The record to create at the DNS provider while `pending_dns`. */
-	dns: { type: 'CNAME' | 'A'; name: string; value: string } | null;
-	created_at: string;
-};
-
-export type LogLine = {
-	id: string;
-	at: string;
-	stream: 'stdout' | 'stderr' | 'build';
-	message: string;
-};
+/** A deployment that is still moving; its page polls until none is left. */
+export const IN_FLIGHT: ReadonlySet<DeploymentStatus> = new Set([
+	'awaiting_upload',
+	'queued',
+	'building',
+	'planned',
+	'migrating',
+	'releasing'
+]);
+/** `cancel` works until migrations start (compute.md, "One at a time"). */
+export const CANCELLABLE: ReadonlySet<DeploymentStatus> = new Set([
+	'awaiting_upload',
+	'queued',
+	'building',
+	'planned',
+	'awaiting_approval'
+]);
 
 export const computeKeys = {
-	services: (environmentId: string) => ['environment', environmentId, 'services'] as const,
-	deployments: (environmentId: string) => ['environment', environmentId, 'deployments'] as const,
-	domains: (environmentId: string) => ['environment', environmentId, 'domains'] as const,
-	logs: (serviceId: string, search: string) => ['service', serviceId, 'logs', search] as const
+	all: (environmentId: string) => ['environment', environmentId, 'compute'] as const,
+	services: (environmentId: string) =>
+		['environment', environmentId, 'compute', 'services'] as const,
+	deployments: (environmentId: string) =>
+		['environment', environmentId, 'compute', 'deployments'] as const,
+	deployment: (deploymentId: string) => ['deployment', deploymentId] as const,
+	deploymentLogs: (deploymentId: string) => ['deployment', deploymentId, 'logs'] as const,
+	domains: (environmentId: string) => ['environment', environmentId, 'compute', 'domains'] as const,
+	runs: (environmentId: string, serviceId: string) =>
+		['environment', environmentId, 'compute', 'runs', serviceId] as const,
+	logs: (environmentId: string, filter: LogFilter) =>
+		['environment', environmentId, 'compute', 'logs', filter] as const
 };
 
-const CHANGING: ReadonlySet<string> = new Set(['deploying', 'queued', 'building']);
-const LIVE_MS = 4_000;
+const environment = (environmentId: string) => ({ path: { environment_id: environmentId } });
+
+/** Poll every `ms` while `active()` and the tab is visible; otherwise not at all. */
+const while_ = (active: () => boolean, ms: number) => () =>
+	active() && documentVisible() ? ms : (false as const);
+
+const STARTING: ReadonlySet<ServiceStatus> = new Set(['starting', 'degraded']);
 
 export const servicesQuery = (environmentId: string) =>
 	queryOptions({
 		queryKey: computeKeys.services(environmentId),
 		queryFn: async () =>
-			(await preview.get<{ data: Service[] }>(`/v1/environments/${environmentId}/services`)).data,
-		// Polls only while something is being deployed and the tab is visible.
-		refetchInterval: (query): number | false =>
-			documentVisible() && (query.state.data ?? []).some((s) => CHANGING.has(s.status))
-				? LIVE_MS
-				: false,
-		refetchIntervalInBackground: false
+			(
+				await unwrap(
+					draftApi.GET('/v1/environments/{environment_id}/services', {
+						params: environment(environmentId)
+					})
+				)
+			).data,
+		staleTime: 5_000,
+		// Instances coming up change on their own; settled services are refreshed on focus.
+		refetchInterval: (query) =>
+			while_(() => (query.state.data ?? []).some((s) => STARTING.has(s.status)), 3_000)()
 	});
 
 export const deploymentsQuery = (environmentId: string) =>
 	infiniteQueryOptions({
 		queryKey: computeKeys.deployments(environmentId),
 		queryFn: ({ pageParam }) =>
-			preview.get<Page<Deployment>>(`/v1/environments/${environmentId}/deployments`, {
-				limit: 30,
-				cursor: pageParam
-			}),
+			unwrap(
+				draftApi.GET('/v1/environments/{environment_id}/deployments', {
+					params: {
+						...environment(environmentId),
+						query: { limit: 20, ...(pageParam ? { cursor: pageParam } : {}) }
+					}
+				})
+			),
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined,
-		refetchInterval: (query): number | false =>
-			documentVisible() &&
-			(query.state.data?.pages[0]?.data ?? []).some((d) => CHANGING.has(d.status))
-				? LIVE_MS
-				: false,
-		refetchIntervalInBackground: false
+		staleTime: 5_000,
+		refetchInterval: (query) =>
+			while_(
+				() => (query.state.data?.pages[0]?.data ?? []).some((d) => IN_FLIGHT.has(d.status)),
+				2_000
+			)()
+	});
+
+export const deploymentQuery = (deploymentId: string) =>
+	queryOptions({
+		queryKey: computeKeys.deployment(deploymentId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/deployments/{deployment_id}', {
+					params: { path: { deployment_id: deploymentId } }
+				})
+			),
+		staleTime: 2_000,
+		refetchInterval: (query) =>
+			while_(() => Boolean(query.state.data && IN_FLIGHT.has(query.state.data.status)), 2_000)()
+	});
+
+/** Build, migration and release-command output, oldest first. */
+export const deploymentLogsQuery = (deploymentId: string, live: boolean) =>
+	queryOptions({
+		queryKey: computeKeys.deploymentLogs(deploymentId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/deployments/{deployment_id}/logs', {
+					params: { path: { deployment_id: deploymentId }, query: { limit: 1000 } }
+				})
+			),
+		staleTime: 2_000,
+		refetchInterval: while_(() => live, 2_000)
 	});
 
 export const domainsQuery = (environmentId: string) =>
 	queryOptions({
 		queryKey: computeKeys.domains(environmentId),
 		queryFn: async () =>
-			(await preview.get<{ data: Domain[] }>(`/v1/environments/${environmentId}/domains`)).data
+			(
+				await unwrap(
+					draftApi.GET('/v1/environments/{environment_id}/domains', {
+						params: environment(environmentId)
+					})
+				)
+			).data,
+		staleTime: 10_000,
+		// A domain being verified or issued moves without us; the platform re-checks on its own.
+		refetchInterval: (query) =>
+			while_(
+				() => (query.state.data ?? []).some((d) => d.status !== 'active' && d.status !== 'failed'),
+				5_000
+			)()
 	});
 
-export const logsQuery = (serviceId: string, search: string) =>
+export const cronRunsQuery = (environmentId: string, serviceId: string) =>
 	queryOptions({
-		queryKey: computeKeys.logs(serviceId, search),
+		queryKey: computeKeys.runs(environmentId, serviceId),
 		queryFn: async () =>
 			(
-				await preview.get<{ data: LogLine[] }>(`/v1/services/${serviceId}/logs`, {
-					limit: 200,
-					query: search
-				})
+				await unwrap(
+					draftApi.GET('/v1/environments/{environment_id}/services/{service_id}/runs', {
+						params: { path: { environment_id: environmentId, service_id: serviceId } }
+					})
+				)
 			).data,
 		staleTime: 5_000
 	});
 
-export function rollback(serviceId: string, deploymentId: string): Promise<Deployment> {
-	return preview.post(`/v1/services/${serviceId}/rollback`, { deployment_id: deploymentId });
-}
+export const LOG_RANGES = ['15m', '1h', '6h', '24h', '7d'] as const;
+export type LogRange = (typeof LOG_RANGES)[number];
+const RANGE_MS: Record<LogRange, number> = {
+	'15m': 15 * 60_000,
+	'1h': 3_600_000,
+	'6h': 6 * 3_600_000,
+	'24h': 24 * 3_600_000,
+	'7d': 7 * 24 * 3_600_000
+};
 
-export function restartService(serviceId: string): Promise<Service> {
-	return preview.post(`/v1/services/${serviceId}/restart`);
-}
+export type LogFilter = {
+	serviceId: string;
+	stream: LogStream | '';
+	query: string;
+	range: LogRange;
+};
 
-export function addDomain(environmentId: string, hostname: string, serviceId: string) {
-	return preview.post<Domain>(`/v1/environments/${environmentId}/domains`, {
-		hostname,
-		service_id: serviceId
+/** Runtime logs, newest first; each page continues the bounded scan further back. */
+export const logsQuery = (environmentId: string, filter: LogFilter) =>
+	infiniteQueryOptions({
+		queryKey: computeKeys.logs(environmentId, filter),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/environments/{environment_id}/logs', {
+					params: {
+						...environment(environmentId),
+						query: {
+							limit: 200,
+							direction: 'backward',
+							since: new Date(Date.now() - RANGE_MS[filter.range]).toISOString(),
+							...(filter.serviceId ? { service_id: filter.serviceId } : {}),
+							...(filter.stream ? { stream: filter.stream } : {}),
+							...(filter.query.trim() ? { q: filter.query.trim() } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined,
+		staleTime: 5_000
 	});
+
+/** The previous ready deployment, or the one given. Never needs approval; always audited. */
+export function rollback(environmentId: string, deploymentId?: string): Promise<Deployment> {
+	return unwrap(
+		draftApi.POST('/v1/environments/{environment_id}/rollback', {
+			params: environment(environmentId),
+			body: deploymentId ? { deployment_id: deploymentId } : {}
+		})
+	);
 }
 
-export function removeDomain(domainId: string): Promise<void> {
-	return preview.delete(`/v1/domains/${domainId}`);
+/** Releases a ready preview deployment to production (the default target). */
+export function promote(deploymentId: string): Promise<Deployment> {
+	return unwrap(
+		draftApi.POST('/v1/deployments/{deployment_id}/promote', {
+			params: { path: { deployment_id: deploymentId } },
+			body: {}
+		})
+	);
 }
 
-/** Same rule the API applies: a DNS hostname with at least one dot. */
+export function cancelDeployment(deploymentId: string): Promise<Deployment> {
+	return unwrap(
+		draftApi.POST('/v1/deployments/{deployment_id}/cancel', {
+			params: { path: { deployment_id: deploymentId } }
+		})
+	);
+}
+
+/** Rolling restart with the same images and the current variables. */
+export async function restart(environmentId: string, serviceIds?: string[]): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/environments/{environment_id}/restart', {
+			params: environment(environmentId),
+			body: serviceIds ? { service_ids: serviceIds } : {}
+		})
+	);
+}
+
+/** `held`: a production change by a token waits for approval; people get the change at once. */
+export async function updateRuntime(
+	environmentId: string,
+	serviceId: string,
+	body: UpdateServiceRuntime
+): Promise<{ held: boolean }> {
+	const { status } = await unwrapWithStatus(
+		draftApi.PATCH('/v1/environments/{environment_id}/services/{service_id}', {
+			params: { path: { environment_id: environmentId, service_id: serviceId } },
+			body
+		})
+	);
+	return { held: status === 202 };
+}
+
+export async function runNow(environmentId: string, serviceId: string): Promise<{ held: boolean }> {
+	const { status } = await unwrapWithStatus(
+		draftApi.POST('/v1/environments/{environment_id}/services/{service_id}/runs', {
+			params: { path: { environment_id: environmentId, service_id: serviceId } }
+		})
+	);
+	return { held: status === 202 };
+}
+
+/** Lower-case DNS name with at least two labels, no wildcard. */
 export const HOSTNAME = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+export function addDomain(
+	environmentId: string,
+	hostname: string,
+	serviceId: string
+): Promise<Domain> {
+	return unwrap(
+		draftApi.POST('/v1/environments/{environment_id}/domains', {
+			params: environment(environmentId),
+			body: { hostname, service_id: serviceId }
+		})
+	);
+}
+
+export function verifyDomain(domainId: string): Promise<Domain> {
+	return unwrap(
+		draftApi.POST('/v1/domains/{domain_id}/verify', { params: { path: { domain_id: domainId } } })
+	);
+}
+
+export async function removeDomain(domainId: string): Promise<void> {
+	await unwrap(
+		draftApi.DELETE('/v1/domains/{domain_id}', { params: { path: { domain_id: domainId } } })
+	);
+}

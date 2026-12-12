@@ -20,14 +20,23 @@ export const to = {
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
 	projectSettings: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),
-	projectAuth: (ws: string, project: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/auth/[[tab=tab]]', { ws, project }),
-	projectBilling: (ws: string, project: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/billing/[[tab=tab]]', { ws, project }),
+	projectAuth: (ws: string, project: string, tab?: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/auth/[[tab=tab]]', { ws, project, ...(tab ? { tab } : {}) }),
+	projectBilling: (ws: string, project: string, tab?: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/billing/[[tab=tab]]', {
+			ws,
+			project,
+			...(tab ? { tab } : {})
+		}),
 	projectAnalytics: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/analytics', { ws, project }),
-	compute: (ws: string, project: string, env: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/[[tab=tab]]', { ws, project, env }),
+	compute: (ws: string, project: string, env: string, tab?: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/[[tab=tab]]', {
+			ws,
+			project,
+			env,
+			...(tab ? { tab } : {})
+		}),
 	variables: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/variables', { ws, project, env }),
 	database: (ws: string, project: string, env: string) =>

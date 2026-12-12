@@ -1,0 +1,194 @@
+// Words and tones for what compute reports. Tone is never the only signal: StatusBadge pairs it
+// with text and a shape.
+import type { StatusView } from '#lib/features/fleet/status.js';
+import { m } from '#lib/paraglide/messages.js';
+import type {
+	CronRun,
+	Deployment,
+	DeploymentBuild,
+	DeploymentStatus,
+	Domain,
+	DomainStatus,
+	LogStream,
+	ServiceKind,
+	ServiceRuntime,
+	ServiceStatus
+} from './api';
+
+export const KIND: Record<ServiceKind, () => string> = {
+	web: m.compute_kind_web,
+	api: m.compute_kind_api,
+	worker: m.compute_kind_worker,
+	cron: m.compute_kind_cron
+};
+
+const SERVICE: Record<ServiceStatus, () => StatusView> = {
+	not_deployed: () => ({ label: m.compute_status_not_deployed(), tone: 'neutral' }),
+	starting: () => ({ label: m.compute_status_starting(), tone: 'progress' }),
+	running: () => ({ label: m.compute_status_running(), tone: 'success' }),
+	sleeping: () => ({ label: m.compute_status_sleeping(), tone: 'idle' }),
+	scheduled: () => ({ label: m.compute_status_scheduled(), tone: 'idle' }),
+	degraded: () => ({ label: m.compute_status_degraded(), tone: 'warning' }),
+	failed: () => ({ label: m.compute_status_failed(), tone: 'danger' }),
+	stopped: () => ({ label: m.compute_status_stopped(), tone: 'neutral' })
+};
+export const serviceStatusView = (status: ServiceStatus): StatusView => SERVICE[status]();
+
+const PROBLEM: Record<NonNullable<ServiceRuntime['status_message']>, () => string> = {
+	crash_loop: m.compute_problem_crash_loop,
+	out_of_memory: m.compute_problem_out_of_memory,
+	unhealthy: m.compute_problem_unhealthy,
+	image_pull_failed: m.compute_problem_image_pull_failed,
+	unschedulable: m.compute_problem_unschedulable,
+	node_down: m.compute_problem_node_down,
+	sandbox_unavailable: m.compute_problem_sandbox_unavailable
+};
+export const serviceProblem = (code: ServiceRuntime['status_message']): string | null =>
+	code ? PROBLEM[code]() : null;
+
+const DEPLOYMENT: Record<DeploymentStatus, () => StatusView> = {
+	awaiting_upload: () => ({ label: m.compute_deploy_status_awaiting_upload(), tone: 'neutral' }),
+	queued: () => ({ label: m.compute_deploy_status_queued(), tone: 'progress' }),
+	building: () => ({ label: m.compute_deploy_status_building(), tone: 'progress' }),
+	planned: () => ({ label: m.compute_deploy_status_planned(), tone: 'progress' }),
+	awaiting_approval: () => ({
+		label: m.compute_deploy_status_awaiting_approval(),
+		tone: 'warning'
+	}),
+	migrating: () => ({ label: m.compute_deploy_status_migrating(), tone: 'progress' }),
+	releasing: () => ({ label: m.compute_deploy_status_releasing(), tone: 'progress' }),
+	ready: () => ({ label: m.compute_deploy_status_ready(), tone: 'success' }),
+	failed: () => ({ label: m.compute_deploy_status_failed(), tone: 'danger' }),
+	canceled: () => ({ label: m.compute_deploy_status_canceled(), tone: 'neutral' }),
+	superseded: () => ({ label: m.compute_deploy_status_superseded(), tone: 'neutral' })
+};
+export const deploymentStatusView = (status: DeploymentStatus): StatusView => DEPLOYMENT[status]();
+
+const FAILURE: Record<NonNullable<Deployment['status_message']>, () => string> = {
+	config_invalid: m.compute_deploy_failure_config_invalid,
+	detection_failed: m.compute_deploy_failure_detection_failed,
+	start_command_required: m.compute_deploy_failure_start_command_required,
+	source_fetch_failed: m.compute_deploy_failure_source_fetch_failed,
+	build_failed: m.compute_deploy_failure_build_failed,
+	build_out_of_memory: m.compute_deploy_failure_build_out_of_memory,
+	build_timeout: m.compute_deploy_failure_build_timeout,
+	image_pull_failed: m.compute_deploy_failure_image_pull_failed,
+	migration_failed: m.compute_deploy_failure_migration_failed,
+	migration_changed: m.compute_deploy_failure_migration_changed,
+	release_command_failed: m.compute_deploy_failure_release_command_failed,
+	unhealthy: m.compute_deploy_failure_unhealthy,
+	insufficient_capacity: m.compute_deploy_failure_insufficient_capacity,
+	approval_rejected: m.compute_deploy_failure_approval_rejected,
+	approval_expired: m.compute_deploy_failure_approval_expired,
+	internal: m.compute_deploy_failure_internal
+};
+export const deploymentFailure = (code: Deployment['status_message']): string | null =>
+	code ? FAILURE[code]() : null;
+
+/** The stages a deployment walks through, in order (compute.md, "Status"). */
+export const STAGES = ['queued', 'building', 'migrating', 'releasing', 'ready'] as const;
+export type Stage = (typeof STAGES)[number];
+const STAGE_OF: Partial<Record<DeploymentStatus, Stage>> = {
+	awaiting_upload: 'queued',
+	queued: 'queued',
+	building: 'building',
+	planned: 'migrating',
+	awaiting_approval: 'migrating',
+	migrating: 'migrating',
+	releasing: 'releasing',
+	ready: 'ready'
+};
+/** Index of the stage a deployment is in; -1 once it ended without becoming ready. */
+export const stageIndex = (status: DeploymentStatus): number => {
+	const stage = STAGE_OF[status];
+	return stage ? STAGES.indexOf(stage) : -1;
+};
+export const STAGE_LABEL: Record<Stage, () => string> = {
+	queued: m.compute_deploy_status_queued,
+	building: m.compute_deploy_status_building,
+	migrating: m.compute_deploy_status_migrating,
+	releasing: m.compute_deploy_status_releasing,
+	ready: m.compute_deploy_status_ready
+};
+
+const BUILD: Record<DeploymentBuild['state'], () => StatusView> = {
+	pending: () => ({ label: m.compute_deploy_build_pending(), tone: 'neutral' }),
+	building: () => ({ label: m.compute_deploy_build_building(), tone: 'progress' }),
+	succeeded: () => ({ label: m.compute_deploy_build_succeeded(), tone: 'success' }),
+	failed: () => ({ label: m.compute_deploy_build_failed(), tone: 'danger' }),
+	skipped: () => ({ label: m.compute_deploy_build_skipped(), tone: 'neutral' })
+};
+export const buildView = (build: DeploymentBuild): StatusView =>
+	build.reused ? { label: m.compute_deploy_build_reused(), tone: 'success' } : BUILD[build.state]();
+
+/** What a deployment is, in a few words: the commit message, or where its images came from. */
+export function deploymentTitle(deployment: Deployment, numberOf: (id: string) => number | null) {
+	const { source } = deployment;
+	if (source.type === 'deployment') {
+		if (source.kind === 'rollback') {
+			const number = source.deployment_id ? numberOf(source.deployment_id) : null;
+			return m.compute_deploy_source_rollback({ number: number ?? '?' });
+		}
+		if (source.kind === 'promote') return m.compute_deploy_source_promote();
+		if (source.kind === 'restart') return m.compute_deploy_source_restart();
+	}
+	if (deployment.git?.message) return deployment.git.message;
+	return source.type === 'upload'
+		? m.compute_deploy_source_upload()
+		: m.compute_deploy_source_images();
+}
+
+const DOMAIN: Record<DomainStatus, () => StatusView> = {
+	pending_verification: () => ({
+		label: m.compute_domain_status_pending_verification(),
+		tone: 'warning'
+	}),
+	pending_dns: () => ({ label: m.compute_domain_status_pending_dns(), tone: 'warning' }),
+	issuing: () => ({ label: m.compute_domain_status_issuing(), tone: 'progress' }),
+	active: () => ({ label: m.compute_domain_status_active(), tone: 'success' }),
+	failed: () => ({ label: m.compute_domain_status_failed(), tone: 'danger' })
+};
+export const domainStatusView = (status: DomainStatus): StatusView => DOMAIN[status]();
+
+const DOMAIN_PROBLEM: Record<NonNullable<Domain['status_message']>, () => string> = {
+	dns_mismatch: m.compute_domain_problem_dns_mismatch,
+	acme_failed: m.compute_domain_problem_acme_failed,
+	caa_forbids: m.compute_domain_problem_caa_forbids,
+	verification_timeout: m.compute_domain_problem_verification_timeout
+};
+export const domainProblem = (code: Domain['status_message']): string | null =>
+	code ? DOMAIN_PROBLEM[code]() : null;
+
+const RUN: Record<CronRun['state'], () => StatusView> = {
+	running: () => ({ label: m.compute_run_running(), tone: 'progress' }),
+	succeeded: () => ({ label: m.compute_run_succeeded(), tone: 'success' }),
+	failed: () => ({ label: m.compute_run_failed(), tone: 'danger' }),
+	timeout: () => ({ label: m.compute_run_timeout(), tone: 'danger' }),
+	skipped_overlap: () => ({ label: m.compute_run_skipped_overlap(), tone: 'neutral' })
+};
+export const runView = (run: CronRun): StatusView => RUN[run.state]();
+
+export const STREAM: Record<LogStream, () => string> = {
+	stdout: m.compute_logs_stream_stdout,
+	stderr: m.compute_logs_stream_stderr,
+	system: m.compute_logs_stream_system,
+	build: m.compute_logs_stream_build
+};
+
+/** 300 → "5 min", 3600 → "1 h": idle time before a service sleeps. */
+export function idleDuration(seconds: number): string {
+	if (seconds % 3600 === 0) return `${seconds / 3600} h`;
+	if (seconds >= 60) return `${Math.round(seconds / 60)} min`;
+	return `${seconds} s`;
+}
+
+/** Memory in use across a service's instances, or null when nothing reports. */
+export function memoryUsed(runtime: ServiceRuntime): number | null {
+	const reported = runtime.instances.filter((one) => one.memory_bytes != null);
+	if (reported.length === 0) return null;
+	return reported.reduce((sum, one) => sum + (one.memory_bytes ?? 0), 0);
+}
+
+/** The short form people recognise: the first seven characters of a commit. */
+export const shortSha = (sha: string | null | undefined): string | null =>
+	sha ? sha.slice(0, 7) : null;

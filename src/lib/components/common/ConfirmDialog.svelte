@@ -8,7 +8,7 @@
 	import FormError from './FormError.svelte';
 
 	/**
-	 * Confirmation for destructive or irreversible actions only. Focus starts on "Cancel",
+	 * Confirmation for destructive, irreversible or production-changing actions only. Focus starts on "Cancel",
 	 * errors stay inside the dialog so nothing is lost.
 	 */
 	let {
@@ -16,6 +16,7 @@
 		title,
 		description,
 		confirmLabel,
+		tone = 'danger',
 		onConfirm,
 		children
 	}: {
@@ -23,6 +24,8 @@
 		title: string;
 		description?: string;
 		confirmLabel: string;
+		/** `default` for a step that matters but destroys nothing (promote, restart). */
+		tone?: 'danger' | 'default';
 		onConfirm: () => Promise<unknown>;
 		children?: Snippet;
 	} = $props();
@@ -70,7 +73,11 @@
 			<AlertDialog.Cancel bind:ref={cancelRef} disabled={pending}>
 				{m.action_cancel()}
 			</AlertDialog.Cancel>
-			<Button variant="destructive-solid" disabled={pending} onclick={confirm}>
+			<Button
+				variant={tone === 'danger' ? 'destructive-solid' : 'default'}
+				disabled={pending}
+				onclick={confirm}
+			>
 				{pending ? m.state_working() : confirmLabel}
 			</Button>
 		</AlertDialog.Footer>

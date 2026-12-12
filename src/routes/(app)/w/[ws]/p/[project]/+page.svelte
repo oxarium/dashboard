@@ -14,7 +14,8 @@
 	import { actionLabel, auditDetail } from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
-	import { servicesQuery } from '#lib/features/compute/api.js';
+	import { deploymentsQuery, IN_FLIGHT, servicesQuery } from '#lib/features/compute/api.js';
+	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { projectDatabasesQuery } from '#lib/features/databases/api.js';
 	import { databaseStatusView, statusMessageText } from '#lib/features/databases/status.js';
 	import { authSettingsQuery } from '#lib/features/enduser/api.js';
@@ -56,6 +57,12 @@
 		...servicesQuery(env?.id ?? ''),
 		enabled: shell.has('compute') && Boolean(env)
 	}));
+	const deployments = createInfiniteQuery(() => ({
+		...deploymentsQuery(env?.id ?? ''),
+		enabled: shell.has('compute') && Boolean(env)
+	}));
+	/** The newest deployment of the selected environment: in flight, failed, or what runs. */
+	const lastDeployment = $derived(deployments.data?.pages[0]?.data[0]);
 	const auth = createQuery(() => ({
 		...authSettingsQuery(data.projectId),
 		enabled: shell.has('auth')
@@ -116,23 +123,23 @@
 		const home = to.project(slug, project.id);
 
 		const list = services.data ?? [];
-		const failed = list.filter((s) => s.status === 'failed' || s.deployment?.status === 'failed');
+		const failed = count(list, 'failed') + count(list, 'degraded');
+		const up = count(list, 'running') + count(list, 'scheduled');
 		const computeStatus: StatusView | undefined =
 			list.length === 0
 				? undefined
-				: failed.length > 0
-					? { tone: 'danger', label: m.overview_compute_failed({ count: failed.length }) }
-					: count(list, 'deploying') > 0
+				: failed > 0
+					? { tone: 'danger', label: m.overview_compute_failed({ count: failed }) }
+					: lastDeployment && IN_FLIGHT.has(lastDeployment.status)
 						? { tone: 'progress', label: m.overview_compute_deploying() }
-						: count(list, 'running') > 0
-							? {
-									tone: 'success',
-									label: m.overview_compute_running({ count: count(list, 'running') })
-								}
-							: {
-									tone: 'idle',
-									label: m.overview_compute_sleeping({ count: count(list, 'sleeping') })
-								};
+						: lastDeployment?.status === 'failed'
+							? { tone: 'danger', label: m.overview_compute_deploy_failed() }
+							: up > 0
+								? { tone: 'success', label: m.overview_compute_running({ count: up }) }
+								: {
+										tone: 'idle',
+										label: m.overview_compute_sleeping({ count: count(list, 'sleeping') })
+									};
 
 		const revenue = billing.data?.revenue;
 		const totals = analytics.data?.totals;
@@ -233,12 +240,12 @@
 				href: to.database(slug, project.id, env.name),
 				action: m.overview_next_open()
 			};
-		const broken = (services.data ?? []).find((s) => s.deployment?.status === 'failed');
-		if (broken)
+		if (lastDeployment?.status === 'failed')
 			return {
 				tone: 'danger',
-				title: m.overview_next_deploy_failed({ service: broken.name }),
-				href: to.compute(slug, project.id, env.name),
+				title: m.overview_next_deploy_failed({ env: env.name }),
+				detail: deploymentFailure(lastDeployment.status_message),
+				href: to.compute(slug, project.id, env.name, 'deployments'),
 				action: m.overview_next_open()
 			};
 		if (admin && (billing.data?.awaiting_review ?? 0) > 0)
