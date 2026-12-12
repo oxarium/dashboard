@@ -15,13 +15,18 @@ export const init: ClientInit = async () => {
 		history.replaceState(history.state, '', cleaned.pathname + cleaned.search + cleaned.hash);
 };
 
+const SESSION_GONE = new Set(['unauthenticated', 'session_expired']);
+
 /**
- * A request that was cancelled is not an error. Signing out cancels everything in flight, and that
- * includes the load of a page the router was preloading because the pointer rested on its link.
- * Everything else is logged as SvelteKit does by default.
+ * Signing out is not an error. It cancels everything in flight, and that includes the load of a
+ * page the router was preloading because the pointer rested on its link; a preload that starts
+ * a moment later is answered "sign in first" instead. The API client already sends the person to
+ * the sign-in page for that answer. Everything else is logged as SvelteKit does by default.
  */
 export const handleError: HandleClientError = ({ kind, error }) => {
 	if (kind !== 'unknown') return;
 	const cancelled = error instanceof Error && error.message === 'CancelledError';
-	if (!cancelled) console.error(error);
+	const code = (error as { code?: unknown } | null)?.code;
+	const signedOut = typeof code === 'string' && SESSION_GONE.has(code);
+	if (!cancelled && !signedOut) console.error(error);
 };
