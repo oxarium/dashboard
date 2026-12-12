@@ -14,9 +14,22 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 	'database.query': m.approvals_action_database_query
 };
 
+/** Actions of the contract drafts (iterations 4 and 5), not yet in the released schema. */
+const DRAFT_ACTION_LABEL: Record<string, () => string> = {
+	'database.migration': m.approvals_action_database_migration,
+	'deployment.release': m.approvals_action_deployment_release,
+	'service.update': m.approvals_action_service_update,
+	'service.remove': m.approvals_action_service_remove,
+	'service.run': m.approvals_action_service_run,
+	'user.ban': m.approvals_action_user_ban,
+	'user.unban': m.approvals_action_user_unban
+};
+
 /** Label for an action; one newer than this dashboard shows its code. */
 export function approvalActionLabel(action: string): string {
-	return APPROVAL_ACTION_LABEL[action as ApprovalAction]?.() ?? action;
+	return (
+		APPROVAL_ACTION_LABEL[action as ApprovalAction]?.() ?? DRAFT_ACTION_LABEL[action]?.() ?? action
+	);
 }
 
 /**

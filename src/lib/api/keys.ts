@@ -22,8 +22,10 @@ export const keys = {
 	members: (workspaceId: string) => ['workspace', workspaceId, 'members'] as const,
 	invitations: (workspaceId: string) => ['workspace', workspaceId, 'invitations'] as const,
 	tokens: (workspaceId: string) => ['workspace', workspaceId, 'tokens'] as const,
-	approvals: (workspaceId: string, status?: ApprovalStatus | 'decided') =>
-		['workspace', workspaceId, 'approvals', status ?? 'all'] as const,
+	approvals: (workspaceId: string, status?: ApprovalStatus | 'decided', projectId?: string) =>
+		projectId
+			? (['workspace', workspaceId, 'approvals', status ?? 'all', projectId] as const)
+			: (['workspace', workspaceId, 'approvals', status ?? 'all'] as const),
 	approvalsAll: (workspaceId: string) => ['workspace', workspaceId, 'approvals'] as const,
 	audit: (workspaceId: string, filters: AuditFilters) =>
 		['workspace', workspaceId, 'audit', filters] as const,

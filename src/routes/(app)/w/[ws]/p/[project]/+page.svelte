@@ -76,7 +76,7 @@
 		enabled: shell.has('analytics')
 	}));
 	const approvals = createInfiniteQuery(() => ({
-		...approvalsQuery(ws.id, 'pending'),
+		...approvalsQuery(ws.id, 'pending', data.projectId),
 		enabled: shell.has('approvals') && admin
 	}));
 	const activity = createInfiniteQuery(() => ({

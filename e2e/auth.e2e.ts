@@ -92,7 +92,7 @@ test('auth: find a user, ban and lift the ban, delete by typing the email', asyn
 	expect(problems).toEqual([]);
 });
 
-test('auth: sign-in methods, branding with preview, redirect URLs, attributes', async ({
+test('auth: sign-in methods, branding with preview, redirect URLs, secret key', async ({
 	page
 }) => {
 	const problems = watch(page);
@@ -164,7 +164,15 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 	await key.getByRole('button', { name: 'Done' }).click();
 	await expect(key).toHaveCount(0);
 
-	// Attributes: the name rule and a taken name are explained on the field.
+	expect(problems).toEqual([]);
+});
+
+test('auth: attributes: define, edit what may change, delete by typing the name', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+	// The name rule and a taken name are explained on the field.
 	await tabs(page).getByRole('link', { name: 'Attributes' }).click();
 	await page.getByRole('button', { name: 'Add attribute' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add attribute' });

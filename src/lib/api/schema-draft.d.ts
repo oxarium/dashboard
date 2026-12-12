@@ -880,10 +880,12 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Workspace overview counts */
+        /** Workspace overview — counts, users, revenue, traffic, per project (WS-06) */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    range?: "7d" | "30d";
+                };
                 header?: never;
                 path: {
                     workspace_id: components["parameters"]["WorkspaceId"];
@@ -6711,6 +6713,2167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Revenue summary of the workspace, per currency and per project (BL-11) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceBillingSummary"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The workspace's default payment connections (never with credentials) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentConnectionList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/billing/connections/{provider}/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                provider: components["parameters"]["PaymentProviderParam"];
+                mode: components["parameters"]["PaymentModeParam"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Configure a connection (admin; a token's request waits for approval `billing.connection`)
+         * @description Credentials are checked with the provider before they are stored, and are never returned.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    provider: components["parameters"]["PaymentProviderParam"];
+                    mode: components["parameters"]["PaymentModeParam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentConnectionInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentConnection"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Remove the connection (admin; human-only). Open payments on it expire. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    provider: components["parameters"]["PaymentProviderParam"];
+                    mode: components["parameters"]["PaymentModeParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Billing summary of a project (BL-11) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default is the production environment */
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingSummary"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/billing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Currency, reference prefix, seller details for receipts */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change billing settings (admin; human-only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingSettingsUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingSettings"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/billing/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The project's own connections and the ones in effect */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentConnectionList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/billing/connections/{provider}/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                provider: components["parameters"]["PaymentProviderParam"];
+                mode: components["parameters"]["PaymentModeParam"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure a connection of the project's own (overrides the workspace's) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    provider: components["parameters"]["PaymentProviderParam"];
+                    mode: components["parameters"]["PaymentModeParam"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentConnectionInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentConnection"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Remove the project's own connection (admin; human-only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    provider: components["parameters"]["PaymentProviderParam"];
+                    mode: components["parameters"]["PaymentModeParam"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Products and prices (BL-03) */
+        get: {
+            parameters: {
+                query?: {
+                    active?: boolean;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Product"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a product (a token's request waits for approval `billing.product`) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewProduct"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        /** One product with its price history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    product_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete, or archive when it has payments (human-only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    product_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted or archived */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change a product; a change of price makes a new price version */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    product_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Payments, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    environment_id?: string;
+                    status?: components["schemas"]["PaymentStatus"];
+                    user_id?: string;
+                    /** @description Reference or customer email (prefix) */
+                    search?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Payment"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                payment_id: components["parameters"]["PaymentId"];
+            };
+            cookie?: never;
+        };
+        /** One payment with its provider events and webhook deliveries */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    payment_id: components["parameters"]["PaymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/payments/{payment_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                payment_id: components["parameters"]["PaymentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a manual transfer (admin; human-only; BL-05) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    payment_id: components["parameters"]["PaymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/payments/{payment_id}/mark-refunded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                payment_id: components["parameters"]["PaymentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a refund made outside the platform (admin; human-only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    payment_id: components["parameters"]["PaymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: components["schemas"]["Money"];
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Payment"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/payments/{payment_id}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                payment_id: components["parameters"]["PaymentId"];
+            };
+            cookie?: never;
+        };
+        /** Link to the uploaded proof of a manual transfer (valid 5 minutes) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    payment_id: components["parameters"]["PaymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uri */
+                            url: string;
+                            /** @enum {string} */
+                            content_type: "image/jpeg" | "image/png" | "application/pdf";
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Subscriptions (BL-08) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    environment_id?: string;
+                    status?: components["schemas"]["SubscriptionStatus"];
+                    user_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Subscription"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/subscriptions/{subscription_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel; access stays until the period ends (admin; human-only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    subscription_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Subscription"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /** What the person has access to in this project (BL-09) */
+        get: {
+            parameters: {
+                query?: {
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Entitlement"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Grant or revoke by hand (admin; a token's request waits for approval `billing.entitlement`) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        entitlement: string;
+                        /** @enum {string} */
+                        action: "grant" | "revoke";
+                        /**
+                         * Format: date-time
+                         * @description grant: null = no end
+                         */
+                        expires_at?: string | null;
+                        reason: string;
+                        /** Format: uuid */
+                        environment_id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Entitlement"][];
+                        };
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/ledgers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Ledger definitions with totals (LG-01) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Ledger"][];
+                        };
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Define a ledger (admin; human-only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewLedger"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ledger"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/ledgers/{ledger}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                ledger: components["parameters"]["LedgerName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a ledger that has no entries (admin; human-only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    ledger: components["parameters"]["LedgerName"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change the floor or who may credit (admin; human-only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    ledger: components["parameters"]["LedgerName"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        allow_negative?: boolean;
+                        min_balance?: components["schemas"]["SignedAmount"];
+                        /** @enum {string} */
+                        credit_by?: "admins" | "projects";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Ledger"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/ledgers/{ledger}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                ledger: components["parameters"]["LedgerName"];
+            };
+            cookie?: never;
+        };
+        /** Balances, largest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    user_id?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    ledger: components["parameters"]["LedgerName"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["LedgerBalance"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/ledgers/{ledger}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                ledger: components["parameters"]["LedgerName"];
+            };
+            cookie?: never;
+        };
+        /** Entries, newest first (LG-03) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    user_id?: string;
+                    project_id?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    ledger: components["parameters"]["LedgerName"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["LedgerEntry"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/ledgers/{ledger}/adjust": {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                ledger: components["parameters"]["LedgerName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Credit or debit by hand (admin; a token's request waits for approval `ledger.adjust`; LG-04) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    ledger: components["parameters"]["LedgerName"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        user_id: string;
+                        /** @enum {string} */
+                        direction: "credit" | "debit";
+                        amount: components["schemas"]["Money"];
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Applied (or replayed) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LedgerEntry"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Web analytics with the numbers of auth and billing (AN-01, AN-02) */
+        get: {
+            parameters: {
+                query?: {
+                    range?: components["schemas"]["AnalyticsRange"];
+                    /** @description Default is the production environment */
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Analytics"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Erase the project's analytics counts (admin; human-only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm_name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Erased */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Analytics settings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Turn analytics on or off, set the time zone, exclude paths */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled?: boolean;
+                        /** @example Asia/Jakarta */
+                        time_zone?: string;
+                        excluded_paths?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsSettings"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/services/{service_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        /** CPU, memory, requests, errors, latency and state of a service in one environment (OB-01) */
+        get: {
+            parameters: {
+                query: {
+                    environment_id: string;
+                    range?: components["schemas"]["MetricsRange"];
+                };
+                header?: never;
+                path: {
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceMetrics"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** CPU, memory, connections, transactions and state of a database (OB-01) */
+        get: {
+            parameters: {
+                query?: {
+                    range?: components["schemas"]["MetricsRange"];
+                };
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DatabaseMetrics"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Alerts, firing first, then newest (OB-02) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    status?: "firing" | "resolved";
+                    project_id?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Alert"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/alerts/{alert_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge an alert that only a person can close (ledger_integrity_failed; admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    alert_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Alert"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/alert-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The fixed rules with this workspace's switches and thresholds */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AlertRule"][];
+                        };
+                    };
+                };
+            };
+        };
+        /** Change switches and thresholds (admin; human-only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        data: {
+                            rule: components["schemas"]["AlertRuleName"];
+                            enabled?: boolean;
+                            thresholds?: {
+                                [key: string]: number;
+                            };
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AlertRule"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/alert-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Where alerts are sent */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AlertChannel"][];
+                            /** @description False when the installation has no bot */
+                            telegram_available: boolean;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add a channel (admin; human-only; at most 10)
+         * @description `email` with `addresses` sends each a confirmation link; without, it goes to owners and admins. `telegram` answers a `link_url` to open in the chat that should receive alerts; the channel is `pending` until the bot sees it (10 minutes).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAlertChannel"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlertChannel"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alert-channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the channel */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change the name, the rules and projects it wants, or enabled */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        enabled?: boolean;
+                        /** @description null = every rule */
+                        rules?: components["schemas"]["AlertRuleName"][] | null;
+                        /** @description null = every project */
+                        project_ids?: string[] | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AlertChannel"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/v1/alert-channels/{channel_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test message now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channel_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            delivered: boolean;
+                            error: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/agents.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** AGENTS.md generated from the project's state (AG-06) */
+        get: {
+            parameters: {
+                query?: {
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Markdown */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown": string;
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/llms.txt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index of the platform documentation for agents (AG-06) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Markdown */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/llms-full.txt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The platform documentation for agents in one file */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Markdown */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform status as published on the status page (OB-03) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/status/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open an incident on the status page (instance operator) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewStatusIncident"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusIncident"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/status/incidents/{incident_id}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an update to an incident; `resolved` closes it (instance operator) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    incident_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        status: components["schemas"]["StatusIncidentState"];
+                        message: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusIncident"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6722,10 +8885,15 @@ export interface components {
             status: number;
             detail?: string;
             /**
+             * Format: uri
+             * @description The section of llms-full.txt about this code (iteration 7)
+             */
+            doc_url?: string;
+            /**
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "database_unavailable" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -6743,7 +8911,7 @@ export interface components {
             version: string;
             setup_required: boolean;
             /** @description Feature flags the dashboard uses to show navigation sections */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "builds" | "github" | "auth")[];
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "builds" | "github" | "auth" | "billing" | "ledger" | "analytics")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -6779,11 +8947,48 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description The first four counts exist since iteration 1. The rest arrive with iteration 7 (WS-06) and are absent on older servers; a part whose feature the instance lacks is null. */
         WorkspaceSummary: {
             projects: number;
             members: number;
             pending_approvals: number;
             active_tokens: number;
+            /** @enum {string} */
+            range?: "7d" | "30d";
+            firing_alerts?: number;
+            users?: null | {
+                total: number;
+                new: number;
+                active: number;
+            };
+            revenue?: {
+                currency: string;
+                /** Format: int64 */
+                amount: number;
+                /** Format: int64 */
+                previous: number;
+            }[] | null;
+            traffic?: null | {
+                visitors: number;
+                pageviews: number;
+            };
+            /**
+             * Format: date-time
+             * @description Billing numbers may be this old
+             */
+            as_of?: string;
+            by_project?: {
+                /** Format: uuid */
+                project_id: string;
+                name: string;
+                users: number | null;
+                /** Format: int64 */
+                revenue: number | null;
+                currency: string | null;
+                visitors: number | null;
+                pageviews: number | null;
+                firing_alerts: number;
+            }[];
         };
         ProjectSummary: {
             /** Format: uuid */
@@ -7017,7 +9222,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write" | "billing:read" | "billing:write" | "metrics:read";
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -7062,7 +9267,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust";
             resource: {
                 /** Format: uuid */
                 project_id: string;
@@ -8425,10 +10630,10 @@ export interface components {
             data: components["schemas"]["Attribute"][];
         };
         /**
-         * @description `*` = every event. Billing adds `payment.*`, `subscription.*`, `ledger.*` in iteration 6.
+         * @description `*` = every event
          * @enum {string}
          */
-        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected";
+        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected" | "payment.paid" | "payment.failed" | "payment.expired" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.ending" | "subscription.expired" | "subscription.canceled" | "ledger.credited" | "ledger.debited";
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -8504,6 +10709,687 @@ export interface components {
             /** Format: date-time */
             next_attempt_at: string | null;
         };
+        /**
+         * Format: int64
+         * @description Whole number of the currency's minor unit (IDR has none, so 150000 is Rp150.000). Never a float.
+         */
+        Money: number;
+        /**
+         * Format: int64
+         * @description Like Money, but may be zero or negative
+         */
+        SignedAmount: number;
+        /** @enum {string} */
+        PaymentProvider: "manual" | "midtrans" | "xendit" | "stripe";
+        /** @enum {string} */
+        PaymentMode: "test" | "live";
+        /** @enum {string} */
+        PaymentMethod: "qris" | "virtual_account" | "ewallet" | "card" | "manual_transfer";
+        /** @enum {string} */
+        PaymentStatus: "pending" | "awaiting_review" | "paid" | "failed" | "expired" | "refunded" | "partially_refunded";
+        /** @enum {string} */
+        ProductKind: "one_time" | "subscription" | "top_up";
+        /** @enum {string} */
+        SubscriptionStatus: "active" | "ending" | "expired" | "canceled";
+        BankAccount: {
+            /** @example BCA */
+            name: string;
+            account_number: string;
+            account_holder: string;
+        };
+        PaymentConnection: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "workspace" | "project";
+            provider: components["schemas"]["PaymentProvider"];
+            mode: components["schemas"]["PaymentMode"];
+            /** @description What this connection serves at checkout */
+            methods: components["schemas"]["PaymentMethod"][];
+            /** @enum {string} */
+            status: "connected" | "error" | "disabled";
+            status_message: string | null;
+            /** @description manual: the account customers pay into */
+            bank: components["schemas"]["BankAccount"] | null;
+            /**
+             * Format: uri
+             * @description To paste into the provider's dashboard (null for manual and stripe)
+             */
+            notification_url: string | null;
+            has_credentials: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description `credentials` by provider — midtrans: `server_key`; xendit: `secret_key`, `callback_token`; stripe: `api_key`, `webhook_secret` (optional: created through Stripe's API when absent); manual: none, `bank` required. Omit `credentials` to keep the stored ones. */
+        PaymentConnectionInput: {
+            methods?: components["schemas"]["PaymentMethod"][];
+            /** @default true */
+            enabled: boolean;
+            bank?: components["schemas"]["BankAccount"];
+            credentials?: {
+                [key: string]: string;
+            };
+        };
+        PaymentConnectionList: {
+            /** @description Defined at this scope */
+            data: components["schemas"]["PaymentConnection"][];
+            /** @description Projects only: the connections a checkout would use, per mode and method, in order */
+            in_effect: {
+                mode: components["schemas"]["PaymentMode"];
+                method: components["schemas"]["PaymentMethod"];
+                /** Format: uuid */
+                connection_id: string;
+                provider: components["schemas"]["PaymentProvider"];
+                /** @enum {string} */
+                scope: "workspace" | "project";
+            }[];
+        };
+        RevenueNumbers: {
+            today: components["schemas"]["SignedAmount"];
+            last_30d: components["schemas"]["SignedAmount"];
+            previous_30d: components["schemas"]["SignedAmount"];
+        };
+        BillingSummary: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @example IDR */
+            currency: string;
+            mode: components["schemas"]["PaymentMode"];
+            /** @description In effect for this environment's mode */
+            connections: components["schemas"]["PaymentConnection"][];
+            revenue: components["schemas"]["RevenueNumbers"];
+            payments: {
+                paid_30d: number;
+                pending: number;
+                failed_30d: number;
+            };
+            /** @description Manual transfers with a proof, waiting for an admin */
+            awaiting_review: number;
+            active_subscriptions: number;
+            /** @description Paid amount per day, oldest first */
+            daily: components["schemas"]["SignedAmount"][];
+            /**
+             * Format: date-time
+             * @description Numbers may be up to 60 seconds old
+             */
+            as_of: string;
+        };
+        WorkspaceBillingSummary: {
+            /** Format: uuid */
+            workspace_id: string;
+            by_currency: {
+                currency: string;
+                revenue: components["schemas"]["RevenueNumbers"];
+            }[];
+            by_project: {
+                /** Format: uuid */
+                project_id: string;
+                name: string;
+                currency: string;
+                revenue: components["schemas"]["RevenueNumbers"];
+                active_subscriptions: number;
+                awaiting_review: number;
+            }[];
+            awaiting_review: number;
+            /** Format: date-time */
+            as_of: string;
+        };
+        BillingSettings: {
+            /** Format: uuid */
+            project_id: string;
+            currency: string;
+            /** @description Unique in the workspace; payment references start with it */
+            reference_prefix: string;
+            legal_name: string | null;
+            legal_address: string | null;
+            receipt_footer: string | null;
+            allow_test_in_production: boolean;
+        };
+        BillingSettingsUpdate: {
+            /** @description Only while the project has no payments */
+            currency?: string;
+            /** @description Only while the project has no payments */
+            reference_prefix?: string;
+            legal_name?: string | null;
+            legal_address?: string | null;
+            receipt_footer?: string | null;
+            allow_test_in_production?: boolean;
+        };
+        Product: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** @description What the SDK names: createCheckout({ product: "pro_monthly" }) */
+            key: string;
+            name: string;
+            description: string | null;
+            kind: components["schemas"]["ProductKind"];
+            currency: string;
+            /** @description null for a top-up with a range */
+            amount: components["schemas"]["Money"] | null;
+            /**
+             * @description subscription
+             * @enum {string|null}
+             */
+            interval: null | "month" | "year";
+            /** @description What hasAccess(user, …) checks once paid */
+            entitlement: string | null;
+            /** @description one_time: null = forever */
+            access_days: number | null;
+            /** @description subscription */
+            grace_days: number;
+            top_up: null | {
+                ledger: string;
+                /**
+                 * Format: int64
+                 * @description Fixed pack: ledger units credited for `amount`
+                 */
+                credit: number | null;
+                /** @description Range: ledger units per currency unit paid */
+                rate: number | null;
+                /** Format: int64 */
+                min_amount: number | null;
+                /** Format: int64 */
+                max_amount: number | null;
+            };
+            active: boolean;
+            /** @description Counts up with every change of price */
+            price_version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        NewProduct: {
+            key: string;
+            name: string;
+            description?: string | null;
+            kind: components["schemas"]["ProductKind"];
+            amount?: components["schemas"]["Money"];
+            /** @enum {string} */
+            interval?: "month" | "year";
+            entitlement?: string | null;
+            access_days?: number | null;
+            /** @default 0 */
+            grace_days: number;
+            top_up?: {
+                ledger: string;
+                /** Format: int64 */
+                credit?: number;
+                rate?: number;
+                min_amount?: components["schemas"]["Money"];
+                max_amount?: components["schemas"]["Money"];
+            };
+        };
+        /** @description `kind`, `key` and a top-up's ledger cannot change. */
+        ProductUpdate: {
+            name?: string;
+            description?: string | null;
+            amount?: components["schemas"]["Money"];
+            /** @enum {string} */
+            interval?: "month" | "year";
+            entitlement?: string | null;
+            access_days?: number | null;
+            grace_days?: number;
+            top_up?: {
+                /** Format: int64 */
+                credit?: number;
+                rate?: number;
+                min_amount?: components["schemas"]["Money"];
+                max_amount?: components["schemas"]["Money"];
+            };
+            active?: boolean;
+        };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @example RINT-000123 */
+            reference: string;
+            status: components["schemas"]["PaymentStatus"];
+            mode: components["schemas"]["PaymentMode"];
+            amount: components["schemas"]["Money"];
+            /** @description manual_transfer: the 1–999 added to the amount the customer sends */
+            unique_code?: number | null;
+            /** Format: int64 */
+            refunded_amount: number;
+            currency: string;
+            /** @description null until the customer chooses one */
+            method: components["schemas"]["PaymentMethod"] | null;
+            provider: components["schemas"]["PaymentProvider"] | null;
+            provider_ref?: string | null;
+            /** Format: uuid */
+            product_id: string;
+            product_name: string;
+            kind: components["schemas"]["ProductKind"];
+            /**
+             * Format: uuid
+             * @description null for a guest
+             */
+            user_id: string | null;
+            /** Format: email */
+            customer_email: string | null;
+            has_proof: boolean;
+            receipt_number: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+        };
+        PaymentDetail: components["schemas"]["Payment"] & {
+            metadata: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uri
+             * @description While the payment is open
+             */
+            checkout_url: string | null;
+            /** Format: uri */
+            receipt_url: string | null;
+            review: null | {
+                /** @enum {string} */
+                decision: "approve" | "reject";
+                note: string | null;
+                /** @description The admin's display name */
+                by: string;
+                /** Format: date-time */
+                at: string;
+            };
+            /** @description What the provider said and what the platform's own lookup answered */
+            events: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                source: "checkout" | "notification" | "reconciliation" | "review" | "admin";
+                status: components["schemas"]["PaymentStatus"];
+                detail?: string | null;
+            }[];
+            deliveries: components["schemas"]["WebhookDelivery"][];
+        };
+        Subscription: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            status: components["schemas"]["SubscriptionStatus"];
+            /** Format: uuid */
+            user_id: string;
+            /** Format: email */
+            customer_email: string;
+            /** Format: uuid */
+            product_id: string;
+            product_name: string;
+            /** @description The price a renewal costs now */
+            amount: components["schemas"]["Money"];
+            currency: string;
+            /** @enum {string} */
+            interval: "month" | "year";
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description Paid up to here
+             */
+            current_period_end: string;
+            /** Format: date-time */
+            reminder_sent_at: string | null;
+            /** Format: date-time */
+            canceled_at: string | null;
+            /** @description Payments after the first period */
+            renewals: number;
+        };
+        Entitlement: {
+            entitlement: string;
+            /**
+             * Format: date-time
+             * @description null = no end
+             */
+            expires_at: string | null;
+            /** @enum {string} */
+            source: "payment" | "subscription" | "manual";
+            /** Format: uuid */
+            source_id?: string | null;
+        };
+        Ledger: {
+            name: string;
+            /** @example credits */
+            unit: string;
+            /** @description Decimal places shown to people; amounts are integers of the smallest step */
+            scale: number;
+            /** @enum {string} */
+            scope: "workspace" | "project";
+            /** Format: uuid */
+            project_id: string | null;
+            allow_negative: boolean;
+            min_balance: components["schemas"]["SignedAmount"];
+            /** @enum {string} */
+            credit_by: "admins" | "projects";
+            /** @description Users with an account */
+            accounts: number;
+            /** @description Sum of all balances */
+            total: components["schemas"]["SignedAmount"];
+            integrity: {
+                /** @enum {string} */
+                status: "ok" | "failed" | "unchecked";
+                /** Format: date-time */
+                checked_at: string | null;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        NewLedger: {
+            name: string;
+            unit: string;
+            /** @default 0 */
+            scale: number;
+            /**
+             * @default workspace
+             * @enum {string}
+             */
+            scope: "workspace" | "project";
+            /**
+             * Format: uuid
+             * @description Required with scope: project
+             */
+            project_id?: string;
+            /** @default false */
+            allow_negative: boolean;
+            min_balance?: components["schemas"]["SignedAmount"];
+            /**
+             * @default admins
+             * @enum {string}
+             */
+            credit_by: "admins" | "projects";
+        };
+        LedgerBalance: {
+            /** Format: uuid */
+            user_id: string;
+            /** Format: email */
+            email: string;
+            ledger: string;
+            balance: components["schemas"]["SignedAmount"];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        LedgerEntry: {
+            /** Format: uuid */
+            id: string;
+            ledger: string;
+            /** Format: uuid */
+            user_id: string;
+            /** @enum {string} */
+            direction: "credit" | "debit";
+            amount: components["schemas"]["Money"];
+            balance_after: components["schemas"]["SignedAmount"];
+            reason: string;
+            reference: string | null;
+            /** Format: uuid */
+            payment_id: string | null;
+            /**
+             * Format: uuid
+             * @description The project that made the entry; null for a workspace admin
+             */
+            project_id: string | null;
+            /** @description project backend, payment, or the admin's display name */
+            actor: string;
+            /** @description True when this answer repeats an earlier request with the same Idempotency-Key */
+            replayed: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @default 7d
+         * @enum {string}
+         */
+        AnalyticsRange: "24h" | "7d" | "30d" | "90d";
+        /**
+         * @default 24h
+         * @enum {string}
+         */
+        MetricsRange: "1h" | "24h" | "7d" | "30d";
+        AnalyticsTotals: {
+            /** @description Daily visitors summed over the range */
+            visitors: number;
+            pageviews: number;
+            visits: number;
+            /** @description null without the `auth` feature */
+            new_users: number | null;
+            active_users: number | null;
+            /**
+             * Format: int64
+             * @description null without the `billing` feature
+             */
+            revenue: number | null;
+            /** @description New users ÷ visitors; null without visitors. A ratio of two counts, not a tracked funnel. */
+            signup_conversion: number | null;
+            /** @description Users with a paid payment ÷ visitors */
+            purchase_conversion: number | null;
+        };
+        AnalyticsBreakdownRow: {
+            /** @description A path, a referrer source, a campaign or an event name; `(other)` collects the tail */
+            key: string;
+            visitors: number;
+            pageviews: number;
+        };
+        Analytics: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            range: components["schemas"]["AnalyticsRange"];
+            time_zone: string;
+            currency: string | null;
+            enabled: boolean;
+            /** @description False until the first event arrives from the project's script */
+            receiving: boolean;
+            /** @example <script defer src="/_oxarium/a.js"></script> */
+            script_tag: string;
+            /** @description True when a day in the range passed the exact-counting cap */
+            estimated: boolean;
+            /** @description Oldest first: hours for 24h, days otherwise */
+            series: {
+                /** Format: date-time */
+                at: string;
+                visitors: number;
+                pageviews: number;
+            }[];
+            totals: components["schemas"]["AnalyticsTotals"];
+            /** @description The same length of time right before the range */
+            previous: components["schemas"]["AnalyticsTotals"];
+            pages: components["schemas"]["AnalyticsBreakdownRow"][];
+            referrers: components["schemas"]["AnalyticsBreakdownRow"][];
+            campaigns: components["schemas"]["AnalyticsBreakdownRow"][];
+            events: components["schemas"]["AnalyticsBreakdownRow"][];
+        };
+        AnalyticsSettings: {
+            /** Format: uuid */
+            project_id: string;
+            enabled: boolean;
+            time_zone: string;
+            excluded_paths: string[];
+            script_tag: string;
+        };
+        /** @description One value per entry of `at`; null where the resource was asleep or nothing was reported */
+        MetricSeries: (number | null)[];
+        ResourceStateSpan: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description null = still in this state
+             */
+            to: string | null;
+            /** @enum {string} */
+            state: "running" | "asleep" | "waking" | "starting" | "failed" | "stopped";
+        };
+        ServiceMetrics: {
+            /** Format: uuid */
+            service_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            range: components["schemas"]["MetricsRange"];
+            /** @enum {integer} */
+            step_s: 60 | 600 | 3600;
+            at: string[];
+            cpu_millis: components["schemas"]["MetricSeries"];
+            memory_bytes: components["schemas"]["MetricSeries"];
+            requests: components["schemas"]["MetricSeries"];
+            errors_5xx: components["schemas"]["MetricSeries"];
+            latency_p50_ms: components["schemas"]["MetricSeries"];
+            latency_p95_ms: components["schemas"]["MetricSeries"];
+            bytes_out: components["schemas"]["MetricSeries"];
+            wakes: components["schemas"]["MetricSeries"];
+            restarts: components["schemas"]["MetricSeries"];
+            states: components["schemas"]["ResourceStateSpan"][];
+        };
+        DatabaseMetrics: {
+            /** Format: uuid */
+            database_id: string;
+            range: components["schemas"]["MetricsRange"];
+            /** @enum {integer} */
+            step_s: 60 | 600 | 3600;
+            at: string[];
+            cpu_millis: components["schemas"]["MetricSeries"];
+            memory_bytes: components["schemas"]["MetricSeries"];
+            connections: components["schemas"]["MetricSeries"];
+            transactions: components["schemas"]["MetricSeries"];
+            wakes: components["schemas"]["MetricSeries"];
+            wake_p95_ms: components["schemas"]["MetricSeries"];
+            size_bytes: components["schemas"]["MetricSeries"];
+            states: components["schemas"]["ResourceStateSpan"][];
+        };
+        /** @enum {string} */
+        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed";
+        AlertRule: {
+            rule: components["schemas"]["AlertRuleName"];
+            enabled: boolean;
+            /** @description True for a rule that cannot be turned off */
+            locked: boolean;
+            /** @description Adjustable numbers of the rule, e.g. error_spike: { error_rate: 0.05, min_errors: 20 } */
+            thresholds: {
+                [key: string]: number;
+            };
+        };
+        Alert: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            rule: components["schemas"]["AlertRuleName"];
+            /** @enum {string} */
+            status: "firing" | "resolved";
+            target: {
+                /** @enum {string} */
+                type: "deployment" | "service" | "webhook" | "database" | "payment_connection" | "domain" | "ledger";
+                id: string;
+                name: string;
+                /** Format: uuid */
+                project_id: string | null;
+                /** Format: uuid */
+                environment_id: string | null;
+            };
+            summary: string;
+            details?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
+        AlertChannel: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            /** @enum {string} */
+            type: "email" | "telegram";
+            name: string;
+            /** @enum {string} */
+            status: "pending" | "active" | "failing";
+            enabled: boolean;
+            /** @description email: null = owners and admins */
+            addresses?: string[] | null;
+            /** @description telegram: the chat the bot was added to */
+            chat_title?: string | null;
+            /**
+             * Format: uri
+             * @description telegram, while pending: open this in the chat
+             */
+            link_url?: string | null;
+            /** Format: date-time */
+            link_expires_at?: string | null;
+            rules: components["schemas"]["AlertRuleName"][] | null;
+            project_ids: string[] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NewAlertChannel: {
+            /** @enum {string} */
+            type: "email" | "telegram";
+            name?: string;
+            addresses?: string[];
+            rules?: components["schemas"]["AlertRuleName"][] | null;
+            project_ids?: string[] | null;
+        };
+        /** @enum {string} */
+        StatusIncidentState: "investigating" | "identified" | "monitoring" | "resolved";
+        /** @enum {string} */
+        StatusComponentName: "api" | "database_routing" | "app_routing" | "builds" | "auth" | "payments";
+        NewStatusIncident: {
+            title: string;
+            components: components["schemas"]["StatusComponentName"][];
+            status: components["schemas"]["StatusIncidentState"];
+            message: string;
+        };
+        StatusIncident: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            components: components["schemas"]["StatusComponentName"][];
+            status: components["schemas"]["StatusIncidentState"];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            updates: {
+                /** Format: date-time */
+                at: string;
+                status: components["schemas"]["StatusIncidentState"];
+                message: string;
+            }[];
+        };
+        PlatformStatus: {
+            /** Format: date-time */
+            updated_at: string;
+            /** @enum {string} */
+            status: "operational" | "degraded" | "outage";
+            components: {
+                name: components["schemas"]["StatusComponentName"];
+                region: string | null;
+                /** @enum {string} */
+                status: "operational" | "degraded" | "outage";
+                /** @description One entry per day, oldest first, 90 days */
+                history: {
+                    /** Format: date */
+                    day: string;
+                    /** @enum {string} */
+                    status: "operational" | "degraded" | "outage" | "unknown";
+                }[];
+            }[];
+            incidents: components["schemas"]["StatusIncident"][];
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -8534,6 +11420,10 @@ export interface components {
         DomainId: string;
         GithubInstallationId: number;
         EndUserId: string;
+        PaymentId: string;
+        PaymentProviderParam: components["schemas"]["PaymentProvider"];
+        PaymentModeParam: components["schemas"]["PaymentMode"];
+        LedgerName: string;
         WebhookId: string;
         ExtensionName: components["schemas"]["ExtensionName"];
         /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */

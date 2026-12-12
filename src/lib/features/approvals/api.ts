@@ -3,22 +3,26 @@ import { keys } from '#lib/api/keys.js';
 import type { Approval, ApprovalStatus } from '#lib/api/types.js';
 import { infiniteQueryOptions } from '@tanstack/svelte-query';
 
-export const approvalsQuery = (workspaceId: string, status?: ApprovalStatus) =>
+/**
+ * `projectId` narrows to what waits in one project (iteration 4 draft). A server that does not
+ * know the filter answers with the workspace's, so callers still check the resource's project.
+ */
+export const approvalsQuery = (workspaceId: string, status?: ApprovalStatus, projectId?: string) =>
 	infiniteQueryOptions({
-		queryKey: keys.approvals(workspaceId, status),
-		queryFn: ({ pageParam }) =>
-			unwrap(
+		queryKey: keys.approvals(workspaceId, status, projectId),
+		queryFn: ({ pageParam }) => {
+			const query = {
+				limit: 50,
+				...(status ? { status } : {}),
+				...(projectId ? { project_id: projectId } : {}),
+				...(pageParam ? { cursor: pageParam } : {})
+			};
+			return unwrap(
 				api.GET('/v1/workspaces/{workspace_id}/approvals', {
-					params: {
-						path: { workspace_id: workspaceId },
-						query: {
-							limit: 50,
-							...(status ? { status } : {}),
-							...(pageParam ? { cursor: pageParam } : {})
-						}
-					}
+					params: { path: { workspace_id: workspaceId }, query }
 				})
-			),
+			);
+		},
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined,
 		staleTime: 10_000

@@ -1122,10 +1122,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			if (ctx.principal?.kind === 'token') requireScope(ctx, 'approvals:read');
 			else requireRole(ctx, ws.id, 'admin');
 			const status = ctx.url.searchParams.get('status');
+			const projectId = ctx.url.searchParams.get('project_id');
 			const items = ctx.db.approvals
 				.filter((a) => a.workspace_id === ws.id)
 				.map(approvalView)
 				.filter((a) => !status || a.status === status)
+				.filter((a) => !projectId || a.resource.project_id === projectId)
 				.sort((a, b) => b.requested_at.localeCompare(a.requested_at));
 			return json(200, paginate(ctx, items));
 		}
