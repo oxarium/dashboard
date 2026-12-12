@@ -112,3 +112,8 @@ export function clock(iso: string, locale = tag()): string {
 		hourCycle: 'h23'
 	}).format(new Date(iso));
 }
+
+/** "11 Dec": a day under a chart axis. */
+export function dayMonth(iso: string, locale = tag()): string {
+	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
+}

@@ -8,6 +8,7 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import StatStrip from '#lib/components/common/StatStrip.svelte';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -94,23 +95,15 @@
 </script>
 
 {#if stats && stats.total > 0}
-	<dl class="mb-5 grid grid-cols-2 card sm:grid-cols-4">
-		{#each [{ label: m.enduser_stat_total(), value: stats.total }, { label: m.enduser_stat_new(), value: stats.new_7d }, { label: m.enduser_stat_active(), value: stats.active_7d }, { label: m.enduser_stat_banned(), value: stats.banned }] as stat, index (stat.label)}
-			<div
-				class={cn(
-					'flex flex-col-reverse gap-0.5 px-4 py-3',
-					index % 2 === 1 && 'border-l border-line',
-					index >= 2 && 'border-t border-line sm:border-t-0',
-					index === 2 && 'sm:border-l'
-				)}
-			>
-				<dt class="text-[13px] text-gray-11">{stat.label}</dt>
-				<dd class="text-xl font-semibold tracking-tight tabular-nums">
-					{formatNumber(stat.value)}
-				</dd>
-			</div>
-		{/each}
-	</dl>
+	<StatStrip
+		class="mb-5"
+		stats={[
+			{ label: m.enduser_stat_total(), value: formatNumber(stats.total) },
+			{ label: m.enduser_stat_new(), value: formatNumber(stats.new_7d) },
+			{ label: m.enduser_stat_active(), value: formatNumber(stats.active_7d) },
+			{ label: m.enduser_stat_banned(), value: formatNumber(stats.banned) }
+		]}
+	/>
 {/if}
 
 {#if users.isPending}
