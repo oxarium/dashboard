@@ -11,9 +11,10 @@ export const load: PageLoad = async ({ params, parent }) => {
 		queryClient.ensureQueryData(metaQuery()),
 		queryClient.ensureQueryData(environmentsQuery(projectId))
 	]);
-	if (!meta.features.includes('databases')) error(404, 'not_found');
 	const environment = environments.find((e) => e.name === params.env);
 	if (!environment) error(404, 'not_found');
-	void queryClient.prefetchQuery(projectDatabasesQuery(projectId));
+	// A server without the feature gets the "not on this server yet" page, like the other pillars.
+	if (meta.features.includes('databases'))
+		void queryClient.prefetchQuery(projectDatabasesQuery(projectId));
 	return { environmentId: environment.id };
 };

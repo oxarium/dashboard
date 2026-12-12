@@ -52,6 +52,13 @@ about 2 s; restore, move and tier change 3 s.
   (default 90).
 - `sessionStorage['oxarium-mock-databases'] = '0'` hides the `databases` feature.
 
+Compute, Auth, Billing and Analytics are simulated as well (see _Pillars ahead of the contract_):
+Storefront has everything, Checkout a failed production deploy and three bank transfers to review,
+Billing API nothing at all. A deployment walks its stages in about 23 s.
+
+- `sessionStorage['oxarium-mock-pillars'] = '0'` hides those features: what a real server shows
+  today.
+
 ## Run against the backend
 
 Start the backend on `http://localhost:8480`, then:
@@ -99,9 +106,37 @@ lazy-loaded route chunks.
   instance audit log (`/v1/admin/audit`).
 - Lists poll only while the tab is visible: servers and workloads every 5 s, the overview every 10 s.
 
+## Navigation
+
+A project is organised around the five pillars. Its sidebar is always Overview, Compute, Database,
+Auth, Billing, Analytics, Variables, Settings (`features/shell/nav.ts`). Compute, Database and
+Variables belong to an environment (`…/env/<env>/…`); the environment switcher in the header is
+always visible and keeps the page when it changes (`features/shell/current-env.svelte.ts`: the
+URL's environment, else the one used last in this project, else production).
+
+A pillar the server does not list in `/v1/meta` `features` shows one line and the server's version
+(`PillarUnavailable.svelte`): no numbers, no tour. Members, tokens, approvals, audit and the
+Workspace DB stay with the workspace; Servers with operators. Ctrl-K opens the command palette
+with the same entries.
+
+## Pillars ahead of the contract
+
+| Pillar                   | Built against                                          | Client                                                                         |
+| ------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Compute                  | `contract` branch `iteration-4` (draft)                | `draftApi`, typed by `src/lib/api/schema-draft.d.ts` (`npm run gen:api:draft`) |
+| Auth, Billing, Analytics | shapes proposed by the dashboard (`features/*/api.ts`) | `src/lib/api/preview.ts`, untyped paths                                        |
+
+Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `analytics`),
+which today only the mock does. When a contract is published the calls move to the typed client
+and the mock follows it. `src/lib/api/schema.d.ts` is still generated from the contract's `main`.
+
+Charts (`components/charts/`): one measure over time is `AreaChart` (crosshair that snaps to the
+nearest point, arrow keys, the same numbers as a table); parts compared with each other are
+`RankedBars`. One series colour (`--chart-1`), checked for both themes.
+
 ## Databases
 
-Shown only when `/v1/meta` lists the `databases` feature (404 otherwise). See
+Shown when `/v1/meta` lists the `databases` feature. See
 [`../contract/database.md`](../contract/database.md).
 
 - Each environment has `…/env/<env>/database` with Overview, Tables, SQL, Backups and Settings; the
@@ -123,6 +158,8 @@ imports adds a few hundred bytes of preload metadata to the shell's entry. There
 
 - `vite.config.ts` keeps the messages the shell uses in one chunk (`shellMessages`); otherwise
   Paraglide's one-module-per-message output splits into dozens of tiny chunks.
+- The icons of the shell come from one generated module (`features/shell/nav-icons.ts`,
+  `node scripts/nav-icons.mjs`): one lucide import per icon costs about 0.3 KB each in the shell.
 - A database page is one route (`database/[[tab=dbtab]]`, matcher in `src/params.ts`). Its
   sections after the overview load on demand (`DatabaseTab.svelte`), prefetched when the tab is
   hovered or focused.

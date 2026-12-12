@@ -133,16 +133,19 @@
 						{data.login_url}
 					</span>
 					<CopyButton value={data.login_url} />
-					<Button
-						variant="outline"
-						size="sm"
-						href={data.login_url}
-						target="_blank"
-						rel="noreferrer"
-					>
-						<ExternalLinkIcon aria-hidden="true" />
-						{m.enduser_open_page()}
-					</Button>
+					<!-- The address comes from the API: it becomes a link only when it is plain https. -->
+					{#if data.login_url.startsWith('https://')}
+						<Button
+							variant="outline"
+							size="sm"
+							href={data.login_url}
+							target="_blank"
+							rel="noreferrer"
+						>
+							<ExternalLinkIcon aria-hidden="true" />
+							{m.enduser_open_page()}
+						</Button>
+					{/if}
 				</div>
 			</section>
 

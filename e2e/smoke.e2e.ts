@@ -247,3 +247,41 @@ test('every screen renders without errors or policy violations', async ({ page }
 
 	expect(problems).toEqual([]);
 });
+
+test('a server without a pillar says so: one line, no numbers', async ({ page }) => {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
+			problems.push(`console.error: ${message.text()}`);
+	});
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+		// What a server of today answers in /v1/meta: none of the newer features.
+		sessionStorage.setItem('oxarium-mock-pillars', '0');
+		sessionStorage.setItem('oxarium-mock-databases', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+
+	// The navigation is the same on every server; the page tells the truth.
+	const nav = page.getByRole('navigation', { name: 'Project navigation' });
+	for (const pillar of ['Compute', 'Database', 'Auth', 'Billing', 'Analytics']) {
+		await nav.getByRole('link', { name: pillar, exact: true }).click();
+		await expect(page.getByRole('heading', { name: pillar, level: 1 })).toBeVisible();
+		await expect(page.getByText(`${pillar} isn't on this server yet`)).toBeVisible();
+		await expect(page.getByText(/^Server \d/)).toBeVisible();
+		// Nothing that looks like data.
+		await expect(page.locator('main').getByRole('table')).toHaveCount(0);
+		await expect(page.locator('main').getByRole('slider')).toHaveCount(0);
+	}
+	// Variables and settings work as before.
+	await nav.getByRole('link', { name: 'Variables' }).click();
+	await expect(page.getByRole('heading', { name: 'Variables', level: 1 })).toBeVisible();
+
+	expect(problems).toEqual([]);
+});

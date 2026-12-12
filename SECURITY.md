@@ -21,6 +21,31 @@ Reporting: please report vulnerabilities privately to the maintainers, not in pu
 | A09 Security Logging and Alerting Failures | The audit log (filters, infinite scroll) makes security events visible to admins; operators get the same view of instance-level events (`/v1/admin/audit`), with the reason an agent gave. Errors show the API `request_id` for support. Nothing secret is logged: `console.log` is an ESLint error; logged errors never contain request bodies.                                                                                                                                                                                                                                                                                                                                                                                                                                   | ESLint `no-console`; code review                                                                                                                                                           |
 | A10 Mishandling of Exceptional Conditions  | Every failure becomes an `ApiError` with a known code; unknown codes fall back by HTTP status; network failures get their own message. Optimistic updates roll back on error and keep the user's input. The app shows a retry screen when the API is unreachable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `src/lib/api/errors.spec.ts` (mapping, fallbacks, copy for every contract code in both languages)                                                                                          |
 
+## Compute, Auth, Billing and Analytics pages
+
+What these pages show is written by people and programs the dashboard does not control: the
+project's own apps (log lines, build output), its visitors (page paths, referrers, campaign names),
+its customers (names, emails) and DNS.
+
+- **Log lines, build output, failure details** are rendered as escaped text only, never as HTML,
+  links or terminal colour codes. A `status_detail` is shown in a `pre`; nothing in it is
+  interpreted.
+- **Links built from API values.** A service or domain address is linked as `https://<hostname>`
+  with the scheme written by the dashboard; the hosted sign-in page is linked only when its URL
+  starts with `https://`. All open with `rel="noreferrer"`. Page paths, referrers and campaign
+  names from analytics are never links.
+- **Redirect URLs** (where sign-in may return to) are accepted only as absolute `https://` URLs
+  without a fragment; plain `http://` only for `localhost`, `127.0.0.1` and `[::1]`
+  (`features/enduser/enduser.spec.ts`). The API decides in the end.
+- **Brand colour.** Applied to the sign-in preview through the CSSOM, and only when it is a
+  six-digit hex colour; anything else falls back to grey.
+- **Provider secret keys** are write-only: typed into a password field, sent once, cleared from
+  the form, never returned by the API and never stored in the browser.
+- **Erasing a person** (UU PDP) needs the email typed back; the API checks it again.
+  Banning and removing a provider or a redirect URL ask first and name what is affected.
+- **Charts** are SVG drawn from numbers; labels are text nodes. The tracking tag on the Analytics
+  page is shown and copied as plain text, never inserted into the page.
+
 ## SQL console and database pages
 
 The console runs the user's own SQL against their own database with their own rights (read-only by
