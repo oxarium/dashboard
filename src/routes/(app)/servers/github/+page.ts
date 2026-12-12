@@ -7,5 +7,5 @@ import type { PageLoad } from './$types';
 export const load: PageLoad = async ({ parent }) => {
 	await parent();
 	const meta = await queryClient.ensureQueryData(metaQuery());
-	if (!(meta.features as string[]).includes('github')) error(404, 'not_found');
+	if (!meta.features.includes('github')) error(404, 'not_found');
 };

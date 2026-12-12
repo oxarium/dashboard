@@ -110,7 +110,17 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					...(typeof sessionStorage !== 'undefined' &&
 					sessionStorage.getItem('oxarium-mock-pillars') === '0'
 						? []
-						: (['compute', 'builds', 'github', 'ledger', ...PILLAR_FEATURES] as const))
+						: ([
+								'compute',
+								'deploys',
+								'registries',
+								'builds',
+								'domains',
+								'logs',
+								'github',
+								'ledger',
+								...PILLAR_FEATURES
+							] as const))
 				]
 			})
 	],
