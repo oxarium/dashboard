@@ -261,6 +261,19 @@ export async function updateRuntime(
 	return { held: status === 202 };
 }
 
+/** Operators only: the tier decides how large the service may be and whether it may stay awake. */
+export const setServiceTier = (
+	environmentId: string,
+	serviceId: string,
+	tier: ServiceRuntime['tier']
+): Promise<ServiceRuntime> =>
+	unwrap(
+		draftApi.PATCH('/v1/admin/environments/{environment_id}/services/{service_id}', {
+			params: { path: { environment_id: environmentId, service_id: serviceId } },
+			body: { tier }
+		})
+	);
+
 export async function runNow(environmentId: string, serviceId: string): Promise<{ held: boolean }> {
 	const { status } = await unwrapWithStatus(
 		draftApi.POST('/v1/environments/{environment_id}/services/{service_id}/runs', {

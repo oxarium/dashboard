@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ApiError } from '#lib/api/errors.js';
+	import { describeError, type ApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -12,7 +12,9 @@
 	import { bytes, cores } from '#lib/features/fleet/units.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
-	import { computeKeys, updateRuntime, type ServiceRuntime } from './api';
+	import { tierLabel } from '#lib/features/databases/status.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { computeKeys, setServiceTier, updateRuntime, type ServiceRuntime } from './api';
 	import { idleDuration } from './status';
 
 	/** How much of one service an environment runs: instances, size, sleep. */
@@ -76,6 +78,26 @@
 		return true;
 	}
 
+	const shell = useShell();
+	let tierPending = $state(false);
+	async function changeTier() {
+		const target = runtime;
+		if (!target) return;
+		const next = target.tier === 'free' ? 'paid' : 'free';
+		tierPending = true;
+		form.error = undefined;
+		try {
+			await setServiceTier(target.environment_id, target.service_id, next);
+			await queryClient.invalidateQueries({ queryKey: computeKeys.all(target.environment_id) });
+			toast.success(m.compute_tier_changed({ name: target.service_name, tier: tierLabel(next) }));
+			open = false;
+		} catch (error) {
+			form.error = describeError(error);
+		} finally {
+			tierPending = false;
+		}
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const target = runtime;
@@ -108,6 +130,32 @@
 					<Dialog.Title>{m.compute_scale_title({ name: runtime.service_name })}</Dialog.Title>
 				</Dialog.Header>
 				<FormError message={form.error} />
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl well px-4 py-3">
+					<p class="min-w-0 flex-1 text-[13px]">
+						<span class="font-medium">{m.compute_tier()}: {tierLabel(runtime.tier)}</span>
+						<span class="block text-gray-11">
+							{free ? m.compute_tier_free_note() : m.compute_tier_paid_note()}
+						</span>
+						{#if !shell.operator}
+							<span class="block text-gray-11">{m.compute_tier_operator()}</span>
+						{/if}
+					</p>
+					{#if shell.operator}
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={tierPending}
+							onclick={changeTier}
+						>
+							{tierPending
+								? m.state_working()
+								: free
+									? m.compute_tier_to_paid()
+									: m.compute_tier_to_free()}
+						</Button>
+					{/if}
+				</div>
 				<div class="grid grid-cols-2 gap-4">
 					{#if runtime.kind !== 'cron'}
 						<div class="col-span-2 grid gap-1.5">

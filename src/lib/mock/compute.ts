@@ -1145,6 +1145,87 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		}
 	],
 	[
+		'PATCH',
+		'/v1/admin/environments/:environment/services/:service',
+		(ctx) => {
+			requireOperator(ctx);
+			const { env, state } = scope(ctx);
+			const runtime = state.runtimes.find(
+				(r) => r.environment_id === env.id && r.service_id === ctx.params.service
+			);
+			if (!runtime) return fail(404, 'not_found');
+			const { tier } = ctx.body;
+			validate([
+				['tier', tier === undefined || tier === 'free' || tier === 'paid', 'invalid_option']
+			]);
+			if (tier === 'free' || tier === 'paid') {
+				runtime.tier = tier;
+				if (tier === 'free') {
+					// Back inside what the free tier allows.
+					runtime.replicas = Math.min(runtime.replicas, FREE_TIER.replicas);
+					runtime.resources = {
+						cpu_millis: Math.min(runtime.resources.cpu_millis, FREE_TIER.cpu_millis),
+						memory_bytes: Math.min(runtime.resources.memory_bytes, FREE_TIER.memory_bytes)
+					};
+					runtime.sleep_after_s ??= 300;
+				}
+			}
+			return json(200, runtime);
+		}
+	],
+	[
+		'GET',
+		'/v1/environments/:environment/logs/stream',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'developer');
+			const service = ctx.url.searchParams.get('service_id');
+			const runtimes = state.runtimes.filter(
+				(r) =>
+					r.environment_id === env.id &&
+					r.deployment_id &&
+					r.kind !== 'cron' &&
+					(!service || r.service_id === service)
+			);
+			const encoder = new TextEncoder();
+			let timer: ReturnType<typeof setInterval> | undefined;
+			let count = 0;
+			// A line every 400 ms, an error now and then, until the page stops listening.
+			const body = new ReadableStream<Uint8Array>({
+				start(controller) {
+					const stop = () => {
+						clearInterval(timer);
+						try {
+							controller.close();
+						} catch {
+							// Already closed.
+						}
+					};
+					ctx.req.signal.addEventListener('abort', stop);
+					controller.enqueue(encoder.encode('event: ping\ndata: {}\n\n'));
+					if (runtimes.length === 0) return;
+					timer = setInterval(() => {
+						count += 1;
+						const runtime = runtimes[count % runtimes.length];
+						const [stream, text] = RUNTIME_LINES[(count * 5) % RUNTIME_LINES.length];
+						const line: LogLine = {
+							ts: new Date().toISOString(),
+							stream,
+							service_id: runtime.service_id,
+							service_name: runtime.service_name,
+							instance_id: runtime.instances[0]?.id ?? null,
+							line: text
+						};
+						controller.enqueue(encoder.encode(`event: line\ndata: ${JSON.stringify(line)}\n\n`));
+					}, 400);
+				},
+				cancel() {
+					clearInterval(timer);
+				}
+			});
+			return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+		}
+	],
+	[
 		'GET',
 		'/v1/environments/:environment/domains',
 		(ctx) => {

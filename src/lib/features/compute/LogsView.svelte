@@ -13,11 +13,20 @@
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
+	import RadioIcon from '@lucide/svelte/icons/radio';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { LOG_RANGES, logsQuery, servicesQuery, type LogRange, type LogStream } from './api';
+	import {
+		LOG_RANGES,
+		logsQuery,
+		servicesQuery,
+		type LogLine,
+		type LogRange,
+		type LogStream
+	} from './api';
 	import LogLines from './LogLines.svelte';
 	import { STREAM } from './status';
+	import { openTail, type TailState } from './tail';
 
 	/** What the environment's services printed, newest first. */
 	let { environmentId }: { environmentId: string } = $props();
@@ -44,7 +53,39 @@
 		enabled: allowed,
 		placeholderData: keepPreviousData
 	}));
-	const lines = $derived(logs.data?.pages.flatMap((page) => page.data) ?? []);
+	const found = $derived(logs.data?.pages.flatMap((page) => page.data) ?? []);
+
+	// Live tail: lines as they are printed, newest on top like the search. The server filters by
+	// service; output kind and text are filtered here, so changing them keeps what has arrived.
+	const TAIL_LIMIT = 1000;
+	let live = $state(false);
+	let tailState = $state<TailState>('connecting');
+	let tailError = $state<unknown>();
+	let tailed = $state.raw<LogLine[]>([]);
+	$effect(() => {
+		if (!live || !allowed) return;
+		const service = serviceId;
+		tailed = [];
+		tailError = undefined;
+		return openTail(environmentId, service, {
+			lines: (fresh) => (tailed = [...fresh.reverse(), ...tailed].slice(0, TAIL_LIMIT)),
+			state: (state) => (tailState = state),
+			refused(error) {
+				tailError = error;
+				live = false;
+			}
+		});
+	});
+	const needle = $derived(query.trim().toLowerCase());
+	const lines = $derived(
+		live
+			? tailed.filter(
+					(line) =>
+						(!stream || line.stream === stream) &&
+						(!needle || line.line.toLowerCase().includes(needle))
+				)
+			: found
+	);
 	const incomplete = $derived(logs.data?.pages.at(-1)?.complete === false);
 	const filtered = $derived(Boolean(serviceId || stream || query.trim()));
 
@@ -66,18 +107,35 @@
 	<EmptyState title={m.compute_logs_role()} icon={LockIcon} />
 {:else}
 	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<Select.Root type="single" value={range} onValueChange={(value) => (range = value as LogRange)}>
-			<Select.Trigger class="w-auto" aria-label={m.compute_logs_range()}>
-				{RANGE_LABEL[range]()}
-			</Select.Trigger>
-			<Select.Content>
-				{#each LOG_RANGES as option (option)}
-					<Select.Item value={option} label={RANGE_LABEL[option]()}>
-						{RANGE_LABEL[option]()}
-					</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
+		<Button
+			variant={live ? 'default' : 'outline'}
+			aria-pressed={live}
+			onclick={() => (live = !live)}
+		>
+			<RadioIcon
+				class={cn(live && tailState === 'live' && 'motion-safe:animate-pulse')}
+				aria-hidden="true"
+			/>
+			{m.compute_logs_live()}
+		</Button>
+		{#if !live}
+			<Select.Root
+				type="single"
+				value={range}
+				onValueChange={(value) => (range = value as LogRange)}
+			>
+				<Select.Trigger class="w-auto" aria-label={m.compute_logs_range()}>
+					{RANGE_LABEL[range]()}
+				</Select.Trigger>
+				<Select.Content>
+					{#each LOG_RANGES as option (option)}
+						<Select.Item value={option} label={RANGE_LABEL[option]()}>
+							{RANGE_LABEL[option]()}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		{/if}
 		<Select.Root type="single" value={serviceId} onValueChange={(value) => (serviceId = value)}>
 			<Select.Trigger class="w-auto" aria-label={m.compute_domain_service()}>
 				<span class={serviceId ? 'font-mono text-[13px]' : ''}>{serviceLabel}</span>
@@ -124,20 +182,63 @@
 				class="pl-8"
 			/>
 		</div>
-		<Button
-			variant="outline"
-			size="icon"
-			class="ml-auto"
-			aria-label={m.compute_logs_refresh()}
-			data-tooltip={m.compute_logs_refresh()}
-			disabled={logs.isFetching}
-			onclick={() => logs.refetch()}
-		>
-			<RotateCwIcon class={cn(logs.isFetching && 'motion-safe:animate-spin')} aria-hidden="true" />
-		</Button>
+		{#if !live}
+			<Button
+				variant="outline"
+				size="icon"
+				class="ml-auto"
+				aria-label={m.compute_logs_refresh()}
+				data-tooltip={m.compute_logs_refresh()}
+				disabled={logs.isFetching}
+				onclick={() => logs.refetch()}
+			>
+				<RotateCwIcon
+					class={cn(logs.isFetching && 'motion-safe:animate-spin')}
+					aria-hidden="true"
+				/>
+			</Button>
+		{/if}
 	</div>
 
-	{#if logs.isPending}
+	{#if tailError}
+		<div class="mb-4"><QueryError error={tailError} /></div>
+	{/if}
+
+	{#if live}
+		<p class="mb-3 flex items-center gap-2 text-[13px] text-gray-11" role="status">
+			<span
+				class={cn(
+					'size-1.5 rounded-full',
+					tailState === 'live' ? 'bg-success-solid' : 'bg-warning-solid'
+				)}
+				aria-hidden="true"
+			></span>
+			{tailState === 'live'
+				? m.compute_logs_live_on()
+				: tailState === 'connecting'
+					? m.compute_logs_live_connecting()
+					: m.compute_logs_live_reconnecting()}
+			{#if tailed.length >= TAIL_LIMIT}
+				<span>{m.compute_logs_live_capped({ count: formatNumber(TAIL_LIMIT) })}</span>
+			{/if}
+		</p>
+		{#if lines.length === 0}
+			<EmptyState
+				title={tailed.length > 0 ? m.compute_logs_empty_filtered() : m.compute_logs_live_waiting()}
+				icon={ScrollTextIcon}
+			/>
+		{:else}
+			<!-- Not a live region: a screen reader would read every request line as it arrives. -->
+			<div
+				class="overflow-hidden card py-2"
+				role="log"
+				aria-live="off"
+				aria-label={m.compute_tab_logs()}
+			>
+				<LogLines {lines} showService={!serviceId} />
+			</div>
+		{/if}
+	{:else if logs.isPending}
 		<div class="grid gap-2.5 card p-4" aria-busy="true">
 			{#each [72, 55, 64, 40, 60, 48] as width (width)}
 				<Skeleton class="h-3.5" style="width: {width}%" />

@@ -23,7 +23,7 @@
 				line.stream === 'stderr' && 'bg-danger-subtle/60 hover:bg-danger-subtle'
 			)}
 		>
-			<time datetime={line.ts} data-tooltip={dateTime(line.ts)} class="shrink-0 text-gray-10">
+			<time datetime={line.ts} data-tooltip={dateTime(line.ts)} class="shrink-0 text-gray-11">
 				{clock(line.ts)}
 			</time>
 			{#if showService && line.service_name}

@@ -1,4 +1,17 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+
+/** WCAG 2.2 AA violations of what is on screen now, one line per element. */
+async function axe(page: Page): Promise<string[]> {
+	const result = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	return result.violations.flatMap((violation) =>
+		violation.nodes.map(
+			(node) => `${violation.id}: ${node.target.join(' ')} ${node.failureSummary?.slice(0, 260)}`
+		)
+	);
+}
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -265,6 +278,68 @@ test('scale: what the tier does not allow is said in the unit of the control', a
 	await page.getByRole('option', { name: '256 MiB' }).click();
 	await dialog.getByRole('combobox', { name: 'CPU' }).click();
 	await page.getByRole('option', { name: '0.25', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('logs: live tail follows new lines, filters them, and stops', async ({ page }) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await page.goto(page.url() + '/env/production/compute/logs');
+	const live = page.getByRole('button', { name: 'Live' });
+	await expect(live).toHaveAttribute('aria-pressed', 'false');
+	await live.click();
+	await expect(live).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('status').filter({ hasText: 'Following new lines' })).toBeVisible();
+	// The range and the refresh button belong to the search, not to the tail.
+	await expect(page.getByRole('combobox', { name: 'Time range' })).toHaveCount(0);
+	const log = page.getByRole('log');
+	await expect(log.locator('li').nth(4)).toBeVisible({ timeout: 15_000 });
+	// Newest on top: the first line's time is never older than the second's.
+	const times = await log
+		.locator('li time')
+		.evaluateAll((nodes) => nodes.slice(0, 2).map((node) => node.getAttribute('datetime') ?? ''));
+	expect(times[0]! >= times[1]!).toBe(true);
+	expect(await axe(page)).toEqual([]);
+
+	// The text filter applies to what has arrived and to what comes next.
+	await page.getByRole('searchbox', { name: 'Search logs' }).fill('healthz');
+	await expect(log.locator('li').first()).toContainText('/healthz', { timeout: 15_000 });
+	await expect(log.locator('li').filter({ hasNotText: 'healthz' })).toHaveCount(0);
+
+	// Stopping returns to the search, and no line arrives after that.
+	await page.getByRole('searchbox', { name: 'Search logs' }).fill('');
+	await live.click();
+	await expect(page.getByRole('combobox', { name: 'Time range' })).toBeVisible();
+	await expect(page.getByText('Following new lines')).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('tier: an operator moves a service to paid, and larger sizes then save', async ({ page }) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await page.goto(page.url() + '/env/preview/compute');
+	const services = items(page, 'Services');
+	const open = async () => {
+		await services
+			.first()
+			.getByRole('button', { name: /^Actions: / })
+			.click();
+		await page.getByRole('menuitem', { name: 'Scale' }).click();
+	};
+	await open();
+	const dialog = page.getByRole('dialog', { name: /^Scale / });
+	await expect(dialog.getByText('Tier: Free')).toBeVisible();
+	expect(await axe(page)).toEqual([]);
+	await dialog.getByRole('button', { name: 'Move to paid' }).click();
+	await expect(page.getByText(/is now on the Paid tier\./)).toBeVisible();
+	await expect(dialog).toHaveCount(0);
+
+	await open();
+	await expect(dialog.getByText('Tier: Paid')).toBeVisible();
+	await dialog.getByRole('combobox', { name: 'Memory' }).click();
+	await page.getByRole('option', { name: '1 GiB' }).click();
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toHaveCount(0);
 	expect(problems).toEqual([]);

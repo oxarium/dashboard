@@ -227,22 +227,26 @@
 					{:else if service.deployment_id}
 						{#if used !== null}
 							{@const share = percent(used, limit)}
-							<div class="grid gap-1.5">
-								<div class="flex items-center justify-between gap-3">
-									<dt class="text-gray-11">{m.compute_memory()}</dt>
-									<dd class="tabular-nums">
+							<!-- dt and dd are the group's own children (a list needs that); the bar sits in the dd. -->
+							<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
+								<dt class="text-gray-11">{m.compute_memory()}</dt>
+								<dd class="contents">
+									<span class="tabular-nums">
 										{m.compute_memory_of({ used: bytes(used), limit: bytes(limit) })}
-									</dd>
-								</div>
-								<div class="h-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
-									<div
-										class={cn(
-											'h-full rounded-full transition-[width] duration-500',
-											meterTone(share)
-										)}
-										style:width="{Math.min(100, share)}%"
-									></div>
-								</div>
+									</span>
+									<span
+										class="col-span-2 block h-1 overflow-hidden rounded-full bg-gray-4"
+										aria-hidden="true"
+									>
+										<span
+											class={cn(
+												'block h-full rounded-full transition-[width] duration-500',
+												meterTone(share)
+											)}
+											style:width="{Math.min(100, share)}%"
+										></span>
+									</span>
+								</dd>
 							</div>
 						{/if}
 						<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-gray-11">
