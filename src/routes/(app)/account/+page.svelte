@@ -33,7 +33,7 @@
 
 <PageHeader title={m.nav_profile()} />
 
-<section class="max-w-2xl rounded-xl border bg-surface">
+<section class="max-w-2xl card">
 	<form bind:this={formEl} onsubmit={submit} novalidate>
 		<div class="grid gap-4 p-5">
 			<FormError message={form.error} />

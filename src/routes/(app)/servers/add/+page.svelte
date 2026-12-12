@@ -143,7 +143,7 @@
 
 <div class="grid max-w-2xl gap-8">
 	{#if created}
-		<section aria-labelledby="command-heading" class="grid gap-3 rounded-xl border bg-surface p-5">
+		<section aria-labelledby="command-heading" class="grid gap-3 card p-5">
 			<h2
 				id="command-heading"
 				bind:this={commandHeading}
@@ -186,12 +186,7 @@
 			</div>
 		</section>
 	{:else}
-		<form
-			bind:this={formEl}
-			onsubmit={submit}
-			novalidate
-			class="grid gap-4 rounded-xl border bg-surface p-5"
-		>
+		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4 card p-5">
 			<FormError message={form.error} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<div class="grid gap-1.5">
@@ -244,7 +239,7 @@
 	{#if (tokens.data ?? []).length > 0}
 		<section aria-labelledby="unused-heading">
 			<h2 id="unused-heading" class="mb-3 text-base font-semibold">{m.join_unused()}</h2>
-			<div class="overflow-hidden rounded-xl border bg-surface">
+			<div class="overflow-hidden card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">

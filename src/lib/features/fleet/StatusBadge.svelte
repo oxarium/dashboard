@@ -48,6 +48,9 @@
 	)}
 	data-tooltip={compact ? view.label : undefined}
 >
-	<Icon class="size-3.5 shrink-0" aria-hidden="true" />
+	<Icon
+		class={cn('size-3.5 shrink-0', view.tone === 'progress' && 'motion-safe:animate-spin')}
+		aria-hidden="true"
+	/>
 	{#if compact}<span class="sr-only">{view.label}</span>{:else}{view.label}{/if}
 </span>

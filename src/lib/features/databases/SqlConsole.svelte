@@ -122,7 +122,7 @@
 </script>
 
 {#if !readGate.allowed}
-	<p class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-gray-11">
+	<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
 		{readGate.reason}
 	</p>
 {:else}
@@ -224,7 +224,7 @@
 
 		{#if result && !error}
 			{#if result.columns.length === 0 || result.rows.length === 0}
-				<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+				<p class="hollow px-4 py-4 text-sm text-gray-11">
 					{m.sql_no_rows()}
 				</p>
 			{:else}
@@ -237,7 +237,7 @@
 			{/if}
 		{/if}
 
-		<details class="rounded-xl border bg-surface text-sm">
+		<details class="card text-sm">
 			<summary class="cursor-pointer px-4 py-2 font-medium select-none">
 				{m.sql_history()}
 				<span class="text-gray-11 tabular-nums">({history.length})</span>

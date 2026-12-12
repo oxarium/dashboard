@@ -62,7 +62,7 @@
 {#if summary.isError}
 	<QueryError error={summary.error} retry={() => summary.refetch()} />
 {:else if stats.length > 0}
-	<dl class="mb-8 grid grid-cols-2 overflow-hidden rounded-xl border bg-surface sm:grid-cols-4">
+	<dl class="mb-8 grid grid-cols-2 overflow-hidden card sm:grid-cols-4">
 		{#each stats as stat (stat.label)}
 			<div
 				class="relative border-line px-4 py-3 not-last:border-r max-sm:nth-[2n]:border-r-0 max-sm:nth-[n+3]:border-t"

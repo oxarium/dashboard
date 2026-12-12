@@ -114,7 +114,7 @@
 	</PageHeader>
 
 	{#if progressText(db.status)}
-		<div class="mb-6 grid gap-2 rounded-xl border bg-surface px-4 py-3" role="status">
+		<div class="mb-6 grid gap-2 card px-4 py-3" role="status">
 			<p class="text-sm">{progressText(db.status)}</p>
 			<div class="h-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
 				<div
@@ -134,7 +134,7 @@
 	{/if}
 
 	<div class="grid gap-6 md:grid-cols-2">
-		<section aria-labelledby="placement" class="rounded-xl border bg-surface p-4">
+		<section aria-labelledby="placement" class="card p-4">
 			<h2 id="placement" class="mb-3 text-sm font-semibold">{m.node_details()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_node()}</dt>
@@ -172,7 +172,7 @@
 			</dl>
 		</section>
 
-		<section aria-labelledby="usage" class="rounded-xl border bg-surface p-4">
+		<section aria-labelledby="usage" class="card p-4">
 			<h2 id="usage" class="mb-3 text-sm font-semibold">{m.field_workspace()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_workspace()}</dt>

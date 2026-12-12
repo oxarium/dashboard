@@ -135,7 +135,7 @@
 {:else if members.isError}
 	<QueryError error={members.error} retry={() => members.refetch()} />
 {:else}
-	<div class="overflow-hidden rounded-xl border bg-surface">
+	<div class="overflow-hidden card">
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
@@ -215,11 +215,11 @@
 		{:else if invitations.isError}
 			<QueryError error={invitations.error} retry={() => invitations.refetch()} />
 		{:else if (invitations.data ?? []).length === 0}
-			<p class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-gray-11">
+			<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
 				{m.members_invitations_empty()}
 			</p>
 		{:else}
-			<div class="overflow-hidden rounded-xl border bg-surface">
+			<div class="overflow-hidden card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">

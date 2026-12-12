@@ -123,7 +123,7 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<div class="overflow-x-auto rounded-xl border bg-surface" aria-busy={nodes.isPlaceholderData}>
+	<div class="overflow-x-auto card" aria-busy={nodes.isPlaceholderData}>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">

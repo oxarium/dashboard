@@ -64,7 +64,7 @@
 </script>
 
 {#if !readGate.allowed}
-	<p class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-gray-11">
+	<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
 		{readGate.reason}
 	</p>
 {:else if schemas.isPending}
@@ -77,7 +77,7 @@
 {:else if schemas.isError}
 	<QueryError error={schemas.error} retry={() => schemas.refetch()} />
 {:else if (schemas.data ?? []).every((s) => s.tables.length === 0)}
-	<p class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-gray-11">
+	<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
 		{m.db_tables_empty()}
 	</p>
 {:else}

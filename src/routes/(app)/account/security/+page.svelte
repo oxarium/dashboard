@@ -64,7 +64,7 @@
 <PageHeader title={m.nav_security()} />
 
 {#snippet passwordSection()}
-	<section class="rounded-xl border bg-surface" aria-labelledby="password-heading">
+	<section class="card" aria-labelledby="password-heading">
 		<form bind:this={formEl} onsubmit={submit} novalidate>
 			<div class="grid gap-4 p-5">
 				<h2 id="password-heading" class="text-base font-semibold">{m.password_title()}</h2>
@@ -117,9 +117,7 @@
 
 {#snippet mfaSection()}
 	<section
-		class="rounded-xl border bg-surface p-5 {required && !shell.account.mfa_enabled
-			? 'border-warning-line'
-			: ''}"
+		class="card p-5 {required && !shell.account.mfa_enabled ? 'border-warning-line' : ''}"
 		aria-labelledby="mfa-heading"
 	>
 		<div class="mb-4 flex flex-wrap items-center gap-3">

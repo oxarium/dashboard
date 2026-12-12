@@ -182,7 +182,7 @@
 <div
 	bind:this={viewport}
 	bind:clientHeight={height}
-	class={cn('relative overflow-auto rounded-xl border bg-surface', className)}
+	class={cn('relative overflow-auto card', className)}
 	onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
 >
 	<div

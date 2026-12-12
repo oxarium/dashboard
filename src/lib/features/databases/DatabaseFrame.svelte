@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import type { Database } from '#lib/api/types.js';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { preloadTab } from './DatabaseTab.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { isActive } from '#lib/features/shell/nav.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import MoonIcon from '@lucide/svelte/icons/moon';
@@ -64,7 +63,6 @@
 		{ path: 'backups' as const, label: m.db_tab_backups() },
 		{ path: 'settings' as const, label: m.nav_settings() }
 	]);
-	const pathname = $derived(page.url.pathname);
 
 	// Says so when a restore finishes while the page is open (the banner then disappears).
 	let lastStatus: string | undefined;
@@ -98,23 +96,19 @@
 		{#snippet badge()}
 			<StatusBadge view={databaseStatusView(db.status)} />
 		{/snippet}
+		{#snippet meta()}
+			<code class="font-mono text-[12.5px] text-foreground">{db.ref}</code>
+			<span aria-hidden="true">·</span>
+			<span class={cn('font-mono text-[12.5px]', context.production && 'text-warning-text')}>
+				{scope.label}
+			</span>
+			<span aria-hidden="true">·</span>
+			<span>{tierLabel(db.tier)}</span>
+		{/snippet}
 	</PageHeader>
-	<p class="-mt-3 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-11">
-		<code class="font-mono text-[12.5px] text-foreground">{db.ref}</code>
-		<span aria-hidden="true">·</span>
-		<span class={cn('font-mono text-[12.5px]', context.production && 'text-warning-text')}>
-			{scope.label}
-		</span>
-		<span aria-hidden="true">·</span>
-		<span>{tierLabel(db.tier)}</span>
-	</p>
 
 	{#if isTransitional(db.status)}
-		<div
-			class="mb-4 grid gap-2 rounded-xl border bg-surface px-4 py-3"
-			role="status"
-			data-testid="db-progress"
-		>
+		<div class="mb-4 grid gap-2 card px-4 py-3" role="status" data-testid="db-progress">
 			<p class="text-sm">{progressText(db.status)}</p>
 			<div
 				class="h-1 overflow-hidden rounded-full bg-gray-4"
@@ -122,7 +116,7 @@
 				aria-label={m.db_progress_label()}
 			>
 				<div
-					class="h-full w-1/3 animate-pulse rounded-full bg-accent-text motion-reduce:animate-none"
+					class="h-full w-1/3 animate-pulse rounded-full bg-accent-9 motion-reduce:animate-none"
 				></div>
 			</div>
 		</div>
@@ -149,25 +143,12 @@
 		</p>
 	{/if}
 
-	<nav aria-label={m.db_tabs_label()} class="mb-5 border-b">
-		<ul class="-mb-px flex gap-1 overflow-x-auto">
-			{#each tabs as tab (tab.path)}
-				{@const href = context.tab(tab.path)}
-				{@const current = tab.path === '' ? pathname === href : isActive(pathname, href)}
-				<li>
-					<a
-						{href}
-						aria-current={current ? 'page' : undefined}
-						onpointerenter={() => preloadTab(tab.path || undefined)}
-						onfocus={() => preloadTab(tab.path || undefined)}
-						class="inline-flex h-9 items-center border-b-2 border-transparent px-3 text-sm whitespace-nowrap text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
-					>
-						{tab.label}
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</nav>
+	<TabNav
+		label={m.db_tabs_label()}
+		tabs={tabs.map((tab) => ({ label: tab.label, href: context.tab(tab.path) }))}
+		onintent={(tab) =>
+			preloadTab(tabs.find((t) => context.tab(t.path) === tab.href)?.path || undefined)}
+	/>
 
 	{@render children()}
 {/if}

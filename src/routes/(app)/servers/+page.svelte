@@ -57,7 +57,7 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<dl class="mb-6 grid grid-cols-2 overflow-hidden rounded-xl border bg-surface sm:grid-cols-5">
+	<dl class="mb-6 grid grid-cols-2 overflow-hidden card sm:grid-cols-5">
 		{#each counts as count (count.label)}
 			{@const attention =
 				(count.health === 'suspect' || count.health === 'down') && (count.value ?? 0) > 0}
@@ -130,7 +130,7 @@
 		{#if overview.isPending}
 			<RowsSkeleton rows={3} columns={5} />
 		{:else}
-			<div class="overflow-x-auto rounded-xl border bg-surface">
+			<div class="overflow-x-auto card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">

@@ -68,7 +68,7 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<div class="overflow-x-auto rounded-xl border bg-surface">
+	<div class="overflow-x-auto card">
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">

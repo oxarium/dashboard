@@ -49,7 +49,7 @@
 	let editOpen = $state(false);
 </script>
 
-<section class="rounded-xl border bg-surface" aria-labelledby="workspace-database">
+<section class="card" aria-labelledby="workspace-database">
 	<div class="grid gap-4 p-5">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<h2 id="workspace-database" class="text-base font-semibold">{m.wsdb_title()}</h2>

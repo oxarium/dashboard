@@ -96,7 +96,7 @@
 		</div>
 	</div>
 
-	<details class="rounded-xl border bg-surface text-sm">
+	<details class="card text-sm">
 		<summary class="cursor-pointer px-4 py-2 font-medium select-none">
 			{m.db_columns()} <span class="text-gray-11 tabular-nums">({table.columns.length})</span>
 		</summary>
@@ -122,7 +122,7 @@
 	</details>
 
 	{#if !readGate.allowed}
-		<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">{readGate.reason}</p>
+		<p class="hollow px-4 py-4 text-sm text-gray-11">{readGate.reason}</p>
 	{:else if rows.isError && !result}
 		<SqlError error={rows.error} {sql} />
 	{:else if !result}
@@ -132,7 +132,7 @@
 	{:else}
 		{#if rows.isError}<SqlError error={rows.error} {sql} />{/if}
 		{#if shown.length === 0}
-			<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+			<p class="hollow px-4 py-4 text-sm text-gray-11">
 				{m.db_rows_none()}
 			</p>
 		{:else}

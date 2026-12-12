@@ -63,7 +63,7 @@
 <PageHeader title={m.nav_settings()} />
 
 <div class="grid max-w-2xl gap-8">
-	<section class="rounded-xl border bg-surface" aria-labelledby="workspace-general">
+	<section class="card" aria-labelledby="workspace-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4 p-5">
 				<h2 id="workspace-general" class="text-base font-semibold">{m.settings_general()}</h2>
@@ -102,10 +102,7 @@
 	{/if}
 
 	{#if isOwner}
-		<section
-			class="rounded-xl border border-danger/40 bg-surface"
-			aria-labelledby="workspace-danger"
-		>
+		<section class="card border-danger/40" aria-labelledby="workspace-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">
 				<div class="grid flex-1 gap-1">
 					<h2 id="workspace-danger" class="text-base font-semibold">

@@ -52,7 +52,7 @@
 		toast.success(m.db_login_revoked());
 	}
 
-	const stat = 'grid content-start gap-1 rounded-xl border bg-surface px-4 py-3';
+	const stat = 'grid content-start gap-1 card px-4 py-3';
 	const term = 'text-xs text-gray-11';
 </script>
 
@@ -92,7 +92,7 @@
 
 	<section aria-labelledby="db-connection" class="grid gap-3">
 		<h2 id="db-connection" class="text-sm font-semibold">{m.db_connection_details()}</h2>
-		<dl class="divide-y overflow-hidden rounded-xl border bg-surface text-sm">
+		<dl class="divide-y overflow-hidden card text-sm">
 			{#each [{ label: m.db_host(), value: db.connection.host }, { label: m.field_port(), value: String(db.connection.port) }, { label: m.db_database_name(), value: db.connection.database }] as row (row.label)}
 				<div class="flex items-center gap-3 px-4 py-2">
 					<dt class="w-28 shrink-0 text-gray-11">{row.label}</dt>
@@ -164,11 +164,11 @@
 		{:else if sessions.isError}
 			<QueryError error={sessions.error} retry={() => sessions.refetch()} />
 		{:else if active.length === 0}
-			<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+			<p class="hollow px-4 py-4 text-sm text-gray-11">
 				{m.db_logins_empty()}
 			</p>
 		{:else}
-			<ul class="divide-y overflow-hidden rounded-xl border bg-surface" data-testid="db-logins">
+			<ul class="divide-y overflow-hidden card" data-testid="db-logins">
 				{#each active as session (session.id)}
 					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
 						<code class="min-w-0 truncate font-mono text-[13px]">{session.username}</code>

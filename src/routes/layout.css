@@ -29,13 +29,17 @@
 }
 
 /* ------------------------------------------------------------------ tokens
-   12-step neutral scale (cool slate), one accent for primary actions, semantic status colours.
-   Contrast checked against WCAG 2.2 AA (text >= 4.5:1, input borders and focus >= 3:1). */
+   Three layers, back to front: canvas (app chrome, sidebar), surface (the page sheet and cards),
+   overlay (menus, dialogs). Each layer is lighter than the one behind it and casts a shadow on
+   it, in both themes. One accent (verdigris, the patina of oxidised copper) for primary actions,
+   links and focus; semantic colours only for state.
+   Contrast checked against WCAG 2.1 AA with scripts/contrast.mjs (text >= 4.5:1, input borders
+   and focus rings >= 3:1). */
 :root {
 	color-scheme: light;
 
 	--gray-1: #fcfcfd;
-	--gray-2: #f9f9fb;
+	--gray-2: #f8f8fa;
 	--gray-3: #f0f0f3;
 	--gray-4: #e8e8ec;
 	--gray-5: #e0e1e6;
@@ -44,35 +48,56 @@
 	--gray-8: #b9bbc6;
 	--gray-9: #8b8d98;
 	--gray-10: #80838d;
-	--gray-11: #60646c;
-	--gray-12: #1c2024;
+	--gray-11: #5d616b;
+	--gray-12: #1b1e23;
 
-	--surface: #ffffff;
-	--chrome: var(--gray-2);
-	--line: var(--gray-5);
-	--line-strong: var(--gray-6);
-	--placeholder: #73767e;
+	--canvas: #f3f3f6;
+	--surface: #fcfcfd;
+	--chrome: var(--canvas);
+	--line: #e3e4e9;
+	--line-strong: #d5d6dd;
+	--placeholder: #6b6e77;
 
-	--accent-9: #1f5fd1;
-	--accent-10: #1a52bb;
-	--accent-text: #1f5fd1;
-	--accent-subtle: #edf2fe;
+	--accent-9: #0b7a75;
+	--accent-10: #096863;
+	--accent-text: #0a6c68;
+	--accent-subtle: #e4f5f2;
+	--accent-line: #a5d9d2;
 
-	--danger: #ce2c31;
-	--danger-text: #ce2c31;
+	--danger: #c9282d;
+	--danger-text: #c4262b;
 	--danger-subtle: #fff0ef;
 	--success-text: #18794e;
-	--success-subtle: #e9f6ee;
+	--success-subtle: #e6f6ec;
+	--success-solid: #2b9a66;
 	--warning-text: #8a4f00;
-	--warning-subtle: #fff7e0;
-	--warning-line: #f3d38a;
+	--warning-subtle: #fff6dc;
+	--warning-line: #f0d084;
+	--warning-solid: #b87503;
+
+	/* Charts: one series, drawn in the accent. */
+	--chart-1: #0a8f88;
+
+	/* Elevation. Two shadows each: a tight contact shadow and a soft ambient one. */
+	--shade: 24 27 36;
+	--elev-xs: 0 1px 2px rgb(var(--shade) / 0.05);
+	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.06), 0 2px 6px -1px rgb(var(--shade) / 0.05);
+	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.07), 0 8px 18px -6px rgb(var(--shade) / 0.12);
+	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.08), 0 18px 40px -10px rgb(var(--shade) / 0.2);
+	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.12), 0 36px 72px -18px rgb(var(--shade) / 0.3);
+	/* Light catches the top edge of raised things (dark theme) / sits inside wells. */
+	--edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
+	--edge-accent: inset 0 1px 0 rgb(255 255 255 / 0.22);
+	--well: inset 0 1px 2px rgb(var(--shade) / 0.06);
+	--sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 60%);
+	--glow: color-mix(in oklab, var(--accent-9) 9%, transparent);
 
 	/* shadcn-svelte token mapping */
 	--background: var(--surface);
 	--foreground: var(--gray-12);
-	--popover: var(--surface);
+	--popover: #ffffff;
 	--popover-foreground: var(--gray-12);
-	--card: var(--surface);
+	--card: #ffffff;
 	--card-foreground: var(--gray-12);
 	--primary: var(--accent-9);
 	--primary-foreground: #ffffff;
@@ -80,7 +105,7 @@
 	--secondary-foreground: var(--gray-12);
 	--muted: var(--gray-3);
 	--muted-foreground: var(--gray-11);
-	--accent: var(--gray-4);
+	--accent: var(--gray-3);
 	--accent-foreground: var(--gray-12);
 	--destructive: var(--danger);
 	--border: var(--line);
@@ -91,49 +116,67 @@
 .dark {
 	color-scheme: dark;
 
-	--gray-1: #111113;
-	--gray-2: #18191b;
-	--gray-3: #212225;
-	--gray-4: #272a2d;
-	--gray-5: #2e3135;
-	--gray-6: #363a3f;
-	--gray-7: #43484e;
-	--gray-8: #5a6169;
-	--gray-9: #696e77;
-	--gray-10: #777b84;
-	--gray-11: #b0b4ba;
+	--gray-1: #0e0f11;
+	--gray-2: #17181b;
+	--gray-3: #1f2124;
+	--gray-4: #26292d;
+	--gray-5: #2d3035;
+	--gray-6: #363a40;
+	--gray-7: #43484f;
+	--gray-8: #5a616a;
+	--gray-9: #6b717a;
+	--gray-10: #797e88;
+	--gray-11: #b1b5bc;
 	--gray-12: #edeef0;
 
-	--surface: #111113;
-	--chrome: #0c0c0e;
-	--line: var(--gray-5);
-	--line-strong: var(--gray-6);
-	--placeholder: #80838d;
+	--canvas: #0a0b0c;
+	--surface: #131416;
+	--line: #25282c;
+	--line-strong: #32363b;
+	--placeholder: #838791;
 
-	--accent-9: #2f6be0;
-	--accent-10: #3b74e8;
-	--accent-text: #7c9ff2;
-	--accent-subtle: #182449;
+	--accent-9: #0c746e;
+	--accent-10: #0e8079;
+	--accent-text: #56cfc2;
+	--accent-subtle: #0d2b2a;
+	--accent-line: #175751;
 
-	--danger: #ce2c31;
+	--danger: #cc2d32;
 	--danger-text: #ff9592;
-	--danger-subtle: #3b1219;
+	--danger-subtle: #3a1318;
 	--success-text: #3dd68c;
-	--success-subtle: #132d21;
+	--success-subtle: #122b20;
+	--success-solid: #30a46c;
 	--warning-text: #f1a10d;
 	--warning-subtle: #2a1f08;
 	--warning-line: #5c4813;
+	--warning-solid: #e39a0b;
 
-	--popover: var(--gray-2);
-	--card: var(--gray-2);
-	--input: var(--gray-8);
-	--ring: var(--accent-10);
+	--chart-1: #2ab3a6;
+
+	--shade: 0 0 0;
+	--elev-xs: 0 1px 2px rgb(var(--shade) / 0.4);
+	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.45), 0 2px 8px -1px rgb(var(--shade) / 0.35);
+	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.5), 0 10px 22px -6px rgb(var(--shade) / 0.55);
+	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.5), 0 20px 44px -10px rgb(var(--shade) / 0.7);
+	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.55), 0 40px 80px -18px rgb(var(--shade) / 0.8);
+	--edge: inset 0 1px 0 rgb(255 255 255 / 0.045);
+	--edge-accent: inset 0 1px 0 rgb(255 255 255 / 0.16);
+	--well: inset 0 1px 2px rgb(var(--shade) / 0.5);
+	--sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%);
+	--glow: color-mix(in oklab, var(--accent-9) 16%, transparent);
+
+	--popover: #1a1c1f;
+	--card: #17181b;
+	--input: #666d77;
+	--ring: var(--accent-text);
 }
 
 @theme inline {
 	--font-sans: 'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
+	/* Type scale: 12 / 13 / 14 (body) / 16 / 18 / 22 (page title) / 28 (figures). */
 	--text-xs: 12px;
 	--text-xs--line-height: 16px;
 	--text-sm: 13px;
@@ -143,12 +186,30 @@
 	--text-lg: 16px;
 	--text-lg--line-height: 24px;
 	--text-xl: 18px;
-	--text-xl--line-height: 28px;
+	--text-xl--line-height: 26px;
+	--text-2xl: 22px;
+	--text-2xl--line-height: 28px;
+	--text-2xl--letter-spacing: -0.02em;
+	--text-3xl: 28px;
+	--text-3xl--line-height: 34px;
+	--text-3xl--letter-spacing: -0.025em;
 
-	--radius-sm: 4px;
-	--radius-md: 5px;
-	--radius-lg: 6px;
-	--radius-xl: 8px;
+	--radius-sm: 5px;
+	--radius-md: 7px;
+	--radius-lg: 9px;
+	--radius-xl: 12px;
+	--radius-2xl: 16px;
+
+	--shadow-xs: var(--elev-xs);
+	--shadow-sm: var(--elev-sm);
+	--shadow-md: var(--elev-md);
+	--shadow-lg: var(--elev-lg);
+	--shadow-xl: var(--elev-xl);
+
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--animate-rise: rise 0.22s var(--ease-out) both;
+	--animate-shimmer: shimmer 1.6s linear infinite;
+	--animate-beat: beat 2.4s ease-out infinite;
 
 	--color-gray-1: var(--gray-1);
 	--color-gray-2: var(--gray-2);
@@ -162,6 +223,7 @@
 	--color-gray-10: var(--gray-10);
 	--color-gray-11: var(--gray-11);
 	--color-gray-12: var(--gray-12);
+	--color-canvas: var(--canvas);
 	--color-surface: var(--surface);
 	--color-chrome: var(--chrome);
 	--color-line: var(--line);
@@ -171,14 +233,17 @@
 	--color-accent-10: var(--accent-10);
 	--color-accent-text: var(--accent-text);
 	--color-accent-subtle: var(--accent-subtle);
+	--color-accent-line: var(--accent-line);
 	--color-danger: var(--danger);
 	--color-danger-text: var(--danger-text);
 	--color-danger-subtle: var(--danger-subtle);
 	--color-success-text: var(--success-text);
 	--color-success-subtle: var(--success-subtle);
+	--color-success-solid: var(--success-solid);
 	--color-warning-text: var(--warning-text);
 	--color-warning-subtle: var(--warning-subtle);
 	--color-warning-line: var(--warning-line);
+	--color-warning-solid: var(--warning-solid);
 
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -200,6 +265,78 @@
 	--color-ring: var(--ring);
 }
 
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+}
+@keyframes shimmer {
+	to {
+		background-position: -200% 0;
+	}
+}
+/* A slow ring leaving a status dot: "this is live". */
+@keyframes beat {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
+	}
+	70%,
+	100% {
+		box-shadow: 0 0 0 6px transparent;
+	}
+}
+
+/* ------------------------------------------------------------------ surfaces
+   The building blocks of depth. Pages compose these instead of restating borders and shadows. */
+
+/* Raised panel on the page sheet: tables, forms, tiles. */
+@utility card {
+	border: 1px solid var(--line);
+	border-radius: var(--radius-xl);
+	background-color: var(--card);
+	box-shadow: var(--elev-sm), var(--edge);
+}
+/* A card that is a link or button: it lifts towards the pointer. */
+@utility card-lift {
+	transition:
+		box-shadow 0.18s var(--ease-out),
+		border-color 0.18s var(--ease-out),
+		transform 0.18s var(--ease-out);
+	&:hover,
+	&:has(a:focus-visible) {
+		border-color: var(--line-strong);
+		box-shadow: var(--elev-md), var(--edge);
+		transform: translateY(-1px);
+	}
+	&:active {
+		transform: translateY(0);
+		box-shadow: var(--elev-xs), var(--edge);
+	}
+}
+/* Sunken area: ids, code, empty states, table headers. */
+@utility well {
+	border: 1px solid var(--line);
+	background-color: var(--gray-2);
+	box-shadow: var(--well);
+}
+/* Quiet placeholder where content will be: empty lists, notes. */
+@utility hollow {
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius-xl);
+	background-color: color-mix(in oklab, var(--gray-2) 70%, transparent);
+}
+/* Floating layer: menus, popovers, dialogs. */
+@utility overlay {
+	border: 1px solid var(--line-strong);
+	background-color: var(--popover);
+	box-shadow: var(--elev-lg), var(--edge);
+}
+/* Solid accent control with a soft top light. */
+@utility sheen {
+	background-image: var(--sheen);
+}
+
 @layer base {
 	* {
 		@apply border-border;
@@ -210,7 +347,7 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	body {
-		@apply bg-background font-sans text-base text-foreground;
+		@apply bg-canvas font-sans text-base text-foreground;
 		font-feature-settings: 'calt', 'cv11';
 	}
 	::placeholder {

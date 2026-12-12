@@ -156,7 +156,7 @@
 	}
 
 	const section = 'grid gap-3';
-	const panel = 'rounded-xl border bg-surface';
+	const panel = 'card';
 </script>
 
 <div class="grid max-w-3xl gap-8">

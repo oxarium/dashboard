@@ -132,7 +132,7 @@
 {:else if list.length === 0}
 	<EmptyState title={filtered ? m.audit_empty_filtered() : m.audit_empty()} />
 {:else}
-	<div class="overflow-hidden rounded-xl border bg-surface" aria-busy={events.isPlaceholderData}>
+	<div class="overflow-hidden card" aria-busy={events.isPlaceholderData}>
 		<div
 			class="hidden h-9 items-center gap-4 border-b bg-gray-2 px-3 text-sm font-medium text-gray-11 md:flex"
 		>

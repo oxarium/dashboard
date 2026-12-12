@@ -180,7 +180,7 @@
 			{m.node_drained()}
 		</p>
 	{:else if data.status === 'draining'}
-		<div class="mb-6 grid gap-2 rounded-xl border bg-surface px-4 py-3" role="status">
+		<div class="mb-6 grid gap-2 card px-4 py-3" role="status">
 			<p class="text-sm">
 				{m.node_drain_progress({ count: remaining })}
 			</p>
@@ -201,7 +201,7 @@
 	{/if}
 
 	<div class="grid gap-6 md:grid-cols-2">
-		<section aria-labelledby="resources-heading" class="rounded-xl border bg-surface p-4">
+		<section aria-labelledby="resources-heading" class="card p-4">
 			<h2 id="resources-heading" class="mb-3 text-sm font-semibold">{m.node_resources()}</h2>
 			<dl class="grid gap-3 text-sm">
 				<div class="grid grid-cols-[6rem_1fr] items-start gap-3">
@@ -259,7 +259,7 @@
 			</dl>
 		</section>
 
-		<section aria-labelledby="details-heading" class="rounded-xl border bg-surface p-4">
+		<section aria-labelledby="details-heading" class="card p-4">
 			<h2 id="details-heading" class="mb-3 text-sm font-semibold">{m.node_details()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_pool()}</dt>
@@ -329,10 +329,7 @@
 			{:else if databaseList.length === 0}
 				<EmptyState title={m.node_no_databases()} />
 			{:else}
-				<ul
-					class="divide-y overflow-hidden rounded-xl border bg-surface"
-					data-testid="node-databases"
-				>
+				<ul class="divide-y overflow-hidden card" data-testid="node-databases">
 					{#each databaseList as db (db.id)}
 						<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
 							<a

@@ -39,7 +39,7 @@
 {:else if sessions.isError}
 	<QueryError error={sessions.error} retry={() => sessions.refetch()} />
 {:else}
-	<ul class="max-w-3xl divide-y overflow-hidden rounded-xl border bg-surface">
+	<ul class="max-w-3xl divide-y overflow-hidden card">
 		{#each sessions.data ?? [] as session (session.id)}
 			<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
 				<div class="grid min-w-0 flex-1 gap-0.5">

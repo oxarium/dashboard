@@ -85,7 +85,7 @@
 	bind:this={formEl}
 	onsubmit={grant}
 	novalidate
-	class="mb-6 flex flex-wrap items-start gap-3 rounded-xl border bg-surface p-4"
+	class="mb-6 flex flex-wrap items-start gap-3 card p-4"
 >
 	<FormError message={form.error} />
 	<Field
@@ -118,7 +118,7 @@
 {:else if operators.isError && !operators.data}
 	<QueryError error={operators.error} retry={() => operators.refetch()} />
 {:else}
-	<div class="overflow-x-auto rounded-xl border bg-surface">
+	<div class="overflow-x-auto card">
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">

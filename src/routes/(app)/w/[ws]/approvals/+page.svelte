@@ -120,7 +120,7 @@
 		{:else if visiblePending.length === 0}
 			<EmptyState title={m.approvals_empty()} />
 		{:else}
-			<ul class="divide-y overflow-hidden rounded-xl border bg-surface">
+			<ul class="divide-y overflow-hidden card">
 				{#each visiblePending as approval (approval.id)}
 					<li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
 						<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>
@@ -169,7 +169,7 @@
 		{:else if history.length === 0}
 			<EmptyState title={m.approvals_history_empty()} />
 		{:else}
-			<ul class="divide-y overflow-hidden rounded-xl border bg-surface">
+			<ul class="divide-y overflow-hidden card">
 				{#each history as approval (approval.id)}
 					<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
 						<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>

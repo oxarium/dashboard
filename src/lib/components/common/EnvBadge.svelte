@@ -8,10 +8,10 @@
 
 <span
 	class={cn(
-		'inline-flex h-5 shrink-0 items-center rounded-md border px-1.5 text-xs font-medium',
+		'inline-flex h-5 shrink-0 items-center rounded-full border px-2 text-xs font-medium',
 		kind === 'production'
 			? 'border-warning-line bg-warning-subtle text-warning-text'
-			: 'border-line-strong bg-gray-3 text-gray-11',
+			: 'border-line-strong bg-gray-2 text-gray-11',
 		className
 	)}
 >

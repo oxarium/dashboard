@@ -96,7 +96,7 @@
 		{#if backups.isPending}
 			<RowsSkeleton rows={1} columns={2} />
 		{:else if window.earliest && window.latest}
-			<div class="grid gap-2 rounded-xl border bg-surface px-4 py-4" data-testid="restore-window">
+			<div class="grid gap-2 card px-4 py-4" data-testid="restore-window">
 				<div class="relative h-2 rounded-full bg-accent-subtle" aria-hidden="true">
 					<div class="absolute inset-0 rounded-full bg-accent-text/25"></div>
 					{#each list as backup (backup.name)}
@@ -115,7 +115,7 @@
 				</p>
 			</div>
 		{:else}
-			<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+			<p class="hollow px-4 py-4 text-sm text-gray-11">
 				{m.db_restore_window_none()}
 			</p>
 		{/if}
@@ -128,11 +128,11 @@
 		{:else if backups.isError}
 			<QueryError error={backups.error} retry={() => backups.refetch()} />
 		{:else if list.length === 0}
-			<p class="rounded-xl border border-dashed px-4 py-4 text-sm text-gray-11">
+			<p class="hollow px-4 py-4 text-sm text-gray-11">
 				{m.db_backups_empty()}
 			</p>
 		{:else}
-			<div class="overflow-hidden rounded-xl border bg-surface">
+			<div class="overflow-hidden card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
