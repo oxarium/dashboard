@@ -28,6 +28,11 @@ test.beforeEach(async ({ page }) => {
 async function openAuth(page: Page): Promise<void> {
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
+	await projectAuth(page);
+}
+
+/** Storefront's Auth pillar, in the session that is already open (signing in again resets the demo). */
+async function projectAuth(page: Page): Promise<void> {
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);
@@ -59,11 +64,15 @@ test('auth: find a user, ban and lift the ban, delete by typing the email', asyn
 	await expect(row).toHaveCount(1);
 	await expect(page.getByRole('button', { name: /^Actions: / })).toHaveCount(1);
 
-	// Ban asks first and names the person.
+	// Ban names the person and wants a reason, which stays with the account.
 	await row.getByRole('button', { name: `Actions: ${email}` }).click();
 	await page.getByRole('menuitem', { name: 'Ban' }).click();
-	const ban = page.getByRole('alertdialog', { name: `Ban ${email}?` });
+	const ban = page.getByRole('dialog', { name: `Ban ${email}?` });
 	await ban.getByRole('button', { name: 'Ban' }).click();
+	await expect(ban.getByText('Required')).toBeVisible();
+	await ban.getByLabel('Reason').fill('Card testing');
+	await ban.getByRole('button', { name: 'Ban' }).click();
+	await expect(ban).toHaveCount(0);
 	await expect(row).toContainText('Banned');
 	// Lifting it is harmless and immediate.
 	await row.getByRole('button', { name: `Actions: ${email}` }).click();
@@ -90,22 +99,21 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 	await openAuth(page);
 	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
 
-	// The preview follows the switches.
+	// The workspace decides which ways exist; a project may hide some of them.
 	const preview = page.locator('figure');
 	const method = (name: string) => page.getByRole('switch', { name });
 	await expect(preview).toContainText('Email me a code');
-	await method('Password').click();
-	await expect(method('Password')).toBeChecked();
-	await expect(preview).toContainText('Continue');
+	await expect(preview).toContainText('Continue with Google');
+	await expect(page.getByText('Off for the workspace')).toBeVisible();
+	await expect(method('Password')).toHaveCount(0);
 	// The last way in cannot be turned off.
 	await method('Google').click();
 	await expect(method('Google')).not.toBeChecked();
-	await method('Email code').click();
-	await expect(method('Email code')).not.toBeChecked();
-	await expect(method('Password')).toBeDisabled();
+	await expect(preview).not.toContainText('Continue with Google');
+	await expect(method('Email code')).toBeDisabled();
 	await expect(page.getByText('One way to sign in must stay on.')).toBeVisible();
 	await method('Google').click();
-	await expect(method('Password')).toBeEnabled();
+	await expect(method('Email code')).toBeEnabled();
 
 	// Branding is a draft until saved; a wrong colour is caught before sending.
 	const save = page.getByRole('button', { name: 'Save' });
@@ -116,17 +124,25 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 	await save.click();
 	await expect(page.getByText('Use a colour like #0a8f88.')).toBeVisible();
 	await page.getByLabel('Accent colour').fill('#b4530a');
+	await page.getByLabel('Privacy URL').fill('http://toko.example.com/privacy');
+	await save.click();
+	await expect(page.getByText('Enter an https:// URL.')).toBeVisible();
+	await page.getByLabel('Privacy URL').fill('https://toko.example.com/privacy');
 	await save.click();
 	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 	await expect(save).toBeDisabled();
 
-	// Redirect URLs: only real https addresses; removing asks first.
+	// Redirect URLs: the project's own hostnames are there already; others are typed in.
+	await expect(
+		page.getByRole('list', { name: 'Redirect URLs' }).getByText('Automatic').first()
+	).toBeVisible();
 	const redirect = page.getByRole('textbox', { name: 'New redirect URL' });
 	await redirect.fill('app.example.com/callback');
-	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	const addUrl = page.getByRole('button', { name: 'Add', exact: true }).first();
+	await addUrl.click();
 	await expect(page.getByRole('alert').filter({ hasText: 'Enter a full URL' })).toBeVisible();
 	await redirect.fill('https://app.example.com/callback');
-	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	await addUrl.click();
 	const redirects = page.getByRole('list', { name: 'Redirect URLs' });
 	await expect(redirects.getByText('https://app.example.com/callback')).toBeVisible();
 	await expect(redirect).toHaveValue('');
@@ -136,6 +152,17 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 		.getByRole('button', { name: 'Remove' })
 		.click();
 	await expect(redirects.getByText('https://app.example.com/callback')).toHaveCount(0);
+
+	// A new secret key for the backend is shown once.
+	await page.getByRole('button', { name: 'Rotate' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Rotate the secret key of production?' })
+		.getByRole('button', { name: 'Rotate' })
+		.click();
+	const key = page.getByRole('dialog', { name: 'New secret key' });
+	await expect(key.getByRole('status', { name: 'New secret key' })).toContainText('oxs_');
+	await key.getByRole('button', { name: 'Done' }).click();
+	await expect(key).toHaveCount(0);
 
 	// Attributes: the name rule and a taken name are explained on the field.
 	await tabs(page).getByRole('link', { name: 'Attributes' }).click();
@@ -164,11 +191,21 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 	await expect(created).toContainText('This project');
 	await expect(created).toContainText('bronze, silver, gold');
 	await expect(created.getByRole('cell', { name: 'silver', exact: true })).toBeVisible();
+	// What may change later: who writes it, the session, default and limits. Not name or type.
+	await created.getByRole('button', { name: 'Edit tier' }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit attribute' });
+	await expect(edit.getByLabel('Name')).toBeDisabled();
+	await expect(edit.getByLabel('Choices')).toHaveValue('bronze, silver, gold');
+	await edit.getByLabel('Choices').fill('bronze, silver, gold, platinum');
+	await edit.getByRole('button', { name: 'Save' }).click();
+	await expect(edit).toHaveCount(0);
+	await expect(created).toContainText('bronze, silver, gold, platinum');
+	// Deleting takes every user's value with it: the name is typed.
 	await created.getByRole('button', { name: 'Delete tier' }).click();
-	await page
-		.getByRole('alertdialog', { name: 'Delete tier?' })
-		.getByRole('button', { name: 'Delete' })
-		.click();
+	const remove = page.getByRole('dialog', { name: 'Delete tier?' });
+	await expect(remove.getByRole('button', { name: 'Delete' })).toBeDisabled();
+	await remove.getByRole('textbox').fill('tier');
+	await remove.getByRole('button', { name: 'Delete' }).click();
 	await expect(created).toHaveCount(0);
 
 	expect(problems).toEqual([]);
@@ -234,6 +271,74 @@ test('auth: filter users by an attribute, open one, change their attributes', as
 		page.url().replace(/\/auth.*$/, '/auth/users/00000000-0000-7000-8000-000000000000')
 	);
 	await expect(page.getByText('This user no longer exists')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
+
+test('auth: the workspace turns sign-in on, chooses the ways in and the sender', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page
+		.getByRole('navigation', { name: 'Workspace navigation' })
+		.getByRole('link', { name: 'Sign-in' })
+		.click();
+	await expect(page.getByRole('heading', { name: 'Sign-in', level: 1 })).toBeVisible();
+	await expect(page.getByText('https://acme.auth.oxarium.app').first()).toBeVisible();
+
+	// A way turned on here appears in every project.
+	const method = (name: string) => page.getByRole('switch', { name });
+	await method('Password').click();
+	await expect(method('Password')).toBeChecked();
+	await page.getByRole('combobox', { name: 'Who may sign up' }).click();
+	await page.getByRole('option', { name: 'Invited people only' }).click();
+	await expect(page.getByRole('combobox', { name: 'Who may sign up' })).toHaveText(
+		'Invited people only'
+	);
+
+	// The Google secret is never shown again; an own sender needs its address and host.
+	await expect(page.getByLabel('Client secret')).toHaveValue('');
+	await expect(page.getByLabel('Client secret')).toHaveAttribute(
+		'placeholder',
+		'Saved. Type to replace.'
+	);
+	const sender = page.getByRole('region', { name: 'Email sender' });
+	await sender.getByText('Your SMTP server').click();
+	await sender.getByRole('button', { name: 'Save' }).click();
+	await expect(sender.getByText('Required')).toBeVisible();
+	await sender.getByLabel('From').fill('Acme <login@acme.example.com>');
+	await sender.getByLabel('SMTP host').fill('smtp.acme.example.com');
+	await sender.getByLabel('Password').fill('not-a-real-password');
+	await sender.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+	await expect(sender.getByLabel('Password')).toHaveValue('');
+
+	// People have signed up, so the address stays where it is.
+	await expect(
+		page.getByText('The address cannot change once people have signed up.')
+	).toBeVisible();
+	await expect(page.getByLabel('Your own domain')).toHaveCount(0);
+
+	// The project now offers the password too.
+	await projectAuth(page);
+	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+	await expect(method('Password')).toBeChecked();
+
+	// Turning sign-in off names the workspace; the project then says where to turn it on.
+	await page.goto('/w/acme/sign-in');
+	await page.getByRole('button', { name: 'Turn off' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Turn off sign-in: Acme' })
+		.getByRole('button', { name: 'Turn off' })
+		.click();
+	await expect(page.getByRole('heading', { name: 'Sign-in is off' })).toBeVisible();
+	await projectAuth(page);
+	await expect(page.getByText('Sign-in is off for this workspace')).toBeVisible();
+	await page.getByRole('link', { name: 'Set up sign-in' }).click();
+	await page.getByRole('button', { name: 'Turn on sign-in' }).click();
+	await expect(method('Google')).toBeVisible();
 
 	expect(problems).toEqual([]);
 });

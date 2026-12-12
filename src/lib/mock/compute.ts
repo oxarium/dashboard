@@ -1392,7 +1392,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/workspaces/:workspace/github/installations',
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
-			if (!ctx.db.github_app) fail(409, 'conflict');
+			if (!ctx.db.github_app) fail(409, 'github_not_configured');
 			// The mocked GitHub sends the person straight back, as the real one does after installing.
 			const back = new URLSearchParams({
 				installation_id: String(NEW_INSTALLATION),

@@ -5581,6 +5581,1136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** End-user sign-in settings of the workspace */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceAuth"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /**
+         * Enable or change end-user sign-in (admin; human-only)
+         * @description `enabled: true` creates the Workspace DB when the workspace has none. Secrets (`google.client_secret`, `sender.smtp_password`) are write-only: omit them to keep the stored value.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorkspaceAuthUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceAuth"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Sign-in settings of a project (branding, OIDC client, user counts) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectAuth"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change branding, the methods turned off, redirect URIs */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectAuthUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectAuth"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/auth/secret-key/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New secret key for the environment's backend (admin; human-only)
+         * @description The old key stays valid for 24 hours. `OXARIUM_SECRET_KEY` is updated.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The key, shown once */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example oxs_… */
+                            secret_key: string;
+                            /** Format: date-time */
+                            previous_valid_until: string | null;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** People who use this project (AU-06, AT-05) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    /** @description Prefix of the email or the name */
+                    search?: string;
+                    status?: components["schemas"]["EndUserStatus"];
+                    /** @description Attribute name; only together with `value` */
+                    attribute?: string;
+                    /** @description Exact value (as text) */
+                    value?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserPage"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Every person of the workspace */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    search?: string;
+                    status?: components["schemas"]["EndUserStatus"];
+                    attribute?: string;
+                    value?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserPage"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /** One person with projects used, attributes and sessions */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Also include this project's own attributes */
+                    project_id?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Erase the person from the whole workspace (admin; human-only; UU PDP) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        confirm_email: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Erased; `user.deleted` goes to every project that knew the person */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ban (admin; a token's request waits for approval `user.ban`) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUser"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lift a ban */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUser"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign the person out everywhere */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sessions and refresh tokens deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /** Everything stored about the person (admin; human-only; UU PDP) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A JSON document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set or clear (null) attribute values of one person */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Needed for project-scope attributes */
+                    project_id?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["AttributeValue"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserDetail"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Attribute definitions of workspace scope */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttributeList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Define a workspace attribute (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAttribute"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attribute"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Attribute definitions the project sees (its own and the workspace's) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttributeList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Define a project attribute */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewAttribute"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attribute"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attributes/{attribute_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attribute_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete the definition and every value (human-only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attribute_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm_name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change what may change (writable_by, include_in_session, default, validation) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attribute_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AttributeUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attribute"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Webhook endpoints of the environment's backend (AU-07) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Webhook"][];
+                            signing_keys: components["schemas"]["WebhookSigningKey"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an endpoint (at most 5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewWebhook"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Webhook"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{webhook_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: components["parameters"]["WebhookId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the endpoint */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    webhook_id: components["parameters"]["WebhookId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change URL, events or enabled */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    webhook_id: components["parameters"]["WebhookId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WebhookUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Webhook"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/webhooks/{webhook_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: components["parameters"]["WebhookId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a signed `webhook.test` event now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    webhook_id: components["parameters"]["WebhookId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The attempt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WebhookDelivery"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/{webhook_id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: components["parameters"]["WebhookId"];
+            };
+            cookie?: never;
+        };
+        /** Delivery log, newest first (30 days) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    status?: components["schemas"]["WebhookDeliveryStatus"];
+                    event?: string;
+                };
+                header?: never;
+                path: {
+                    webhook_id: components["parameters"]["WebhookId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["WebhookDelivery"][];
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhook-deliveries/{delivery_id}/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the same event again (same X-Event-Id) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    delivery_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queued */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WebhookDelivery"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/webhook-signing-key/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New Ed25519 signing key; the previous one stays listed for 24 hours (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            signing_keys: components["schemas"]["WebhookSigningKey"][];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5595,7 +6725,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "database_unavailable" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -5613,7 +6743,7 @@ export interface components {
             version: string;
             setup_required: boolean;
             /** @description Feature flags the dashboard uses to show navigation sections */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "builds" | "github")[];
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "builds" | "github" | "auth")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -5887,7 +7017,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write";
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -5932,7 +7062,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban";
             resource: {
                 /** Format: uuid */
                 project_id: string;
@@ -7057,6 +8187,323 @@ export interface components {
             /** Format: date-time */
             issued_at: string;
         };
+        /** @enum {string} */
+        SignInMethod: "google" | "email_code" | "password";
+        /** @enum {string} */
+        EndUserStatus: "active" | "banned";
+        WorkspaceAuth: {
+            /** Format: uuid */
+            workspace_id: string;
+            enabled: boolean;
+            slug: string;
+            /**
+             * Format: uri
+             * @description null while auth is not enabled
+             */
+            issuer: string | null;
+            /** Format: uri */
+            login_url: string | null;
+            custom_domain: null | {
+                hostname: string;
+                /** @enum {string} */
+                status: "pending_dns" | "issuing" | "active" | "failed";
+                dns_records?: {
+                    type: string;
+                    name: string;
+                    value: string;
+                }[];
+            };
+            /** @enum {string} */
+            signup: "open" | "invite_only";
+            methods: {
+                google: boolean;
+                email_code: boolean;
+                password: boolean;
+            };
+            google: {
+                client_id: string | null;
+                has_client_secret: boolean;
+                /** @description To register in the Google console */
+                redirect_uri: string | null;
+            };
+            sender: {
+                /** @enum {string} */
+                source: "instance" | "workspace";
+                /** @example Biome <login@biome.id> */
+                from: string | null;
+                smtp_host: string | null;
+                smtp_port: number | null;
+                smtp_username: string | null;
+                has_smtp_password: boolean;
+            };
+            users: components["schemas"]["EndUserCounts"];
+        };
+        WorkspaceAuthUpdate: {
+            enabled?: boolean;
+            /** @description Only while the workspace has no users */
+            slug?: string;
+            /** Format: hostname */
+            custom_domain?: string | null;
+            /** @enum {string} */
+            signup?: "open" | "invite_only";
+            methods?: {
+                google?: boolean;
+                email_code?: boolean;
+                password?: boolean;
+            };
+            google?: {
+                client_id?: string;
+                client_secret?: string;
+            };
+            sender?: null | {
+                from: string;
+                smtp_host: string;
+                /** @enum {integer} */
+                smtp_port: 465 | 587 | 2525;
+                smtp_username?: string;
+                smtp_password?: string;
+            };
+        };
+        EndUserCounts: {
+            total: number;
+            new_7d: number;
+            active_7d: number;
+            banned: number;
+        };
+        AuthBranding: {
+            app_name: string;
+            accent: string;
+            /** Format: uri */
+            logo_url: string | null;
+            /** Format: uri */
+            terms_url: string | null;
+            /** Format: uri */
+            privacy_url: string | null;
+        };
+        ProjectAuth: {
+            /** Format: uuid */
+            project_id: string;
+            /** @description The workspace's switch */
+            enabled: boolean;
+            /** Format: uri */
+            login_url: string | null;
+            /** @description What a person sees for this project (workspace methods minus `disabled_methods`) */
+            methods: {
+                google: boolean;
+                email_code: boolean;
+                password: boolean;
+            };
+            disabled_methods: components["schemas"]["SignInMethod"][];
+            branding: components["schemas"]["AuthBranding"];
+            oidc: {
+                /** Format: uri */
+                issuer: string | null;
+                client_id: string;
+                /** @description Registered by hand (exact match) */
+                redirect_uris: string[];
+                /** @description `/auth/callback` on the project's own hostnames */
+                automatic_redirect_uris: string[];
+                post_logout_redirect_uris: string[];
+            };
+            users: components["schemas"]["EndUserCounts"];
+        };
+        ProjectAuthUpdate: {
+            disabled_methods?: components["schemas"]["SignInMethod"][];
+            branding?: {
+                app_name?: string;
+                accent?: string;
+                /** Format: uri */
+                logo_url?: string | null;
+                /** Format: uri */
+                terms_url?: string | null;
+                /** Format: uri */
+                privacy_url?: string | null;
+            };
+            redirect_uris?: string[];
+            post_logout_redirect_uris?: string[];
+        };
+        EndUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            email_verified: boolean;
+            name: string | null;
+            /** Format: uri */
+            picture_url: string | null;
+            status: components["schemas"]["EndUserStatus"];
+            banned_reason?: string | null;
+            methods: components["schemas"]["SignInMethod"][];
+            /** @description How many projects of the workspace the person has used */
+            projects: number;
+            /**
+             * Format: date-time
+             * @description First use of the project asked about; null in the workspace list
+             */
+            joined_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_seen_at: string | null;
+        };
+        EndUserPage: {
+            data: components["schemas"]["EndUser"][];
+            next_cursor: string | null;
+        };
+        EndUserDetail: components["schemas"]["EndUser"] & {
+            used_projects: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** Format: date-time */
+                joined_at: string;
+                /** Format: date-time */
+                last_seen_at: string | null;
+            }[];
+            /** @description By attribute name; an attribute without a stored value holds its default */
+            attributes: {
+                [key: string]: components["schemas"]["AttributeValue"];
+            };
+            /** @description Open sign-in sessions */
+            sessions: number;
+        };
+        /** @enum {string} */
+        AttributeType: "string" | "number" | "boolean" | "enum" | "date" | "json";
+        /** @description null = no value. A `json` attribute holds any JSON; the others a scalar of their type (`date` as YYYY-MM-DD). */
+        AttributeValue: unknown;
+        AttributeRules: {
+            /** @description enum */
+            options?: string[];
+            /** @description number */
+            min?: number;
+            /** @description number */
+            max?: number;
+            /** @description string */
+            max_length?: number;
+            /** @description string: the whole value must match */
+            pattern?: string;
+        };
+        Attribute: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            type: components["schemas"]["AttributeType"];
+            /** @enum {string} */
+            scope: "workspace" | "project";
+            /** Format: uuid */
+            project_id: string | null;
+            /** @enum {string} */
+            writable_by: "backend" | "user";
+            include_in_session: boolean;
+            default: components["schemas"]["AttributeValue"];
+            validation: components["schemas"]["AttributeRules"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description The scope follows the path (workspace or project). */
+        NewAttribute: {
+            name: string;
+            type: components["schemas"]["AttributeType"];
+            /**
+             * @default backend
+             * @enum {string}
+             */
+            writable_by: "backend" | "user";
+            /** @default false */
+            include_in_session: boolean;
+            default?: components["schemas"]["AttributeValue"];
+            validation?: components["schemas"]["AttributeRules"];
+        };
+        AttributeUpdate: {
+            /** @enum {string} */
+            writable_by?: "backend" | "user";
+            include_in_session?: boolean;
+            default?: components["schemas"]["AttributeValue"];
+            validation?: components["schemas"]["AttributeRules"];
+        };
+        AttributeList: {
+            data: components["schemas"]["Attribute"][];
+        };
+        /**
+         * @description `*` = every event. Billing adds `payment.*`, `subscription.*`, `ledger.*` in iteration 6.
+         * @enum {string}
+         */
+        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected";
+        Webhook: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** Format: uri */
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            enabled: boolean;
+            /** @enum {string|null} */
+            disabled_reason: null | "by_user" | "failing";
+            last_delivery: null | {
+                status: components["schemas"]["WebhookDeliveryStatus"];
+                /** Format: date-time */
+                at: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        NewWebhook: {
+            /** Format: uri */
+            url: string;
+            /**
+             * @default [
+             *       "*"
+             *     ]
+             */
+            events: components["schemas"]["WebhookEvent"][];
+            /** @default true */
+            enabled: boolean;
+        };
+        WebhookUpdate: {
+            /** Format: uri */
+            url?: string;
+            events?: components["schemas"]["WebhookEvent"][];
+            enabled?: boolean;
+        };
+        WebhookSigningKey: {
+            key_id: string;
+            /** @description Ed25519 public key (base64) */
+            public_key: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Set on the previous key after a rotation
+             */
+            retires_at: string | null;
+        };
+        /** @enum {string} */
+        WebhookDeliveryStatus: "delivered" | "retrying" | "failed";
+        WebhookDelivery: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            webhook_id: string;
+            /** @example evt_01HZX8K2 */
+            event_id: string;
+            /** @example user.created */
+            event: string;
+            /** @description What the event is about, for lists: a user's email, later a payment reference */
+            subject?: string | null;
+            status: components["schemas"]["WebhookDeliveryStatus"];
+            attempts: number;
+            response_status: number | null;
+            duration_ms: number | null;
+            /** @description e.g. timeout, connection_refused, tls_error */
+            error?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_attempt_at: string | null;
+            /** Format: date-time */
+            next_attempt_at: string | null;
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -7086,6 +8533,8 @@ export interface components {
         DeploymentId: string;
         DomainId: string;
         GithubInstallationId: number;
+        EndUserId: string;
+        WebhookId: string;
         ExtensionName: components["schemas"]["ExtensionName"];
         /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
         ApprovalHeader: string;

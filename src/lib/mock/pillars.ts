@@ -1,6 +1,6 @@
-// Mock of the three pillars the contract does not define yet: end-user auth, billing and
-// analytics (development only; compute follows the contract draft in ./compute). The shapes are the dashboard's proposal, see
-// `#lib/features/{enduser,billing,analytics}/api.ts`. The demo workspace gets projects in
+// Mock of end-user auth, billing and analytics (development only). Auth follows the contract's
+// iteration-5 draft (`auth.md`); billing and analytics are still the dashboard's proposal, see
+// `#lib/features/{billing,analytics}/api.ts`. Compute follows its own draft in ./compute. The demo workspace gets projects in
 // different states (busy, failing, quiet, empty); a project created by hand starts empty.
 import type { Analytics, AnalyticsRange, AnalyticsTotals } from '#lib/features/analytics/api.js';
 import type {
@@ -18,14 +18,17 @@ import type {
 	Attribute,
 	AttributeRules,
 	AttributeValue,
-	AuthSettings,
+	AuthBranding,
 	EndUser,
 	EndUserDetail,
-	SignInMethod
+	ProjectAuth,
+	SignInMethod,
+	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
 import {
 	empty,
+	environmentById,
 	fail,
 	json,
 	now,
@@ -34,10 +37,11 @@ import {
 	requireRole,
 	str,
 	validate,
+	workspaceById,
 	type Ctx,
 	type Handler
 } from './context';
-import { slugify, uuid, type MockDb, type MockProject } from './db';
+import { randomToken, slugify, uuid, type MockDb, type MockProject } from './db';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -45,9 +49,18 @@ const DAY = 24 * HOUR;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
 export type MockPillars = {
-	auth: Pick<AuthSettings, 'methods' | 'branding'> & { redirect_uris: string[] };
+	/** What the project adds to the workspace's sign-in. */
+	auth: {
+		disabled_methods: SignInMethod[];
+		branding: AuthBranding;
+		redirect_uris: string[];
+		post_logout_redirect_uris: string[];
+	};
 	users: EndUser[];
+	/** Project-scope definitions; the workspace's are in `MockWorkspaceAuth`. */
 	attributes: Attribute[];
+	/** People signed out everywhere since they were last seen. */
+	signed_out?: string[];
 	/** Attribute values by user id, then attribute name. Missing = the attribute's default. */
 	values?: Record<string, Record<string, AttributeValue>>;
 	/** The project's own payment connection; null follows the workspace. */
@@ -61,6 +74,18 @@ export type MockPillars = {
 	/** Visitors on an ordinary day; 0 = the script was never installed. */
 	traffic: number;
 	seed: number;
+};
+
+/** End-user sign-in of one workspace (`GET/PUT /v1/workspaces/{id}/auth`). */
+export type MockWorkspaceAuth = {
+	enabled: boolean;
+	signup: WorkspaceAuth['signup'];
+	methods: WorkspaceAuth['methods'];
+	google: { client_id: string | null; has_client_secret: boolean };
+	/** null = the instance's sender. */
+	sender: Omit<WorkspaceAuth['sender'], 'source'> | null;
+	custom_domain: WorkspaceAuth['custom_domain'];
+	attributes: Attribute[];
 };
 
 export const PILLAR_FEATURES = ['auth', 'billing', 'analytics'] as const;
@@ -80,9 +105,16 @@ function random(seed: number) {
 function emptyPillars(project: MockProject, seed = 1): MockPillars {
 	return {
 		auth: {
-			methods: { google: false, email_code: true, password: true },
-			branding: { app_name: project.name, accent: '#0b7a75', logo_url: null },
-			redirect_uris: []
+			disabled_methods: [],
+			branding: {
+				app_name: project.name,
+				accent: '#0b7a75',
+				logo_url: null,
+				terms_url: null,
+				privacy_url: null
+			},
+			redirect_uris: [],
+			post_logout_redirect_uris: []
 		},
 		users: [],
 		attributes: [],
@@ -99,6 +131,20 @@ function emptyPillars(project: MockProject, seed = 1): MockPillars {
 export function pillarsOf(db: MockDb, project: MockProject): MockPillars {
 	db.pillars ??= {};
 	return (db.pillars[project.id] ??= emptyPillars(project));
+}
+
+/** A workspace starts with sign-in off; turning it on is an admin's decision. */
+export function workspaceAuthOf(db: MockDb, workspaceId: string): MockWorkspaceAuth {
+	db.workspace_auth ??= {};
+	return (db.workspace_auth[workspaceId] ??= {
+		enabled: false,
+		signup: 'open',
+		methods: { google: false, email_code: true, password: false },
+		google: { client_id: null, has_client_secret: false },
+		sender: null,
+		custom_domain: null,
+		attributes: []
+	});
 }
 
 export function dropPillars(db: MockDb, projectId: string): void {
@@ -120,15 +166,24 @@ function people(rand: () => number, count: number): EndUser[] {
 		users.push({
 			id: uuid(Date.now() - joined),
 			email: `${first}.${last}${i}@example.com`.toLowerCase(),
+			email_verified: true,
 			name: rand() < 0.85 ? `${first} ${last}` : null,
-			status: rand() < 0.03 ? 'banned' : 'active',
+			picture_url: null,
+			status: 'active',
+			banned_reason: null,
 			methods,
 			projects: 1 + Math.floor(rand() * 3),
 			joined_at: iso(joined),
+			created_at: iso(joined),
 			last_seen_at: rand() < 0.9 ? iso(joined * rand() * 0.5) : null
 		});
+		const user = users[users.length - 1];
+		if (user && rand() < 0.03) {
+			user.status = 'banned';
+			user.banned_reason = 'Chargeback fraud';
+		}
 	}
-	return users.sort((a, b) => b.joined_at.localeCompare(a.joined_at));
+	return users.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 const PRICES = [49_000, 99_000, 149_000, 25_000, 50_000, 100_000];
@@ -257,6 +312,7 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 		name,
 		type: 'string',
 		scope: 'project',
+		project_id: null,
 		writable_by: 'backend',
 		include_in_session: false,
 		default: null,
@@ -269,6 +325,7 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 /** Fills the demo workspace: four projects in four different situations. */
 export function seedDemoPillars(db: MockDb): void {
 	db.pillars = {};
+	db.workspace_auth = {};
 	const named = (name: string) => db.projects.find((p) => p.name === name);
 
 	// Storefront: everything in use.
@@ -277,24 +334,38 @@ export function seedDemoPillars(db: MockDb): void {
 		const rand = random(11);
 		const state = (db.pillars[storefront.id] = emptyPillars(storefront, 11));
 		state.reference_prefix = 'SF';
-		state.auth.methods = { google: true, email_code: true, password: false };
-		state.auth.redirect_uris = ['https://toko.example.com/auth/callback'];
-		state.users = people(rand, 64);
-		state.attributes = [
+		// The workspace signs people in with Google or an email code; `plan` is known to all of
+		// its projects, the rest is Storefront's own.
+		const auth = workspaceAuthOf(db, storefront.workspace_id);
+		auth.enabled = true;
+		auth.methods = { google: true, email_code: true, password: false };
+		auth.google = {
+			client_id: '482719305566-k2h8v0q1r7.apps.googleusercontent.com',
+			has_client_secret: true
+		};
+		auth.attributes = [
 			attribute('plan', {
 				type: 'enum',
 				include_in_session: true,
 				scope: 'workspace',
 				default: 'free',
 				validation: { options: ['free', 'pro', 'team'] }
-			}),
-			attribute('phone', {
+			})
+		];
+		state.auth.redirect_uris = ['https://toko.example.com/auth/callback'];
+		state.auth.post_logout_redirect_uris = ['https://toko.example.com/'];
+		state.auth.branding.terms_url = 'https://toko.example.com/terms';
+		state.users = people(rand, 64);
+		const own = (name: string, extra: Partial<Attribute> = {}) =>
+			attribute(name, { project_id: storefront.id, ...extra });
+		state.attributes = [
+			own('phone', {
 				writable_by: 'user',
 				validation: { max_length: 16, pattern: '\\+?[0-9]{8,15}' }
 			}),
-			attribute('newsletter', { type: 'boolean', writable_by: 'user', default: false }),
-			attribute('seats', { type: 'number', default: 1, validation: { min: 1, max: 50 } }),
-			attribute('trial_ends', { type: 'date' })
+			own('newsletter', { type: 'boolean', writable_by: 'user', default: false }),
+			own('seats', { type: 'number', default: 1, validation: { min: 1, max: 50 } }),
+			own('trial_ends', { type: 'date' })
 		];
 		// A few people on paid plans, most on the default.
 		state.values = {};
@@ -402,26 +473,75 @@ function billingSummary(db: MockDb, project: MockProject, state: MockPillars): B
 	};
 }
 
-function authSettings(db: MockDb, project: MockProject, state: MockPillars): AuthSettings {
-	const ws = db.workspaces.find((w) => w.id === project.workspace_id);
+const AUTH_DOMAIN = 'auth.oxarium.app';
+
+function userCounts(users: EndUser[]): ProjectAuth['users'] {
 	const since = Date.now() - 7 * DAY;
 	return {
+		total: users.length,
+		new_7d: users.filter((u) => Date.parse(u.created_at) >= since).length,
+		active_7d: users.filter((u) => u.last_seen_at && Date.parse(u.last_seen_at) >= since).length,
+		banned: users.filter((u) => u.status === 'banned').length
+	};
+}
+
+function workspaceProjects(db: MockDb, workspaceId: string): MockProject[] {
+	return db.projects.filter((p) => p.workspace_id === workspaceId);
+}
+
+function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
+	const ws = db.workspaces.find((w) => w.id === workspaceId);
+	const auth = workspaceAuthOf(db, workspaceId);
+	const issuer = auth.enabled ? `https://${ws?.slug ?? 'workspace'}.${AUTH_DOMAIN}` : null;
+	return {
+		workspace_id: workspaceId,
+		enabled: auth.enabled,
+		slug: ws?.slug ?? 'workspace',
+		issuer,
+		login_url: issuer,
+		custom_domain: auth.custom_domain,
+		signup: auth.signup,
+		methods: auth.methods,
+		google: { ...auth.google, redirect_uri: issuer ? `${issuer}/callback/google` : null },
+		sender: auth.sender
+			? { source: 'workspace', ...auth.sender }
+			: {
+					source: 'instance',
+					from: null,
+					smtp_host: null,
+					smtp_port: null,
+					smtp_username: null,
+					has_smtp_password: false
+				},
+		users: userCounts(
+			workspaceProjects(db, workspaceId).flatMap((p) => db.pillars?.[p.id]?.users ?? [])
+		)
+	};
+}
+
+function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): ProjectAuth {
+	const ws = workspaceAuthView(db, project.workspace_id);
+	const off = new Set(state.auth.disabled_methods);
+	const clientId = `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`;
+	return {
 		project_id: project.id,
-		login_url: `https://login.${ws?.slug ?? 'workspace'}.oxarium.app/${project.slug}`,
-		methods: state.auth.methods,
+		enabled: ws.enabled,
+		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
+		methods: {
+			google: ws.methods.google && !off.has('google'),
+			email_code: ws.methods.email_code && !off.has('email_code'),
+			password: ws.methods.password && !off.has('password')
+		},
+		disabled_methods: state.auth.disabled_methods,
 		branding: state.auth.branding,
 		oidc: {
-			issuer: `https://login.${ws?.slug ?? 'workspace'}.oxarium.app`,
-			client_id: `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`,
-			redirect_uris: state.auth.redirect_uris
+			issuer: ws.issuer,
+			client_id: clientId,
+			redirect_uris: state.auth.redirect_uris,
+			automatic_redirect_uris: [`https://${project.slug}.oxarium.app/auth/callback`],
+			post_logout_redirect_uris: state.auth.post_logout_redirect_uris
 		},
-		users: {
-			total: state.users.length,
-			new_7d: state.users.filter((u) => Date.parse(u.joined_at) >= since).length,
-			active_7d: state.users.filter((u) => u.last_seen_at && Date.parse(u.last_seen_at) >= since)
-				.length,
-			banned: state.users.filter((u) => u.status === 'banned').length
-		}
+		users: userCounts(state.users)
 	};
 }
 
@@ -530,11 +650,31 @@ function owning<T extends { id: string }>(
 }
 
 const ATTRIBUTE_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+const METHODS = ['google', 'email_code', 'password'] as const;
+const isUrl = (value: unknown, schemes = /^https?:$/): value is string => {
+	try {
+		return typeof value === 'string' && schemes.test(new URL(value).protocol);
+	} catch {
+		return false;
+	}
+};
+
+/** The definitions a project sees: the workspace's, then its own. */
+function attributesOf(db: MockDb, project: MockProject, state: MockPillars): Attribute[] {
+	return [...workspaceAuthOf(db, project.workspace_id).attributes, ...state.attributes];
+}
 
 /** A person's attributes: stored values over the defaults. */
-function valuesOf(state: MockPillars, user: EndUser): Record<string, AttributeValue> {
+function valuesOf(
+	db: MockDb,
+	project: MockProject,
+	state: MockPillars,
+	user: EndUser
+): Record<string, AttributeValue> {
 	const stored = state.values?.[user.id] ?? {};
-	return Object.fromEntries(state.attributes.map((a) => [a.name, stored[a.name] ?? a.default]));
+	return Object.fromEntries(
+		attributesOf(db, project, state).map((a) => [a.name, stored[a.name] ?? a.default])
+	);
 }
 
 function userDetail(
@@ -547,7 +687,8 @@ function userDetail(
 	const others = db.projects
 		.filter((p) => p.workspace_id === project.workspace_id && p.id !== project.id)
 		.slice(0, Math.max(0, user.projects - 1));
-	const joined = Date.parse(user.joined_at);
+	const joined = Date.parse(user.joined_at ?? user.created_at);
+	const recent = user.last_seen_at && Date.now() - Date.parse(user.last_seen_at) < 14 * DAY;
 	return {
 		...user,
 		projects: 1 + others.length,
@@ -555,7 +696,7 @@ function userDetail(
 			{
 				id: project.id,
 				name: project.name,
-				joined_at: user.joined_at,
+				joined_at: user.joined_at ?? user.created_at,
 				last_seen_at: user.last_seen_at
 			},
 			...others.map((p, i) => ({
@@ -566,8 +707,36 @@ function userDetail(
 				last_seen_at: i === 0 && user.last_seen_at ? iso(26 * HOUR) : null
 			}))
 		],
-		attributes: valuesOf(state, user)
+		attributes: valuesOf(db, project, state, user),
+		sessions:
+			user.status === 'banned' || !recent || state.signed_out?.includes(user.id)
+				? 0
+				: 1 + (user.email.length % 2)
 	};
+}
+
+/**
+ * A person is addressed under their workspace. The mock keeps people per project, so it looks
+ * in the project asked about first, then in the workspace's others.
+ */
+function workspaceUser(ctx: Ctx, min: 'developer' | 'admin') {
+	const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+	requireRole(ctx, ws.id, min);
+	const asked = ctx.url.searchParams.get('project_id');
+	const projects = workspaceProjects(ctx.db, ws.id).sort(
+		(a, b) => Number(b.id === asked) - Number(a.id === asked)
+	);
+	for (const project of projects) {
+		const state = pillarsOf(ctx.db, project);
+		const user = state.users.find((u) => u.id === ctx.params.user);
+		if (user) return { ws, project, state, user };
+	}
+	return fail(404, 'not_found');
+}
+
+/** Sign-in must be on for the workspace before a project can list or change people. */
+function authOn(ctx: Ctx, workspaceId: string): void {
+	if (!workspaceAuthOf(ctx.db, workspaceId).enabled) fail(409, 'auth_disabled');
 }
 
 /** The rules a type may carry, or `undefined` when what was sent is not one of them. */
@@ -599,94 +768,275 @@ function attributeRules(type: Attribute['type'], sent: unknown): AttributeRules 
 	return {};
 }
 
+/** Validates a new definition from the request body; the path decides its scope. */
+function newAttribute(
+	ctx: Ctx,
+	taken: Attribute[],
+	owner: Pick<Attribute, 'scope' | 'project_id'>
+): Attribute {
+	const name = str(ctx.body, 'name').trim();
+	const type = str(ctx.body, 'type') as Attribute['type'];
+	const validation = attributeRules(type, ctx.body.validation);
+	const initial = (ctx.body.default ?? null) as AttributeValue;
+	validate([
+		['name', name.length > 0, 'required'],
+		['name', !name || ATTRIBUTE_NAME.test(name), 'invalid_format'],
+		['type', ['string', 'number', 'boolean', 'enum', 'date', 'json'].includes(type), 'required'],
+		['validation', validation !== undefined, 'invalid_format'],
+		[
+			'default',
+			validation === undefined || !valueProblem({ type, validation }, initial),
+			'invalid_format'
+		]
+	]);
+	if (taken.some((a) => a.name === name))
+		fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
+	return {
+		id: uuid(),
+		name,
+		type,
+		...owner,
+		writable_by: ctx.body.writable_by === 'user' ? 'user' : 'backend',
+		include_in_session: ctx.body.include_in_session === true,
+		default: initial,
+		validation: validation ?? {},
+		created_at: now()
+	};
+}
+
+/** A definition by id, wherever it lives, with the project states that hold values of it. */
+function attributeById(ctx: Ctx, min: 'developer' | 'admin') {
+	const id = ctx.params.attribute ?? '';
+	for (const [workspaceId, auth] of Object.entries(ctx.db.workspace_auth ?? {})) {
+		const item = auth.attributes.find((a) => a.id === id);
+		if (!item) continue;
+		requireRole(ctx, workspaceId, 'admin');
+		return {
+			item,
+			remove: () => (auth.attributes = auth.attributes.filter((a) => a.id !== id)),
+			states: workspaceProjects(ctx.db, workspaceId).map((p) => pillarsOf(ctx.db, p))
+		};
+	}
+	const { item, state } = owning(ctx, (s) => s.attributes, id, min);
+	return {
+		item,
+		remove: () => (state.attributes = state.attributes.filter((a) => a.id !== id)),
+		states: [state]
+	};
+}
+
 export const pillarRoutes: [method: string, pattern: string, handler: Handler][] = [
 	// ---------------------------------------------------------------- auth (end users)
+	[
+		'GET',
+		'/v1/workspaces/:workspace/auth',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			return json(200, workspaceAuthView(ctx.db, ws.id));
+		}
+	],
+	[
+		'PUT',
+		'/v1/workspaces/:workspace/auth',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			const body = ctx.body;
+			const methods = { ...auth.methods };
+			if (body.methods && typeof body.methods === 'object') {
+				for (const key of METHODS) {
+					const value = (body.methods as Record<string, unknown>)[key];
+					if (typeof value === 'boolean') methods[key] = value;
+				}
+			}
+			const google = { ...auth.google };
+			if (body.google && typeof body.google === 'object') {
+				const sent = body.google as Record<string, unknown>;
+				if (typeof sent.client_id === 'string') google.client_id = sent.client_id.trim() || null;
+				if (typeof sent.client_secret === 'string' && sent.client_secret)
+					google.has_client_secret = true;
+			}
+			let sender = auth.sender;
+			if (body.sender === null) sender = null;
+			else if (body.sender && typeof body.sender === 'object') {
+				const sent = body.sender as Record<string, unknown>;
+				validate([
+					['sender.from', typeof sent.from === 'string' && sent.from.trim() !== '', 'required'],
+					[
+						'sender.smtp_host',
+						typeof sent.smtp_host === 'string' && /^[a-z0-9.-]+$/i.test(sent.smtp_host),
+						'invalid_format'
+					],
+					['sender.smtp_port', [465, 587, 2525].includes(Number(sent.smtp_port)), 'invalid_format']
+				]);
+				sender = {
+					from: String(sent.from).trim(),
+					smtp_host: String(sent.smtp_host).toLowerCase(),
+					smtp_port: Number(sent.smtp_port),
+					smtp_username: typeof sent.smtp_username === 'string' ? sent.smtp_username : null,
+					has_smtp_password:
+						(typeof sent.smtp_password === 'string' && sent.smtp_password !== '') ||
+						(auth.sender?.has_smtp_password ?? false)
+				};
+			}
+			const enabled = typeof body.enabled === 'boolean' ? body.enabled : auth.enabled;
+			validate([
+				// People must keep at least one way in, and Google needs its client.
+				['methods', !enabled || Object.values(methods).some(Boolean), 'required'],
+				[
+					'google.client_id',
+					!methods.google || (Boolean(google.client_id) && google.has_client_secret),
+					'required'
+				],
+				[
+					'signup',
+					body.signup === undefined || body.signup === 'open' || body.signup === 'invite_only',
+					'invalid_format'
+				],
+				[
+					'custom_domain',
+					body.custom_domain === undefined ||
+						body.custom_domain === null ||
+						(typeof body.custom_domain === 'string' &&
+							/^(?=.{4,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/.test(body.custom_domain)),
+					'invalid_format'
+				]
+			]);
+			const people = workspaceAuthView(ctx.db, ws.id).users.total;
+			const domain = body.custom_domain as string | null | undefined;
+			if (domain !== undefined && domain !== (auth.custom_domain?.hostname ?? null) && people > 0)
+				fail(409, 'issuer_in_use');
+			if (domain === null) auth.custom_domain = null;
+			else if (typeof domain === 'string' && domain !== auth.custom_domain?.hostname)
+				auth.custom_domain = {
+					hostname: domain,
+					status: 'pending_dns',
+					dns_records: [{ type: 'CNAME', name: domain, value: `${ws.slug}.${AUTH_DOMAIN}` }]
+				};
+			auth.enabled = enabled;
+			auth.methods = methods;
+			auth.google = google;
+			auth.sender = sender;
+			if (body.signup === 'open' || body.signup === 'invite_only') auth.signup = body.signup;
+			return json(200, workspaceAuthView(ctx.db, ws.id));
+		}
+	],
 	[
 		'GET',
 		'/v1/projects/:project/auth',
 		(ctx) => {
 			const { project, state } = projectState(ctx);
-			return json(200, authSettings(ctx.db, project, state));
+			return json(200, projectAuthView(ctx.db, project, state));
 		}
 	],
 	[
 		'PATCH',
 		'/v1/projects/:project/auth',
 		(ctx) => {
-			const { project, state } = projectState(ctx, 'admin');
-			const methods = ctx.body.methods as Partial<Record<SignInMethod, unknown>> | undefined;
-			if (methods && typeof methods === 'object') {
-				const next = { ...state.auth.methods };
-				for (const key of ['google', 'email_code', 'password'] as const) {
-					if (typeof methods[key] === 'boolean') next[key] = methods[key];
-				}
+			const { project, state } = projectState(ctx, 'developer');
+			authOn(ctx, project.workspace_id);
+			if (Array.isArray(ctx.body.disabled_methods)) {
+				const off = METHODS.filter((key) => (ctx.body.disabled_methods as unknown[]).includes(key));
+				const ws = workspaceAuthOf(ctx.db, project.workspace_id).methods;
 				// People must keep at least one way in.
-				if (!Object.values(next).some(Boolean)) fail(409, 'conflict');
-				state.auth.methods = next;
+				validate([
+					['disabled_methods', METHODS.some((key) => ws[key] && !off.includes(key)), 'required']
+				]);
+				state.auth.disabled_methods = off;
 			}
 			const branding = ctx.body.branding as Record<string, unknown> | undefined;
 			if (branding && typeof branding === 'object') {
 				const name = typeof branding.app_name === 'string' ? branding.app_name.trim() : undefined;
 				const accent = typeof branding.accent === 'string' ? branding.accent : undefined;
+				const links = (['logo_url', 'terms_url', 'privacy_url'] as const).filter(
+					(key) => key in branding
+				);
 				validate([
-					['app_name', name === undefined || (name.length > 0 && name.length <= 64), 'required'],
-					['accent', accent === undefined || /^#[0-9a-f]{6}$/i.test(accent), 'invalid_format']
+					['app_name', name === undefined || (name.length > 0 && name.length <= 60), 'required'],
+					['accent', accent === undefined || /^#[0-9a-f]{6}$/i.test(accent), 'invalid_format'],
+					...links.map(
+						(key) =>
+							[
+								`branding.${key}`,
+								branding[key] === null || isUrl(branding[key], /^https:$/),
+								'invalid_format'
+							] as [string, boolean, string]
+					)
 				]);
 				if (name !== undefined) state.auth.branding.app_name = name;
 				if (accent !== undefined) state.auth.branding.accent = accent.toLowerCase();
+				for (const key of links) state.auth.branding[key] = branding[key] as string | null;
 			}
-			if (Array.isArray(ctx.body.redirect_uris)) {
-				const uris = ctx.body.redirect_uris.filter((u): u is string => typeof u === 'string');
-				validate([
-					['redirect_uris', uris.every((u) => /^https?:\/\/\S+$/.test(u)), 'invalid_format']
-				]);
-				state.auth.redirect_uris = uris;
+			for (const key of ['redirect_uris', 'post_logout_redirect_uris'] as const) {
+				const sent = ctx.body[key];
+				if (!Array.isArray(sent)) continue;
+				validate([[key, sent.length <= 20 && sent.every((u) => isUrl(u)), 'invalid_format']]);
+				state.auth[key] = sent as string[];
 			}
-			return json(200, authSettings(ctx.db, project, state));
+			return json(200, projectAuthView(ctx.db, project, state));
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/auth/secret-key/rotate',
+		(ctx) => {
+			const { project } = environmentById(ctx, ctx.params.environment ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			authOn(ctx, project.workspace_id);
+			return json(200, {
+				secret_key: `oxs_${randomToken(30)}`,
+				previous_valid_until: new Date(Date.now() + DAY).toISOString()
+			});
 		}
 	],
 	[
 		'GET',
 		'/v1/projects/:project/users',
 		(ctx) => {
-			const { state } = projectState(ctx);
+			const { project, state } = projectState(ctx, 'developer');
+			authOn(ctx, project.workspace_id);
 			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
 			const status = ctx.url.searchParams.get('status');
 			const name = ctx.url.searchParams.get('attribute');
 			const wanted = ctx.url.searchParams.get('value');
-			const filter = name ? state.attributes.find((a) => a.name === name) : undefined;
+			const filter = name
+				? attributesOf(ctx.db, project, state).find((a) => a.name === name)
+				: undefined;
 			if (name && !filter)
 				fail(422, 'validation_failed', [{ field: 'attribute', code: 'not_found' }]);
 			const list = state.users.filter(
 				(u) =>
 					(!status || u.status === status) &&
-					(!search || u.email.includes(search) || (u.name ?? '').toLowerCase().includes(search)) &&
-					(!filter || wanted === null || valueText(valuesOf(state, u)[filter.name]) === wanted)
+					(!search ||
+						u.email.startsWith(search) ||
+						(u.name ?? '').toLowerCase().startsWith(search) ||
+						(u.name ?? '').toLowerCase().includes(` ${search}`)) &&
+					(!filter ||
+						wanted === null ||
+						valueText(valuesOf(ctx.db, project, state, u)[filter.name]) === wanted)
 			);
 			return json(200, paginate(ctx, list));
 		}
 	],
 	[
 		'GET',
-		'/v1/projects/:project/users/:user',
+		'/v1/workspaces/:workspace/users/:user',
 		(ctx) => {
-			const { project, state } = projectState(ctx);
-			const user = state.users.find((u) => u.id === ctx.params.user);
-			if (!user) return fail(404, 'not_found');
+			const { project, state, user } = workspaceUser(ctx, 'developer');
 			return json(200, userDetail(ctx.db, project, state, user));
 		}
 	],
 	[
 		'PATCH',
-		'/v1/projects/:project/users/:user/attributes',
+		'/v1/workspaces/:workspace/users/:user/attributes',
 		(ctx) => {
-			const { project, state } = projectState(ctx, 'admin');
-			const user = state.users.find((u) => u.id === ctx.params.user);
-			if (!user) return fail(404, 'not_found');
+			const { project, state, user } = workspaceUser(ctx, 'developer');
+			const known = attributesOf(ctx.db, project, state);
 			const changes = Object.entries(ctx.body) as [string, AttributeValue][];
 			validate(
 				changes.map(([key, value]) => {
-					const target = state.attributes.find((a) => a.name === key);
+					const target = known.find((a) => a.name === key);
 					return [key, Boolean(target) && !valueProblem(target!, value), 'invalid_format'];
 				})
 			);
@@ -701,85 +1051,146 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 	],
 	[
 		'POST',
-		'/v1/users/:user/ban',
+		'/v1/workspaces/:workspace/users/:user/ban',
 		(ctx) => {
-			const { item } = owning(ctx, (s) => s.users, ctx.params.user ?? '', 'admin');
-			item.status = 'banned';
-			return json(200, item);
+			const { user } = workspaceUser(ctx, 'admin');
+			const reason = str(ctx.body, 'reason').trim();
+			validate([
+				['reason', reason.length > 0, 'required'],
+				['reason', reason.length <= 200, 'too_long']
+			]);
+			user.status = 'banned';
+			user.banned_reason = reason;
+			return json(200, user);
 		}
 	],
 	[
 		'POST',
-		'/v1/users/:user/unban',
+		'/v1/workspaces/:workspace/users/:user/unban',
 		(ctx) => {
-			const { item } = owning(ctx, (s) => s.users, ctx.params.user ?? '', 'admin');
-			item.status = 'active';
-			return json(200, item);
+			const { user } = workspaceUser(ctx, 'admin');
+			user.status = 'active';
+			user.banned_reason = null;
+			return json(200, user);
 		}
 	],
 	[
-		'DELETE',
-		'/v1/users/:user',
+		'POST',
+		'/v1/workspaces/:workspace/users/:user/sessions/revoke',
 		(ctx) => {
-			const { item, state } = owning(ctx, (s) => s.users, ctx.params.user ?? '', 'admin');
-			if (str(ctx.body, 'confirm_email') !== item.email) fail(422, 'confirmation_mismatch');
-			state.users = state.users.filter((u) => u.id !== item.id);
+			const { state, user } = workspaceUser(ctx, 'admin');
+			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
 			return empty();
 		}
 	],
 	[
 		'GET',
+		'/v1/workspaces/:workspace/users/:user/export',
+		(ctx) => {
+			const { project, state, user } = workspaceUser(ctx, 'admin');
+			const detail = userDetail(ctx.db, project, state, user);
+			return json(200, {
+				exported_at: now(),
+				user: { ...user, attributes: detail.attributes },
+				projects: detail.used_projects,
+				consents: detail.used_projects.map((p) => ({ project_id: p.id, granted_at: p.joined_at }))
+			});
+		}
+	],
+	[
+		'DELETE',
+		'/v1/workspaces/:workspace/users/:user',
+		(ctx) => {
+			const { state, user } = workspaceUser(ctx, 'admin');
+			if (str(ctx.body, 'confirm_email') !== user.email) fail(422, 'confirmation_mismatch');
+			state.users = state.users.filter((u) => u.id !== user.id);
+			if (state.values) delete state.values[user.id];
+			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/attributes',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			return json(200, { data: workspaceAuthOf(ctx.db, ws.id).attributes });
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/attributes',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			// A workspace name is seen by every project, so none of them may already use it.
+			const taken = [
+				...auth.attributes,
+				...workspaceProjects(ctx.db, ws.id).flatMap((p) => ctx.db.pillars?.[p.id]?.attributes ?? [])
+			];
+			const created = newAttribute(ctx, taken, { scope: 'workspace', project_id: null });
+			auth.attributes.push(created);
+			return json(201, created);
+		}
+	],
+	[
+		'GET',
 		'/v1/projects/:project/attributes',
-		(ctx) => json(200, { data: projectState(ctx).state.attributes })
+		(ctx) => {
+			const { project, state } = projectState(ctx);
+			return json(200, { data: attributesOf(ctx.db, project, state) });
+		}
 	],
 	[
 		'POST',
 		'/v1/projects/:project/attributes',
 		(ctx) => {
-			const { state } = projectState(ctx, 'admin');
-			const name = str(ctx.body, 'name').trim();
-			const type = str(ctx.body, 'type') as Attribute['type'];
-			const validation = attributeRules(type, ctx.body.validation);
-			const initial = (ctx.body.default ?? null) as AttributeValue;
+			const { project, state } = projectState(ctx, 'developer');
+			const created = newAttribute(ctx, attributesOf(ctx.db, project, state), {
+				scope: 'project',
+				project_id: project.id
+			});
+			state.attributes.push(created);
+			return json(201, created);
+		}
+	],
+	[
+		'PATCH',
+		'/v1/attributes/:attribute',
+		(ctx) => {
+			const { item } = attributeById(ctx, 'developer');
+			const body = ctx.body;
+			const validation =
+				body.validation === undefined
+					? item.validation
+					: attributeRules(item.type, body.validation);
+			const initial = (body.default === undefined ? item.default : body.default) as AttributeValue;
 			validate([
-				['name', name.length > 0, 'required'],
-				['name', !name || ATTRIBUTE_NAME.test(name), 'invalid_format'],
-				[
-					'type',
-					['string', 'number', 'boolean', 'enum', 'date', 'json'].includes(type),
-					'required'
-				],
 				['validation', validation !== undefined, 'invalid_format'],
 				[
 					'default',
-					validation === undefined || !valueProblem({ type, validation }, initial),
+					validation === undefined || !valueProblem({ type: item.type, validation }, initial),
 					'invalid_format'
 				]
 			]);
-			if (state.attributes.some((a) => a.name === name))
-				fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
-			const created: Attribute = {
-				id: uuid(),
-				name,
-				type,
-				scope: ctx.body.scope === 'workspace' ? 'workspace' : 'project',
-				writable_by: ctx.body.writable_by === 'user' ? 'user' : 'backend',
-				include_in_session: ctx.body.include_in_session === true,
-				default: initial,
-				validation: validation ?? {},
-				created_at: now()
-			};
-			state.attributes.push(created);
-			return json(201, created);
+			if (body.writable_by === 'user' || body.writable_by === 'backend')
+				item.writable_by = body.writable_by;
+			if (typeof body.include_in_session === 'boolean')
+				item.include_in_session = body.include_in_session;
+			item.default = initial;
+			item.validation = validation ?? {};
+			return json(200, item);
 		}
 	],
 	[
 		'DELETE',
 		'/v1/attributes/:attribute',
 		(ctx) => {
-			const { item, state } = owning(ctx, (s) => s.attributes, ctx.params.attribute ?? '', 'admin');
-			state.attributes = state.attributes.filter((a) => a.id !== item.id);
-			for (const values of Object.values(state.values ?? {})) delete values[item.name];
+			const { item, remove, states } = attributeById(ctx, 'developer');
+			if (str(ctx.body, 'confirm_name') !== item.name) fail(422, 'confirmation_mismatch');
+			remove();
+			for (const state of states)
+				for (const values of Object.values(state.values ?? {})) delete values[item.name];
 			return empty();
 		}
 	],

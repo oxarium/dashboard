@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { queryClient } from '#lib/api/query-client.js';
-	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -9,6 +9,7 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import TagsIcon from '@lucide/svelte/icons/tags';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -22,14 +23,27 @@
 	let { projectId, adding = $bindable(false) }: { projectId: string; adding?: boolean } = $props();
 
 	const shell = useShell();
-	const admin = $derived(shell.can('admin'));
+	// A project's own attributes are a developer's; the workspace's, seen by every project, an admin's.
+	const mayDefine = $derived(shell.can('developer'));
+	const mayChange = (attribute: Attribute) =>
+		attribute.scope === 'workspace' ? shell.can('admin') : mayDefine;
 	const attributes = createQuery(() => attributesQuery(projectId));
+
+	let editing = $state<Attribute>();
+	let dialogOpen = $state(false);
+	// The page header's button asks for a new one.
+	$effect(() => {
+		if (!adding) return;
+		adding = false;
+		editing = undefined;
+		dialogOpen = true;
+	});
 
 	let removing = $state<Attribute>();
 	let removeOpen = $state(false);
-	async function remove(attribute: Attribute) {
-		await deleteAttribute(attribute.id);
-		void queryClient.invalidateQueries({ queryKey: authKeys.attributes(projectId) });
+	async function remove(attribute: Attribute, typed: string) {
+		await deleteAttribute(attribute.id, typed);
+		void queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
 		toast.success(m.enduser_attr_deleted({ name: attribute.name }));
 	}
 </script>
@@ -41,7 +55,7 @@
 {:else if attributes.data.length === 0}
 	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()} icon={TagsIcon}>
 		{#snippet action()}
-			{#if admin}
+			{#if mayDefine}
 				<Button onclick={() => (adding = true)}>{m.enduser_attr_add()}</Button>
 			{/if}
 		{/snippet}
@@ -60,8 +74,8 @@
 					<Table.Head class="hidden text-center lg:table-cell">
 						{m.enduser_attr_in_session()}
 					</Table.Head>
-					{#if admin}
-						<Table.Head class="w-12"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+					{#if mayDefine}
+						<Table.Head class="w-20"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 					{/if}
 				</Table.Row>
 			</Table.Header>
@@ -88,19 +102,32 @@
 								<span class="sr-only">{m.enduser_attr_in_session()}</span>
 							{/if}
 						</Table.Cell>
-						{#if admin}
-							<Table.Cell class="text-right">
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={m.enduser_attr_delete_named({ name: attribute.name })}
-									onclick={() => {
-										removing = attribute;
-										removeOpen = true;
-									}}
-								>
-									<Trash2Icon aria-hidden="true" />
-								</Button>
+						{#if mayDefine}
+							<Table.Cell class="text-right whitespace-nowrap">
+								{#if mayChange(attribute)}
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.enduser_attr_edit_named({ name: attribute.name })}
+										onclick={() => {
+											editing = attribute;
+											dialogOpen = true;
+										}}
+									>
+										<PencilIcon aria-hidden="true" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.enduser_attr_delete_named({ name: attribute.name })}
+										onclick={() => {
+											removing = attribute;
+											removeOpen = true;
+										}}
+									>
+										<Trash2Icon aria-hidden="true" />
+									</Button>
+								{/if}
 							</Table.Cell>
 						{/if}
 					</Table.Row>
@@ -110,16 +137,17 @@
 	</div>
 {/if}
 
-{#if admin}
-	<AttributeDialog bind:open={adding} {projectId} />
+{#if mayDefine}
+	<AttributeDialog bind:open={dialogOpen} {projectId} {editing} />
 {/if}
 {#if removing}
 	{@const attribute = removing}
-	<ConfirmDialog
+	<TypeToConfirm
 		bind:open={removeOpen}
 		title={m.enduser_attr_delete_title({ name: attribute.name })}
 		description={m.enduser_attr_delete_body()}
+		name={attribute.name}
 		confirmLabel={m.action_delete()}
-		onConfirm={() => remove(attribute)}
+		onConfirm={(typed) => remove(attribute, typed)}
 	/>
 {/if}

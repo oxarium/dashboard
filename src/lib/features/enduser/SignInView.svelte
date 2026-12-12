@@ -7,45 +7,58 @@
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import SecretValue from '#lib/components/common/SecretValue.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import XIcon from '@lucide/svelte/icons/x';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
 		authKeys,
-		authSettingsQuery,
+		projectAuthQuery,
+		rotateSecretKey,
 		SIGN_IN_METHODS,
-		updateAuthSettings,
-		type AuthSettings,
+		updateProjectAuth,
+		type ProjectAuth,
+		type ProjectAuthUpdate,
 		type SignInMethod
 	} from './api';
-	import { HEX_COLOUR, METHOD, validRedirect } from './labels';
+	import { HEX_COLOUR, METHOD } from './labels';
 	import LoginPreview from './LoginPreview.svelte';
+	import UriList from './UriList.svelte';
 
-	/** How people sign in to this project's app, and what the sign-in page looks like. */
+	/**
+	 * What this project adds to the workspace's sign-in: which of the workspace's ways it shows,
+	 * what the page looks like, and where sign-in may send people back to.
+	 */
 	let { projectId }: { projectId: string } = $props();
 
 	const shell = useShell();
+	const mayEdit = $derived(shell.can('developer'));
 	const admin = $derived(shell.can('admin'));
-	const settings = createQuery(() => authSettingsQuery(projectId));
-	const store = (next: AuthSettings) =>
-		queryClient.setQueryData(authKeys.settings(projectId), next);
+	const settings = createQuery(() => projectAuthQuery(projectId));
+	const store = (next: ProjectAuth) => queryClient.setQueryData(authKeys.settings(projectId), next);
+	const change = async (update: ProjectAuthUpdate) =>
+		store(await updateProjectAuth(projectId, update));
 
-	// --- ways to sign in: each switch applies at once
+	// --- ways to sign in: the workspace decides what exists, a project may turn some off
 	let switching = $state<SignInMethod>();
-	const enabled = $derived(
-		SIGN_IN_METHODS.filter((method) => settings.data?.methods[method]).length
-	);
+	const shown = $derived(SIGN_IN_METHODS.filter((method) => settings.data?.methods[method]).length);
+	const offForWorkspace = (data: ProjectAuth, method: SignInMethod) =>
+		!data.methods[method] && !data.disabled_methods.includes(method);
 	async function toggle(method: SignInMethod, on: boolean) {
+		const off = (settings.data?.disabled_methods ?? []).filter((other) => other !== method);
+		if (!on) off.push(method);
 		switching = method;
 		try {
-			store(await updateAuthSettings(projectId, { methods: { [method]: on } }));
+			await change({ disabled_methods: off });
 		} catch (error) {
 			toast.error(describeError(error));
 		} finally {
@@ -54,62 +67,74 @@
 	}
 
 	// --- branding: edited as a draft (the preview follows), saved together
-	let appName = $state('');
-	let accent = $state('');
-	let saved = $state({ app_name: '', accent: '' });
+	const TEXT = ['app_name', 'accent', 'terms_url', 'privacy_url'] as const;
+	type Draft = Record<(typeof TEXT)[number], string>;
+	const blank: Draft = { app_name: '', accent: '', terms_url: '', privacy_url: '' };
+	let draft = $state<Draft>({ ...blank });
+	let saved = $state<Draft>({ ...blank });
 	$effect(() => {
 		const server = settings.data?.branding;
 		if (!server) return;
-		if (server.app_name === saved.app_name && server.accent === saved.accent) return;
+		const next: Draft = {
+			app_name: server.app_name,
+			accent: server.accent,
+			terms_url: server.terms_url ?? '',
+			privacy_url: server.privacy_url ?? ''
+		};
+		if (TEXT.every((key) => next[key] === saved[key])) return;
 		// Keep what is being typed; follow the server otherwise.
-		if (appName === saved.app_name) appName = server.app_name;
-		if (accent === saved.accent) accent = server.accent;
-		saved = { app_name: server.app_name, accent: server.accent };
+		for (const key of TEXT) if (draft[key] === saved[key]) draft[key] = next[key];
+		saved = next;
 	});
-	const dirty = $derived(
-		appName.trim() !== saved.app_name || accent.toLowerCase() !== saved.accent
-	);
+	const dirty = $derived(TEXT.some((key) => draft[key].trim() !== saved[key]));
 	let brandingEl = $state<HTMLFormElement | null>(null);
 	const branding = new FormController(() => brandingEl);
+	const httpsUrl = (value: string) => {
+		try {
+			return new URL(value).protocol === 'https:';
+		} catch {
+			return false;
+		}
+	};
 
 	async function saveBranding(event: SubmitEvent) {
 		event.preventDefault();
-		const name = appName.trim();
+		const name = draft.app_name.trim();
+		const terms = draft.terms_url.trim();
+		const privacy = draft.privacy_url.trim();
 		const errors: Record<string, string> = {};
 		if (!name) errors.app_name = m.field_required();
-		if (!HEX_COLOUR.test(accent)) errors.accent = m.enduser_accent_invalid();
+		if (!HEX_COLOUR.test(draft.accent)) errors.accent = m.enduser_accent_invalid();
+		if (terms && !httpsUrl(terms)) errors.terms_url = m.enduser_url_https();
+		if (privacy && !httpsUrl(privacy)) errors.privacy_url = m.enduser_url_https();
 		if (!branding.setFields(errors)) return;
 		await branding.run(async () => {
-			store(await updateAuthSettings(projectId, { branding: { app_name: name, accent } }));
+			await change({
+				branding: {
+					app_name: name,
+					accent: draft.accent,
+					terms_url: terms || null,
+					privacy_url: privacy || null
+				}
+			});
 			toast.success(m.enduser_saved());
 		});
 	}
 
-	// --- where sign-in may return to
-	let redirect = $state('');
-	let redirectEl = $state<HTMLFormElement | null>(null);
-	const redirects = new FormController(() => redirectEl);
-	let removing = $state<string>();
-	let removeOpen = $state(false);
-
-	async function addRedirect(event: SubmitEvent) {
-		event.preventDefault();
-		const current = settings.data?.oidc.redirect_uris ?? [];
-		const url = redirect.trim();
-		const errors: Record<string, string> = {};
-		if (!url) errors.redirect_uris = m.field_required();
-		else if (!validRedirect(url)) errors.redirect_uris = m.enduser_redirect_invalid();
-		else if (current.includes(url)) errors.redirect_uris = m.enduser_redirect_duplicate();
-		if (!redirects.setFields(errors)) return;
-		await redirects.run(async () => {
-			store(await updateAuthSettings(projectId, { redirect_uris: [...current, url] }));
-			redirect = '';
-		});
+	// --- the backend's secret key belongs to an environment; a new one is shown once
+	const env = $derived(shell.environment);
+	let rotateOpen = $state(false);
+	let secret = $state<string>();
+	let secretOpen = $state(false);
+	async function rotate() {
+		if (!env) return;
+		secret = (await rotateSecretKey(env.id)).secret_key;
+		secretOpen = true;
 	}
-	async function removeRedirect(url: string) {
-		const current = settings.data?.oidc.redirect_uris ?? [];
-		store(await updateAuthSettings(projectId, { redirect_uris: current.filter((u) => u !== url) }));
-	}
+	$effect(() => {
+		// Gone from memory once the dialog closes.
+		if (!secretOpen) secret = undefined;
+	});
 </script>
 
 {#if settings.isPending}
@@ -124,30 +149,27 @@
 	{@const data = settings.data}
 	<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
 		<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
-			<section class="card px-4 py-3.5" aria-labelledby="signin-page-heading">
-				<h2 id="signin-page-heading" class="text-[13px] font-medium text-gray-11">
-					{m.enduser_signin_page()}
-				</h2>
-				<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-					<span class="w-full min-w-0 truncate font-mono text-[13px] sm:w-auto sm:flex-1">
-						{data.login_url}
-					</span>
-					<CopyButton value={data.login_url} />
-					<!-- The address comes from the API: it becomes a link only when it is plain https. -->
-					{#if data.login_url.startsWith('https://')}
-						<Button
-							variant="outline"
-							size="sm"
-							href={data.login_url}
-							target="_blank"
-							rel="noreferrer"
-						>
-							<ExternalLinkIcon aria-hidden="true" />
-							{m.enduser_open_page()}
-						</Button>
-					{/if}
-				</div>
-			</section>
+			{#if data.login_url}
+				{@const url = data.login_url}
+				<section class="card px-4 py-3.5" aria-labelledby="signin-page-heading">
+					<h2 id="signin-page-heading" class="text-[13px] font-medium text-gray-11">
+						{m.enduser_signin_page()}
+					</h2>
+					<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+						<span class="w-full min-w-0 truncate font-mono text-[13px] sm:w-auto sm:flex-1">
+							{url}
+						</span>
+						<CopyButton value={url} />
+						<!-- The address comes from the API: it becomes a link only when it is plain https. -->
+						{#if url.startsWith('https://')}
+							<Button variant="outline" size="sm" href={url} target="_blank" rel="noreferrer">
+								<ExternalLinkIcon aria-hidden="true" />
+								{m.enduser_open_page()}
+							</Button>
+						{/if}
+					</div>
+				</section>
+			{/if}
 
 			<section class="card" aria-labelledby="methods-heading">
 				<h2 id="methods-heading" class="px-4 pt-3.5 pb-2 text-base font-semibold">
@@ -156,24 +178,37 @@
 				<ul class="divide-y divide-line">
 					{#each SIGN_IN_METHODS as method (method)}
 						{@const on = data.methods[method]}
-						{@const last = on && enabled === 1}
-						<li class="flex items-center gap-3 px-4 py-3">
+						{@const last = on && shown === 1}
+						<li class="flex min-h-12 items-center gap-3 px-4 py-3">
 							<span id="method-{method}" class="flex-1 font-medium">{METHOD[method]()}</span>
-							<Switch
-								checked={on}
-								labelledby="method-{method}"
-								describedby={last ? 'method-last' : undefined}
-								disabled={!admin || last || switching !== undefined}
-								onchange={(next) => toggle(method, next)}
-							/>
+							{#if offForWorkspace(data, method)}
+								<span class="text-[13px] text-gray-11">{m.enduser_method_off_workspace()}</span>
+							{:else}
+								<Switch
+									checked={on}
+									labelledby="method-{method}"
+									describedby={last ? 'method-last' : undefined}
+									disabled={!mayEdit || last || switching !== undefined}
+									onchange={(next) => toggle(method, next)}
+								/>
+							{/if}
 						</li>
 					{/each}
 				</ul>
-				{#if admin && enabled === 1}
-					<p id="method-last" class="border-t border-line px-4 py-2.5 text-[13px] text-gray-11">
-						{m.enduser_method_last()}
-					</p>
-				{/if}
+				<div
+					class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-[13px] text-gray-11"
+				>
+					{#if mayEdit && shown === 1}
+						<p id="method-last" class="flex-1">{m.enduser_method_last()}</p>
+					{/if}
+					<a
+						href={to.workspaceAuth(shell.workspace?.slug ?? '')}
+						class="ml-auto inline-flex items-center gap-1 rounded font-medium text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{m.enduser_workspace_settings()}
+						<ArrowRightIcon class="size-3.5" aria-hidden="true" />
+					</a>
+				</div>
 			</section>
 
 			<section class="card px-4 py-3.5" aria-labelledby="branding-heading">
@@ -185,9 +220,9 @@
 							{#snippet children(props)}
 								<Input
 									{...props}
-									bind:value={appName}
-									maxlength={64}
-									readonly={!admin}
+									bind:value={draft.app_name}
+									maxlength={60}
+									readonly={!mayEdit}
 									autocomplete="off"
 									oninput={() => branding.clear('app_name')}
 								/>
@@ -198,20 +233,20 @@
 								<div class="flex items-center gap-2">
 									<input
 										type="color"
-										value={HEX_COLOUR.test(accent) ? accent : '#000000'}
+										value={HEX_COLOUR.test(draft.accent) ? draft.accent : '#000000'}
 										aria-label={m.enduser_accent_pick()}
-										disabled={!admin}
+										disabled={!mayEdit}
 										class="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-card p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
 										oninput={(event) => {
-											accent = event.currentTarget.value;
+											draft.accent = event.currentTarget.value;
 											branding.clear('accent');
 										}}
 									/>
 									<Input
 										{...props}
-										bind:value={accent}
+										bind:value={draft.accent}
 										maxlength={7}
-										readonly={!admin}
+										readonly={!mayEdit}
 										autocomplete="off"
 										spellcheck={false}
 										class="font-mono text-[13px]"
@@ -221,7 +256,26 @@
 							{/snippet}
 						</Field>
 					</div>
-					{#if admin}
+					<div class="grid gap-4 sm:grid-cols-2">
+						{#each [{ key: 'terms_url', label: m.enduser_terms_url() }, { key: 'privacy_url', label: m.enduser_privacy_url() }] as const as link (link.key)}
+							<Field id="branding-{link.key}" label={link.label} error={branding.fields[link.key]}>
+								{#snippet children(props)}
+									<Input
+										{...props}
+										bind:value={draft[link.key]}
+										maxlength={500}
+										readonly={!mayEdit}
+										inputmode="url"
+										autocomplete="off"
+										autocapitalize="none"
+										spellcheck={false}
+										oninput={() => branding.clear(link.key)}
+									/>
+								{/snippet}
+							</Field>
+						{/each}
+					</div>
+					{#if mayEdit}
 						<div>
 							<Button type="submit" disabled={!dirty || branding.pending}>
 								{branding.pending ? m.state_saving() : m.action_save()}
@@ -237,89 +291,83 @@
 				</h2>
 				<dl class="divide-y divide-line">
 					{#each [{ label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
-						<div class="flex items-center gap-3 px-4 py-2">
-							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
-							<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</dd>
-							<CopyButton
-								value={row.value}
-								label="{m.action_copy()}: {row.label}"
-								variant="ghost"
-								size="icon-sm"
-							/>
-						</div>
-					{/each}
-				</dl>
-				<div class="border-t border-line px-4 py-3.5">
-					<h3 class="mb-2 text-[13px] font-medium">{m.enduser_redirects()}</h3>
-					{#if data.oidc.redirect_uris.length === 0}
-						<p class="mb-3 text-sm text-warning-text">{m.enduser_redirect_empty()}</p>
-					{:else}
-						<ul class="mb-3 grid gap-1.5" aria-label={m.enduser_redirects()}>
-							{#each data.oidc.redirect_uris as url (url)}
-								<li class="flex items-center gap-1 rounded-lg well py-1 pr-1 pl-3">
-									<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</span>
-									{#if admin}
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={m.enduser_redirect_remove({ url })}
-											onclick={() => {
-												removing = url;
-												removeOpen = true;
-											}}
-										>
-											<XIcon aria-hidden="true" />
-										</Button>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if admin}
-						<form bind:this={redirectEl} onsubmit={addRedirect} novalidate class="grid gap-1.5">
-							<div class="flex gap-2">
-								<Input
-									bind:value={redirect}
-									aria-label={m.enduser_redirect_new()}
-									aria-invalid={redirects.fields.redirect_uris ? true : undefined}
-									aria-describedby={redirects.fields.redirect_uris ? 'redirect-error' : undefined}
-									placeholder="https://app.example.com/auth/callback"
-									inputmode="url"
-									autocomplete="off"
-									autocapitalize="none"
-									spellcheck={false}
-									maxlength={2000}
-									class="font-mono text-[13px]"
-									oninput={() => redirects.clear('redirect_uris')}
+						{#if row.value}
+							<div class="flex items-center gap-3 px-4 py-2">
+								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
+								<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</dd>
+								<CopyButton
+									value={row.value}
+									label="{m.action_copy()}: {row.label}"
+									variant="ghost"
+									size="icon-sm"
 								/>
-								<Button type="submit" variant="outline" disabled={redirects.pending}>
-									{m.enduser_redirect_add()}
-								</Button>
 							</div>
-							{#if redirects.fields.redirect_uris ?? redirects.error}
-								<p id="redirect-error" class="text-sm text-danger-text" role="alert">
-									{redirects.fields.redirect_uris ?? redirects.error}
-								</p>
+						{/if}
+					{/each}
+					{#if env}
+						<div class="flex items-center gap-3 px-4 py-2">
+							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
+							<dd class="min-w-0 flex-1 truncate text-[13px] text-gray-11">
+								{m.enduser_secret_key_env({ env: env.name })}
+							</dd>
+							{#if admin}
+								<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
+									{m.enduser_secret_rotate()}
+								</Button>
 							{/if}
-						</form>
+						</div>
 					{/if}
+				</dl>
+				<div class="grid gap-5 border-t border-line px-4 py-3.5">
+					<UriList
+						id="redirects"
+						label={m.enduser_redirects()}
+						urls={data.oidc.redirect_uris}
+						fixed={data.oidc.automatic_redirect_uris}
+						editable={mayEdit}
+						newLabel={m.enduser_redirect_new()}
+						placeholder="https://app.example.com/auth/callback"
+						empty={m.enduser_redirect_empty()}
+						onchange={(next) => change({ redirect_uris: next })}
+					/>
+					<UriList
+						id="logout"
+						label={m.enduser_logout_urls()}
+						urls={data.oidc.post_logout_redirect_uris}
+						editable={mayEdit}
+						newLabel={m.enduser_logout_new()}
+						placeholder="https://app.example.com/"
+						onchange={(next) => change({ post_logout_redirect_uris: next })}
+					/>
 				</div>
 			</section>
 		</div>
 
 		<div class="lg:sticky lg:top-6">
-			<LoginPreview {appName} {accent} methods={data.methods} />
+			<LoginPreview appName={draft.app_name} accent={draft.accent} methods={data.methods} />
 		</div>
 	</div>
 {/if}
 
-{#if removing}
-	{@const url = removing}
+{#if env}
 	<ConfirmDialog
-		bind:open={removeOpen}
-		title={m.enduser_redirect_remove_title({ url })}
-		description={m.enduser_redirect_remove_body()}
-		confirmLabel={m.action_remove()}
-		onConfirm={() => removeRedirect(url)}
+		bind:open={rotateOpen}
+		tone="default"
+		title={m.enduser_secret_rotate_title({ env: env.name })}
+		description={m.enduser_secret_rotate_body()}
+		confirmLabel={m.enduser_secret_rotate()}
+		onConfirm={rotate}
 	/>
 {/if}
+<Dialog.Root bind:open={secretOpen}>
+	<Dialog.Content class="sm:max-w-md">
+		<Dialog.Header>
+			<Dialog.Title>{m.enduser_secret_new()}</Dialog.Title>
+			<Dialog.Description>{m.enduser_secret_once()}</Dialog.Description>
+		</Dialog.Header>
+		{#if secret}<SecretValue value={secret} label={m.enduser_secret_new()} />{/if}
+		<Dialog.Footer>
+			<Button onclick={() => (secretOpen = false)}>{m.action_done()}</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

@@ -17,6 +17,7 @@ export const to = {
 	approvals: (ws: string) => resolve('/(app)/w/[ws]/approvals', { ws }),
 	audit: (ws: string) => resolve('/(app)/w/[ws]/audit', { ws }),
 	workspaceSettings: (ws: string) => resolve('/(app)/w/[ws]/settings', { ws }),
+	workspaceAuth: (ws: string) => resolve('/(app)/w/[ws]/sign-in', { ws }),
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
 	projectSettings: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),

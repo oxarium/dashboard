@@ -16,14 +16,27 @@
 		ATTRIBUTE_TYPES,
 		authKeys,
 		createAttribute,
+		updateAttribute,
 		type Attribute,
 		type AttributeType
 	} from './api';
 	import { ATTRIBUTE_TYPE, SCOPE, valueProblemText, WRITABLE } from './labels';
 	import ValueInput from './ValueInput.svelte';
-	import { parseOptions, parseValue, rulesFor } from './values';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { parseOptions, parseValue, rulesFor, valueText } from './values';
 
-	let { open = $bindable(false), projectId }: { open?: boolean; projectId: string } = $props();
+	/** Defines an attribute, or with `editing` changes what may change (never name, type or scope). */
+	let {
+		open = $bindable(false),
+		projectId,
+		editing
+	}: { open?: boolean; projectId: string; editing?: Attribute | undefined } = $props();
+
+	const shell = useShell();
+	// A workspace attribute is seen by every project: only an admin defines one.
+	const scopes = $derived(
+		shell.can('admin') || editing ? (['project', 'workspace'] as const) : (['project'] as const)
+	);
 
 	let name = $state('');
 	let type = $state<AttributeType>('string');
@@ -40,14 +53,23 @@
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
+	// Each opening starts from the attribute being edited, or from nothing.
 	$effect(() => {
-		if (open) return;
-		name = '';
-		type = 'string';
-		scope = 'project';
-		writableBy = 'backend';
-		inSession = false;
-		options = min = max = maxLength = pattern = initial = '';
+		if (!open) return;
+		const rules = editing?.validation ?? {};
+		name = editing?.name ?? '';
+		type = editing?.type ?? 'string';
+		scope = editing?.scope ?? 'project';
+		writableBy = editing?.writable_by ?? 'backend';
+		inSession = editing?.include_in_session ?? false;
+		options = (rules.options ?? []).join(', ');
+		min = rules.min === undefined ? '' : String(rules.min);
+		max = rules.max === undefined ? '' : String(rules.max);
+		maxLength = rules.max_length === undefined ? '' : String(rules.max_length);
+		pattern = rules.pattern ?? '';
+		initial = valueText(editing?.default);
+		form.error = undefined;
+		form.fields = {};
 	});
 
 	// The default's own control follows the limits as they are typed (the choices of a choice).
@@ -80,17 +102,25 @@
 		if (!form.setFields(errors) || !start.ok) return;
 		await form.run(
 			async () => {
-				const created = await createAttribute(projectId, {
-					name: value,
-					type,
-					scope,
+				const change = {
 					writable_by: writableBy,
 					include_in_session: inSession,
 					default: start.value,
 					validation
-				});
-				void queryClient.invalidateQueries({ queryKey: authKeys.attributes(projectId) });
-				toast.success(m.enduser_attr_added({ name: created.name }));
+				};
+				const saved = editing
+					? await updateAttribute(editing.id, change)
+					: await createAttribute(
+							{ workspaceId: shell.workspace?.id ?? '', projectId },
+							{ name: value, type, scope, ...change }
+						);
+				// Defaults and limits show on the users' pages too.
+				void queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
+				toast.success(
+					editing
+						? m.enduser_attr_saved({ name: saved.name })
+						: m.enduser_attr_added({ name: saved.name })
+				);
 				open = false;
 			},
 			{
@@ -110,11 +140,12 @@
 	value: T,
 	options: readonly T[],
 	labels: Record<T, () => string>,
-	set: (value: T) => void
+	set: (value: T) => void,
+	disabled = false
 )}
 	<div class="grid gap-1.5">
 		<Label id="{id}-label">{label}</Label>
-		<Select.Root type="single" {value} onValueChange={(next) => set(next as T)}>
+		<Select.Root type="single" {value} {disabled} onValueChange={(next) => set(next as T)}>
 			<Select.Trigger class="w-full" aria-labelledby="{id}-label">
 				{labels[value]()}
 			</Select.Trigger>
@@ -131,7 +162,7 @@
 	<Dialog.Content class="sm:max-w-md">
 		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
 			<Dialog.Header>
-				<Dialog.Title>{m.enduser_attr_add()}</Dialog.Title>
+				<Dialog.Title>{editing ? m.enduser_attr_edit() : m.enduser_attr_add()}</Dialog.Title>
 			</Dialog.Header>
 			<FormError message={form.error} />
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
@@ -141,6 +172,7 @@
 							{...props}
 							bind:value={name}
 							placeholder="plan"
+							disabled={Boolean(editing)}
 							maxlength={40}
 							autocomplete="off"
 							autocapitalize="none"
@@ -156,7 +188,8 @@
 					type,
 					ATTRIBUTE_TYPES,
 					ATTRIBUTE_TYPE,
-					setType
+					setType,
+					Boolean(editing)
 				)}
 			</div>
 			{#if type === 'enum'}
@@ -258,9 +291,10 @@
 					'attribute-scope',
 					m.enduser_attr_scope(),
 					scope,
-					['project', 'workspace'] as const,
+					scopes,
 					SCOPE,
-					(value) => (scope = value)
+					(value) => (scope = value),
+					Boolean(editing) || scopes.length === 1
 				)}
 				{@render choice(
 					'attribute-writable',
@@ -294,7 +328,7 @@
 					{/snippet}
 				</Dialog.Close>
 				<Button type="submit" disabled={form.pending}>
-					{form.pending ? m.state_working() : m.enduser_attr_add()}
+					{form.pending ? m.state_working() : editing ? m.action_save() : m.enduser_attr_add()}
 				</Button>
 			</Dialog.Footer>
 		</form>

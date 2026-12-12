@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
-	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Monogram from '#lib/components/common/Monogram.svelte';
@@ -28,13 +27,14 @@
 	import {
 		attributesQuery,
 		authKeys,
-		authSettingsQuery,
+		projectAuthQuery,
 		deleteUser,
 		setUserBanned,
 		usersQuery,
 		type EndUser,
 		type EndUserStatus
 	} from './api';
+	import BanDialog from './BanDialog.svelte';
 	import { METHOD } from './labels';
 	import ValueInput from './ValueInput.svelte';
 
@@ -67,7 +67,7 @@
 		return () => clearTimeout(timer);
 	});
 
-	const settings = createQuery(() => authSettingsQuery(projectId));
+	const settings = createQuery(() => projectAuthQuery(projectId));
 	const users = createInfiniteQuery(() => ({
 		...usersQuery(projectId, { search, status, attribute: attribute?.name ?? '', value }),
 		placeholderData: keepPreviousData
@@ -89,22 +89,27 @@
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
 
-	async function ban(user: EndUser) {
-		await setUserBanned(user.id, true);
+	// A person belongs to the workspace, not to one project.
+	const ref = (user: EndUser) => ({ workspaceId: shell.workspace?.id ?? '', userId: user.id });
+
+	async function ban(user: EndUser, reason: string) {
+		const { held } = await setUserBanned(ref(user), { banned: true, reason });
 		void refresh();
-		toast.success(m.enduser_banned_toast({ email: user.email }));
+		if (held) toast.info(m.enduser_held());
+		else toast.success(m.enduser_banned_toast({ email: user.email }));
 	}
 	async function unban(user: EndUser) {
 		try {
-			await setUserBanned(user.id, false);
+			const { held } = await setUserBanned(ref(user), { banned: false });
 			void refresh();
-			toast.success(m.enduser_unbanned_toast({ email: user.email }));
+			if (held) toast.info(m.enduser_held());
+			else toast.success(m.enduser_unbanned_toast({ email: user.email }));
 		} catch (error) {
 			toast.error(describeError(error));
 		}
 	}
 	async function erase(user: EndUser, typed: string) {
-		await deleteUser(user.id, typed);
+		await deleteUser(ref(user), typed);
 		void refresh();
 		toast.success(m.enduser_deleted_toast({ email: user.email }));
 	}
@@ -129,7 +134,7 @@
 {:else if list.length === 0 && !filtered}
 	<EmptyState title={m.enduser_empty()} icon={UsersIcon}>
 		{#snippet action()}
-			{#if settings.data}
+			{#if settings.data?.login_url}
 				<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />
 			{/if}
 		{/snippet}
@@ -253,6 +258,7 @@
 											{#if user.status === 'banned'}
 												<span
 													class="shrink-0 rounded-md bg-danger-subtle px-1.5 py-0.5 text-[11px] font-medium text-danger-text"
+													data-tooltip={user.banned_reason ?? undefined}
 												>
 													{m.enduser_status_banned()}
 												</span>
@@ -343,13 +349,7 @@
 
 {#if target}
 	{@const user = target}
-	<ConfirmDialog
-		bind:open={banOpen}
-		title={m.enduser_ban_title({ email: user.email })}
-		description={m.enduser_ban_body()}
-		confirmLabel={m.enduser_ban()}
-		onConfirm={() => ban(user)}
-	/>
+	<BanDialog bind:open={banOpen} email={user.email} onBan={(reason) => ban(user, reason)} />
 	<TypeToConfirm
 		bind:open={deleteOpen}
 		title={m.enduser_delete_title({ email: user.email })}

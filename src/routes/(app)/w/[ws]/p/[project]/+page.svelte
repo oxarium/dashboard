@@ -18,7 +18,7 @@
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { projectDatabasesQuery } from '#lib/features/databases/api.js';
 	import { databaseStatusView, statusMessageText } from '#lib/features/databases/status.js';
-	import { authSettingsQuery } from '#lib/features/enduser/api.js';
+	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import CreateEnvironmentDialog from '#lib/features/environments/CreateEnvironmentDialog.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import type { StatusView, Tone } from '#lib/features/fleet/status.js';
@@ -64,7 +64,7 @@
 	/** The newest deployment of the selected environment: in flight, failed, or what runs. */
 	const lastDeployment = $derived(deployments.data?.pages[0]?.data[0]);
 	const auth = createQuery(() => ({
-		...authSettingsQuery(data.projectId),
+		...projectAuthQuery(data.projectId),
 		enabled: shell.has('auth')
 	}));
 	const billing = createQuery(() => ({

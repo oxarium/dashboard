@@ -1,67 +1,46 @@
 // Auth pillar: the people who sign in to the apps of a workspace (PRD: AU-01…AU-08, AT-01…AT-05).
-// Not the dashboard's own accounts. Proposed API, not in the contract yet: see #lib/api/preview.
-import { preview, type Page } from '#lib/api/preview.js';
+// Not the dashboard's own accounts. Follows the contract's iteration-5 draft (`auth.md`,
+// `openapi.yaml` tags enduser-auth, users, attributes): typed by `schema-draft.d.ts`.
+import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
+import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
-export type SignInMethod = 'google' | 'email_code' | 'password';
+type Schemas = components['schemas'];
+
+export type SignInMethod = Schemas['SignInMethod'];
 export const SIGN_IN_METHODS = ['google', 'email_code', 'password'] as const;
 
-export type AuthSettings = {
-	project_id: string;
-	/** Hosted sign-in page of the workspace, with this project's branding. */
-	login_url: string;
-	methods: Record<SignInMethod, boolean>;
-	branding: { app_name: string; accent: string; logo_url: string | null };
-	oidc: { issuer: string; client_id: string; redirect_uris: string[] };
-	users: { total: number; new_7d: number; active_7d: number; banned: number };
-};
+/** What one project adds to the workspace's sign-in: its look, the methods it turns off, its client. */
+export type ProjectAuth = Schemas['ProjectAuth'];
+export type ProjectAuthUpdate = Schemas['ProjectAuthUpdate'];
+export type AuthBranding = Schemas['AuthBranding'];
+/** Sign-in belongs to the workspace: one identity for all of its projects. */
+export type WorkspaceAuth = Schemas['WorkspaceAuth'];
+export type WorkspaceAuthUpdate = Schemas['WorkspaceAuthUpdate'];
 
-export type EndUserStatus = 'active' | 'banned';
-export type EndUser = {
-	id: string;
-	email: string;
-	name: string | null;
-	status: EndUserStatus;
-	methods: SignInMethod[];
-	/** How many projects of the workspace this person has used (one identity for all). */
-	projects: number;
-	/** When they first opened this project (consent). */
-	joined_at: string;
-	last_seen_at: string | null;
-};
+export type EndUserStatus = Schemas['EndUserStatus'];
+export type EndUser = Schemas['EndUser'];
 
-export type AttributeType = 'string' | 'number' | 'boolean' | 'enum' | 'date' | 'json';
+export type AttributeType = Schemas['AttributeType'];
 export const ATTRIBUTE_TYPES = ['string', 'number', 'boolean', 'enum', 'date', 'json'] as const;
 /** `null` = no value. A JSON attribute holds any JSON; the others a scalar of their type. */
 export type AttributeValue =
 	string | number | boolean | null | AttributeValue[] | { [key: string]: AttributeValue };
 /** Limits on a value; which ones apply depends on the type (AT-01). */
-export type AttributeRules = {
-	/** enum: the values to choose from. */
-	options?: string[];
-	/** number */
-	min?: number;
-	max?: number;
-	/** string */
-	max_length?: number;
-	/** string: a regular expression the whole value must match. */
-	pattern?: string;
-};
-export type Attribute = {
-	id: string;
-	name: string;
-	type: AttributeType;
-	scope: 'workspace' | 'project';
-	writable_by: 'backend' | 'user';
-	include_in_session: boolean;
+export type AttributeRules = Schemas['AttributeRules'];
+export type Attribute = Omit<Schemas['Attribute'], 'default'> & {
 	/** What a user has until a value is set. */
 	default: AttributeValue;
-	validation: AttributeRules;
-	created_at: string;
 };
+/** The scope decides where the definition is created (the workspace or the project). */
 export type NewAttribute = Pick<
 	Attribute,
 	'name' | 'type' | 'scope' | 'writable_by' | 'include_in_session' | 'default' | 'validation'
+>;
+/** The type and the scope of a definition never change. */
+export type AttributeUpdate = Pick<
+	Attribute,
+	'writable_by' | 'include_in_session' | 'default' | 'validation'
 >;
 
 /** `attribute` + `value`: only users whose attribute has exactly this value (AT-05). */
@@ -73,8 +52,7 @@ export type UserFilters = {
 };
 
 /** One person, with what the list leaves out (AU-06: the projects they use). */
-export type EndUserDetail = EndUser & {
-	used_projects: { id: string; name: string; joined_at: string; last_seen_at: string | null }[];
+export type EndUserDetail = Omit<Schemas['EndUserDetail'], 'attributes'> & {
 	/** By attribute name; attributes without a stored value hold their default. */
 	attributes: Record<string, AttributeValue>;
 };
@@ -86,82 +64,221 @@ export const authKeys = {
 		['project', projectId, 'auth', 'users', filters] as const,
 	user: (projectId: string, userId: string) =>
 		['project', projectId, 'auth', 'user', userId] as const,
-	attributes: (projectId: string) => ['project', projectId, 'auth', 'attributes'] as const
+	attributes: (projectId: string) => ['project', projectId, 'auth', 'attributes'] as const,
+	workspace: (workspaceId: string) => ['workspace', workspaceId, 'auth'] as const
 };
 
-export const authSettingsQuery = (projectId: string) =>
+// ---------------------------------------------------------------- settings
+
+export const projectAuthQuery = (projectId: string) =>
 	queryOptions({
 		queryKey: authKeys.settings(projectId),
-		queryFn: () => preview.get<AuthSettings>(`/v1/projects/${projectId}/auth`)
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/auth', {
+					params: { path: { project_id: projectId } }
+				})
+			)
 	});
+
+export const updateProjectAuth = (
+	projectId: string,
+	change: ProjectAuthUpdate
+): Promise<ProjectAuth> =>
+	unwrap(
+		draftApi.PATCH('/v1/projects/{project_id}/auth', {
+			params: { path: { project_id: projectId } },
+			body: change
+		})
+	);
+
+export const workspaceAuthQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: authKeys.workspace(workspaceId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/auth', {
+					params: { path: { workspace_id: workspaceId } }
+				})
+			)
+	});
+
+/** Secrets are write-only: leaving them out keeps the stored value. */
+export const updateWorkspaceAuth = (
+	workspaceId: string,
+	change: WorkspaceAuthUpdate
+): Promise<WorkspaceAuth> =>
+	unwrap(
+		draftApi.PUT('/v1/workspaces/{workspace_id}/auth', {
+			params: { path: { workspace_id: workspaceId } },
+			body: change
+		})
+	);
+
+/** A new secret key for the environment's backend, shown once; the old one works for 24 hours. */
+export const rotateSecretKey = (environmentId: string) =>
+	unwrap(
+		draftApi.POST('/v1/environments/{environment_id}/auth/secret-key/rotate', {
+			params: { path: { environment_id: environmentId } }
+		})
+	);
+
+// ---------------------------------------------------------------- users
 
 export const usersQuery = (projectId: string, filters: UserFilters) =>
 	infiniteQueryOptions({
 		queryKey: authKeys.users(projectId, filters),
 		queryFn: ({ pageParam }) =>
-			preview.get<Page<EndUser>>(`/v1/projects/${projectId}/users`, {
-				limit: 50,
-				cursor: pageParam,
-				search: filters.search,
-				status: filters.status,
-				// Half a filter filters nothing.
-				...(filters.attribute && filters.value !== ''
-					? { attribute: filters.attribute, value: filters.value }
-					: {})
-			}),
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/users', {
+					params: {
+						path: { project_id: projectId },
+						query: {
+							limit: 50,
+							...(pageParam ? { cursor: pageParam } : {}),
+							...(filters.search ? { search: filters.search } : {}),
+							...(filters.status ? { status: filters.status } : {}),
+							// Half a filter filters nothing.
+							...(filters.attribute && filters.value !== ''
+								? { attribute: filters.attribute, value: filters.value }
+								: {})
+						}
+					}
+				})
+			),
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});
 
-export const userQuery = (projectId: string, userId: string) =>
+/** A person is addressed under their workspace; `projectId` adds that project's own attributes. */
+type UserRef = { workspaceId: string; userId: string; projectId: string };
+const userPath = (ref: UserRef) => ({ workspace_id: ref.workspaceId, user_id: ref.userId });
+
+export const userQuery = (ref: UserRef) =>
 	queryOptions({
-		queryKey: authKeys.user(projectId, userId),
-		queryFn: () => preview.get<EndUserDetail>(`/v1/projects/${projectId}/users/${userId}`)
+		queryKey: authKeys.user(ref.projectId, ref.userId),
+		queryFn: async () =>
+			(await unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/users/{user_id}', {
+					params: { path: userPath(ref), query: { project_id: ref.projectId } }
+				})
+			)) as EndUserDetail
 	});
 
 /** Sets (or with `null` clears) attribute values of one person. */
-export function setUserAttributes(
-	projectId: string,
-	userId: string,
+export async function setUserAttributes(
+	ref: UserRef,
 	values: Record<string, AttributeValue>
 ): Promise<EndUserDetail> {
-	return preview.patch(`/v1/projects/${projectId}/users/${userId}/attributes`, values);
+	return (await unwrap(
+		draftApi.PATCH('/v1/workspaces/{workspace_id}/users/{user_id}/attributes', {
+			params: { path: userPath(ref), query: { project_id: ref.projectId } },
+			body: values
+		})
+	)) as EndUserDetail;
 }
 
+type Ref = Pick<UserRef, 'workspaceId' | 'userId'>;
+
+/**
+ * Bans or lifts a ban. `held`: the API kept the request for an admin to approve (202; an API
+ * token asked), so nothing changed yet.
+ */
+export async function setUserBanned(
+	ref: Ref,
+	change: { banned: true; reason: string } | { banned: false }
+): Promise<{ held: boolean }> {
+	const params = { path: userPath({ ...ref, projectId: '' }) };
+	const { status } = await unwrapWithStatus(
+		change.banned
+			? draftApi.POST('/v1/workspaces/{workspace_id}/users/{user_id}/ban', {
+					params,
+					body: { reason: change.reason }
+				})
+			: draftApi.POST('/v1/workspaces/{workspace_id}/users/{user_id}/unban', { params })
+	);
+	return { held: status === 202 };
+}
+
+/** Signs the person out everywhere. */
+export const revokeSessions = (ref: Ref): Promise<unknown> =>
+	unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/users/{user_id}/sessions/revoke', {
+			params: { path: userPath({ ...ref, projectId: '' }) }
+		})
+	);
+
+/** Everything stored about the person, as one JSON document (UU PDP). */
+export const exportUser = (ref: Ref): Promise<Record<string, unknown>> =>
+	unwrap(
+		draftApi.GET('/v1/workspaces/{workspace_id}/users/{user_id}/export', {
+			params: { path: userPath({ ...ref, projectId: '' }) }
+		})
+	);
+
+/** Erases the person from the whole workspace (UU PDP). The API wants the email typed back. */
+export const deleteUser = (ref: Ref, confirmEmail: string): Promise<unknown> =>
+	unwrap(
+		draftApi.DELETE('/v1/workspaces/{workspace_id}/users/{user_id}', {
+			params: { path: userPath({ ...ref, projectId: '' }) },
+			body: { confirm_email: confirmEmail }
+		})
+	);
+
+// ---------------------------------------------------------------- attributes
+
+/** The definitions a project sees: its own and the workspace's. */
 export const attributesQuery = (projectId: string) =>
 	queryOptions({
 		queryKey: authKeys.attributes(projectId),
 		queryFn: async () =>
-			(await preview.get<{ data: Attribute[] }>(`/v1/projects/${projectId}/attributes`)).data
+			(
+				await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/attributes', {
+						params: { path: { project_id: projectId } }
+					})
+				)
+			).data as Attribute[]
 	});
 
-export function updateAuthSettings(
-	projectId: string,
-	change: {
-		methods?: Partial<Record<SignInMethod, boolean>>;
-		branding?: Partial<AuthSettings['branding']>;
-		redirect_uris?: string[];
-	}
-): Promise<AuthSettings> {
-	return preview.patch(`/v1/projects/${projectId}/auth`, change);
+export async function createAttribute(
+	owner: { workspaceId: string; projectId: string },
+	attribute: NewAttribute
+): Promise<Attribute> {
+	const { scope, ...body } = attribute;
+	return (await unwrap(
+		scope === 'workspace'
+			? draftApi.POST('/v1/workspaces/{workspace_id}/attributes', {
+					params: { path: { workspace_id: owner.workspaceId } },
+					body
+				})
+			: draftApi.POST('/v1/projects/{project_id}/attributes', {
+					params: { path: { project_id: owner.projectId } },
+					body
+				})
+	)) as Attribute;
 }
 
-export function setUserBanned(userId: string, banned: boolean): Promise<EndUser> {
-	return preview.post(`/v1/users/${userId}/${banned ? 'ban' : 'unban'}`);
+export async function updateAttribute(
+	attributeId: string,
+	change: Partial<AttributeUpdate>
+): Promise<Attribute> {
+	return (await unwrap(
+		draftApi.PATCH('/v1/attributes/{attribute_id}', {
+			params: { path: { attribute_id: attributeId } },
+			body: change
+		})
+	)) as Attribute;
 }
 
-/** Erases the person from the whole workspace (UU PDP). The API wants the email typed back. */
-export function deleteUser(userId: string, confirmEmail: string): Promise<void> {
-	return preview.delete(`/v1/users/${userId}`, { confirm_email: confirmEmail });
-}
-
-export function createAttribute(projectId: string, attribute: NewAttribute): Promise<Attribute> {
-	return preview.post(`/v1/projects/${projectId}/attributes`, attribute);
-}
-
-export function deleteAttribute(attributeId: string): Promise<void> {
-	return preview.delete(`/v1/attributes/${attributeId}`);
-}
+/** Deletes the definition and every value of it; the API wants the name typed back. */
+export const deleteAttribute = (attributeId: string, confirmName: string): Promise<unknown> =>
+	unwrap(
+		draftApi.DELETE('/v1/attributes/{attribute_id}', {
+			params: { path: { attribute_id: attributeId } },
+			body: { confirm_name: confirmName }
+		})
+	);
 
 /** Same rule the API applies to attribute names. */
 export const ATTRIBUTE_NAME = /^[a-z][a-z0-9_]{0,39}$/;

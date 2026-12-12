@@ -46,6 +46,13 @@ const WORKSPACE_NAV: Definition[] = [
 		feature: 'databases'
 	},
 	{
+		id: 'workspace-auth',
+		label: m.nav_signin,
+		href: to.workspaceAuth,
+		icon: 'fingerprint-pattern',
+		feature: 'auth'
+	},
+	{
 		id: 'approvals',
 		label: m.nav_approvals,
 		href: to.approvals,

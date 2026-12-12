@@ -3,7 +3,7 @@
 import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
-import { seedDemoPillars, type MockPillars } from './pillars';
+import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -273,7 +273,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 8;
+	version: 9;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -304,6 +304,8 @@ export type MockDb = {
 	github_app?: GithubApp | null;
 	/** Auth, billing and analytics per project id (see ./pillars). */
 	pillars?: Record<string, MockPillars>;
+	/** End-user sign-in settings and workspace attributes, by workspace id. */
+	workspace_auth?: Record<string, MockWorkspaceAuth>;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
@@ -344,7 +346,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 8,
+		version: 9,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -375,7 +377,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 8) return parsed;
+			if (parsed.version === 9) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
