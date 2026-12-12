@@ -11,16 +11,16 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 	'database.extension_add': m.approvals_action_database_extension_add,
 	'database.extension_remove': m.approvals_action_database_extension_remove,
 	'database.session': m.approvals_action_database_session,
-	'database.query': m.approvals_action_database_query
-};
-
-/** Actions of the contract drafts (iterations 4 and 5), not yet in the released schema. */
-const DRAFT_ACTION_LABEL: Record<string, () => string> = {
+	'database.query': m.approvals_action_database_query,
 	'database.migration': m.approvals_action_database_migration,
 	'deployment.release': m.approvals_action_deployment_release,
 	'service.update': m.approvals_action_service_update,
 	'service.remove': m.approvals_action_service_remove,
-	'service.run': m.approvals_action_service_run,
+	'service.run': m.approvals_action_service_run
+};
+
+/** Actions of the contract draft (iteration 5), not yet in the released schema. */
+const DRAFT_ACTION_LABEL: Record<string, () => string> = {
 	'user.ban': m.approvals_action_user_ban,
 	'user.unban': m.approvals_action_user_unban
 };

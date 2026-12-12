@@ -70,6 +70,8 @@ const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 	csrf_rejected: m.error_csrf_rejected,
 	forbidden: m.error_forbidden,
 	not_found: m.error_not_found,
+	not_supported: m.error_not_supported,
+	overloaded: m.error_overloaded,
 	conflict: m.error_conflict,
 	name_taken: m.error_name_taken,
 	email_taken: m.error_email_taken,
@@ -129,12 +131,13 @@ function isProblem(value: unknown): value is Problem {
 
 /** Builds an ApiError from whatever openapi-fetch returned (or threw). */
 /**
- * A list the server has no route for: an older server, or a part that is not built yet. The page
- * says so instead of "not found" (the project or environment itself is there, or the shell
- * would not have rendered).
+ * A part this server does not offer: `501 not_supported` (the part's feature is absent from
+ * `Meta.features`), or 404 from an older server that has no such route. The page says so instead
+ * of "not found" (the project or environment itself is there, or the shell would not have
+ * rendered).
  */
 export function notOnServer(error: unknown): boolean {
-	return error instanceof ApiError && error.status === 404;
+	return error instanceof ApiError && (error.code === 'not_supported' || error.status === 404);
 }
 
 export function toApiError(error: unknown, response?: Response): ApiError {

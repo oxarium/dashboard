@@ -5495,6 +5495,47 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/registry/jwks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public keys of the registry token signer (what the registry is configured with) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A JWK set with public keys only; cacheable for 5 minutes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            keys: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                501: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registry/token": {
         parameters: {
             query?: never;
@@ -5531,7 +5572,19 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /** Always 404, so that clients which try the OAuth2 form first fall back to GET */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                404: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6436,6 +6489,10 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: components["schemas"]["Webhook"][];
+                            limits: {
+                                /** @example 5 */
+                                webhooks_per_environment: number;
+                            };
                             signing_keys: components["schemas"]["WebhookSigningKey"][];
                         };
                     };
@@ -6443,7 +6500,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Add an endpoint (at most 5) */
+        /** Add an endpoint (at most `limits.webhooks_per_environment`, else 409 webhook_limit_reached) */
         post: {
             parameters: {
                 query?: never;
@@ -7875,6 +7932,61 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /** One user's balance in every ledger of the workspace (ledgers without an entry for the user are left out) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                ledger: string;
+                                /**
+                                 * Format: uuid
+                                 * @description null for a workspace-scope ledger
+                                 */
+                                project_id: string | null;
+                                unit: string;
+                                balance: components["schemas"]["SignedAmount"];
+                                /** Format: date-time */
+                                updated_at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/ledgers/{ledger}/balances": {
         parameters: {
             query?: never;
@@ -8893,7 +9005,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -8910,8 +9022,10 @@ export interface components {
         Meta: {
             version: string;
             setup_required: boolean;
-            /** @description Feature flags the dashboard uses to show navigation sections */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "builds" | "github" | "auth" | "billing" | "ledger" | "analytics")[];
+            /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
+            registry_host: string | null;
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered. An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -8995,17 +9109,10 @@ export interface components {
             project_id: string;
             /** Format: uuid */
             environment_id: string;
-            /** @description null when the environment has no database or the instance has no `databases` feature */
-            database: null | {
-                /** Format: uuid */
-                id: string;
-                /** @description Database.status */
-                status: string;
-                /** @enum {string} */
-                tier: "free" | "paid";
-                size_bytes: number | null;
-                quota_bytes: number;
-            };
+            /** @description The database of `environment_id`; null when it has none or the instance has no `databases` feature */
+            database: components["schemas"]["ProjectSummaryDatabase"] | null;
+            /** @description The database of every environment of the project that has one (empty without the `databases` feature) */
+            databases: components["schemas"]["ProjectSummaryDatabase"][];
             /** @description null without the `compute` feature */
             compute: null | {
                 /** @description Services that run in this environment */
@@ -9019,12 +9126,32 @@ export interface components {
                 /** @description Public URL of the web service (else the first public service) */
                 url: string | null;
             };
-            /** @description Iteration 5 */
-            auth: null;
-            /** @description Iteration 6 */
-            billing: null;
-            /** @description Iteration 7 */
-            analytics: null;
+            /** @description null without the `auth` feature or while the workspace has sign-in turned off */
+            auth: null | {
+                enabled: boolean;
+                /** Format: uri */
+                login_url: string | null;
+                /** @description Users who consented to this project */
+                users: number;
+                new_users_7d: number;
+                sign_ins_24h: number;
+            };
+            /** @description null without the `billing` feature or while the project has no payment connection */
+            billing: null | {
+                currency: string;
+                revenue_30d: components["schemas"]["Money"];
+                payments_30d: number;
+                pending_payments: number;
+                active_subscriptions: number;
+                /** @description Payments waiting for a person: manual transfers to confirm and reconciliation mismatches */
+                needs_attention: number;
+            };
+            /** @description null without the `analytics` feature or while analytics is off for the project */
+            analytics: null | {
+                visitors_7d: number;
+                pageviews_7d: number;
+                visitors_previous_7d: number;
+            };
             approvals: {
                 /** @description Pending approvals whose resource belongs to this project */
                 pending: number;
@@ -9037,11 +9164,27 @@ export interface components {
                 actor: components["schemas"]["Actor"];
             };
         };
+        ProjectSummaryDatabase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string | null;
+            /** @description Database.status */
+            status: string;
+            /** @description Database.status_message */
+            status_message: string | null;
+            /** @enum {string} */
+            tier: "free" | "paid";
+            size_bytes: number | null;
+            quota_bytes: number;
+        };
         ProjectSummaryDeployment: {
             /** Format: uuid */
             id: string;
             number: number;
             status: components["schemas"]["DeploymentStatus"];
+            /** @description Deployment.status_message */
+            status_message: string | null;
             /** Format: date-time */
             created_at: string;
             git_sha: string | null;
@@ -10443,6 +10586,7 @@ export interface components {
             };
             users: components["schemas"]["EndUserCounts"];
         };
+        /** @description The whole document: a field left out returns to its default. Only write-only secrets (Google client secret, SMTP password) are kept when left out. */
         WorkspaceAuthUpdate: {
             enabled?: boolean;
             /** @description Only while the workspace has no users */
@@ -10534,7 +10678,10 @@ export interface components {
             email: string;
             email_verified: boolean;
             name: string | null;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description For apps (the `picture` claim). The dashboard shows initials and does not load it.
+             */
             picture_url: string | null;
             status: components["schemas"]["EndUserStatus"];
             banned_reason?: string | null;
@@ -10839,6 +10986,8 @@ export interface components {
         BillingSettings: {
             /** Format: uuid */
             project_id: string;
+            /** @description True once the project has a payment; `currency` and `reference_prefix` can no longer change (409 conflict) */
+            locked: boolean;
             currency: string;
             /** @description Unique in the workspace; payment references start with it */
             reference_prefix: string;
@@ -11128,6 +11277,11 @@ export interface components {
             ledger: string;
             /** Format: uuid */
             user_id: string;
+            /**
+             * Format: email
+             * @description The user's email now; null for an erased user. Control-plane API only
+             */
+            email: string | null;
             /** @enum {string} */
             direction: "credit" | "debit";
             amount: components["schemas"]["Money"];

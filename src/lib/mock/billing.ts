@@ -289,7 +289,12 @@ function summary(ctx: Ctx, found: MockProject, state: MockPillars): BillingSumma
 }
 
 function settings(found: MockProject, state: MockPillars): BillingSettings {
-	return { project_id: found.id, reference_prefix: state.reference_prefix, ...state.billing };
+	return {
+		project_id: found.id,
+		reference_prefix: state.reference_prefix,
+		locked: state.payments.length > 0,
+		...state.billing
+	};
 }
 
 function payment(ctx: Ctx, min: 'developer' | 'admin') {

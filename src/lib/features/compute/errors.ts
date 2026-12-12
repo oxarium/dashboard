@@ -1,0 +1,20 @@
+import { addErrorCopy } from '#lib/api/errors.js';
+import { m } from '#lib/paraglide/messages.js';
+
+// Sentences for the problem codes only compute endpoints answer. Imported by the compute API
+// modules, so they load with those screens instead of with every page.
+addErrorCopy({
+	compute_not_ready: m.error_compute_not_ready,
+	builds_unavailable: m.error_builds_unavailable,
+	deployment_in_progress: m.error_deployment_in_progress,
+	deployment_not_promotable: m.error_deployment_not_promotable,
+	no_rollback_target: m.error_no_rollback_target,
+	domain_taken: m.error_domain_taken,
+	preview_limit: m.error_preview_limit,
+	migration_changed: m.error_migration_changed,
+	github_not_configured: m.error_github_not_configured,
+	repository_not_linked: m.error_repository_not_linked,
+	github_state_invalid: m.error_github_state_invalid,
+	source_too_large: m.error_source_too_large,
+	tier_limit_exceeded: m.error_tier_limit_exceeded
+});

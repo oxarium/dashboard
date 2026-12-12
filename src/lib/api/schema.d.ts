@@ -785,6 +785,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a workspace */
         get: {
             parameters: {
                 query?: never;
@@ -879,6 +880,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Workspace overview counts */
         get: {
             parameters: {
                 query?: never;
@@ -918,6 +920,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List members */
         get: {
             parameters: {
                 query?: never;
@@ -1141,6 +1144,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List projects */
         get: {
             parameters: {
                 query?: {
@@ -1211,6 +1215,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a project */
         get: {
             parameters: {
                 query?: never;
@@ -1265,6 +1270,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
+        /** Update a project */
         patch: {
             parameters: {
                 query?: never;
@@ -1295,6 +1301,53 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/projects/{project_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Project overview for one environment (one request, every pillar)
+         * @description Status and counts per pillar for the project Overview. A pillar the instance does not offer (see `Meta.features`) is `null`. Answered from the control plane's own tables in a fixed number of queries; `Cache-Control: private, max-age=5`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default is the production environment */
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectSummary"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/environments": {
         parameters: {
             query?: never;
@@ -1304,6 +1357,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List environments */
         get: {
             parameters: {
                 query?: never;
@@ -1496,6 +1550,7 @@ export interface paths {
             };
         };
         post?: never;
+        /** Delete a variable */
         delete: {
             parameters: {
                 query?: never;
@@ -1652,10 +1707,13 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List approvals */
         get: {
             parameters: {
                 query?: {
                     status?: components["schemas"]["ApprovalStatus"];
+                    /** @description Only approvals whose resource belongs to this project (filtered by the server, so paging stays correct) */
+                    project_id?: string;
                     limit?: components["parameters"]["Limit"];
                     cursor?: components["parameters"]["Cursor"];
                 };
@@ -1676,6 +1734,7 @@ export interface paths {
                         "application/json": components["schemas"]["ApprovalPage"];
                     };
                 };
+                422: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -1695,6 +1754,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get an approval */
         get: {
             parameters: {
                 query?: never;
@@ -1905,6 +1965,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List nodes */
         get: {
             parameters: {
                 query?: {
@@ -1948,6 +2009,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a node with its instances */
         get: {
             parameters: {
                 query?: never;
@@ -2203,6 +2265,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Revoke a join token */
         delete: {
             parameters: {
                 query?: never;
@@ -2260,6 +2323,7 @@ export interface paths {
             };
         };
         put?: never;
+        /** Create a system workload */
         post: {
             parameters: {
                 query?: never;
@@ -2301,6 +2365,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a system workload */
         get: {
             parameters: {
                 query?: never;
@@ -2326,6 +2391,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        /** Delete a system workload */
         delete: {
             parameters: {
                 query?: never;
@@ -2394,6 +2460,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Restart an instance */
         post: {
             parameters: {
                 query?: never;
@@ -2431,6 +2498,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List operators */
         get: {
             parameters: {
                 query?: never;
@@ -2502,6 +2570,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Remove an operator */
         delete: {
             parameters: {
                 query?: never;
@@ -2617,7 +2686,30 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /** The environment's database (404 if it has none) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
         put?: never;
         /**
          * Create the environment's database (one per environment)
@@ -2670,6 +2762,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a database */
         get: {
             parameters: {
                 query?: never;
@@ -3526,6 +3619,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a database (operator view) */
         get: {
             parameters: {
                 query?: never;
@@ -3628,6 +3722,1918 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Service definitions of the project */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a service definition (deployments also create the ones listed in oxarium.toml) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateServiceRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Service"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        /** Get a service definition */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Service"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete the definition (admin+, humans only; confirm_name = service name)
+         * @description Refused with 409 while any environment still runs the service.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change the definition; applies from the next deployment (oxarium.toml wins where it sets a key) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateServiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Service"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** What this environment runs of each service (image, instances, URL, settings) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntimeList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        /** Get what an environment runs of a service */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntime"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Stop running the service in this environment (admin+; the definition stays) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change replicas, resources, sleep or public exposure in this environment */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateServiceRuntimeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntime"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/services/{service_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        /** Recent runs of a cron service (newest first, at most 100) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CronRunList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Run a cron service now */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Requested */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rolling restart with the same images and the current variables */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RestartRequest"];
+                };
+            };
+            responses: {
+                /** @description Restarting */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Deployments of the environment, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    status?: components["schemas"]["DeploymentStatus"];
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploymentPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a deployment from an upload, a commit or pushed images
+         * @description Always answers 201 with the deployment. With `source.type = upload` the status is `awaiting_upload` and `upload` says where to PUT the archive; call `start` afterwards. A deployment that needs approval is built and planned first and then stops at `awaiting_approval` (compute.md, "Permissions and approvals").
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateDeploymentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploymentCreated"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{deployment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: components["parameters"]["DeploymentId"];
+            };
+            cookie?: never;
+        };
+        /** A deployment with its builds and its plan (AG-03) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deployment_id: components["parameters"]["DeploymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deployment"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{deployment_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: components["parameters"]["DeploymentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The source archive is uploaded; queue the deployment */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deployment_id: components["parameters"]["DeploymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queued */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{deployment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: components["parameters"]["DeploymentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel before migrations start */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deployment_id: components["parameters"]["DeploymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Canceled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{deployment_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: components["parameters"]["DeploymentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a ready deployment to another environment (default production) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    deployment_id: components["parameters"]["DeploymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PromoteRequest"];
+                };
+            };
+            responses: {
+                /** @description The new deployment in the target environment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Roll back to an earlier ready deployment (default the previous one); never needs approval */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RollbackRequest"];
+                };
+            };
+            responses: {
+                /** @description The rollback deployment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deployments/{deployment_id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deployment_id: components["parameters"]["DeploymentId"];
+            };
+            cookie?: never;
+        };
+        /** Build, migration and release-command output of a deployment, oldest first */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    deployment_id: components["parameters"]["DeploymentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Search runtime logs (bounded scan, see compute.md) */
+        get: {
+            parameters: {
+                query?: {
+                    service_id?: string;
+                    deployment_id?: string;
+                    instance_id?: string;
+                    stream?: components["schemas"]["LogStream"];
+                    /** @description Default 1 h ago */
+                    since?: string;
+                    /** @description Default now */
+                    until?: string;
+                    /** @description Case-insensitive substring */
+                    q?: string;
+                    direction?: "backward" | "forward";
+                    limit?: number;
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LogPage"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/logs/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Live tail (Server-Sent Events; event `line` carries a LogLine, `ping` every 15 s) */
+        get: {
+            parameters: {
+                query?: {
+                    service_id?: string;
+                    instance_id?: string;
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": string;
+                    };
+                };
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Default hostnames and custom domains of the environment */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DomainList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a custom domain to a service (admin+; production is human-only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateDomainRequest"];
+                };
+            };
+            responses: {
+                /** @description Created (status pending_verification, with the DNS records to create) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Domain"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/domains/{domain_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: components["parameters"]["DomainId"];
+            };
+            cookie?: never;
+        };
+        /** Get a domain */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    domain_id: components["parameters"]["DomainId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Domain"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove a custom domain (its certificate is revoked and deleted) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    domain_id: components["parameters"]["DomainId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/domains/{domain_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: components["parameters"]["DomainId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the DNS records now instead of waiting for the next automatic check */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    domain_id: components["parameters"]["DomainId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current state after the check */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Domain"];
+                    };
+                };
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** Applied platform migrations (from _platform.migrations) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppliedMigrationList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Apply pending migration files outside a deployment */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MigrationFilesRequest"];
+                };
+            };
+            responses: {
+                /** @description Applied */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MigrationResult"];
+                    };
+                };
+                /** @description Held for approval (API token on production, or destructive on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/migrations/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Which of these files are pending, and which statements are destructive (changes nothing) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MigrationFilesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MigrationPlan"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/deploy-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Get the deploy settings of a project */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploySettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change deploy settings (admin+, humans only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateDeploySettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeploySettings"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The linked GitHub repository (404 if none) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryLink"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /** Link a repository of one of the workspace's GitHub installations (admin+, humans only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkRepositoryRequest"];
+                };
+            };
+            responses: {
+                /** @description Linked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryLink"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Unlink (deployments and environments stay) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unlinked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/registry-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Registries the project has pull credentials for (hosts only; secrets are write-only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryCredentialList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/registry-credentials/{registry_host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                registry_host: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the pull credential for an external registry (admin+, humans only) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    registry_host: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetRegistryCredentialRequest"];
+                };
+            };
+            responses: {
+                /** @description Stored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Delete a registry credential */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    registry_host: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/github/installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** GitHub App installations linked to the workspace, and the URL to add one */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GithubInstallationList"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/github/installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link an installation after GitHub redirected back (humans only)
+         * @description GitHub returns the browser to the dashboard at `/github/setup?installation_id=…&state=…`. The workspace is not in the URL and the browser stores nothing: `state` is the signed, single-use value from `install_url` (10 min), bound to the workspace it was issued for and to the signed-in account, which must still be admin+ there. The answer carries the workspace id. A `state` that is unknown, used, expired or issued to another account answers `422 github_state_invalid`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkGithubInstallationRequest"];
+                };
+            };
+            responses: {
+                /** @description Linked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GithubInstallation"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/github/installations/{installation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                installation_id: components["parameters"]["GithubInstallationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink the installation (repository links that use it are removed) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    installation_id: components["parameters"]["GithubInstallationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unlinked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/github/installations/{installation_id}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                installation_id: components["parameters"]["GithubInstallationId"];
+            };
+            cookie?: never;
+        };
+        /** Repositories the installation can access */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    installation_id: components["parameters"]["GithubInstallationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GithubRepositoryPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/github/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The instance's GitHub App (404 until one is registered) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GithubApp"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Finish registering the instance's GitHub App with the code GitHub sent back
+         * @description Step 2 of the manifest flow. GitHub redirects the operator to the dashboard with `code` and `state`; this call exchanges the code and stores the app's credentials sealed. `state` is the single-use value issued by the hand-off page (10 min).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegisterGithubAppRequest"];
+                };
+            };
+            responses: {
+                /** @description The registered app */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GithubApp"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        /** Forget the app's credentials (confirm_name = the app slug); repository links stop deploying */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/github/app/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand-off page that submits the app manifest to GitHub (operators, a browser form post)
+         * @description Step 1 of the manifest flow. The dashboard keeps `form-action 'self'`, so it cannot post to GitHub itself: it submits an empty same-origin HTML form here (a top-level navigation; the session cookie and the `Origin` check apply). The answer is a minimal HTML page with its own policy — `default-src 'none'; script-src 'nonce-…'; form-action https://github.com; frame-ancestors 'none'` — that contains only a form to `https://github.com/settings/apps/new?state=…` (GitHub Enterprise: `GITHUB_URL`) with the manifest in a hidden field, a nonce'd script that submits it, and a button for browsers without scripts. No other content, no user data. `state` is signed, single-use and bound to the operator. `Cache-Control: no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/x-www-form-urlencoded": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description The hand-off page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/environments/{environment_id}/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a service's tier or its limits beyond the tier (operators) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminUpdateServiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntime"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/registry/jwks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public keys of the registry token signer (what the registry is configured with) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A JWK set with public keys only; cacheable for 5 minutes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            keys: {
+                                [key: string]: unknown;
+                            }[];
+                        };
+                    };
+                };
+                501: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/registry/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Docker registry token service (used by docker, BuildKit and containerd, not by people)
+         * @description Standard Docker token authentication. HTTP Basic with user `oxa` and an API token (`deployments:write`) as the password. Answers a 5-minute ES256 token limited to the requested scopes the caller may have. Anonymous requests get 401.
+         */
+        get: {
+            parameters: {
+                query: {
+                    service: string;
+                    scope?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryToken"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Always 404, so that clients which try the OAuth2 form first fall back to GET */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * GitHub App webhook receiver
+         * @description Verified with `X-Hub-Signature-256` (HMAC-SHA-256 with the app's webhook secret) and deduplicated by `X-GitHub-Delivery`. Body at most 1 MiB. Answers 204 for every verified delivery, including events it ignores.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3642,11 +5648,13 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "rate_limited" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
-                /** @description e.g. required, too_short, too_long, invalid_format */
+                /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
                 code: string;
+                /** @description With tier_limit_exceeded: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free) */
+                limit?: number | null;
             }[];
             request_id?: string;
             /** @description query_failed only: Postgres SQLSTATE */
@@ -3657,8 +5665,10 @@ export interface components {
         Meta: {
             version: string;
             setup_required: boolean;
-            /** @description Feature flags the dashboard uses to show navigation sections */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases")[];
+            /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
+            registry_host: string | null;
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered. An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -3699,6 +5709,72 @@ export interface components {
             members: number;
             pending_approvals: number;
             active_tokens: number;
+        };
+        ProjectSummary: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @description The database of `environment_id`; null when it has none or the instance has no `databases` feature */
+            database: components["schemas"]["ProjectSummaryDatabase"] | null;
+            /** @description The database of every environment of the project that has one (empty without the `databases` feature) */
+            databases: components["schemas"]["ProjectSummaryDatabase"][];
+            /** @description null without the `compute` feature */
+            compute: null | {
+                /** @description Services that run in this environment */
+                services: number;
+                running: number;
+                sleeping: number;
+                failed: number;
+                active_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
+                /** @description The newest deployment when it is not the active one (in progress or failed) */
+                latest_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
+                /** @description Public URL of the web service (else the first public service) */
+                url: string | null;
+            };
+            /** @description Iteration 5 */
+            auth: null;
+            /** @description Iteration 6 */
+            billing: null;
+            /** @description Iteration 7 */
+            analytics: null;
+            approvals: {
+                /** @description Pending approvals whose resource belongs to this project */
+                pending: number;
+            };
+            /** @description The newest audit event of the project the caller may see */
+            last_activity: null | {
+                /** Format: date-time */
+                at: string;
+                action: string;
+                actor: components["schemas"]["Actor"];
+            };
+        };
+        ProjectSummaryDatabase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string | null;
+            /** @description Database.status */
+            status: string;
+            /** @description Database.status_message */
+            status_message: string | null;
+            /** @enum {string} */
+            tier: "free" | "paid";
+            size_bytes: number | null;
+            quota_bytes: number;
+        };
+        ProjectSummaryDeployment: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            status: components["schemas"]["DeploymentStatus"];
+            /** @description Deployment.status_message */
+            status_message: string | null;
+            /** Format: date-time */
+            created_at: string;
+            git_sha: string | null;
+            git_message: string | null;
         };
         MeResponse: {
             account: components["schemas"]["Account"];
@@ -3827,6 +5903,8 @@ export interface components {
             workspace_id: string;
             name: string;
             slug: string;
+            /** @description Iteration 4: immutable; names hostnames and registry repositories */
+            ref?: string;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -3846,6 +5924,15 @@ export interface components {
             name: string;
             kind: components["schemas"]["EnvironmentKind"];
             variables_count: number;
+            /** @description Iteration 4: the branch a preview follows */
+            git_branch?: string | null;
+            /** @description Iteration 4: created by a deployment for a branch; removed automatically (compute.md) */
+            auto_created?: boolean;
+            /**
+             * Format: uuid
+             * @description Iteration 4: the newest ready deployment
+             */
+            active_deployment_id?: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -3864,7 +5951,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read";
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -3909,7 +5996,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run";
             resource: {
                 /** Format: uuid */
                 project_id: string;
@@ -3924,7 +6011,17 @@ export interface components {
                 /** Format: uuid */
                 database_id?: string | null;
                 database_ref?: string | null;
-                /** @description database.* only: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", or the first 300 characters of a query */
+                /**
+                 * Format: uuid
+                 * @description deployment.release only
+                 */
+                deployment_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description service.* only
+                 */
+                service_id?: string | null;
+                /** @description database.*, deployment.* and service.*: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", or the first 300 characters of a query */
                 detail?: string | null;
             };
             requested_by: components["schemas"]["Actor"];
@@ -3952,7 +6049,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -4023,10 +6120,29 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "container" | "postgres";
-            /** Format: uuid */
-            workload_id: string;
+            kind: "container" | "postgres" | "build";
+            /**
+             * Format: uuid
+             * @description System workload (container); null for postgres, build and app instances
+             */
+            workload_id: string | null;
+            /** @description Workload name, the database ref for postgres, or <project ref>/<service> for app and build instances */
             workload_name: string;
+            /**
+             * Format: uuid
+             * @description Iteration 4: app instances
+             */
+            service_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Iteration 4: app and build instances
+             */
+            deployment_id?: string | null;
+            /**
+             * Format: uuid
+             * @description postgres only
+             */
+            database_id: string | null;
             /** Format: uuid */
             node_id: string;
             node_hostname: string;
@@ -4110,7 +6226,7 @@ export interface components {
              * @default null
              * @enum {string|null}
              */
-            identity: "db-router" | null;
+            identity: "db-router" | "http-router" | null;
             /**
              * @description System workloads only
              * @default bridge
@@ -4304,7 +6420,7 @@ export interface components {
         DatabaseSchema: {
             schemas: {
                 name: string;
-                /** @description Platform-owned (_platform */
+                /** @description Platform-owned (_platform, auth, billing, ledger) */
                 locked: boolean;
                 tables: {
                     name: string;
@@ -4425,6 +6541,586 @@ export interface components {
              */
             force: boolean;
         };
+        /** @enum {string} */
+        ServiceKind: "web" | "api" | "worker" | "cron";
+        /** @enum {string} */
+        ServiceBuilder: "auto" | "dockerfile" | "nextjs" | "vite" | "static" | "node" | "bun" | "go" | "rust" | "python";
+        /** @enum {string} */
+        ServiceTier: "free" | "paid";
+        ServiceHealth: {
+            /** @description null = TCP accept on the port */
+            path?: string | null;
+            /** @default 10 */
+            interval_s: number;
+            /** @default 2 */
+            timeout_s: number;
+            /** @default 60 */
+            start_timeout_s: number;
+        };
+        /** @description How to build and start the service. Every field is optional; detection fills what is missing. */
+        ServiceConfig: {
+            builder?: components["schemas"]["ServiceBuilder"];
+            dockerfile?: string | null;
+            /** @description Build command */
+            build?: string | null;
+            /** @description Start command */
+            start?: string | null;
+            /** @description Static output directory */
+            output?: string | null;
+            /** @default 8080 */
+            port: number;
+            /** @description Keys of environment variables visible to the build (never managed ones) */
+            build_env?: string[];
+            health?: components["schemas"]["ServiceHealth"];
+            /** @description web: always true; api: default true; worker and cron: always false */
+            public?: boolean;
+            /** @description cron only: five fields, UTC */
+            schedule?: string | null;
+            /**
+             * @description cron only
+             * @default 900
+             */
+            timeout_s: number;
+            /** @default 10 */
+            stop_grace_s: number;
+            /**
+             * @default rolling
+             * @enum {string}
+             */
+            deploy_strategy: "rolling" | "recreate";
+        };
+        Service: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** @description Directory in the repository, "." = its root */
+            root: string;
+            config: components["schemas"]["ServiceConfig"];
+            /** @description Keys of `config` that the last deployment's oxarium.toml set; PATCH cannot override them */
+            config_keys_from_file: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ServiceList: {
+            data: components["schemas"]["Service"][];
+        };
+        CreateServiceRequest: {
+            name: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** @default . */
+            root: string;
+            config?: components["schemas"]["ServiceConfig"];
+        };
+        /** @description `name` and `kind` cannot change */
+        UpdateServiceRequest: {
+            root?: string;
+            config?: components["schemas"]["ServiceConfig"];
+        };
+        ServiceResources: {
+            cpu_millis: number;
+            memory_bytes: number;
+        };
+        /**
+         * @description not_deployed: no image yet. starting: instances are coming up. running: at least one healthy instance. sleeping: stopped for idleness, wakes on a request. scheduled: a cron service between runs. degraded: fewer healthy instances than replicas. failed: none healthy (see status_message). stopped: replicas 0.
+         * @enum {string}
+         */
+        ServiceStatus: "not_deployed" | "starting" | "running" | "sleeping" | "scheduled" | "degraded" | "failed" | "stopped";
+        ServiceRuntime: {
+            /** Format: uuid */
+            service_id: string;
+            service_name: string;
+            kind: components["schemas"]["ServiceKind"];
+            /** Format: uuid */
+            environment_id: string;
+            /**
+             * @description null until the first build
+             * @enum {string|null}
+             */
+            runtime: "container" | "static" | null;
+            tier: components["schemas"]["ServiceTier"];
+            status: components["schemas"]["ServiceStatus"];
+            status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "unschedulable" | "node_down" | "sandbox_unavailable");
+            /**
+             * Format: uuid
+             * @description The deployment whose image runs
+             */
+            deployment_id: string | null;
+            /** @description repository@sha256:… */
+            image: string | null;
+            /** @description https://<default hostname>, null when not public */
+            url: string | null;
+            /**
+             * @description null for worker and cron
+             * @example api.internal
+             */
+            internal_host: string | null;
+            replicas: number;
+            resources: components["schemas"]["ServiceResources"];
+            /** @description null = never sleeps */
+            sleep_after_s: number | null;
+            public: boolean;
+            /** @description Variables changed since the instances started; restart or deploy to apply */
+            config_stale: boolean;
+            instances: components["schemas"]["ServiceInstance"][];
+            /** Format: date-time */
+            last_request_at: string | null;
+            /** @description cron only */
+            schedule?: string | null;
+            /**
+             * Format: date-time
+             * @description cron only
+             */
+            next_run_at?: string | null;
+            /** @description cron only */
+            last_run?: components["schemas"]["CronRun"] | null;
+        };
+        ServiceRuntimeList: {
+            data: components["schemas"]["ServiceRuntime"][];
+        };
+        /** @description Tenant view of an instance (no node or address) */
+        ServiceInstance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deployment_id: string;
+            state: components["schemas"]["InstanceState"];
+            healthy: boolean | null;
+            restarts: number;
+            /** Format: date-time */
+            started_at: string | null;
+            memory_bytes?: number | null;
+            cpu_millis?: number | null;
+            /** @enum {string|null} */
+            last_exit?: "oom" | "error" | "signal" | null;
+        };
+        UpdateServiceRuntimeRequest: {
+            /** @description More than 1 needs the paid tier; cron is 0 or 1. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit } */
+            replicas?: number;
+            resources?: components["schemas"]["ServiceResources"];
+            /** @description null (never) needs the paid tier */
+            sleep_after_s?: number | null;
+            /** @description api only */
+            public?: boolean;
+        };
+        AdminUpdateServiceRequest: {
+            tier?: components["schemas"]["ServiceTier"];
+            resources?: components["schemas"]["ServiceResources"];
+            /**
+             * @description Only when the instance allows runc (COMPUTE_SANDBOX)
+             * @enum {string}
+             */
+            sandbox?: "gvisor" | "runc";
+        };
+        RestartRequest: {
+            /** @description Default every service of the environment */
+            service_ids?: string[];
+        };
+        CronRun: {
+            /** Format: date-time */
+            scheduled_for: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** @enum {string} */
+            state: "running" | "succeeded" | "failed" | "timeout" | "skipped_overlap";
+            exit_code: number | null;
+            /** @enum {string} */
+            trigger: "schedule" | "manual";
+        };
+        CronRunList: {
+            data: components["schemas"]["CronRun"][];
+        };
+        /** @enum {string} */
+        DeploymentStatus: "awaiting_upload" | "queued" | "building" | "planned" | "awaiting_approval" | "migrating" | "releasing" | "ready" | "failed" | "canceled" | "superseded";
+        DeploymentSource: {
+            /** @enum {string} */
+            type: "git" | "upload" | "images" | "deployment";
+            /**
+             * Format: uuid
+             * @description deployment: the one whose images are reused
+             */
+            deployment_id?: string | null;
+            /**
+             * @description deployment only
+             * @enum {string|null}
+             */
+            kind?: "promote" | "rollback" | "restart" | null;
+        };
+        /** @description Informational for upload and images sources; authoritative for git */
+        DeploymentGit: {
+            /** @example oxarium/template-next */
+            repository?: string | null;
+            sha?: string | null;
+            branch?: string | null;
+            message?: string | null;
+            author?: string | null;
+            pull_request?: number | null;
+        };
+        DeploymentBuild: {
+            /** Format: uuid */
+            service_id: string;
+            service_name: string;
+            /** @enum {string} */
+            state: "pending" | "building" | "succeeded" | "failed" | "skipped";
+            /**
+             * @description Where the image was or will be built
+             * @enum {string}
+             */
+            location: "external" | "builder" | "system";
+            /** @description What detection chose, e.g. nextjs */
+            builder: string | null;
+            /** @enum {string|null} */
+            runtime: "container" | "static" | null;
+            /** @description Start command in effect */
+            start?: string | null;
+            /** @description repository@sha256:… */
+            image: string | null;
+            image_bytes?: number | null;
+            duration_ms?: number | null;
+            /** @description The image comes from an earlier deployment (promote, rollback, shared build) */
+            reused: boolean;
+            /**
+             * @description How the service was released; null before releasing
+             * @enum {string|null}
+             */
+            strategy: "rolling" | "recreate" | null;
+        };
+        MigrationFinding: {
+            line: number;
+            /** @enum {string} */
+            kind: "drop" | "alter_column_type" | "rename" | "truncate" | "delete_without_where" | "update_without_where";
+            /** @description Start of the statement */
+            statement: string;
+        };
+        PlannedMigration: {
+            name: string;
+            sha256: string;
+            destructive: boolean;
+            transactional: boolean;
+            findings: components["schemas"]["MigrationFinding"][];
+        };
+        MigrationPlan: {
+            /**
+             * Format: uuid
+             * @description null: the environment has no database, so nothing will run
+             */
+            database_id: string | null;
+            pending: components["schemas"]["PlannedMigration"][];
+            applied_count: number;
+            /** @description Any pending file has a destructive finding */
+            destructive: boolean;
+        };
+        MigrationFile: {
+            name: string;
+            sql: string;
+        };
+        MigrationFilesRequest: {
+            /** @description At most 1 MiB in total. Files already applied are skipped (and must be unchanged). */
+            files: components["schemas"]["MigrationFile"][];
+        };
+        MigrationResult: {
+            /** @description Names applied by this request, in order */
+            applied: string[];
+        };
+        AppliedMigration: {
+            name: string;
+            sha256: string;
+            /** Format: date-time */
+            applied_at: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+        };
+        AppliedMigrationList: {
+            data: components["schemas"]["AppliedMigration"][];
+        };
+        Deployment: {
+            /** Format: uuid */
+            id: string;
+            /** @description Counts up per environment */
+            number: number;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            status: components["schemas"]["DeploymentStatus"];
+            status_message: null | ("config_invalid" | "detection_failed" | "start_command_required" | "source_fetch_failed" | "build_failed" | "build_out_of_memory" | "build_timeout" | "image_pull_failed" | "migration_failed" | "migration_changed" | "release_command_failed" | "unhealthy" | "insufficient_capacity" | "approval_rejected" | "approval_expired" | "internal");
+            /** @description Human-readable detail of a failure (offending key, last log lines, SQL error); never secrets */
+            status_detail: string | null;
+            source: components["schemas"]["DeploymentSource"];
+            /** @enum {string} */
+            trigger: "api" | "github_push" | "github_pull_request";
+            git: components["schemas"]["DeploymentGit"] | null;
+            builds: components["schemas"]["DeploymentBuild"][];
+            /** @description The plan; null until the deployment is planned */
+            migrations: components["schemas"]["MigrationPlan"] | null;
+            release_command: {
+                command: string;
+                service_name: string;
+                /** @enum {string} */
+                state: "pending" | "running" | "succeeded" | "failed" | "skipped";
+            } | null;
+            /** Format: uuid */
+            approval_id: string | null;
+            /** @description Rollback only: migrations newer than this code stay applied */
+            schema_newer: boolean;
+            created_by: components["schemas"]["Actor"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        DeploymentCreated: components["schemas"]["Deployment"] & {
+            /** @description source.type upload only: PUT the tar.zst archive here, then call start */
+            upload?: {
+                url: string;
+                headers: {
+                    [key: string]: string;
+                };
+                max_bytes: number;
+                /** Format: date-time */
+                expires_at: string;
+            } | null;
+        };
+        DeploymentPage: {
+            data: components["schemas"]["Deployment"][];
+            next_cursor: string | null;
+        };
+        CreateDeploymentRequest: {
+            source: {
+                /** @enum {string} */
+                type: "git" | "upload" | "images";
+                /** @description git: commit of the linked repository (or use branch) */
+                sha?: string;
+                /** @description git: deploy the head of this branch */
+                branch?: string;
+                /** @description upload: digest of the archive, checked by the builder */
+                sha256?: string;
+                /** @description upload: archive size */
+                size_bytes?: number;
+                /** @description images: service name → image@sha256:… */
+                images?: {
+                    [key: string]: string;
+                };
+                /** @description images: the content of oxarium.toml, if the repository has one */
+                config?: string;
+                /** @description images: the migration files (the control plane cannot read the repository) */
+                migrations?: components["schemas"]["MigrationFile"][];
+                /** @description images: the seed SQL for preview databases */
+                seed?: string;
+            };
+            git?: components["schemas"]["DeploymentGit"];
+            /** @description Send to the project's production environment id together with a branch to deploy to that branch's preview environment, creating it when missing (the answer's environment_id is the preview's). */
+            preview?: {
+                branch: string;
+            };
+        };
+        PromoteRequest: {
+            /**
+             * Format: uuid
+             * @description null = the project's production environment
+             */
+            environment_id?: string | null;
+        };
+        RollbackRequest: {
+            /**
+             * Format: uuid
+             * @description null = the previous ready deployment
+             */
+            deployment_id?: string | null;
+        };
+        /** @enum {string} */
+        LogStream: "stdout" | "stderr" | "system" | "build";
+        LogLine: {
+            /** Format: date-time */
+            ts: string;
+            stream: components["schemas"]["LogStream"];
+            /** Format: uuid */
+            service_id?: string | null;
+            service_name?: string | null;
+            /** Format: uuid */
+            instance_id?: string | null;
+            /** Format: uuid */
+            deployment_id?: string | null;
+            /** @description At most 16 KiB; invalid UTF-8 is replaced */
+            line: string;
+        };
+        LogPage: {
+            data: components["schemas"]["LogLine"][];
+            /** @description Continue the scan from here (more lines, or the scan budget ran out) */
+            next_cursor: string | null;
+            /** @description false when the scan budget ended before the whole time range was read */
+            complete: boolean;
+        };
+        /** @enum {string} */
+        DomainStatus: "pending_verification" | "pending_dns" | "issuing" | "active" | "failed";
+        DnsRecord: {
+            /** @enum {string} */
+            type: "TXT" | "CNAME" | "A" | "AAAA";
+            name: string;
+            value: string;
+            /** @enum {string} */
+            purpose: "ownership" | "routing";
+            /** @description Seen at the last check */
+            found: boolean;
+        };
+        Domain: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** Format: uuid */
+            service_id: string;
+            hostname: string;
+            /**
+             * @description default = the generated hostname under APPS_DOMAIN (cannot be deleted)
+             * @enum {string}
+             */
+            kind: "default" | "custom";
+            status: components["schemas"]["DomainStatus"];
+            status_message: null | ("dns_mismatch" | "acme_failed" | "caa_forbids" | "verification_timeout");
+            /** @description Another hostname of the same service */
+            redirect_to: string | null;
+            dns_records: components["schemas"]["DnsRecord"][];
+            /** Format: date-time */
+            certificate_expires_at: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DomainList: {
+            data: components["schemas"]["Domain"][];
+        };
+        CreateDomainRequest: {
+            /** @description Lower-case DNS name (IDNs as punycode), no wildcard */
+            hostname: string;
+            /** Format: uuid */
+            service_id: string;
+            redirect_to?: string | null;
+        };
+        DeploySettings: {
+            /**
+             * @description approval: every production deployment waits for an admin
+             * @enum {string}
+             */
+            production_deploys: "auto" | "approval";
+            /**
+             * Format: uuid
+             * @description Environment whose variables a new preview copies; null = none
+             */
+            preview_variables_from: string | null;
+            preview_ttl_days: number;
+            /** @description Set by the instance; read-only */
+            preview_limit: number;
+        };
+        UpdateDeploySettingsRequest: {
+            /** @enum {string} */
+            production_deploys?: "auto" | "approval";
+            /** Format: uuid */
+            preview_variables_from?: string | null;
+            preview_ttl_days?: number;
+        };
+        RepositoryLink: {
+            /** @enum {string} */
+            provider: "github";
+            installation_id: number;
+            /** @example oxarium/template-next */
+            repository: string;
+            production_branch: string;
+            /** @enum {string} */
+            previews: "pull_requests" | "all_branches" | "off";
+            linked_by: components["schemas"]["Actor"];
+            /** Format: date-time */
+            linked_at: string;
+        };
+        LinkRepositoryRequest: {
+            installation_id: number;
+            repository: string;
+            /** @description null = the repository's default branch */
+            production_branch?: string | null;
+            /**
+             * @default pull_requests
+             * @enum {string}
+             */
+            previews: "pull_requests" | "all_branches" | "off";
+        };
+        GithubInstallation: {
+            installation_id: number;
+            account_login: string;
+            /** @enum {string} */
+            account_type: "User" | "Organization";
+            /** @enum {string} */
+            repository_selection: "all" | "selected";
+            suspended: boolean;
+            /** Format: date-time */
+            linked_at: string;
+            /**
+             * Format: uuid
+             * @description The workspace it is linked to
+             */
+            workspace_id: string;
+        };
+        GithubInstallationList: {
+            data: components["schemas"]["GithubInstallation"][];
+            /** @description GitHub URL that installs the app; carries a one-time state bound to this workspace and account */
+            install_url: string;
+        };
+        LinkGithubInstallationRequest: {
+            installation_id: number;
+            /** @description The state GitHub sent back; signed, single use, 10 min, bound to a workspace and to the signed-in account */
+            state: string;
+        };
+        GithubRepository: {
+            full_name: string;
+            private: boolean;
+            default_branch: string;
+        };
+        GithubRepositoryPage: {
+            data: components["schemas"]["GithubRepository"][];
+            next_cursor: string | null;
+        };
+        GithubApp: {
+            app_id: number;
+            slug: string;
+            html_url: string;
+            /** Format: date-time */
+            registered_at: string;
+        };
+        RegisterGithubAppRequest: {
+            /** @description Sent back by GitHub after the manifest was submitted */
+            code: string;
+            state: string;
+        };
+        RegistryCredentialList: {
+            data: {
+                host: string;
+                username: string;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+        };
+        SetRegistryCredentialRequest: {
+            username: string;
+            /** @description Write-only */
+            password: string;
+        };
+        RegistryToken: {
+            token: string;
+            /** @description Same value; some clients read this name */
+            access_token?: string;
+            /** @example 300 */
+            expires_in: number;
+            /** Format: date-time */
+            issued_at: string;
+        };
     };
     responses: {
         /** @description Error (RFC 9457) */
@@ -4450,6 +7146,10 @@ export interface components {
         WorkloadId: string;
         DatabaseId: string;
         DbSessionId: string;
+        ServiceId: string;
+        DeploymentId: string;
+        DomainId: string;
+        GithubInstallationId: number;
         ExtensionName: components["schemas"]["ExtensionName"];
         /** @description Retry of a request whose approval was granted (database.session, database.query). Single use, 1 h. */
         ApprovalHeader: string;

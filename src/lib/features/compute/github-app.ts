@@ -3,6 +3,7 @@ import { draftApi, unwrap } from '#lib/api/client.js';
 import { toApiError } from '#lib/api/errors.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import type { GithubApp } from './deploys-api';
+import './errors';
 
 export const githubAppKey = ['admin', 'github-app'] as const;
 

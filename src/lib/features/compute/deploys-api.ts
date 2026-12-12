@@ -5,6 +5,7 @@ import { draftApi, unwrap } from '#lib/api/client.js';
 import { hasCode } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+import './errors';
 
 type Schemas = components['schemas'];
 export type DeploySettings = Schemas['DeploySettings'];
@@ -102,7 +103,8 @@ export const installationsQuery = (workspaceId: string) =>
 				);
 				return { configured: true, data: list.data, installUrl: list.install_url };
 			} catch (error) {
-				if (hasCode(error, 'conflict')) return { configured: false };
+				// `conflict` is what a server older than the code answered.
+				if (hasCode(error, 'github_not_configured', 'conflict')) return { configured: false };
 				throw error;
 			}
 		}

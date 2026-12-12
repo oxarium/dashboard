@@ -4,6 +4,7 @@ import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+import './errors';
 
 type Schemas = components['schemas'];
 export type ServiceKind = Schemas['ServiceKind'];

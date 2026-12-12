@@ -72,7 +72,7 @@ export type MockPillars = {
 	values?: Record<string, Record<string, AttributeValue>>;
 	/** The project's own payment connections; none = the workspace's apply. */
 	connections: Connection[];
-	billing: Omit<BillingSettings, 'project_id' | 'reference_prefix'>;
+	billing: Omit<BillingSettings, 'project_id' | 'reference_prefix' | 'locked'>;
 	products: Product[];
 	payments: MockPayment[];
 	subscriptions?: Subscription[];

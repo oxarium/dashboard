@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 // The areas that add their own codes (see `addErrorCopy`): with them loaded, the contract is covered.
 import '#lib/features/auth/setup-errors.js';
+import '#lib/features/compute/errors.js';
 import '#lib/features/databases/api.js';
 import '#lib/features/fleet/api.js';
 import { locales } from '#lib/paraglide/runtime.js';
@@ -119,7 +120,7 @@ describe('toApiError', () => {
 				{ field: 'name', code: 'required', message: 'x' }
 			]
 		});
-		expect(error.code).toBe('validation_failed');
+		expect(error.code).toBe('tier_limit_exceeded');
 		expect(error.limits).toEqual({ replicas: 1, sleep_after_s: null });
 		expect(error.fields.replicas).toBe(fieldMessage('replicas', 'tier_limit'));
 		expect(toApiError({ status: 404, code: 'not_found', title: 'x' }).limits).toEqual({});

@@ -62,7 +62,8 @@
 					<Table.Cell>
 						{@const database =
 							instance.kind === 'postgres'
-								? (databases?.get(instance.id) ?? databases?.get(instance.workload_id))
+								? (databases?.get(instance.id) ??
+									(instance.workload_id ? databases?.get(instance.workload_id) : undefined))
 								: undefined}
 						{#if show === 'workload' && database}
 							<a
@@ -72,15 +73,15 @@
 								{instance.workload_name}
 								<span class="font-normal text-gray-11">· {database.ref}</span>
 							</a>
-						{:else if show === 'workload' && instance.kind === 'postgres'}
-							<span class="font-mono text-[13px] font-medium">{instance.workload_name}</span>
-						{:else if show === 'workload'}
+						{:else if show === 'workload' && instance.workload_id}
 							<a
 								href={to.workload(instance.workload_id)}
 								class="font-mono text-[13px] font-medium hover:underline"
 							>
 								{instance.workload_name}
 							</a>
+						{:else if show === 'workload'}
+							<span class="font-mono text-[13px] font-medium">{instance.workload_name}</span>
 						{:else}
 							<a
 								href={to.node(instance.node_id)}

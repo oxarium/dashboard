@@ -77,6 +77,7 @@ function move(
 		id: uuid(Date.parse(at)),
 		ledger: ledger.name,
 		user_id: user.id,
+		email: user.email,
 		direction,
 		amount,
 		balance_after: next,
