@@ -6,6 +6,7 @@
 	import type { Invitation, Member, MeResponse, Role } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Monogram from '#lib/components/common/Monogram.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -149,14 +150,17 @@
 				{#each members.data ?? [] as member (member.account_id)}
 					<Table.Row>
 						<Table.Cell>
-							<div class="grid leading-tight">
-								<span class="font-medium">
-									{member.name}
-									{#if member.account_id === shell.account.id}
-										<span class="text-sm font-normal text-gray-11">({m.members_you()})</span>
-									{/if}
-								</span>
-								<span class="text-sm text-gray-11">{member.email}</span>
+							<div class="flex min-w-0 items-center gap-3">
+								<Monogram name={member.name} seed={member.account_id} class="size-8 text-[13px]" />
+								<div class="grid min-w-0 leading-tight">
+									<span class="font-medium">
+										{member.name}
+										{#if member.account_id === shell.account.id}
+											<span class="text-sm font-normal text-gray-11">({m.members_you()})</span>
+										{/if}
+									</span>
+									<span class="text-sm text-gray-11">{member.email}</span>
+								</div>
 							</div>
 						</Table.Cell>
 						<Table.Cell>

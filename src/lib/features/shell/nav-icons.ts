@@ -104,6 +104,12 @@ export const NAV_ICONS = {
 		['path', { d: 'M4 12h16' }],
 		['path', { d: 'M4 19h16' }]
 	],
+	'monitor-smartphone': [
+		['path', { d: 'M10 14v4' }],
+		['path', { d: 'M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7' }],
+		['path', { d: 'M7 18h4' }],
+		['rect', { x: '15', y: '9', width: '7', height: '12', rx: '2' }]
+	],
 	search: [
 		['path', { d: 'm21 21-4.34-4.34' }],
 		['circle', { cx: '11', cy: '11', r: '8' }]
@@ -152,6 +158,10 @@ export const NAV_ICONS = {
 		['path', { d: 'M21 5h-7' }],
 		['path', { d: 'M8 10v4' }],
 		['path', { d: 'M8 12H3' }]
+	],
+	'user-round': [
+		['circle', { cx: '12', cy: '8', r: '5' }],
+		['path', { d: 'M20 21a8 8 0 0 0-16 0' }]
 	],
 	users: [
 		['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }],

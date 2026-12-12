@@ -2,6 +2,17 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/*
+ * The ui components (shadcn-svelte) write state as data-open:, data-checked:, data-active:,
+ * data-horizontal:; bits-ui marks it as data-state="…" and data-orientation="…". Without these
+ * the open/close motion, the checked box, the active tab and the tab list's direction are lost.
+ */
+@custom-variant data-open (&[data-state='open']);
+@custom-variant data-closed (&[data-state='closed']);
+@custom-variant data-checked (&[data-state='checked']);
+@custom-variant data-active (&[data-state='active']);
+@custom-variant data-horizontal (&[data-orientation='horizontal']);
+@custom-variant data-vertical (&[data-orientation='vertical']);
 
 /* ------------------------------------------------------------------ fonts (self-hosted, subset) */
 @font-face {

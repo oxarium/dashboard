@@ -52,19 +52,19 @@
 	</a>
 {/snippet}
 
-{#snippet entry(item: NavItem)}
+{#snippet entry(item: NavItem | PlainNavItem)}
 	<a
 		href={item.href}
 		aria-current={isActive(pathname, item.href, item.exact) ? 'page' : undefined}
 		onclick={onnavigate}
-		class={cn(link, item.divider && 'mt-3')}
+		class={cn(link, 'divider' in item && item.divider && 'mt-3')}
 	>
 		<NavIcon
 			name={item.icon}
 			class="size-4 shrink-0 text-gray-10 transition-colors group-hover/link:text-foreground group-aria-[current=page]/link:text-accent-text"
 		/>
 		<span class="truncate">{item.label}</span>
-		{#if item.badge === 'approvals' && pending > 0}
+		{#if 'badge' in item && item.badge === 'approvals' && pending > 0}
 			<span
 				class="ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning-subtle px-1.5 text-[11px] font-semibold text-warning-text tabular-nums ring-1 ring-warning-line"
 			>
@@ -74,19 +74,6 @@
 			</span>
 		{/if}
 	</a>
-{/snippet}
-
-{#snippet plain(items: PlainNavItem[])}
-	{#each items as item (item.id)}
-		<a
-			href={item.href}
-			aria-current={isActive(pathname, item.href, item.exact) ? 'page' : undefined}
-			onclick={onnavigate}
-			class={link}
-		>
-			<span class="truncate">{item.label}</span>
-		</a>
-	{/each}
 {/snippet}
 
 <div class={cn('flex w-60 shrink-0 flex-col gap-3 overflow-y-auto px-3 pt-1 pb-3', className)}>
@@ -107,13 +94,17 @@
 		{#if ws}{@render back(ws.name)}{/if}
 		<p class="px-2.5 text-sm font-semibold">{m.nav_servers()}</p>
 		<nav aria-label={m.nav_servers_label()} class="grid gap-0.5">
-			{@render plain(serversNav(shell))}
+			{#each serversNav(shell) as item (item.id)}
+				{@render entry(item)}
+			{/each}
 		</nav>
 	{:else if inAccount}
 		{#if ws}{@render back(ws.name)}{/if}
 		<p class="px-2.5 text-sm font-semibold">{m.nav_account()}</p>
 		<nav aria-label={m.nav_account_label()} class="grid gap-0.5">
-			{@render plain(accountNav())}
+			{#each accountNav() as item (item.id)}
+				{@render entry(item)}
+			{/each}
 		</nav>
 	{:else if ws}
 		<nav aria-label={m.nav_workspace_label()} class="flex min-h-0 flex-1 flex-col gap-0.5">

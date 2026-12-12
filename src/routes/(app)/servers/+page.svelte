@@ -29,17 +29,19 @@
 	}));
 	const stuck = $derived((workloads.data ?? []).filter((w) => w.status.unschedulable_reason));
 
-	type Count = { health: NodeHealth | null; label: string; value: number | undefined };
-	const counts = $derived.by<Count[]>(() => {
-		const n = overview.data?.nodes;
-		return [
-			{ health: null, label: m.servers_total(), value: n?.total },
-			{ health: 'healthy', label: healthView('healthy').label, value: n?.healthy },
-			{ health: 'suspect', label: healthView('suspect').label, value: n?.suspect },
-			{ health: 'down', label: healthView('down').label, value: n?.down },
-			{ health: 'unknown', label: healthView('unknown').label, value: n?.unknown }
-		];
-	});
+	// The states that have servers in them, worst first; a state with none is not shown.
+	const FILL: Record<NodeHealth, string> = {
+		down: 'bg-danger',
+		suspect: 'bg-warning-solid',
+		unknown: 'bg-gray-8',
+		healthy: 'bg-success-solid'
+	};
+	const total = $derived(overview.data?.nodes.total);
+	const parts = $derived(
+		(['down', 'suspect', 'unknown', 'healthy'] as const)
+			.map((health) => ({ health, value: overview.data?.nodes[health] ?? 0 }))
+			.filter((part) => part.value > 0)
+	);
 </script>
 
 <PageHeader title={m.nav_servers()}>
@@ -57,41 +59,44 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<dl class="mb-6 grid grid-cols-2 overflow-hidden card sm:grid-cols-5">
-		{#each counts as count (count.label)}
-			{@const attention =
-				(count.health === 'suspect' || count.health === 'down') && (count.value ?? 0) > 0}
-			<div
-				class="relative border-line px-4 py-3 not-last:border-r max-sm:nth-[2n]:border-r-0 max-sm:nth-[n+3]:border-t"
-			>
-				<dt class="text-sm text-gray-11">
-					{#if count.health}
-						<StatusBadge view={{ ...healthView(count.health), label: count.label }} />
-					{:else}
-						{count.label}
-					{/if}
-				</dt>
-				<dd
-					class="mt-1 text-xl font-semibold tabular-nums {attention
-						? count.health === 'down'
-							? 'text-danger-text'
-							: 'text-warning-text'
-						: ''}"
+	<section
+		aria-label={m.servers_health()}
+		class="mb-6 flex flex-wrap items-center gap-x-10 gap-y-4 card px-5 py-4"
+	>
+		<p class="grid gap-0.5">
+			{#if total === undefined}
+				<Skeleton class="h-9 w-12" />
+			{:else}
+				<a
+					href={to.nodes()}
+					class="w-fit rounded text-3xl leading-9 font-semibold tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					{#if count.value === undefined}
-						<Skeleton class="h-7 w-10" />
-					{:else}
-						<a
-							href={count.health ? withQuery(to.nodes(), { health: count.health }) : to.nodes()}
-							class="outline-none after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-						>
-							{formatNumber(count.value)}
-						</a>
-					{/if}
-				</dd>
+					{formatNumber(total)}
+				</a>
+			{/if}
+			<span class="text-sm text-gray-11">{m.servers_total()}</span>
+		</p>
+		<div class="grid min-w-56 flex-1 gap-2.5">
+			<div class="flex h-2 gap-0.5 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
+				{#each parts as part (part.health)}
+					<span class="h-full {FILL[part.health]}" style:flex-grow={part.value}></span>
+				{/each}
 			</div>
-		{/each}
-	</dl>
+			<ul class="flex min-h-5 flex-wrap gap-x-6 gap-y-1">
+				{#each parts as part (part.health)}
+					<li>
+						<a
+							href={withQuery(to.nodes(), { health: part.health })}
+							class="flex items-center gap-1.5 rounded text-[13px] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<span class="font-semibold tabular-nums">{formatNumber(part.value)}</span>
+							<StatusBadge view={healthView(part.health)} />
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	</section>
 
 	{#if unschedulable > 0}
 		<section

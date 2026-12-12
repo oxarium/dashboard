@@ -179,27 +179,58 @@ export function serversEntry(shell: Shell): NavItem | null {
 		: null;
 }
 
-export type PlainNavItem = { id: string; label: string; href: ResolvedPathname; exact?: boolean };
+export type PlainNavItem = Pick<NavItem, 'id' | 'label' | 'href' | 'icon' | 'exact'>;
 
 /** Sections of the Servers area, for the sidebar and the command palette. */
 export function serversNav(shell: Pick<Shell, 'has'>): PlainNavItem[] {
 	return [
-		{ id: 'servers-overview', label: m.nav_overview(), href: to.servers(), exact: true },
-		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes() },
-		{ id: 'servers-workloads', label: m.nav_workloads(), href: to.workloads() },
+		{
+			id: 'servers-overview',
+			label: m.nav_overview(),
+			href: to.servers(),
+			icon: 'house',
+			exact: true
+		},
+		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes(), icon: 'server' },
+		{ id: 'servers-workloads', label: m.nav_workloads(), href: to.workloads(), icon: 'boxes' },
 		...(shell.has('databases')
-			? [{ id: 'servers-databases', label: m.nav_databases(), href: to.adminDatabases() }]
+			? [
+					{
+						id: 'servers-databases',
+						label: m.nav_databases(),
+						href: to.adminDatabases(),
+						icon: 'database' as const
+					}
+				]
 			: []),
-		{ id: 'servers-operators', label: m.nav_operators(), href: to.operators() },
-		{ id: 'servers-audit', label: m.nav_audit(), href: to.serversAudit() }
+		{ id: 'servers-operators', label: m.nav_operators(), href: to.operators(), icon: 'users' },
+		{ id: 'servers-audit', label: m.nav_audit(), href: to.serversAudit(), icon: 'activity' }
 	];
 }
 
 export function accountNav(): PlainNavItem[] {
 	return [
-		{ id: 'account-profile', label: m.nav_profile(), href: to.account(), exact: true },
-		{ id: 'account-security', label: m.nav_security(), href: to.security(), exact: true },
-		{ id: 'account-sessions', label: m.nav_sessions(), href: to.sessions(), exact: true }
+		{
+			id: 'account-profile',
+			label: m.nav_profile(),
+			href: to.account(),
+			icon: 'user-round',
+			exact: true
+		},
+		{
+			id: 'account-security',
+			label: m.nav_security(),
+			href: to.security(),
+			icon: 'shield-check',
+			exact: true
+		},
+		{
+			id: 'account-sessions',
+			label: m.nav_sessions(),
+			href: to.sessions(),
+			icon: 'monitor-smartphone',
+			exact: true
+		}
 	];
 }
 

@@ -16,12 +16,14 @@ const ICONS = [
 	'house',
 	'key-round',
 	'menu',
+	'monitor-smartphone',
 	'search',
 	'server',
 	'settings',
 	'shield-exclamation-point',
 	'shield-check',
 	'sliders-horizontal',
+	'user-round',
 	'users',
 	'wallet'
 ];

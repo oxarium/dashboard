@@ -9,7 +9,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { analyticsQuery } from '#lib/features/analytics/api.js';
-	import { approvalActionLabel } from '#lib/features/approvals/actions.js';
+	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import { actionLabel, auditDetail } from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
@@ -348,9 +348,6 @@
 							<tile.icon class="size-4" aria-hidden="true" />
 						</span>
 						<span class="truncate text-sm font-medium">{tile.name}</span>
-						{#if tile.trend}
-							<Sparkline values={tile.trend} width={40} height={20} class="ml-auto shrink-0" />
-						{/if}
 					</span>
 					{#if !tile.available}
 						<span class="mt-auto text-[13px] text-gray-11">{m.overview_not_here()}</span>
@@ -382,6 +379,9 @@
 								{:else}
 									{#if tile.delta}<span class="font-medium text-foreground">{tile.delta}</span>{/if}
 									{#if tile.note}<span class="truncate">{tile.note}</span>{/if}
+								{/if}
+								{#if tile.trend}
+									<Sparkline values={tile.trend} width={44} height={18} class="ml-auto shrink-0" />
 								{/if}
 							</span>
 						</span>
@@ -507,56 +507,11 @@
 	</div>
 
 	{#if admin && shell.has('approvals')}
-		<section aria-labelledby="overview-waiting" class="min-w-0">
-			<div class="mb-3 flex min-h-7 items-center gap-2">
-				<h2 id="overview-waiting" class="text-base font-semibold">{m.overview_waiting()}</h2>
-				{#if waiting.length > 0}
-					<span
-						class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-subtle px-1.5 text-xs font-semibold text-warning-text tabular-nums ring-1 ring-warning-line"
-					>
-						{waiting.length}
-					</span>
-				{/if}
-			</div>
-			{#if approvals.isPending}
-				<div class="grid gap-3 card p-4" aria-busy="true">
-					<Skeleton class="h-4 w-3/4" /><Skeleton class="h-3.5 w-1/2" />
-				</div>
-			{:else if waiting.length === 0}
-				<p class="flex items-center justify-center gap-2 hollow px-4 py-6 text-sm text-gray-11">
-					<CheckIcon class="size-4 text-success-text" aria-hidden="true" />
-					{m.approvals_empty()}
-				</p>
-			{:else}
-				<ul class="divide-y divide-line card">
-					{#each waiting.slice(0, 4) as approval (approval.id)}
-						<li class="grid gap-1 px-4 py-3 text-sm">
-							<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
-								<span class="font-medium">{approvalActionLabel(approval.action)}</span>
-								{#if approval.resource.key ?? approval.resource.database_ref}
-									<code class="rounded bg-gray-3 px-1.5 font-mono text-[12px]">
-										{approval.resource.key ?? approval.resource.database_ref}
-									</code>
-								{/if}
-							</p>
-							<p class="flex flex-wrap items-center gap-x-1.5 text-[13px] text-gray-11">
-								<ActorLabel actor={approval.requested_by} />
-								<span aria-hidden="true">·</span>
-								<span class="font-mono text-[12px]">{approval.resource.environment_name}</span>
-								<span aria-hidden="true">·</span>
-								<RelativeTime iso={approval.requested_at} />
-							</p>
-						</li>
-					{/each}
-					<li class="p-2">
-						<Button variant="outline" size="sm" class="w-full" href={to.approvals(ws.slug)}>
-							{m.overview_review()}
-							<ArrowRightIcon aria-hidden="true" />
-						</Button>
-					</li>
-				</ul>
-			{/if}
-		</section>
+		<WaitingList
+			approvals={approvals.isPending ? undefined : waiting}
+			href={to.approvals(ws.slug)}
+			headingId="overview-waiting"
+		/>
 	{/if}
 </div>
 

@@ -171,7 +171,10 @@ test('every screen renders without errors or policy violations', async ({ page }
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
-	const project = await page.locator('main table a').first().getAttribute('href');
+	const project = await page
+		.locator('main ul[aria-labelledby="overview-projects"] a')
+		.first()
+		.getAttribute('href');
 	expect(project).toBeTruthy();
 
 	const screens = [

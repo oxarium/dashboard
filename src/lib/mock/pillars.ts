@@ -395,10 +395,9 @@ function billingSummary(db: MockDb, project: MockProject, state: MockPillars): B
 			failed_30d: recent('failed') + recent('expired')
 		},
 		awaiting_review: state.payments.filter((p) => p.status === 'awaiting_review').length,
-		active_subscriptions: Math.round(
-			state.payments.filter((p) => p.status === 'paid').length *
-				(state.products.some((p) => p.kind === 'subscription' && p.active) ? 0.35 : 0)
-		),
+		active_subscriptions: (state.subscriptions ?? []).filter(
+			(sub) => sub.status === 'active' || sub.status === 'ending'
+		).length,
 		daily
 	};
 }
