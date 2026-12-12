@@ -11,6 +11,7 @@ import type {
 import type {
 	BillingSettings,
 	Connection,
+	Entitlement,
 	Payment,
 	PaymentDetail,
 	PaymentMethod,
@@ -75,6 +76,8 @@ export type MockPillars = {
 	products: Product[];
 	payments: MockPayment[];
 	subscriptions?: Subscription[];
+	/** Access granted or revoked by hand, by user id. */
+	access?: Record<string, { granted: Entitlement[]; revoked: string[] }>;
 	/** Start of payment references, which is how the platform tells projects apart (BL-06). */
 	reference_prefix: string;
 	/** Visitors on an ordinary day; 0 = the script was never installed. */

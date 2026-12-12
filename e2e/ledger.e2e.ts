@@ -108,3 +108,59 @@ test('ledgers: totals, entries of one person, adjust with a floor, create and de
 
 	expect(problems).toEqual([]);
 });
+
+test('a person: access from a subscription, granted and revoked by hand, first credit', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	await page.goto(`${page.url()}/billing/subscriptions`);
+	// A subscriber: what they pay for is their access.
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Active', exact: true }).click();
+	await expect(page.locator('tbody tr').first()).toContainText('Active');
+	await page.locator('tbody tr').first().getByRole('link').click();
+	await expect(page).toHaveURL(/\/auth\/users\/[^/]+$/);
+	const access = page.getByRole('region', { name: 'Access' });
+	const items = access.getByRole('listitem');
+	await expect(items.filter({ hasText: 'pro' })).toContainText('Subscription');
+	const before = await items.count();
+
+	// Granting asks for a reason; the new line says it was by hand and has no end.
+	await access.getByRole('button', { name: 'Grant access' }).click();
+	const grant = page.getByRole('dialog', { name: 'Grant access' });
+	await grant.getByLabel('Access', { exact: true }).fill('beta');
+	await grant.getByRole('button', { name: 'Grant access' }).click();
+	await expect(grant.getByText('Required')).toBeVisible();
+	await grant.getByLabel('Reason').fill('Early tester');
+	await grant.getByRole('button', { name: 'Grant access' }).click();
+	await expect(grant).toHaveCount(0);
+	const beta = items.filter({ hasText: 'beta' });
+	await expect(beta).toContainText('By hand');
+	await expect(beta).toContainText('No end');
+	await beta.getByRole('button', { name: 'Revoke beta' }).click();
+	const revoke = page.getByRole('dialog', { name: /^Revoke beta from .+@example\.com\?$/ });
+	await revoke.getByLabel('Reason').fill('Test ended');
+	await revoke.getByRole('button', { name: 'Revoke' }).click();
+	await expect(revoke).toHaveCount(0);
+	await expect(items).toHaveCount(before);
+
+	// Balances: every ledger the project can use, also before the first entry.
+	const balances = page.getByRole('region', { name: 'Balances' });
+	const credits = balances.getByRole('listitem').filter({ hasText: 'credits' });
+	await expect(credits).toContainText(/[\d,]+ credits/);
+	const held = Number((await credits.locator('span.tabular-nums').innerText()).replace(/\D/g, ''));
+	await credits.getByRole('button', { name: 'Adjust credits' }).click();
+	const adjust = page.getByRole('dialog', { name: /^Adjust .+@example\.com$/ });
+	await adjust.getByLabel('Amount (credits)').fill('100');
+	await adjust.getByLabel('Reason').fill('Welcome gift');
+	await adjust.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(adjust).toHaveCount(0);
+	await expect(credits).toContainText(`${(held + 100).toLocaleString('en-US')} credits`);
+
+	expect(problems).toEqual([]);
+});

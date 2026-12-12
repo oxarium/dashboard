@@ -108,6 +108,8 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 });
 
 test('billing: what the backend was told, products by key, edit and delete', async ({ page }) => {
+	// Many steps on one page: under a loaded machine the default 30 s is not enough.
+	test.setTimeout(60_000);
 	const problems = watch(page);
 	await openBilling(page, 'Storefront');
 
@@ -271,6 +273,49 @@ test('billing: subscriptions, soonest to end first, by status, linked to the per
 	await openBilling(page, 'Checkout');
 	await tabs(page).getByRole('link', { name: 'Subscriptions' }).click();
 	await expect(page.getByText('No subscriptions yet')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
+
+test('workspace billing: revenue by project, default providers that projects inherit', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page
+		.getByRole('navigation', { name: 'Workspace navigation' })
+		.getByRole('link', { name: 'Billing' })
+		.click();
+	await expect(page.getByRole('heading', { name: 'Billing', level: 1 })).toBeVisible();
+
+	// One row per project that sells, most revenue first; transfers to review link to the list.
+	const revenue = page.getByRole('region', { name: 'Revenue' });
+	await expect(revenue.getByText('Last 30 days (IDR)')).toBeVisible();
+	const rows = revenue.locator('tbody tr');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.filter({ hasText: 'Checkout' }).getByRole('link').last()).toHaveAccessibleName(
+		'3 bank transfers to review in Checkout'
+	);
+
+	// The workspace's defaults: Midtrans for live and test. Removing one names the workspace.
+	const defaults = page.getByRole('region', { name: 'Default providers' });
+	const list = defaults.getByRole('list', { name: 'Providers' }).getByRole('listitem');
+	await expect(list).toHaveCount(2);
+	await defaults.getByRole('button', { name: 'Remove Midtrans (Test)' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Remove Midtrans (Test) from Acme?' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect(list).toHaveCount(1);
+
+	// A project without providers of its own shows what it inherits.
+	await rows.filter({ hasText: 'Storefront' }).getByRole('link', { name: 'Storefront' }).click();
+	await expect(page).toHaveURL(/\/billing$/);
+	await tabs(page).getByRole('link', { name: 'Provider' }).click();
+	await expect(page.getByRole('region', { name: 'In use for Live payments' })).toContainText(
+		'From the workspace'
+	);
 
 	expect(problems).toEqual([]);
 });

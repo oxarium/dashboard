@@ -143,7 +143,7 @@
 			class="mb-5"
 			stats={[
 				{ label: m.ledger_total(), value: ledgerAmount(ledger.total, ledger) },
-				{ label: m.ledger_col_user(), value: formatNumber(ledger.accounts) },
+				{ label: m.ledger_users(), value: formatNumber(ledger.accounts) },
 				{
 					label: m.ledger_floor(),
 					value: ledgerAmount(ledger.allow_negative ? ledger.min_balance : 0, ledger)

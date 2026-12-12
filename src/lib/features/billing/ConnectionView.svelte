@@ -21,6 +21,7 @@
 	import {
 		billingKeys,
 		connectionsQuery,
+		type BillingOwner,
 		deleteConnection,
 		PROVIDER_SPEC,
 		PROVIDERS,
@@ -34,18 +35,22 @@
 
 	/**
 	 * Where the money goes. A project uses its own connections when it has any, otherwise the
-	 * workspace's; `mode` is what the selected environment takes (production: live).
+	 * workspace's; `mode` is what the selected environment takes (production: live). For the
+	 * workspace itself there is no environment: its defaults are listed for both modes.
 	 */
-	let {
-		projectId,
-		projectName,
-		mode: current
-	}: { projectId: string; projectName: string; mode: PaymentMode } = $props();
+	let { owner, mode: current = 'live' }: { owner: BillingOwner; mode?: PaymentMode } = $props();
+	const project = $derived(owner.kind === 'project');
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
-	const connections = createQuery(() => connectionsQuery(projectId));
-	const refresh = () => queryClient.invalidateQueries({ queryKey: billingKeys.all(projectId) });
+	const connections = createQuery(() => connectionsQuery(owner));
+	// A workspace default reaches every project that has none of its own.
+	const refresh = () =>
+		queryClient.invalidateQueries(
+			project
+				? { queryKey: billingKeys.all(owner.id) }
+				: { predicate: (query) => query.queryKey[2] === 'billing' }
+		);
 
 	// --- what a checkout would use in this environment, method by method
 	const routes = $derived(
@@ -107,7 +112,7 @@
 		const chosen = provider;
 		await form.run(
 			async () => {
-				await putConnection(projectId, chosen, mode, {
+				await putConnection(owner, chosen, mode, {
 					enabled: true,
 					...(manual
 						? {
@@ -138,7 +143,7 @@
 	let removing = $state<Connection>();
 	let removeOpen = $state(false);
 	async function remove(connection: Connection) {
-		await deleteConnection(projectId, connection.provider, connection.mode);
+		await deleteConnection(owner, connection.provider, connection.mode);
 		await refresh();
 		toast.success(m.billing_connection_removed());
 	}
@@ -156,41 +161,43 @@
 {:else}
 	{@const own = connections.data.data}
 	<div class="grid max-w-2xl gap-5">
-		<section class="card" aria-labelledby="in-effect-heading">
-			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-3.5 pb-2.5">
-				<h2 id="in-effect-heading" class="text-base font-semibold">
-					{m.billing_in_effect({ mode: modeLabel(current) })}
-				</h2>
-				{#if inherited}
-					<span class="text-[13px] text-gray-11">{m.billing_from_workspace()}</span>
+		{#if project}
+			<section class="card" aria-labelledby="in-effect-heading">
+				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-3.5 pb-2.5">
+					<h2 id="in-effect-heading" class="text-base font-semibold">
+						{m.billing_in_effect({ mode: modeLabel(current) })}
+					</h2>
+					{#if inherited}
+						<span class="text-[13px] text-gray-11">{m.billing_from_workspace()}</span>
+					{/if}
+				</div>
+				{#if routes.length === 0}
+					<p class="border-t border-line px-4 py-3 text-sm text-warning-text">
+						{m.billing_no_connection_mode({ mode: modeLabel(current) })}
+					</p>
+				{:else}
+					<ul class="divide-y divide-line border-t border-line" aria-labelledby="in-effect-heading">
+						{#each routes as route (route.method)}
+							<li class="flex items-center gap-3 px-4 py-2 text-sm">
+								<span class="flex-1">{METHOD[route.method]()}</span>
+								<span class="font-medium">{PROVIDER[route.provider]()}</span>
+							</li>
+						{/each}
+					</ul>
 				{/if}
-			</div>
-			{#if routes.length === 0}
-				<p class="border-t border-line px-4 py-3 text-sm text-warning-text">
-					{m.billing_no_connection_mode({ mode: modeLabel(current) })}
-				</p>
-			{:else}
-				<ul class="divide-y divide-line border-t border-line" aria-labelledby="in-effect-heading">
-					{#each routes as route (route.method)}
-						<li class="flex items-center gap-3 px-4 py-2 text-sm">
-							<span class="flex-1">{METHOD[route.method]()}</span>
-							<span class="font-medium">{PROVIDER[route.provider]()}</span>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+			</section>
+		{/if}
 
 		{#if own.length > 0}
 			<section class="card" aria-labelledby="own-heading">
 				<h2 id="own-heading" class="px-4 pt-3.5 pb-2.5 text-base font-semibold">
-					{m.billing_own_connections()}
+					{project ? m.billing_own_connections() : m.billing_ws_connections()}
 				</h2>
 				<ul class="divide-y divide-line border-t border-line" aria-labelledby="own-heading">
 					{#each own as connection (connection.id)}
 						<li class="grid gap-2 px-4 py-3">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-								<ConnectionLine {connection} />
+								<ConnectionLine {connection} scope={false} />
 								{#if admin}
 									<div class="flex items-center gap-1">
 										<Button
@@ -406,11 +413,18 @@
 		{@const connection = removing}
 		<ConfirmDialog
 			bind:open={removeOpen}
-			title={m.billing_connection_follow_title({
-				provider: `${PROVIDER[connection.provider]()} (${modeLabel(connection.mode)})`,
-				project: projectName
-			})}
-			description={m.billing_connection_follow_body()}
+			title={project
+				? m.billing_connection_follow_title({
+						provider: `${PROVIDER[connection.provider]()} (${modeLabel(connection.mode)})`,
+						project: owner.name
+					})
+				: m.billing_connection_remove_title({
+						provider: `${PROVIDER[connection.provider]()} (${modeLabel(connection.mode)})`,
+						workspace: owner.name
+					})}
+			description={project
+				? m.billing_connection_follow_body()
+				: m.billing_connection_remove_ws_body()}
 			confirmLabel={m.action_remove()}
 			onConfirm={() => remove(connection)}
 		/>

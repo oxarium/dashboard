@@ -55,7 +55,12 @@ export type PostgresError = {
 	message: string | undefined;
 };
 
-const CODE_COPY: Record<ErrorCode, () => string> = {
+/**
+ * Copy for the codes any screen can meet. A code only one area answers with (the SQL console,
+ * the Servers area, first-time setup) is added by that area's API module with `addErrorCopy`,
+ * so its sentences load with the area instead of with every page.
+ */
+const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 	bad_request: m.error_bad_request,
 	validation_failed: m.error_validation_failed,
 	unauthenticated: m.error_unauthenticated,
@@ -66,8 +71,6 @@ const CODE_COPY: Record<ErrorCode, () => string> = {
 	forbidden: m.error_forbidden,
 	not_found: m.error_not_found,
 	conflict: m.error_conflict,
-	already_set_up: m.error_already_set_up,
-	setup_token_invalid: m.error_setup_token_invalid,
 	name_taken: m.error_name_taken,
 	email_taken: m.error_email_taken,
 	sign_in_required: m.error_sign_in_required,
@@ -76,16 +79,9 @@ const CODE_COPY: Record<ErrorCode, () => string> = {
 	production_protected: m.error_production_protected,
 	approval_not_pending: m.error_approval_not_pending,
 	mfa_setup_required: m.error_mfa_setup_required,
-	last_operator: m.error_last_operator,
-	node_not_drained: m.error_node_not_drained,
 	variable_managed: m.error_variable_managed,
-	database_exists: m.error_database_exists,
 	database_busy: m.error_database_busy,
 	database_not_ready: m.error_database_not_ready,
-	query_failed: m.error_query_failed,
-	extension_not_allowed: m.error_extension_not_allowed,
-	extension_in_use: m.error_extension_in_use,
-	restore_target_out_of_range: m.error_restore_target_out_of_range,
 	approval_invalid: m.error_approval_invalid,
 	rate_limited: m.error_rate_limited,
 	payload_too_large: m.error_payload_too_large,
@@ -94,7 +90,12 @@ const CODE_COPY: Record<ErrorCode, () => string> = {
 	unknown: m.error_unknown
 };
 
-export const ERROR_CODES = Object.keys(CODE_COPY) as ErrorCode[];
+export function addErrorCopy(copy: Partial<Record<ErrorCode, () => string>>): void {
+	Object.assign(CODE_COPY, copy);
+}
+
+/** Every code that has copy right now (what is loaded decides). */
+export const errorCodes = () => Object.keys(CODE_COPY) as ErrorCode[];
 
 export function isKnownCode(code: unknown): code is ErrorCode {
 	return typeof code === 'string' && Object.hasOwn(CODE_COPY, code);
@@ -102,7 +103,7 @@ export function isKnownCode(code: unknown): code is ErrorCode {
 
 /** One short sentence: what happened and what to do. */
 export function errorMessage(code: ErrorCode): string {
-	return CODE_COPY[code]();
+	return (CODE_COPY[code] ?? m.error_unknown)();
 }
 
 const FIELD_COPY: Record<string, (field: string) => string> = {

@@ -64,8 +64,14 @@ export const BILLING_NAME = /^[a-z][a-z0-9_]{0,39}$/;
 
 export type PaymentFilters = { status: PaymentStatus | ''; search: string };
 
+/** Whose connections: a project's own, or the defaults of its workspace. */
+export type BillingOwner = { kind: 'project' | 'workspace'; id: string; name: string };
+
 export const billingKeys = {
 	all: (projectId: string) => ['project', projectId, 'billing'] as const,
+	workspace: (workspaceId: string) => ['workspace', workspaceId, 'billing'] as const,
+	ownerConnections: (owner: BillingOwner) =>
+		[owner.kind, owner.id, 'billing', 'connections'] as const,
 	summary: (projectId: string, environmentId?: string) =>
 		['project', projectId, 'billing', 'summary', environmentId ?? 'production'] as const,
 	connections: (projectId: string) => ['project', projectId, 'billing', 'connections'] as const,
@@ -118,39 +124,65 @@ export const updateBillingSettings = (projectId: string, change: BillingSettings
 // ---------------------------------------------------------------- connections
 
 /** The project's own connections, and per mode and method the one a checkout would use. */
-export const connectionsQuery = (projectId: string) =>
+export const connectionsQuery = (owner: BillingOwner) =>
 	queryOptions({
-		queryKey: billingKeys.connections(projectId),
+		queryKey: billingKeys.ownerConnections(owner),
 		queryFn: () =>
 			unwrap(
-				draftApi.GET('/v1/projects/{project_id}/billing/connections', {
-					params: { path: { project_id: projectId } }
-				})
+				owner.kind === 'workspace'
+					? draftApi.GET('/v1/workspaces/{workspace_id}/billing/connections', {
+							params: { path: { workspace_id: owner.id } }
+						})
+					: draftApi.GET('/v1/projects/{project_id}/billing/connections', {
+							params: { path: { project_id: owner.id } }
+						})
 			)
 	});
 
+/** Revenue of every project of the workspace, per currency and per project (BL-11). */
+export const workspaceBillingQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: [...billingKeys.workspace(workspaceId), 'summary'] as const,
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/billing', {
+					params: { path: { workspace_id: workspaceId } }
+				})
+			),
+		staleTime: 60_000
+	});
+
 /**
- * Configures the project's own connection for a provider and mode. Credentials are checked with
+ * Configures the owner's connection for a provider and mode. Credentials are checked with
  * the provider, stored sealed and never returned (BL-02); left out, the stored ones stay.
  */
 export const putConnection = (
-	projectId: string,
+	owner: BillingOwner,
 	provider: Provider,
 	mode: PaymentMode,
 	input: ConnectionInput
 ) =>
 	unwrapWithStatus(
-		draftApi.PUT('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
-			params: { path: { project_id: projectId, provider, mode } },
-			body: input
-		})
+		owner.kind === 'workspace'
+			? draftApi.PUT('/v1/workspaces/{workspace_id}/billing/connections/{provider}/{mode}', {
+					params: { path: { workspace_id: owner.id, provider, mode } },
+					body: input
+				})
+			: draftApi.PUT('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
+					params: { path: { project_id: owner.id, provider, mode } },
+					body: input
+				})
 	);
 
-export const deleteConnection = (projectId: string, provider: Provider, mode: PaymentMode) =>
+export const deleteConnection = (owner: BillingOwner, provider: Provider, mode: PaymentMode) =>
 	unwrap(
-		draftApi.DELETE('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
-			params: { path: { project_id: projectId, provider, mode } }
-		})
+		owner.kind === 'workspace'
+			? draftApi.DELETE('/v1/workspaces/{workspace_id}/billing/connections/{provider}/{mode}', {
+					params: { path: { workspace_id: owner.id, provider, mode } }
+				})
+			: draftApi.DELETE('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
+					params: { path: { project_id: owner.id, provider, mode } }
+				})
 	);
 
 // ---------------------------------------------------------------- products
@@ -295,5 +327,48 @@ export const cancelSubscription = (projectId: string, subscriptionId: string) =>
 	unwrap(
 		draftApi.POST('/v1/projects/{project_id}/subscriptions/{subscription_id}/cancel', {
 			params: { path: { project_id: projectId, subscription_id: subscriptionId } }
+		})
+	);
+
+// ---------------------------------------------------------------- entitlements
+
+export type Entitlement = S['Entitlement'];
+
+export const entitlementsKey = (projectId: string, userId: string, environmentId?: string) =>
+	['project', projectId, 'billing', 'entitlements', userId, environmentId ?? 'production'] as const;
+
+/** What a person has access to in this project, whatever gave it to them (BL-09). */
+export const entitlementsQuery = (projectId: string, userId: string, environmentId?: string) =>
+	queryOptions({
+		queryKey: entitlementsKey(projectId, userId, environmentId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/users/{user_id}/entitlements', {
+						params: {
+							path: { project_id: projectId, user_id: userId },
+							query: environmentId ? { environment_id: environmentId } : {}
+						}
+					})
+				)
+			).data
+	});
+
+/** Grants or revokes by hand; the reason is kept in the audit log. Answers the new list. */
+export const changeEntitlement = (
+	projectId: string,
+	userId: string,
+	change: {
+		entitlement: string;
+		action: 'grant' | 'revoke';
+		reason: string;
+		expires_at?: string | null;
+		environment_id?: string;
+	}
+) =>
+	unwrapWithStatus(
+		draftApi.POST('/v1/projects/{project_id}/users/{user_id}/entitlements', {
+			params: { path: { project_id: projectId, user_id: userId } },
+			body: change
 		})
 	);

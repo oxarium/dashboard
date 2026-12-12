@@ -1,5 +1,7 @@
 // Servers area (`/v1/admin/*`, operators only; anyone else gets 404).
 import { api, unwrap } from '#lib/api/client.js';
+import { addErrorCopy } from '#lib/api/errors.js';
+import { m } from '#lib/paraglide/messages.js';
 import { queryClient } from '#lib/api/query-client.js';
 import { keys, type NodeFilters } from '#lib/api/keys.js';
 import type {
@@ -14,6 +16,12 @@ import type {
 } from '#lib/api/types.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import { LIVE, live } from './live';
+
+// What only the Servers area can answer with.
+addErrorCopy({
+	last_operator: m.error_last_operator,
+	node_not_drained: m.error_node_not_drained
+});
 
 export const overviewQuery = () =>
 	queryOptions({

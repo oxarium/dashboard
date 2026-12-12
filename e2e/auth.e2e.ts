@@ -365,7 +365,7 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 	const rows = page.locator('tbody tr');
 	await expect(rows).toHaveCount(25);
 	await page.getByRole('button', { name: 'Show more' }).click();
-	await expect(rows).toHaveCount(34);
+	await expect(rows).toHaveCount(42);
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Failed' }).click();
 	await expect(rows).toHaveCount(1);

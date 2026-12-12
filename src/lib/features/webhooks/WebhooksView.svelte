@@ -27,7 +27,7 @@
 	import {
 		deleteWebhook,
 		deliveriesQuery,
-		MAX_WEBHOOKS,
+		webhookLimit,
 		redeliver,
 		rotateSigningKey,
 		testWebhook,
@@ -135,6 +135,7 @@
 	<QueryError error={webhooks.error} retry={() => webhooks.refetch()} />
 {:else}
 	{@const list = webhooks.data.data}
+	{@const max = webhookLimit(webhooks.data)}
 	{@const [current, previous] = webhooks.data.signing_keys}
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		{#if list.length === 0}
@@ -157,12 +158,12 @@
 				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2.5">
 					<h2 id="webhook-endpoints" class="text-base font-semibold">{m.webhook_endpoints()}</h2>
 					<span class="flex-1 text-[13px] text-gray-11 tabular-nums">
-						{m.webhook_count({ count: list.length, max: MAX_WEBHOOKS })}
+						{m.webhook_count({ count: list.length, max })}
 					</span>
 					{#if mayEdit}
 						<Button
 							size="sm"
-							disabled={list.length >= MAX_WEBHOOKS}
+							disabled={list.length >= max}
 							onclick={() => {
 								editing = undefined;
 								dialogOpen = true;

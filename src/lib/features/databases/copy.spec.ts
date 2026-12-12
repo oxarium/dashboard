@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TOKEN_SCOPES } from '#lib/api/types.js';
 import { errorMessage } from '#lib/api/errors.js';
 import { withLocale } from '#lib/i18n/test-locale.js';
@@ -8,8 +8,12 @@ import { APPROVAL_ACTION_LABEL, approvalActionLabel } from '#lib/features/approv
 import { actionLabel, LABELLED_ACTIONS } from '#lib/features/audit/actions.js';
 import { instanceView } from '#lib/features/fleet/status.js';
 import { SCOPE_LABEL } from '#lib/features/tokens/scopes.js';
+// Adds the copy of the codes only a database answers with.
+import './api';
 import { KNOWN_SQLSTATES, sqlErrorText } from './sql-errors';
 import { databaseStatusView, STATUS_MESSAGES, statusMessageText } from './status';
+
+vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' }));
 
 // Everything the contract enumerates for iteration 3 must have words in every language.
 const schema = readFileSync(new URL('../../api/schema.d.ts', import.meta.url), 'utf8');

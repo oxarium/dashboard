@@ -161,13 +161,15 @@ test('unsafe next parameter is ignored after sign-in', async ({ page }) => {
 	await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/w\//);
 });
 
-test('every screen renders without errors or policy violations', async ({ page }) => {
-	test.setTimeout(60_000);
+/** Opens the demo and visits every path; an error page, a console error or a violation fails. */
+async function visit(
+	page: Page,
+	paths: (workspace: string, project: string) => string[]
+): Promise<{ problems: string[]; workspace: string }> {
 	const problems = watchForViolations(page);
 	page.on('console', (message) => {
 		if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
 	});
-
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
@@ -176,8 +178,19 @@ test('every screen renders without errors or policy violations', async ({ page }
 		.first()
 		.getAttribute('href');
 	expect(project).toBeTruthy();
+	for (const path of paths(workspace, project!)) {
+		await page.goto(path);
+		await expect(page.locator('main h1').first(), path).toBeVisible();
+		await expect(page.getByText('Something went wrong'), path).toHaveCount(0);
+	}
+	return { problems, workspace };
+}
 
-	const screens = [
+test('workspace and account screens render without errors or policy violations', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const { problems, workspace } = await visit(page, (workspace) => [
 		workspace,
 		`${workspace}/projects`,
 		`${workspace}/members`,
@@ -186,9 +199,32 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${workspace}/audit`,
 		`${workspace}/settings`,
 		`${workspace}/sign-in`,
+		`${workspace}/billing`,
 		`${workspace}/ledgers`,
 		`${workspace}/ledgers/credits`,
-		project!,
+		`${workspace}/database`,
+		'/account',
+		'/account/security',
+		'/account/sessions'
+	]);
+
+	// Keyboard: the command palette opens with Ctrl+K and navigates.
+	await page.goto(workspace);
+	await expect(page.locator('main h1').first()).toBeVisible();
+	await page.keyboard.press('Control+k');
+	const palette = page.getByRole('dialog');
+	await expect(palette).toBeVisible();
+	await page.keyboard.type('audit');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/audit$/);
+
+	expect(problems).toEqual([]);
+});
+
+test('project screens render without errors or policy violations', async ({ page }) => {
+	test.setTimeout(60_000);
+	const { problems } = await visit(page, (_, project) => [
+		project,
 		`${project}/env/production`,
 		`${project}/env/production/variables`,
 		`${project}/env/production/compute`,
@@ -201,9 +237,11 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${project}/auth/webhooks`,
 		`${project}/billing`,
 		`${project}/billing/payments`,
+		`${project}/billing/subscriptions`,
 		`${project}/billing/products`,
 		`${project}/billing/webhooks`,
 		`${project}/billing/provider`,
+		`${project}/billing/settings`,
 		`${project}/analytics`,
 		`${project}/settings`,
 		`${project}/env/production/database`,
@@ -211,11 +249,14 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${project}/env/production/database/sql`,
 		`${project}/env/production/database/backups`,
 		`${project}/env/production/database/settings`,
-		`${project}/env/preview/database`,
-		`${workspace}/database`,
-		'/account',
-		'/account/security',
-		'/account/sessions',
+		`${project}/env/preview/database`
+	]);
+	expect(problems).toEqual([]);
+});
+
+test('server screens render without errors or policy violations', async ({ page }) => {
+	test.setTimeout(60_000);
+	const { problems } = await visit(page, () => [
 		'/servers',
 		'/servers/nodes',
 		'/servers/nodes?pool=compute&removed=1',
@@ -225,12 +266,7 @@ test('every screen renders without errors or policy violations', async ({ page }
 		'/servers/github',
 		'/servers/audit',
 		'/servers/databases'
-	];
-	for (const path of screens) {
-		await page.goto(path);
-		await expect(page.locator('main h1').first(), path).toBeVisible();
-		await expect(page.getByText('Something went wrong'), path).toHaveCount(0);
-	}
+	]);
 	// Detail pages of the Servers area.
 	for (const [list, pattern] of [
 		['/servers/nodes', /\/servers\/nodes\/[^/]+$/],
@@ -242,17 +278,6 @@ test('every screen renders without errors or policy violations', async ({ page }
 		await expect(page).toHaveURL(pattern);
 		await expect(page.locator('main h1').first()).toBeVisible();
 	}
-
-	// Keyboard: the command palette opens with Ctrl+K and navigates.
-	await page.goto(workspace);
-	await expect(page.locator('main h1').first()).toBeVisible();
-	await page.keyboard.press('Control+k');
-	const palette = page.getByRole('dialog');
-	await expect(palette).toBeVisible();
-	await page.keyboard.type('audit');
-	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/audit$/);
-
 	expect(problems).toEqual([]);
 });
 

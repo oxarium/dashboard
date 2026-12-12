@@ -52,7 +52,7 @@ about 2 s; restore, move and tier change 3 s.
   (default 90).
 - `sessionStorage['oxarium-mock-databases'] = '0'` hides the `databases` feature.
 
-Compute, Auth, Billing and Analytics are simulated as well (see _Pillars ahead of the contract_):
+Compute, Auth, Billing, Ledgers and Analytics are simulated as well (see _Pillars ahead of the contract_):
 Storefront has everything, Checkout a failed production deploy and three bank transfers to review,
 Billing API nothing at all. A deployment walks its stages in about 23 s.
 
@@ -121,10 +121,15 @@ with the same entries.
 
 ## Pillars ahead of the contract
 
-| Pillar                   | Built against                                          | Client                                                                         |
-| ------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Compute                  | `contract` branch `iteration-4` (draft)                | `draftApi`, typed by `src/lib/api/schema-draft.d.ts` (`npm run gen:api:draft`) |
-| Auth, Billing, Analytics | shapes proposed by the dashboard (`features/*/api.ts`) | `src/lib/api/preview.ts`, untyped paths                                        |
+| Pillar           | Built against                           | Client                                               |
+| ---------------- | --------------------------------------- | ---------------------------------------------------- |
+| Compute          | `contract` branch `iteration-4` (draft) | `draftApi`, typed by `src/lib/api/schema-draft.d.ts` |
+| Auth, webhooks   | `iteration-5` (`auth.md`)               | same                                                 |
+| Billing, Ledgers | `iteration-6` (`billing.md`)            | same                                                 |
+| Analytics        | `iteration-7` (`insights.md`)           | same                                                 |
+
+`npm run gen:api:draft` generates the draft types from the newest draft branch, which contains
+the earlier ones.
 
 Project settings has a Deploys card (deploy settings; with the `github` feature, the repository
 whose pushes deploy the project) and a Private registries card (pull sign-ins, write-only).
@@ -135,12 +140,24 @@ state, and the dashboard goes there. The mock plays GitHub's part and comes stra
 Auth: a user has a page (`auth/users/[user]`: attribute values, the projects they use, ban,
 delete); attributes carry a default and limits by type, and the same rules
 (`features/enduser/values.ts`) check a value in the forms and in the mock; the users list filters
-by one attribute's value. Billing lists subscriptions (paid until, reminder sent), soonest to end
-first.
+by one attribute's value; the page also shows what the person has access to (entitlements,
+granted or revoked by hand with a reason) and their balance in every ledger the project can use.
 
-Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `analytics`),
-which today only the mock does. When a contract is published the calls move to the typed client
-and the mock follows it. `src/lib/api/schema.d.ts` is still generated from the contract's `main`.
+Billing: payment connections are per provider and mode (`test` for preview environments, `live`
+for production); a project without connections of its own uses the workspace's, set on the
+workspace's Billing page next to revenue by project. A payment opens with its timeline, proof
+and what the project's backend was told; a refund made at the provider is recorded on it.
+Products are named by a key the project's code uses. Subscriptions list soonest to end first.
+
+Ledgers (workspace): balances in a unit of the workspace's choosing, entries that never change,
+adjustments by hand under an idempotency key (`features/ledger/`).
+
+Analytics follows the selected environment; settings (on/off, time zone, paths left out, erase)
+are in the page header for admins.
+
+Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `ledger`,
+`analytics`),
+which today only the mock does. `src/lib/api/schema.d.ts` is still generated from the contract's `main`.
 
 Charts (`components/charts/`): one measure over time is `AreaChart` (crosshair that snaps to the
 nearest point, arrow keys, the same numbers as a table); parts compared with each other are

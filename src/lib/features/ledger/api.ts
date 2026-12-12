@@ -82,6 +82,23 @@ export const balancesQuery = (workspaceId: string, ledger: string) =>
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});
 
+/** One person's balance in one ledger; null while they have no account in it. */
+export const userBalanceQuery = (workspaceId: string, ledger: string, userId: string) =>
+	queryOptions({
+		queryKey: [...ledgerKeys.balances(workspaceId, ledger), userId] as const,
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/workspaces/{workspace_id}/ledgers/{ledger}/balances', {
+						params: {
+							path: { workspace_id: workspaceId, ledger },
+							query: { limit: 1, user_id: userId }
+						}
+					})
+				)
+			).data[0] ?? null
+	});
+
 export const entriesQuery = (workspaceId: string, ledger: string, userId?: string) =>
 	infiniteQueryOptions({
 		queryKey: ledgerKeys.entries(workspaceId, ledger, userId),

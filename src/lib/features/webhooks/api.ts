@@ -12,7 +12,13 @@ export type WebhookDeliveryStatus = S['WebhookDeliveryStatus'];
 export type WebhookSigningKey = S['WebhookSigningKey'];
 
 /** An environment's backend is told at no more than this many addresses. */
+/** Used until the list carries `limits.webhooks_per_environment` (announced for the draft). */
 export const MAX_WEBHOOKS = 5;
+
+/** How many endpoints an environment may have, from the list when it says so. */
+export const webhookLimit = (list: object): number =>
+	(list as { limits?: { webhooks_per_environment?: number } }).limits?.webhooks_per_environment ??
+	MAX_WEBHOOKS;
 /** What can be subscribed to today; `*` is all of it, also what comes later. */
 export const WEBHOOK_EVENTS = [
 	'user.created',

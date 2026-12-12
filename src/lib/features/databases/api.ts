@@ -2,7 +2,8 @@
 // under /v1/admin/databases. Writes by people never need approval, but every write still handles
 // `202` (held for approval) because the same endpoints serve tokens.
 import { ApiError, api, unwrap, unwrapWithStatus } from '#lib/api/client.js';
-import { hasCode } from '#lib/api/errors.js';
+import { addErrorCopy, hasCode } from '#lib/api/errors.js';
+import { m } from '#lib/paraglide/messages.js';
 import { dbKeys, type DatabaseFilters } from './keys';
 import type {
 	AdminDatabase,
@@ -24,6 +25,15 @@ import { queryClient } from '#lib/api/query-client.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 import { isTransitional } from './status';
+
+// What only a database can answer with.
+addErrorCopy({
+	database_exists: m.error_database_exists,
+	query_failed: m.error_query_failed,
+	extension_not_allowed: m.error_extension_not_allowed,
+	extension_in_use: m.error_extension_in_use,
+	restore_target_out_of_range: m.error_restore_target_out_of_range
+});
 
 /** Status is polled every 5 s while it is changing and the tab is visible; otherwise not at all. */
 export const POLL_MS = 5_000;

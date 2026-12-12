@@ -58,13 +58,23 @@
 		const events: WebhookEvent[] = everything
 			? ['*']
 			: WEBHOOK_EVENTS.filter((name) => chosen.includes(name));
-		await form.run(async () => {
-			if (editing) await updateWebhook(editing.id, { url: address, events });
-			else await createWebhook(environmentId, { url: address, events, enabled: true });
-			void queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
-			toast.success(editing ? m.webhook_saved() : m.webhook_added());
-			open = false;
-		});
+		await form.run(
+			async () => {
+				if (editing) await updateWebhook(editing.id, { url: address, events });
+				else await createWebhook(environmentId, { url: address, events, enabled: true });
+				void queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
+				toast.success(editing ? m.webhook_saved() : m.webhook_added());
+				open = false;
+			},
+			{
+				onError: (error) => {
+					if (error.problem !== 'webhook_limit_reached') return false;
+					form.error = m.webhook_limit_reached();
+					void queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
+					return true;
+				}
+			}
+		);
 	}
 </script>
 

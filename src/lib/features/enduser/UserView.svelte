@@ -21,6 +21,8 @@
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import UserXIcon from '@lucide/svelte/icons/user-x';
+	import UserAccess from '#lib/features/billing/UserAccess.svelte';
+	import UserBalances from '#lib/features/ledger/UserBalances.svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -239,83 +241,95 @@
 	</header>
 
 	<div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-		<section class="card" aria-labelledby="user-attributes">
-			<h2 id="user-attributes" class="px-5 pt-5 pb-3 text-base font-semibold">
-				{m.enduser_tab_attributes()}
-			</h2>
-			{#if attributes.isPending}
-				<div class="grid gap-3 border-t border-line px-5 py-4" aria-busy="true">
-					<Skeleton class="h-8" /><Skeleton class="h-8" />
-				</div>
-			{:else if attributes.isError}
-				<div class="border-t border-line p-5">
-					<QueryError error={attributes.error} retry={() => attributes.refetch()} />
-				</div>
-			{:else if attributes.data.length === 0}
-				<div
-					class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-sm text-gray-11"
-				>
-					<span class="flex-1">{m.enduser_user_no_attributes()}</span>
-					{#if mayEdit}
-						<Button href={to.projectAuth(ws, projectId, 'attributes')} variant="outline" size="sm">
-							{m.enduser_user_define()}
-						</Button>
-					{/if}
-				</div>
-			{:else}
-				<form bind:this={formEl} onsubmit={save} novalidate>
-					{#if form.error}
-						<div class="border-t border-line px-5 pt-4"><FormError message={form.error} /></div>
-					{/if}
-					{#each attributes.data as attribute (attribute.id)}
-						{@const id = `user-attribute-${attribute.name}`}
-						{@const error = form.fields[attribute.name]}
-						<div
-							class="grid items-start gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
-						>
-							<label for={id} class="grid gap-0.5 sm:pt-1.5">
-								<span class="font-mono text-[13px] font-medium">{attribute.name}</span>
-								<span class="text-[13px] text-gray-11">
-									{[
-										ATTRIBUTE_TYPE[attribute.type](),
-										rulesText(attribute.type, attribute.validation)
-									]
-										.filter(Boolean)
-										.join(' · ')}
-								</span>
-							</label>
-							{#if mayEdit}
-								<div class="grid gap-1.5">
-									<ValueInput
-										{id}
-										{attribute}
-										disabled={form.pending}
-										aria-invalid={error ? true : undefined}
-										aria-describedby={error ? `${id}-error` : undefined}
-										onchange={() => form.clear(attribute.name)}
-										bind:value={
-											() => draft(attribute.name), (next) => (drafts[attribute.name] = next)
-										}
-									/>
-									<FieldError id="{id}-error" message={error} />
-								</div>
-							{:else}
-								<p {id} class="text-sm wrap-anywhere sm:pt-1.5 sm:text-right">
-									{valueLabel(data.attributes[attribute.name]) || '—'}
-								</p>
-							{/if}
-						</div>
-					{/each}
-					{#if mayEdit}
-						<div class="flex justify-end border-t border-line px-5 py-3">
-							<Button type="submit" disabled={!dirty || form.pending}>
-								{form.pending ? m.state_saving() : m.action_save()}
+		<div class="grid gap-8">
+			<section class="card" aria-labelledby="user-attributes">
+				<h2 id="user-attributes" class="px-5 pt-5 pb-3 text-base font-semibold">
+					{m.enduser_tab_attributes()}
+				</h2>
+				{#if attributes.isPending}
+					<div class="grid gap-3 border-t border-line px-5 py-4" aria-busy="true">
+						<Skeleton class="h-8" /><Skeleton class="h-8" />
+					</div>
+				{:else if attributes.isError}
+					<div class="border-t border-line p-5">
+						<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+					</div>
+				{:else if attributes.data.length === 0}
+					<div
+						class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-sm text-gray-11"
+					>
+						<span class="flex-1">{m.enduser_user_no_attributes()}</span>
+						{#if mayEdit}
+							<Button
+								href={to.projectAuth(ws, projectId, 'attributes')}
+								variant="outline"
+								size="sm"
+							>
+								{m.enduser_user_define()}
 							</Button>
-						</div>
-					{/if}
-				</form>
+						{/if}
+					</div>
+				{:else}
+					<form bind:this={formEl} onsubmit={save} novalidate>
+						{#if form.error}
+							<div class="border-t border-line px-5 pt-4"><FormError message={form.error} /></div>
+						{/if}
+						{#each attributes.data as attribute (attribute.id)}
+							{@const id = `user-attribute-${attribute.name}`}
+							{@const error = form.fields[attribute.name]}
+							<div
+								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
+							>
+								<label for={id} class="grid gap-0.5 sm:pt-1.5">
+									<span class="font-mono text-[13px] font-medium">{attribute.name}</span>
+									<span class="text-[13px] text-gray-11">
+										{[
+											ATTRIBUTE_TYPE[attribute.type](),
+											rulesText(attribute.type, attribute.validation)
+										]
+											.filter(Boolean)
+											.join(' · ')}
+									</span>
+								</label>
+								{#if mayEdit}
+									<div class="grid gap-1.5">
+										<ValueInput
+											{id}
+											{attribute}
+											disabled={form.pending}
+											aria-invalid={error ? true : undefined}
+											aria-describedby={error ? `${id}-error` : undefined}
+											onchange={() => form.clear(attribute.name)}
+											bind:value={
+												() => draft(attribute.name), (next) => (drafts[attribute.name] = next)
+											}
+										/>
+										<FieldError id="{id}-error" message={error} />
+									</div>
+								{:else}
+									<p {id} class="text-sm wrap-anywhere sm:pt-1.5 sm:text-right">
+										{valueLabel(data.attributes[attribute.name]) || '—'}
+									</p>
+								{/if}
+							</div>
+						{/each}
+						{#if mayEdit}
+							<div class="flex justify-end border-t border-line px-5 py-3">
+								<Button type="submit" disabled={!dirty || form.pending}>
+									{form.pending ? m.state_saving() : m.action_save()}
+								</Button>
+							</div>
+						{/if}
+					</form>
+				{/if}
+			</section>
+			{#if shell.has('billing')}
+				<UserAccess {projectId} {userId} email={data.email} />
 			{/if}
-		</section>
+			{#if shell.has('ledger') && shell.can('developer')}
+				<UserBalances {projectId} {userId} email={data.email} />
+			{/if}
+		</div>
 
 		<div class="grid gap-8">
 			<section class="card" aria-labelledby="user-sessions">

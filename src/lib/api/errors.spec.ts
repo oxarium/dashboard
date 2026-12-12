@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// The areas that add their own codes (see `addErrorCopy`): with them loaded, the contract is covered.
+import '#lib/features/auth/setup-errors.js';
+import '#lib/features/databases/api.js';
+import '#lib/features/fleet/api.js';
 import { locales } from '#lib/paraglide/runtime.js';
 import { withLocale } from '#lib/i18n/test-locale.js';
 import {
 	ApiError,
-	ERROR_CODES,
+	errorCodes,
 	describeError,
 	errorMessage,
 	fieldMessage,
@@ -13,6 +17,8 @@ import {
 	statusFallback,
 	toApiError
 } from './errors';
+
+vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' }));
 
 /** Problem codes enumerated by the contract (read from the generated schema). */
 function contractCodes(): string[] {
@@ -31,7 +37,7 @@ describe('error copy', () => {
 	it.each(locales)('has one short sentence per code in %s', (locale) => {
 		withLocale(locale, () => {
 			const seen = new Set<string>();
-			for (const code of ERROR_CODES) {
+			for (const code of errorCodes()) {
 				const text = errorMessage(code);
 				expect(text.trim(), code).not.toBe('');
 				expect(text.length, code).toBeLessThan(140);
@@ -39,7 +45,7 @@ describe('error copy', () => {
 				seen.add(text);
 			}
 			// Distinct codes deserve distinct copy.
-			expect(seen.size).toBe(ERROR_CODES.length);
+			expect(seen.size).toBe(errorCodes().length);
 		});
 	});
 

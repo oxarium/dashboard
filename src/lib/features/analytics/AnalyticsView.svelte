@@ -68,7 +68,7 @@
 		if (!data) return [];
 		const { totals: now, previous: before, currency } = data;
 		const counted = data.receiving;
-		type Tile = { label: string; value: string; delta: string | null; up: boolean };
+		type Tile = { label: string; value: string; delta: string | null; up: boolean; wide?: boolean };
 		// A figure the server does not have (the feature is off, or no visitors to divide by) is
 		// left out instead of shown as zero.
 		const tile = (
@@ -87,7 +87,7 @@
 							up: current >= (earlier ?? 0)
 						}
 					];
-		return [
+		const list: Tile[] = [
 			...(counted
 				? [
 						{
@@ -128,7 +128,13 @@
 					]
 				: [])
 		];
+		// An odd number of tiles leaves a hole in the grid: revenue, the one money figure, takes it.
+		const revenue = list.find((item) => item.label === m.analytics_revenue());
+		if (revenue && list.length > 3 && list.length % 2 === 1) revenue.wide = true;
+		return list;
 	});
+
+	const cells = $derived(tiles.length + (tiles.some((item) => item.wide) ? 1 : 0));
 
 	const share = (value: number) =>
 		m.analytics_share({
@@ -199,14 +205,14 @@
 		class={cn('grid gap-4 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
 		aria-busy={analytics.isPlaceholderData}
 	>
-		<dl
-			class={cn(
-				'grid grid-cols-2 gap-3',
-				tiles.length > 3 ? 'sm:grid-cols-3 lg:grid-cols-4' : 'sm:grid-cols-3'
-			)}
-		>
+		<dl class={cn('grid grid-cols-2 gap-3', cells % 4 === 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
 			{#each tiles as tile (tile.label)}
-				<div class="flex min-w-0 flex-col-reverse gap-1 card px-4 py-3">
+				<div
+					class={cn(
+						'flex min-w-0 flex-col-reverse gap-1 card px-4 py-3',
+						tile.wide && 'col-span-2'
+					)}
+				>
 					<dt class="truncate text-[13px] text-gray-11">{tile.label}</dt>
 					<dd class="grid gap-0.5">
 						<span class="truncate text-2xl font-semibold tracking-tight">{tile.value}</span>

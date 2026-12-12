@@ -8,6 +8,7 @@ import type {
 	BillingSummary,
 	Connection,
 	ConnectionList,
+	Entitlement,
 	Payment,
 	PaymentDetail,
 	PaymentMethod,
@@ -27,6 +28,7 @@ import {
 	requireRole,
 	str,
 	validate,
+	workspaceById,
 	type Ctx,
 	type Handler
 } from './context';
@@ -104,6 +106,117 @@ function inEffect(list: Connection[]): ConnectionList['in_effect'] {
 		}
 	}
 	return rows;
+}
+
+/** PUT …/billing/connections/{provider}/{mode}, for a project's own list or the workspace's. */
+function saveConnection(
+	ctx: Ctx,
+	scope: Connection['scope'],
+	list: Connection[]
+): { list: Connection[]; connection: Connection } {
+	const provider = ctx.params.provider as Provider;
+	const mode = ctx.params.mode as PaymentMode;
+	if (!PROVIDERS.includes(provider) || !['test', 'live'].includes(mode)) fail(404, 'not_found');
+	const existing = list.find((c) => c.provider === provider && c.mode === mode);
+	const bank = (ctx.body.bank ?? {}) as Record<string, unknown>;
+	const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+	const sent = (ctx.body.credentials ?? {}) as Record<string, unknown>;
+	const manual = provider === 'manual';
+	validate([
+		['bank.name', !manual || text(bank.name).length > 0, 'required'],
+		['bank.account_number', !manual || text(bank.account_number).length > 0, 'required'],
+		['bank.account_holder', !manual || text(bank.account_holder).length > 0, 'required'],
+		...CREDENTIALS[provider].map((name): [string, boolean, string] => [
+			`credentials.${name}`,
+			text(sent[name]).length > 0 ||
+				(existing?.has_credentials === true && sent[name] === undefined),
+			'required'
+		])
+	]);
+	// The provider is asked once before anything is stored; the demo refuses an obvious fake.
+	if (Object.values(sent).some((value) => text(value).toLowerCase().includes('invalid')))
+		fail(422, 'connection_check_failed');
+	const methods = Array.isArray(ctx.body.methods)
+		? METHODS[provider].filter((method) => (ctx.body.methods as unknown[]).includes(method))
+		: (existing?.methods ?? METHODS[provider]);
+	validate([['methods', methods.length > 0, 'required']]);
+	const next = connection(scope, provider, mode, {
+		...(existing ? { id: existing.id, notification_url: existing.notification_url } : {}),
+		methods,
+		status: ctx.body.enabled === false ? 'disabled' : 'connected',
+		bank: manual
+			? {
+					name: text(bank.name),
+					account_number: text(bank.account_number),
+					account_holder: text(bank.account_holder)
+				}
+			: null
+	});
+	return {
+		list: existing ? list.map((c) => (c === existing ? next : c)) : [...list, next],
+		connection: next
+	};
+}
+
+function withoutConnection(ctx: Ctx, list: Connection[]): Connection[] {
+	const rest = list.filter(
+		(c) => !(c.provider === ctx.params.provider && c.mode === ctx.params.mode)
+	);
+	if (rest.length === list.length) fail(404, 'not_found');
+	return rest;
+}
+
+function userOf(state: MockPillars, id: string | undefined): string {
+	if (!state.users.some((user) => user.id === id)) fail(404, 'not_found');
+	return id ?? '';
+}
+
+/**
+ * What a person has: a running subscription, a paid one-time product still inside its access
+ * days, and what an admin granted. One line per name, the one that lasts longest; a revoke
+ * hides the name until it is granted again.
+ */
+function entitlements(state: MockPillars, userId: string): Entitlement[] {
+	const found: Entitlement[] = [];
+	const productOf = (id: string) => state.products.find((product) => product.id === id);
+	for (const subscription of state.subscriptions ?? []) {
+		const name = productOf(subscription.product_id)?.entitlement;
+		if (subscription.user_id !== userId || !name) continue;
+		if (subscription.status === 'canceled' || subscription.status === 'expired') continue;
+		found.push({
+			entitlement: name,
+			expires_at: subscription.current_period_end,
+			source: 'subscription',
+			source_id: subscription.id
+		});
+	}
+	for (const payment of state.payments) {
+		const product = productOf(payment.product_id);
+		if (payment.user_id !== userId || payment.status !== 'paid' || !payment.paid_at) continue;
+		if (product?.kind !== 'one_time' || !product.entitlement) continue;
+		const until = product.access_days
+			? new Date(Date.parse(payment.paid_at) + product.access_days * DAY).toISOString()
+			: null;
+		if (until && Date.parse(until) < Date.now()) continue;
+		found.push({
+			entitlement: product.entitlement,
+			expires_at: until,
+			source: 'payment',
+			source_id: payment.id
+		});
+	}
+	const own = state.access?.[userId];
+	found.push(
+		...(own?.granted ?? []).filter((g) => !g.expires_at || Date.parse(g.expires_at) > Date.now())
+	);
+	const lasting = (item: Entitlement) => (item.expires_at ? Date.parse(item.expires_at) : Infinity);
+	const best = new Map<string, Entitlement>();
+	for (const item of found) {
+		if (own?.revoked.includes(item.entitlement) && item.source !== 'manual') continue;
+		const current = best.get(item.entitlement);
+		if (!current || lasting(item) > lasting(current)) best.set(item.entitlement, item);
+	}
+	return [...best.values()].sort((a, b) => a.entitlement.localeCompare(b.entitlement));
 }
 
 function project(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer') {
@@ -417,48 +530,9 @@ export const billingRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/projects/:project/billing/connections/:provider/:mode',
 		(ctx) => {
 			const { state } = project(ctx, 'admin');
-			const provider = ctx.params.provider as Provider;
-			const mode = ctx.params.mode as PaymentMode;
-			if (!PROVIDERS.includes(provider) || !['test', 'live'].includes(mode)) fail(404, 'not_found');
-			const existing = state.connections.find((c) => c.provider === provider && c.mode === mode);
-			const bank = (ctx.body.bank ?? {}) as Record<string, unknown>;
-			const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-			const sent = (ctx.body.credentials ?? {}) as Record<string, unknown>;
-			const manual = provider === 'manual';
-			validate([
-				['bank.name', !manual || text(bank.name).length > 0, 'required'],
-				['bank.account_number', !manual || text(bank.account_number).length > 0, 'required'],
-				['bank.account_holder', !manual || text(bank.account_holder).length > 0, 'required'],
-				...CREDENTIALS[provider].map((name): [string, boolean, string] => [
-					`credentials.${name}`,
-					text(sent[name]).length > 0 ||
-						(existing?.has_credentials === true && sent[name] === undefined),
-					'required'
-				])
-			]);
-			// The provider is asked once before anything is stored; the demo refuses an obvious fake.
-			if (Object.values(sent).some((value) => text(value).toLowerCase().includes('invalid')))
-				fail(422, 'connection_check_failed');
-			const methods = Array.isArray(ctx.body.methods)
-				? METHODS[provider].filter((method) => (ctx.body.methods as unknown[]).includes(method))
-				: (existing?.methods ?? METHODS[provider]);
-			validate([['methods', methods.length > 0, 'required']]);
-			const next = connection('project', provider, mode, {
-				...(existing ? { id: existing.id, notification_url: existing.notification_url } : {}),
-				methods,
-				status: ctx.body.enabled === false ? 'disabled' : 'connected',
-				bank: manual
-					? {
-							name: text(bank.name),
-							account_number: text(bank.account_number),
-							account_holder: text(bank.account_holder)
-						}
-					: null
-			});
-			state.connections = existing
-				? state.connections.map((c) => (c === existing ? next : c))
-				: [...state.connections, next];
-			return json(200, next);
+			const saved = saveConnection(ctx, 'project', state.connections);
+			state.connections = saved.list;
+			return json(200, saved.connection);
 		}
 	],
 	[
@@ -466,12 +540,130 @@ export const billingRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/projects/:project/billing/connections/:provider/:mode',
 		(ctx) => {
 			const { state } = project(ctx, 'admin');
-			const before = state.connections.length;
-			state.connections = state.connections.filter(
-				(c) => !(c.provider === ctx.params.provider && c.mode === ctx.params.mode)
-			);
-			if (state.connections.length === before) fail(404, 'not_found');
+			state.connections = withoutConnection(ctx, state.connections);
 			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/billing',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'viewer');
+			const rows = ctx.db.projects
+				.filter((p) => p.workspace_id === ws.id)
+				.map((found) => ({ found, state: pillarsOf(ctx.db, found) }))
+				.filter(({ state }) => state.payments.length > 0 || state.products.length > 0)
+				.map(({ found, state }) => {
+					const numbers = summary(ctx, found, state);
+					return {
+						project_id: found.id,
+						name: found.name,
+						currency: numbers.currency,
+						revenue: numbers.revenue,
+						active_subscriptions: numbers.active_subscriptions,
+						awaiting_review: numbers.awaiting_review
+					};
+				});
+			const currencies = [...new Set(rows.map((row) => row.currency))];
+			return json(200, {
+				workspace_id: ws.id,
+				by_currency: currencies.map((currency) => {
+					const of = rows.filter((row) => row.currency === currency).map((row) => row.revenue);
+					return {
+						currency,
+						revenue: {
+							today: sum(of.map((r) => r.today)),
+							last_30d: sum(of.map((r) => r.last_30d)),
+							previous_30d: sum(of.map((r) => r.previous_30d))
+						}
+					};
+				}),
+				by_project: rows,
+				awaiting_review: sum(rows.map((row) => row.awaiting_review)),
+				as_of: now()
+			});
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/billing/connections',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'viewer');
+			const list = workspaceConnections(ctx.db, ws.id);
+			return json(200, { data: list, in_effect: inEffect(list) });
+		}
+	],
+	[
+		'PUT',
+		'/v1/workspaces/:workspace/billing/connections/:provider/:mode',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'admin');
+			const saved = saveConnection(ctx, 'workspace', workspaceConnections(ctx.db, ws.id));
+			(ctx.db.workspace_connections ??= {})[ws.id] = saved.list;
+			return json(200, saved.connection);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/workspaces/:workspace/billing/connections/:provider/:mode',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'admin');
+			(ctx.db.workspace_connections ??= {})[ws.id] = withoutConnection(
+				ctx,
+				workspaceConnections(ctx.db, ws.id)
+			);
+			return empty();
+		}
+	],
+
+	// ---------------------------------------------------------------- entitlements
+	[
+		'GET',
+		'/v1/projects/:project/users/:user/entitlements',
+		(ctx) => {
+			const { state } = project(ctx);
+			return json(200, { data: entitlements(state, userOf(state, ctx.params.user)) });
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/users/:user/entitlements',
+		(ctx) => {
+			const { state } = project(ctx, 'admin');
+			const userId = userOf(state, ctx.params.user);
+			const name = str(ctx.body, 'entitlement');
+			const action = ctx.body.action;
+			const expires = ctx.body.expires_at;
+			const reason = str(ctx.body, 'reason').trim();
+			validate([
+				['entitlement', /^[a-z][a-z0-9_]{0,39}$/.test(name), 'invalid_format'],
+				['action', action === 'grant' || action === 'revoke', 'required'],
+				['reason', reason.length > 0, 'required'],
+				[
+					'expires_at',
+					expires === undefined ||
+						expires === null ||
+						(typeof expires === 'string' && Date.parse(expires) > Date.now()),
+					'invalid_format'
+				]
+			]);
+			const access = (state.access ??= {});
+			const own = (access[userId] ??= { granted: [], revoked: [] });
+			own.granted = own.granted.filter((item) => item.entitlement !== name);
+			own.revoked = own.revoked.filter((item) => item !== name);
+			if (action === 'grant')
+				own.granted.push({
+					entitlement: name,
+					expires_at: typeof expires === 'string' ? expires : null,
+					source: 'manual',
+					source_id: null
+				});
+			else own.revoked.push(name);
+			return json(200, { data: entitlements(state, userId) });
 		}
 	],
 

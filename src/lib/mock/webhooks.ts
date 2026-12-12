@@ -82,6 +82,8 @@ function delivery(
 }
 
 /** Storefront's production backend listens; a second address has been failing. */
+const LIMIT = 5;
+
 export function seedDemoWebhooks(db: MockDb): void {
 	db.webhooks = {};
 	db.webhook_keys = {};
@@ -217,7 +219,11 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/environments/:environment/webhooks',
 		(ctx) => {
 			const { state, project } = environment(ctx, ctx.params.environment ?? '', false);
-			return json(200, { data: state.endpoints, signing_keys: keysOf(ctx.db, project.id) });
+			return json(200, {
+				data: state.endpoints,
+				signing_keys: keysOf(ctx.db, project.id),
+				limits: { webhooks_per_environment: LIMIT }
+			});
 		}
 	],
 	[
@@ -226,11 +232,8 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { state, env } = environment(ctx, ctx.params.environment ?? '', true);
 			const events = ctx.body.events ?? ['*'];
-			validate([
-				...urlRules(ctx.body.url),
-				...eventRules(events),
-				['url', state.endpoints.length < 5, 'too_many']
-			]);
+			validate([...urlRules(ctx.body.url), ...eventRules(events)]);
+			if (state.endpoints.length >= LIMIT) fail(409, 'webhook_limit_reached');
 			const created: Webhook = {
 				id: uuid(),
 				environment_id: env.id,
