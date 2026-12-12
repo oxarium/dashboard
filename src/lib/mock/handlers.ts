@@ -73,6 +73,7 @@ import {
 	tickCompute
 } from './compute';
 import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
+import { summaryRoutes } from './summary';
 import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
 import { webhookRoutes } from './webhooks';
@@ -1597,6 +1598,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 
 	// ------------------------------------------- compute (./compute, the iteration-4 draft)
 	...computeRoutes,
+	...summaryRoutes,
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)
 	...pillarRoutes,
