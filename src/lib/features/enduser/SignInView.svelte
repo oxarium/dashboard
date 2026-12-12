@@ -294,27 +294,31 @@
 						{#if row.value}
 							<div class="flex items-center gap-3 px-4 py-2">
 								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
-								<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</dd>
-								<CopyButton
-									value={row.value}
-									label="{m.action_copy()}: {row.label}"
-									variant="ghost"
-									size="icon-sm"
-								/>
+								<dd class="flex min-w-0 flex-1 items-center gap-3">
+									<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</span>
+									<CopyButton
+										value={row.value}
+										label="{m.action_copy()}: {row.label}"
+										variant="ghost"
+										size="icon-sm"
+									/>
+								</dd>
 							</div>
 						{/if}
 					{/each}
 					{#if env}
 						<div class="flex items-center gap-3 px-4 py-2">
 							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
-							<dd class="min-w-0 flex-1 truncate text-[13px] text-gray-11">
-								{m.enduser_secret_key_env({ env: env.name })}
+							<dd class="flex min-w-0 flex-1 items-center gap-3 text-[13px] text-gray-11">
+								<span class="min-w-0 flex-1 truncate">
+									{m.enduser_secret_key_env({ env: env.name })}
+								</span>
+								{#if admin}
+									<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
+										{m.enduser_secret_rotate()}
+									</Button>
+								{/if}
 							</dd>
-							{#if admin}
-								<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
-									{m.enduser_secret_rotate()}
-								</Button>
-							{/if}
 						</div>
 					{/if}
 				</dl>

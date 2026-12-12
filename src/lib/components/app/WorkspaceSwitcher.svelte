@@ -6,7 +6,7 @@
 	import { to } from '#lib/routes.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import { SWITCHER_TRIGGER, switcherContent } from './triggers.svelte';
+	import { SWITCHER_TRIGGER, named, switcherContent } from './triggers.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 	const shell = useShell();
@@ -16,7 +16,10 @@
 </script>
 
 <DropdownMenu.Root bind:open>
-	<DropdownMenu.Trigger class={SWITCHER_TRIGGER} aria-label={m.switcher_workspace()}>
+	<DropdownMenu.Trigger
+		class={SWITCHER_TRIGGER}
+		aria-label={named(m.switcher_workspace(), shell.workspace?.name)}
+	>
 		{@render switcherContent(shell.workspace?.name ?? m.switcher_workspace(), false)}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-64">

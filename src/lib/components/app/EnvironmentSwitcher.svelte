@@ -8,7 +8,12 @@
 	import { resolvePath, to, withQuery } from '#lib/routes.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import { environmentContent, environmentDot, environmentTrigger } from './triggers.svelte';
+	import {
+		environmentContent,
+		environmentDot,
+		environmentLabel,
+		environmentTrigger
+	} from './triggers.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 	const shell = useShell();
@@ -28,7 +33,7 @@
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger
 		class={environmentTrigger(production)}
-		aria-label={m.switcher_environment()}
+		aria-label={environmentLabel(env?.name, production)}
 	>
 		{@render environmentContent(env?.name ?? m.switcher_environment(), production)}
 	</DropdownMenu.Trigger>

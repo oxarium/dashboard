@@ -14,7 +14,9 @@
 		SWITCHER_TRIGGER,
 		environmentContent,
 		environmentTrigger,
-		initials,
+		initialsMark,
+		environmentLabel,
+		named,
 		switcherContent
 	} from './triggers.svelte';
 
@@ -63,7 +65,7 @@
 			<li class={cn('min-w-0 items-center', inProject ? 'hidden sm:flex' : 'flex')}>
 				<LazyMenu
 					load={() => import('./WorkspaceSwitcher.svelte')}
-					label={m.switcher_workspace()}
+					label={named(m.switcher_workspace(), shell.workspace?.name)}
 					class={SWITCHER_TRIGGER}
 				>
 					{@render switcherContent(shell.workspace?.name ?? m.switcher_workspace(), false)}
@@ -74,7 +76,7 @@
 					<span class="hidden px-0.5 text-gray-8 select-none sm:inline" aria-hidden="true">/</span>
 					<LazyMenu
 						load={() => import('./ProjectSwitcher.svelte')}
-						label={m.switcher_project()}
+						label={named(m.switcher_project(), shell.project?.name)}
 						class={SWITCHER_TRIGGER}
 					>
 						{@render switcherContent(shell.project?.name ?? m.switcher_project(), !shell.project)}
@@ -85,7 +87,7 @@
 				<li class="ml-1.5 flex min-w-0 items-center">
 					<LazyMenu
 						load={() => import('./EnvironmentSwitcher.svelte')}
-						label={m.switcher_environment()}
+						label={environmentLabel(shell.environment.name, production)}
 						class={environmentTrigger(production)}
 					>
 						{@render environmentContent(shell.environment.name, production)}
@@ -122,10 +124,10 @@
 		{/if}
 		<LazyMenu
 			load={() => import('./AccountMenu.svelte')}
-			label={m.account_menu()}
+			label={named(m.account_menu(), shell.account.name)}
 			class={ACCOUNT_TRIGGER}
 		>
-			{initials(shell.account.name)}
+			{@render initialsMark(shell.account.name)}
 		</LazyMenu>
 	</div>
 </header>

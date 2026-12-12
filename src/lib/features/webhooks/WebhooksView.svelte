@@ -415,13 +415,17 @@
 					</div>
 					<div class="flex items-center gap-3 px-4 py-2">
 						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
-						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{current.public_key}</dd>
-						<CopyButton
-							value={current.public_key}
-							label="{m.action_copy()}: {m.webhook_key_public()}"
-							variant="ghost"
-							size="icon-sm"
-						/>
+						<dd class="flex min-w-0 flex-1 items-center gap-3">
+							<span class="min-w-0 flex-1 truncate font-mono text-[13px]">
+								{current.public_key}
+							</span>
+							<CopyButton
+								value={current.public_key}
+								label="{m.action_copy()}: {m.webhook_key_public()}"
+								variant="ghost"
+								size="icon-sm"
+							/>
+						</dd>
 					</div>
 				</dl>
 				{#if previous?.retires_at}

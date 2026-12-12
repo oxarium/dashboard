@@ -349,6 +349,12 @@
 }
 
 @layer base {
+	/* A grid without stated columns is one column that never grows past its container: by default
+	   the track is as wide as its widest child (a long address, a row that must not wrap), which
+	   pushes the page sideways on a phone and at 400 % zoom. `grid-cols-*` still wins. */
+	.grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
 	* {
 		@apply border-border;
 	}

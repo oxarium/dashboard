@@ -20,6 +20,21 @@
 		);
 	}
 
+	/** "Workspace: Acme": the spoken name has to contain the text on the control. */
+	export function named(label: string, name: string | undefined): string {
+		return name ? `${label}: ${name}` : label;
+	}
+
+	/** "Environment: production (Production)": the kind is said, the amber tint only shows it. */
+	export function environmentLabel(name: string | undefined, production: boolean): string {
+		const label = named(m.switcher_environment(), name);
+		const kind = m.env_kind_production();
+		// An environment named "production" already says it.
+		return production && name && name.toLowerCase() !== kind.toLowerCase()
+			? `${label} (${kind})`
+			: label;
+	}
+
 	export function initials(name: string): string {
 		return (
 			name
@@ -31,8 +46,17 @@
 		);
 	}
 
-	export { switcherContent, environmentContent, environmentDot };
+	export { switcherContent, environmentContent, environmentDot, initialsMark };
 </script>
+
+<!-- Drawn by CSS: the initials are a picture of the person, their name is the label. -->
+{#snippet initialsMark(name: string)}
+	<span
+		class="before:content-[attr(data-initials)]"
+		data-initials={initials(name)}
+		aria-hidden="true"
+	></span>
+{/snippet}
 
 {#snippet switcherContent(text: string, muted: boolean)}
 	<span class="truncate {muted ? 'text-gray-11' : ''}">{text}</span>
@@ -52,8 +76,5 @@
 {#snippet environmentContent(name: string, production: boolean)}
 	{@render environmentDot(production)}
 	<span class="truncate font-mono text-[12.5px]">{name}</span>
-	{#if production}
-		<span class="sr-only">({m.env_kind_production()})</span>
-	{/if}
 	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0 opacity-60" />
 {/snippet}

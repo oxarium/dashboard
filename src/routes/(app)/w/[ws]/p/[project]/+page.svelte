@@ -428,13 +428,15 @@
 							onclick={() => select(item)}
 						>
 							<span class="truncate font-mono text-[13px] font-medium">{item.name}</span>
+						</button>
+						<span class="-ml-2 flex items-center gap-2">
 							<EnvBadge kind={item.kind} />
 							{#if current}
 								<span class="inline-flex items-center gap-1 text-xs text-accent-text">
 									<CheckIcon class="size-3" aria-hidden="true" />{m.overview_env_current()}
 								</span>
 							{/if}
-						</button>
+						</span>
 						<span class="ml-auto flex items-center gap-1 text-[13px]">
 							{#if shell.has('databases')}
 								<a

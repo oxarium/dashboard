@@ -8,7 +8,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { createInfiniteQuery } from '@tanstack/svelte-query';
-	import { SWITCHER_TRIGGER, switcherContent } from './triggers.svelte';
+	import { SWITCHER_TRIGGER, named, switcherContent } from './triggers.svelte';
 
 	const shell = useShell();
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -19,7 +19,10 @@
 </script>
 
 <DropdownMenu.Root bind:open>
-	<DropdownMenu.Trigger class={SWITCHER_TRIGGER} aria-label={m.switcher_project()}>
+	<DropdownMenu.Trigger
+		class={SWITCHER_TRIGGER}
+		aria-label={named(m.switcher_project(), shell.project?.name)}
+	>
 		{@render switcherContent(shell.project?.name ?? m.switcher_project(), !shell.project)}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="max-h-96 w-64">

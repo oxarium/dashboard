@@ -9,7 +9,7 @@
 	import { to } from '#lib/routes.js';
 	import { theme, type ThemePreference } from '#lib/theme.svelte.js';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import { ACCOUNT_TRIGGER, initials } from './triggers.svelte';
+	import { ACCOUNT_TRIGGER, initialsMark, named } from './triggers.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 	const shell = useShell();
@@ -21,8 +21,11 @@
 </script>
 
 <DropdownMenu.Root bind:open>
-	<DropdownMenu.Trigger class={ACCOUNT_TRIGGER} aria-label={m.account_menu()}>
-		{initials(shell.account.name)}
+	<DropdownMenu.Trigger
+		class={ACCOUNT_TRIGGER}
+		aria-label={named(m.account_menu(), shell.account.name)}
+	>
+		{@render initialsMark(shell.account.name)}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end" class="w-60">
 		<DropdownMenu.Label class="grid gap-0.5 px-1.5 py-1.5 font-normal">
