@@ -13,6 +13,8 @@ export type ErrorCode = ProblemCode | ClientErrorCode;
 export class ApiError extends Error {
 	readonly status: number;
 	readonly code: ErrorCode;
+	/** The problem's own code, also one this dashboard does not know yet (contract drafts). */
+	readonly problem: string;
 	readonly fields: Record<string, string>;
 	/** `tier_limit_exceeded`: per field, the most the tier allows (`null`: not at all). */
 	readonly limits: Record<string, number | null>;
@@ -23,6 +25,7 @@ export class ApiError extends Error {
 	constructor(init: {
 		status: number;
 		code: ErrorCode;
+		problem?: string;
 		fields?: Record<string, string>;
 		limits?: Record<string, number | null>;
 		requestId?: string;
@@ -32,6 +35,7 @@ export class ApiError extends Error {
 		this.name = 'ApiError';
 		this.status = init.status;
 		this.code = init.code;
+		this.problem = init.problem ?? init.code;
 		this.fields = init.fields ?? {};
 		this.limits = init.limits ?? {};
 		this.requestId = init.requestId;
@@ -139,6 +143,7 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		return new ApiError({
 			status: error.status,
 			code,
+			problem: error.code,
 			fields,
 			limits,
 			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined,

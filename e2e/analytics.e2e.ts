@@ -74,6 +74,37 @@ test('analytics: the period scopes everything, the chart has a table, lists are 
 	expect(counts.length).toBeGreaterThan(2);
 	expect(counts).toEqual([...counts].sort((a, b) => b - a));
 	await expect(page.getByRole('region', { name: 'Referrers' })).toContainText('Direct');
+	await expect(page.getByRole('region', { name: 'Events' })).toContainText('add_to_cart');
+	await expect(page.getByText('Days in Asia/Jakarta')).toBeVisible();
+
+	// Ninety days is the longest period.
+	await page.getByRole('button', { name: 'Chart' }).click();
+	await page.locator('label').filter({ hasText: '90 days' }).click();
+	await expect(pageviews).toHaveAttribute('aria-valuemax', '89');
+
+	// Settings: off stops the counting and says so; erasing asks for the project's name.
+	await page.getByRole('button', { name: 'Settings' }).click();
+	const settings = page.getByRole('dialog', { name: 'Analytics settings' });
+	await expect(settings.getByLabel('Time zone')).toHaveValue('Asia/Jakarta');
+	await settings.getByLabel('Paths to leave out, one per line').fill('admin');
+	await settings.getByRole('button', { name: 'Save' }).click();
+	await expect(settings.getByText('Up to 20 paths, each starting with /.')).toBeVisible();
+	await settings.getByLabel('Paths to leave out, one per line').fill('/admin');
+	await settings.getByRole('switch', { name: 'Count visits' }).click();
+	await settings.getByRole('button', { name: 'Save' }).click();
+	await expect(settings).toHaveCount(0);
+	await expect(page.getByText('Analytics is off')).toBeVisible();
+	await page.getByRole('button', { name: 'Turn on' }).click();
+	await expect(page.getByRole('slider')).toBeVisible();
+	await page.getByRole('button', { name: 'Settings' }).click();
+	await expect(settings.getByLabel('Paths to leave out, one per line')).toHaveValue('/admin');
+	await settings.getByRole('button', { name: 'Erase data' }).click();
+	const erase = page.getByRole('dialog', { name: 'Erase the analytics of Storefront?' });
+	await expect(erase.getByRole('button', { name: 'Erase data' })).toBeDisabled();
+	await erase.getByRole('textbox').fill('Storefront');
+	await erase.getByRole('button', { name: 'Erase data' }).click();
+	await expect(page.getByText('Analytics data erased')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No visits recorded yet' })).toBeVisible();
 
 	expect(problems).toEqual([]);
 });
@@ -85,9 +116,7 @@ test('analytics: before the first visit, the tag to add and no invented traffic'
 	await openAnalytics(page, 'Billing API');
 
 	await expect(page.getByRole('heading', { name: 'No visits recorded yet' })).toBeVisible();
-	await expect(page.locator('code')).toContainText(
-		'<script defer src="https://a.oxarium.app/v1.js"'
-	);
+	await expect(page.locator('code')).toContainText('<script defer src="/_oxarium/a.js">');
 	// What the platform knows without the tag is still shown; traffic figures are not.
 	await expect(page.getByText('New users')).toBeVisible();
 	await expect(page.getByText('Visitors')).toHaveCount(0);

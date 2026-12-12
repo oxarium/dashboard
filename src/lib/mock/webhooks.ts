@@ -138,6 +138,18 @@ export function seedDemoWebhooks(db: MockDb): void {
 			duration_ms: null,
 			error: 'timeout'
 		} satisfies Partial<WebhookDelivery>);
+	// The newest paid payments were announced too (they show on the payment itself).
+	const paid = (db.pillars?.[project.id]?.payments ?? []).filter((p) => p.paid_at).slice(0, 8);
+	for (const payment of paid)
+		state.deliveries.push(
+			delivery(
+				main.id,
+				'payment.paid',
+				payment.reference,
+				Date.now() - Date.parse(payment.paid_at ?? payment.created_at)
+			)
+		);
+	state.deliveries.sort((a, b) => b.created_at.localeCompare(a.created_at));
 	for (let i = 0; i < 4; i += 1) {
 		state.deliveries.push(
 			delivery(crm.id, i % 2 ? 'user.deleted' : 'user.created', who(40 + i), (2 + i) * DAY, {

@@ -18,6 +18,9 @@ export const to = {
 	audit: (ws: string) => resolve('/(app)/w/[ws]/audit', { ws }),
 	workspaceSettings: (ws: string) => resolve('/(app)/w/[ws]/settings', { ws }),
 	workspaceAuth: (ws: string) => resolve('/(app)/w/[ws]/sign-in', { ws }),
+	ledgers: (ws: string) => resolve('/(app)/w/[ws]/ledgers', { ws }),
+	ledger: (ws: string, ledger: string) =>
+		resolve('/(app)/w/[ws]/ledgers/[ledger]', { ws, ledger }),
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
 	projectSettings: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),

@@ -1,18 +1,23 @@
 // Mock of end-user auth, billing and analytics (development only). Auth follows the contract's
-// iteration-5 draft (`auth.md`); billing and analytics are still the dashboard's proposal, see
-// `#lib/features/{billing,analytics}/api.ts`. Compute follows its own draft in ./compute. The demo workspace gets projects in
+// iteration-5 draft (`auth.md`); billing (iteration 6) is in ./billing; analytics follows the iteration 7 draft
+// (`insights.md`). Compute follows its own draft in ./compute. The demo workspace gets projects in
 // different states (busy, failing, quiet, empty); a project created by hand starts empty.
-import type { Analytics, AnalyticsRange, AnalyticsTotals } from '#lib/features/analytics/api.js';
 import type {
-	BillingSummary,
+	Analytics,
+	AnalyticsRange,
+	AnalyticsSettings,
+	AnalyticsTotals
+} from '#lib/features/analytics/api.js';
+import type {
+	BillingSettings,
 	Connection,
 	Payment,
+	PaymentDetail,
 	PaymentMethod,
 	PaymentStatus,
 	Product,
 	Provider,
-	Subscription,
-	WebhookDelivery
+	Subscription
 } from '#lib/features/billing/api.js';
 import type {
 	Attribute,
@@ -41,7 +46,8 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
-import { randomToken, slugify, uuid, type MockDb, type MockProject } from './db';
+import { connection } from './billing';
+import { randomToken, uuid, type MockDb, type MockProject } from './db';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -63,17 +69,30 @@ export type MockPillars = {
 	signed_out?: string[];
 	/** Attribute values by user id, then attribute name. Missing = the attribute's default. */
 	values?: Record<string, Record<string, AttributeValue>>;
-	/** The project's own payment connection; null follows the workspace. */
-	connection: Connection | null;
+	/** The project's own payment connections; none = the workspace's apply. */
+	connections: Connection[];
+	billing: Omit<BillingSettings, 'project_id' | 'reference_prefix'>;
 	products: Product[];
-	payments: Payment[];
+	payments: MockPayment[];
 	subscriptions?: Subscription[];
-	deliveries: WebhookDelivery[];
 	/** Start of payment references, which is how the platform tells projects apart (BL-06). */
 	reference_prefix: string;
 	/** Visitors on an ordinary day; 0 = the script was never installed. */
 	traffic: number;
+	analytics: {
+		enabled: boolean;
+		time_zone: string;
+		excluded_paths: string[];
+		erased_at?: number;
+	};
 	seed: number;
+};
+
+/** A payment with what only its detail shows: the review and the refund made by hand. */
+export type MockPayment = Payment & {
+	review?: NonNullable<PaymentDetail['review']>;
+	refund_reason?: string;
+	refunded_at?: string;
 };
 
 /** End-user sign-in of one workspace (`GET/PUT /v1/workspaces/{id}/auth`). */
@@ -118,12 +137,19 @@ function emptyPillars(project: MockProject, seed = 1): MockPillars {
 		},
 		users: [],
 		attributes: [],
-		connection: null,
+		connections: [],
+		billing: {
+			currency: 'IDR',
+			legal_name: null,
+			legal_address: null,
+			receipt_footer: null,
+			allow_test_in_production: false
+		},
 		products: [],
 		payments: [],
-		deliveries: [],
 		reference_prefix: 'ORD',
 		traffic: 0,
+		analytics: { enabled: true, time_zone: 'Asia/Jakarta', excluded_paths: [] },
 		seed
 	};
 }
@@ -189,7 +215,12 @@ function people(rand: () => number, count: number): EndUser[] {
 const PRICES = [49_000, 99_000, 149_000, 25_000, 50_000, 100_000];
 
 /** People on a subscription product: most paid up, a few about to lapse, some gone (BL-08). */
-function subscribers(state: MockPillars, rand: () => number, count: number): void {
+function subscribers(
+	state: MockPillars,
+	rand: () => number,
+	count: number,
+	ids: { project: string; environment: string }
+): void {
 	const plans = state.products.filter((p) => p.kind === 'subscription');
 	const list: Subscription[] = [];
 	for (const user of state.users.slice(0, count)) {
@@ -209,16 +240,20 @@ function subscribers(state: MockPillars, rand: () => number, count: number): voi
 			left < 0 ? (rand() < 0.3 ? 'canceled' : 'expired') : left < 7 * DAY ? 'ending' : 'active';
 		list.push({
 			id: uuid(Date.now() - (renewals + 1) * period + left),
+			project_id: ids.project,
+			environment_id: ids.environment,
 			status,
 			customer_email: user.email,
 			user_id: user.id,
+			product_id: plan.id,
 			product_name: plan.name,
-			amount: plan.amount,
+			amount: plan.amount ?? 0,
 			currency: plan.currency,
 			interval: plan.interval,
 			started_at: iso((renewals + 1) * period - left),
 			current_period_end: iso(-left),
 			reminder_sent_at: left < 7 * DAY ? iso(7 * DAY - left) : null,
+			canceled_at: status === 'canceled' ? iso(-left + 3 * DAY) : null,
 			renewals
 		});
 	}
@@ -233,9 +268,11 @@ function sales(
 	rand: () => number,
 	provider: Provider,
 	count: number,
-	reviews: number
+	reviews: number,
+	ids: { project: string; environment: string }
 ): void {
 	const prefix = state.reference_prefix;
+	let receipts = 0;
 	for (let i = 0; i < count; i += 1) {
 		const ago = rand() ** 1.6 * 30 * DAY + 5 * MIN;
 		const roll = rand();
@@ -253,55 +290,77 @@ function sales(
 		const product = state.products[Math.floor(rand() * state.products.length)];
 		const user = state.users[Math.floor(rand() * state.users.length)];
 		const reference = `${prefix}-${(100_000 + Math.floor(rand() * 899_999)).toString()}`;
-		const payment: Payment = {
+		const manual = method === 'manual_transfer';
+		const paid = status === 'paid';
+		const amount = product?.amount ?? PRICES[Math.floor(rand() * PRICES.length)];
+		// Now and then a customer got part of their money back.
+		const refunded = paid && rand() < 0.04 ? Math.round(amount / 2) : 0;
+		state.payments.push({
 			id: uuid(Date.now() - ago),
+			project_id: ids.project,
+			environment_id: ids.environment,
 			reference,
-			status,
-			amount: product?.amount ?? PRICES[Math.floor(rand() * PRICES.length)],
+			status: refunded ? 'partially_refunded' : status,
+			mode: 'live',
+			amount,
+			unique_code: manual ? 1 + Math.floor(rand() * 998) : null,
+			refunded_amount: refunded,
 			currency: 'IDR',
 			method,
-			provider: method === 'manual_transfer' ? 'manual' : provider,
+			provider: manual ? 'manual' : provider,
+			provider_ref: manual ? null : `${provider}-${Math.floor(rand() * 1e9)}`,
+			product_id: product?.id ?? uuid(),
 			product_name: product?.name ?? 'Order',
-			customer_email: user?.email ?? 'guest@example.com',
-			has_proof: method === 'manual_transfer' && status !== 'pending',
+			kind: product?.kind ?? 'one_time',
+			user_id: user?.id ?? null,
+			customer_email: user?.email ?? null,
+			has_proof: manual && status !== 'pending',
+			receipt_number: paid
+				? `${prefix}/${new Date().getFullYear()}/${String((receipts += 1)).padStart(5, '0')}`
+				: null,
 			created_at: iso(ago),
-			paid_at: status === 'paid' ? iso(ago - 4 * MIN) : null
-		};
-		state.payments.push(payment);
-		if (status === 'paid' || status === 'failed' || status === 'expired') {
-			const failing = rand() < 0.06;
-			state.deliveries.push({
-				id: uuid(Date.now() - ago),
-				event: `payment.${status}` as WebhookDelivery['event'],
-				payment_reference: reference,
-				status: failing ? (ago < 6 * HOUR ? 'retrying' : 'failed') : 'delivered',
-				attempts: failing ? 3 + Math.floor(rand() * 3) : 1,
-				response_status: failing ? 502 : 200,
-				created_at: iso(ago - 4 * MIN),
-				next_attempt_at: failing && ago < 6 * HOUR ? iso(-10 * MIN) : null
-			});
-		}
+			expires_at: iso(ago - DAY),
+			paid_at: paid ? iso(ago - 4 * MIN) : null,
+			...(refunded ? { refund_reason: 'Half returned', refunded_at: iso(ago / 2) } : {})
+		});
 	}
 	state.payments.sort((a, b) => b.created_at.localeCompare(a.created_at));
-	state.deliveries.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 function product(
+	key: string,
 	name: string,
 	kind: Product['kind'],
 	amount: number,
 	extra: Partial<Product> = {}
 ): Product {
 	return {
-		id: uuid(Date.now() - 40 * DAY),
+		id: uuid(Date.now() - 40 * DAY - amount),
+		project_id: '',
+		key,
 		name,
+		description: null,
 		kind,
-		amount,
 		currency: 'IDR',
+		amount,
 		interval: kind === 'subscription' ? 'month' : null,
 		entitlement: null,
+		access_days: null,
+		grace_days: 0,
+		top_up:
+			kind === 'top_up'
+				? {
+						ledger: 'credits',
+						credit: amount / 100,
+						rate: null,
+						min_amount: null,
+						max_amount: null
+					}
+				: null,
 		active: true,
+		price_version: 1,
 		created_at: iso(40 * DAY),
+		updated_at: iso(40 * DAY),
 		...extra
 	};
 }
@@ -326,7 +385,10 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 export function seedDemoPillars(db: MockDb): void {
 	db.pillars = {};
 	db.workspace_auth = {};
+	db.workspace_connections = {};
 	const named = (name: string) => db.projects.find((p) => p.name === name);
+	const production = (projectId: string) =>
+		db.environments.find((e) => e.project_id === projectId && e.kind === 'production')?.id ?? '';
 
 	// Storefront: everything in use.
 	const storefront = named('Storefront');
@@ -380,13 +442,31 @@ export function seedDemoPillars(db: MockDb): void {
 			if (Object.keys(values).length > 0) state.values[user.id] = values;
 		}
 		state.products = [
-			product('Pro', 'subscription', 99_000, { entitlement: 'pro' }),
-			product('Top-up 50.000', 'top_up', 50_000),
-			product('Gift card', 'one_time', 149_000),
-			product('Starter (old)', 'subscription', 49_000, { active: false, entitlement: 'starter' })
+			product('pro_monthly', 'Pro', 'subscription', 99_000, {
+				entitlement: 'pro',
+				grace_days: 3,
+				price_version: 2
+			}),
+			product('credits_500', 'Top-up 50.000', 'top_up', 50_000),
+			product('gift_card', 'Gift card', 'one_time', 149_000, {
+				entitlement: 'gift',
+				access_days: 365
+			}),
+			product('starter_monthly', 'Starter (old)', 'subscription', 49_000, {
+				active: false,
+				entitlement: 'starter'
+			})
+		].map((item) => ({ ...item, project_id: storefront.id }));
+		const ids = { project: storefront.id, environment: production(storefront.id) };
+		sales(state, rand, 'midtrans', 120, 0, ids);
+		subscribers(state, rand, 23, ids);
+		state.billing.legal_name = 'PT Acme Niaga';
+		state.billing.legal_address = 'Jl. Merdeka 12, Bandung';
+		// The workspace pays through Midtrans; a workspace made by hand has no connection yet.
+		(db.workspace_connections ??= {})[storefront.workspace_id] = [
+			connection('workspace', 'midtrans', 'live', { updated_at: iso(60 * DAY) }),
+			connection('workspace', 'midtrans', 'test', { updated_at: iso(60 * DAY) })
 		];
-		sales(state, rand, 'midtrans', 120, 0);
-		subscribers(state, rand, 23);
 		state.traffic = 480;
 	}
 
@@ -397,16 +477,19 @@ export function seedDemoPillars(db: MockDb): void {
 		const state = (db.pillars[checkout.id] = emptyPillars(checkout, 23));
 		state.reference_prefix = 'CO';
 		state.users = people(rand, 18);
-		state.products = [product('Order', 'one_time', 100_000)];
-		state.connection = {
-			source: 'project',
-			provider: 'manual',
-			mode: 'live',
-			status: 'connected',
-			bank: { name: 'BCA', account_number: '8830 1234 567', account_holder: 'PT Acme Niaga' },
-			updated_at: iso(12 * DAY)
-		};
-		sales(state, rand, 'manual', 26, 3);
+		state.products = [
+			{ ...product('order', 'Order', 'one_time', 100_000), project_id: checkout.id }
+		];
+		state.connections = [
+			connection('project', 'manual', 'live', {
+				bank: { name: 'BCA', account_number: '8830 1234 567', account_holder: 'PT Acme Niaga' },
+				updated_at: iso(12 * DAY)
+			})
+		];
+		sales(state, rand, 'manual', 26, 3, {
+			project: checkout.id,
+			environment: production(checkout.id)
+		});
 		state.traffic = 90;
 	}
 
@@ -420,58 +503,9 @@ export function seedDemoPillars(db: MockDb): void {
 	// "Billing API" stays empty: the first-run state of every pillar.
 }
 
-/** The demo workspace pays through Midtrans; a workspace made by hand has no connection yet. */
-function workspaceConnection(db: MockDb, project: MockProject): Connection | null {
-	const ws = db.workspaces.find((w) => w.id === project.workspace_id);
-	if (ws?.slug !== 'acme' || !db.pillars || Object.keys(db.pillars).length === 0) return null;
-	return {
-		source: 'workspace',
-		provider: 'midtrans',
-		mode: 'live',
-		status: 'connected',
-		bank: null,
-		updated_at: ws.created_at
-	};
-}
-
 // ------------------------------------------------------------------ views
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-
-function billingSummary(db: MockDb, project: MockProject, state: MockPillars): BillingSummary {
-	const daily = Array.from({ length: 30 }, () => 0);
-	const startToday = new Date().setHours(0, 0, 0, 0);
-	for (const payment of state.payments) {
-		if (payment.status !== 'paid' || !payment.paid_at) continue;
-		const days = Math.floor((startToday + DAY - Date.parse(payment.paid_at)) / DAY);
-		if (days >= 0 && days < 30) daily[29 - days] += payment.amount;
-	}
-	const recent = (status: PaymentStatus) =>
-		state.payments.filter(
-			(p) => p.status === status && Date.now() - Date.parse(p.created_at) < 30 * DAY
-		).length;
-	const last30 = sum(daily);
-	return {
-		currency: 'IDR',
-		connection: state.connection ?? workspaceConnection(db, project),
-		// The sample only spans 30 days: give the comparison a plausible earlier period.
-		revenue: {
-			today: daily[29] ?? 0,
-			last_30d: last30,
-			previous_30d: Math.round(last30 * (0.8 + (state.seed % 7) * 0.02))
-		},
-		payments: {
-			paid_30d: recent('paid'),
-			pending: state.payments.filter((p) => p.status === 'pending').length,
-			failed_30d: recent('failed') + recent('expired')
-		},
-		awaiting_review: state.payments.filter((p) => p.status === 'awaiting_review').length,
-		active_subscriptions: (state.subscriptions ?? []).filter(
-			(sub) => sub.status === 'active' || sub.status === 'ending'
-		).length,
-		daily
-	};
-}
 
 const AUTH_DOMAIN = 'auth.oxarium.app';
 
@@ -548,6 +582,8 @@ function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): 
 const PAGES = ['/', '/products', '/products/kopi-arabika', '/cart', '/checkout', '/blog', '/about'];
 const SOURCES = ['Direct', 'google.com', 'instagram.com', 'tiktok.com', 'wa.me', 'facebook.com'];
 const CAMPAIGNS = ['harbolnas', 'ramadan-sale', 'newsletter-12', 'influencer-ayu'];
+const EVENTS = ['add_to_cart', 'checkout_started', 'signup', 'search', 'share'];
+const SCRIPT_TAG = '<script defer src="/_oxarium/a.js"></' + 'script>';
 
 function share(total: number, names: string[], rand: () => number) {
 	let left = total;
@@ -555,20 +591,28 @@ function share(total: number, names: string[], rand: () => number) {
 		.map((name, i) => {
 			const part = i === names.length - 1 ? left : Math.round(left * (0.3 + rand() * 0.25));
 			left -= part;
-			return { name, visitors: Math.max(0, part) };
+			return {
+				key: name,
+				visitors: Math.max(0, part),
+				pageviews: Math.round(Math.max(0, part) * 2.6)
+			};
 		})
 		.filter((item) => item.visitors > 0)
 		.sort((a, b) => b.visitors - a.visitors);
 }
 
-function analyticsView(state: MockPillars, range: AnalyticsRange): Analytics {
+function analyticsView(
+	state: MockPillars,
+	ids: { project: string; environment: string; slug: string },
+	range: AnalyticsRange
+): Analytics {
 	const hourly = range === '24h';
-	const buckets = hourly ? 24 : range === '7d' ? 7 : 30;
+	const buckets = hourly ? 24 : range === '7d' ? 7 : range === '30d' ? 30 : 90;
 	const step = hourly ? HOUR : DAY;
 	const end = hourly ? new Date().setMinutes(0, 0, 0) : new Date().setHours(0, 0, 0, 0);
 	// One value per bucket of absolute time, so the same day shows the same number in every range.
 	const visitorsAt = (at: number) => {
-		if (state.traffic === 0) return 0;
+		if (state.traffic === 0 || at < (state.analytics.erased_at ?? 0)) return 0;
 		const date = new Date(at);
 		const rand = random(state.seed * 7919 + Math.floor(at / step));
 		const weekly = [0.82, 1, 1.04, 1.02, 1.08, 1.22, 0.95][date.getDay()] ?? 1;
@@ -594,33 +638,59 @@ function analyticsView(state: MockPillars, range: AnalyticsRange): Analytics {
 		return {
 			visitors,
 			pageviews: Math.round(visitors * 2.6),
+			visits: Math.round(visitors * 1.3),
 			new_users: state.users.filter((u) => within(from, to)(u.joined_at)).length,
 			active_users: state.users.filter((u) => within(from, to)(u.last_seen_at)).length,
 			revenue: sum(paid.map((p) => p.amount)),
-			conversion: visitors > 0 ? Math.min(1, paid.length / visitors) : 0
+			signup_conversion:
+				visitors > 0
+					? Math.min(1, state.users.filter((u) => within(from, to)(u.joined_at)).length / visitors)
+					: null,
+			purchase_conversion:
+				visitors > 0 ? Math.min(1, new Set(paid.map((p) => p.user_id)).size / visitors) : null
 		};
 	};
 	const edge = end + step;
 	const current = totals(sum(series.map((p) => p.visitors)), edge - span, edge);
 	const rand = random(state.seed + buckets);
 	return {
+		project_id: ids.project,
+		environment_id: ids.environment,
 		range,
-		currency: 'IDR',
-		receiving: state.traffic > 0,
-		script_url: 'https://a.oxarium.app/v1.js',
+		time_zone: state.analytics.time_zone,
+		currency: state.billing.currency,
+		enabled: state.analytics.enabled,
+		receiving: state.traffic > 0 && current.visitors > 0,
+		script_tag: SCRIPT_TAG,
+		// A day over the exact-counting cap is an estimate: only the busiest demo project has one.
+		estimated: !hourly && state.traffic >= 400 && buckets >= 30,
 		series,
 		totals: current,
 		previous: totals(sum(before), edge - 2 * span, edge - span),
-		pages: share(current.visitors, PAGES, rand).map((p) => ({
-			path: p.name,
-			visitors: p.visitors
-		})),
-		referrers: share(current.visitors, SOURCES, rand).map((p) => ({
-			source: p.name,
-			visitors: p.visitors
-		})),
-		campaigns: share(Math.round(current.visitors * 0.22), CAMPAIGNS, rand)
+		pages: share(current.visitors, PAGES, rand),
+		referrers: share(current.visitors, SOURCES, rand),
+		campaigns: share(Math.round(current.visitors * 0.22), CAMPAIGNS, rand),
+		events: share(Math.round(current.visitors * 0.31), EVENTS, rand)
 	};
+}
+
+function analyticsSettings(projectId: string, state: MockPillars): AnalyticsSettings {
+	return {
+		project_id: projectId,
+		enabled: state.analytics.enabled,
+		time_zone: state.analytics.time_zone,
+		excluded_paths: state.analytics.excluded_paths,
+		script_tag: SCRIPT_TAG
+	};
+}
+
+function validZone(zone: string): boolean {
+	try {
+		new Intl.DateTimeFormat('en', { timeZone: zone });
+		return zone.length <= 64;
+	} catch {
+		return false;
+	}
 }
 
 // ------------------------------------------------------------------ routes
@@ -1195,179 +1265,80 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		}
 	],
 
-	// ---------------------------------------------------------------- billing
-	[
-		'GET',
-		'/v1/projects/:project/billing',
-		(ctx) => {
-			const { project, state } = projectState(ctx);
-			return json(200, billingSummary(ctx.db, project, state));
-		}
-	],
-	[
-		'POST',
-		'/v1/projects/:project/billing/connection',
-		(ctx) => {
-			const { project, state } = projectState(ctx, 'admin');
-			const provider = str(ctx.body, 'provider') as Provider;
-			const manual = provider === 'manual';
-			const bank = (ctx.body.bank ?? {}) as Record<string, unknown>;
-			const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-			validate([
-				['provider', ['manual', 'midtrans', 'xendit', 'stripe'].includes(provider), 'required'],
-				['secret_key', manual || str(ctx.body, 'secret_key').trim().length >= 8, 'required'],
-				['bank_name', !manual || text(bank.name).length > 0, 'required'],
-				['account_number', !manual || text(bank.account_number).length > 0, 'required'],
-				['account_holder', !manual || text(bank.account_holder).length > 0, 'required']
-			]);
-			state.connection = {
-				source: 'project',
-				provider,
-				mode: ctx.body.mode === 'test' ? 'test' : 'live',
-				status: 'connected',
-				bank: manual
-					? {
-							name: text(bank.name),
-							account_number: text(bank.account_number),
-							account_holder: text(bank.account_holder)
-						}
-					: null,
-				updated_at: now()
-			};
-			return json(200, billingSummary(ctx.db, project, state));
-		}
-	],
-	[
-		'DELETE',
-		'/v1/projects/:project/billing/connection',
-		(ctx) => {
-			const { project, state } = projectState(ctx, 'admin');
-			state.connection = null;
-			return json(200, billingSummary(ctx.db, project, state));
-		}
-	],
-	[
-		'GET',
-		'/v1/projects/:project/payments',
-		(ctx) => {
-			const { state } = projectState(ctx);
-			const status = ctx.url.searchParams.get('status');
-			return json(
-				200,
-				paginate(
-					ctx,
-					state.payments.filter((p) => !status || p.status === status)
-				)
-			);
-		}
-	],
-	[
-		'GET',
-		'/v1/projects/:project/subscriptions',
-		(ctx) => {
-			const { state } = projectState(ctx);
-			const status = ctx.url.searchParams.get('status');
-			return json(
-				200,
-				paginate(
-					ctx,
-					(state.subscriptions ?? []).filter((s) => !status || s.status === status)
-				)
-			);
-		}
-	],
-	[
-		'POST',
-		'/v1/payments/:payment/review',
-		(ctx) => {
-			const { item, state } = owning(ctx, (s) => s.payments, ctx.params.payment ?? '', 'admin');
-			if (item.status !== 'awaiting_review') fail(409, 'conflict');
-			const approved = str(ctx.body, 'decision') === 'approve';
-			item.status = approved ? 'paid' : 'failed';
-			item.paid_at = approved ? now() : null;
-			state.deliveries.unshift({
-				id: uuid(),
-				event: approved ? 'payment.paid' : 'payment.failed',
-				payment_reference: item.reference,
-				status: 'delivered',
-				attempts: 1,
-				response_status: 200,
-				created_at: now(),
-				next_attempt_at: null
-			});
-			return json(200, item);
-		}
-	],
-	[
-		'GET',
-		'/v1/projects/:project/products',
-		(ctx) => json(200, { data: projectState(ctx).state.products })
-	],
-	[
-		'POST',
-		'/v1/projects/:project/products',
-		(ctx) => {
-			const { state } = projectState(ctx, 'admin');
-			const name = str(ctx.body, 'name').trim();
-			const kind = str(ctx.body, 'kind') as Product['kind'];
-			const amount = Number(ctx.body.amount);
-			validate([
-				['name', name.length > 0, 'required'],
-				['name', name.length <= 64, 'too_long'],
-				['kind', ['one_time', 'subscription', 'top_up'].includes(kind), 'required'],
-				['amount', Number.isInteger(amount) && amount >= 1000, 'invalid_format']
-			]);
-			if (state.products.some((p) => p.name.toLowerCase() === name.toLowerCase()))
-				fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
-			const entitlement = str(ctx.body, 'entitlement').trim();
-			const created = product(name, kind, amount, {
-				id: uuid(),
-				created_at: now(),
-				interval:
-					kind === 'subscription' ? (ctx.body.interval === 'year' ? 'year' : 'month') : null,
-				entitlement: entitlement ? slugify(entitlement) : null
-			});
-			state.products.unshift(created);
-			return json(201, created);
-		}
-	],
-	[
-		'PATCH',
-		'/v1/products/:product',
-		(ctx) => {
-			const { item } = owning(ctx, (s) => s.products, ctx.params.product ?? '', 'admin');
-			if (typeof ctx.body.active === 'boolean') item.active = ctx.body.active;
-			return json(200, item);
-		}
-	],
-	[
-		'GET',
-		'/v1/projects/:project/webhook-deliveries',
-		(ctx) => json(200, { data: projectState(ctx).state.deliveries.slice(0, 100) })
-	],
-	[
-		'POST',
-		'/v1/webhook-deliveries/:delivery/resend',
-		(ctx) => {
-			const { item } = owning(ctx, (s) => s.deliveries, ctx.params.delivery ?? '', 'developer');
-			item.status = 'delivered';
-			item.attempts += 1;
-			item.response_status = 200;
-			item.next_attempt_at = null;
-			return json(200, item);
-		}
-	],
-
 	// ---------------------------------------------------------------- analytics
 	[
 		'GET',
 		'/v1/projects/:project/analytics',
 		(ctx) => {
-			const { state } = projectState(ctx);
-			const range = ctx.url.searchParams.get('range');
-			if (range !== '24h' && range !== '7d' && range !== '30d')
+			const { project, state } = projectState(ctx);
+			const range = ctx.url.searchParams.get('range') ?? '7d';
+			if (range !== '24h' && range !== '7d' && range !== '30d' && range !== '90d')
 				return fail(422, 'validation_failed', [{ field: 'range', code: 'invalid_format' }]);
-			return json(200, analyticsView(state, range));
+			const environments = ctx.db.environments.filter((e) => e.project_id === project.id);
+			const asked = ctx.url.searchParams.get('environment_id');
+			const environment = asked
+				? environments.find((e) => e.id === asked)
+				: environments.find((e) => e.kind === 'production');
+			if (!environment) return fail(404, 'not_found');
+			// Visitors come to production; a preview environment has its own, much smaller, count.
+			const scoped =
+				environment.kind === 'production'
+					? state
+					: { ...state, traffic: Math.round(state.traffic / 40), payments: [], users: [] };
+			return json(
+				200,
+				analyticsView(
+					scoped,
+					{ project: project.id, environment: environment.id, slug: project.slug },
+					range
+				)
+			);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/analytics',
+		(ctx) => {
+			const { project, state } = projectState(ctx, 'admin');
+			if (str(ctx.body, 'confirm_name') !== project.name) return fail(422, 'confirmation_mismatch');
+			state.analytics.erased_at = Date.now();
+			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/analytics/settings',
+		(ctx) => {
+			const { project, state } = projectState(ctx);
+			return json(200, analyticsSettings(project.id, state));
+		}
+	],
+	[
+		'PATCH',
+		'/v1/projects/:project/analytics/settings',
+		(ctx) => {
+			const { project, state } = projectState(ctx, 'admin');
+			const zone = ctx.body.time_zone;
+			const paths = ctx.body.excluded_paths;
+			validate([
+				[
+					'time_zone',
+					zone === undefined || (typeof zone === 'string' && validZone(zone)),
+					'invalid_format'
+				],
+				[
+					'excluded_paths',
+					paths === undefined ||
+						(Array.isArray(paths) &&
+							paths.length <= 20 &&
+							paths.every((p) => typeof p === 'string' && p.startsWith('/') && p.length <= 200)),
+					'invalid_format'
+				]
+			]);
+			if (typeof ctx.body.enabled === 'boolean') state.analytics.enabled = ctx.body.enabled;
+			if (typeof zone === 'string') state.analytics.time_zone = zone;
+			if (Array.isArray(paths)) state.analytics.excluded_paths = paths as string[];
+			return json(200, analyticsSettings(project.id, state));
 		}
 	]
 ];

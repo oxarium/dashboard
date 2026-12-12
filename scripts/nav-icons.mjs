@@ -10,6 +10,7 @@ const ICONS = [
 	'chart-no-axes-column',
 	'chevron-left',
 	'chevrons-up-down',
+	'coins',
 	'cpu',
 	'database',
 	'fingerprint-pattern',

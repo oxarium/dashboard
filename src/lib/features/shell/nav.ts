@@ -52,6 +52,7 @@ const WORKSPACE_NAV: Definition[] = [
 		icon: 'fingerprint-pattern',
 		feature: 'auth'
 	},
+	{ id: 'ledgers', label: m.nav_ledgers, href: to.ledgers, icon: 'coins', feature: 'ledger' },
 	{
 		id: 'approvals',
 		label: m.nav_approvals,

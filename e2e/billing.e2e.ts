@@ -83,29 +83,60 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	await expect(waiting).toHaveCount(2);
 	await expect(tabs(page).getByRole('link', { name: 'Payments' })).toContainText('2');
 
-	// The project's backend was told: the newest webhook is that payment.
-	await tabs(page).getByRole('link', { name: 'Webhooks' }).click();
-	const newest = page.getByRole('row').nth(1);
-	await expect(newest).toContainText('payment.paid');
-	await expect(newest).toContainText(reference ?? '');
-	await newest.getByRole('button', { name: `Send payment.paid for ${reference} again` }).click();
-	await expect(page.getByText('payment.paid sent again')).toBeVisible();
+	// The payment itself tells the whole story, and a refund made elsewhere is recorded on it.
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Paid', exact: true }).click();
+	await page.getByRole('searchbox', { name: 'Search reference or email' }).fill(reference ?? '');
+	await expect(page.locator('tbody tr')).toHaveCount(1);
+	await page.getByRole('button', { name: `Open ${reference}` }).click();
+	const sheet = page.getByRole('dialog', { name: reference });
+	await expect(sheet).toContainText('Marked as paid by Rani');
+	await expect(sheet.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(3);
+	await expect(sheet.getByRole('button', { name: 'Open proof' })).toBeVisible();
+	await sheet.getByRole('button', { name: 'Record a refund' }).click();
+	await sheet.getByLabel('Amount').fill('900.000');
+	await sheet.getByLabel('Reason').fill('Order canceled');
+	await sheet.getByRole('button', { name: 'Record a refund' }).click();
+	await expect(sheet.getByText('Enter a whole amount up to')).toBeVisible();
+	await sheet.getByLabel('Amount').fill('40.000');
+	await sheet.getByRole('button', { name: 'Record a refund' }).click();
+	await expect(page.getByText(`Refund of ${reference} recorded`)).toBeVisible();
+	await expect(sheet).toContainText('Partly refunded');
+	await expect(sheet.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(4);
 
 	expect(problems).toEqual([]);
 });
 
-test('billing: add a product, take it off sale, change the provider and go back', async ({
-	page
-}) => {
+test('billing: what the backend was told, products by key, edit and delete', async ({ page }) => {
 	const problems = watch(page);
 	await openBilling(page, 'Storefront');
 
+	// A paid payment shows what the project's backend was told.
+	await tabs(page).getByRole('link', { name: 'Payments' }).click();
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Paid', exact: true }).click();
+	await expect(page.locator('tbody tr').first()).toContainText('Paid');
+	await page
+		.locator('tbody tr')
+		.first()
+		.getByRole('button', { name: /^Open SF-/ })
+		.click();
+	const sheet = page.getByRole('dialog', { name: /^SF-/ });
+	await expect(
+		sheet.getByRole('list', { name: 'Sent to your backend' }).getByRole('listitem')
+	).toContainText('payment.paid');
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+
+	// Products: the key is what the project's code names; it follows the name until typed.
 	await tabs(page).getByRole('link', { name: 'Products' }).click();
 	await page.getByRole('button', { name: 'Add product' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Add product' });
 	const add = dialog.getByRole('button', { name: 'Add product' });
-	await dialog.getByLabel('Name').fill('Team');
-	await dialog.getByLabel('Price (IDR)').fill('500');
+	await dialog.getByLabel('Name').fill('Team plan');
+	await expect(dialog.getByLabel('Key')).toHaveValue('team_plan');
+	await dialog.getByLabel('Key').fill('pro_monthly');
+	await dialog.getByLabel('Price (IDR)').fill('0');
 	await add.click();
 	await expect(dialog.getByText('Enter a whole amount of at least')).toBeVisible();
 	await dialog.getByLabel('Price (IDR)').fill('249.000');
@@ -113,41 +144,86 @@ test('billing: add a product, take it off sale, change the provider and go back'
 	await page.getByRole('option', { name: 'Subscription' }).click();
 	await dialog.getByLabel('Access it grants').fill('team');
 	await add.click();
+	await expect(dialog.getByText('A product with this key exists.')).toBeVisible();
+	await dialog.getByLabel('Key').fill('team_monthly');
+	await add.click();
 	await expect(dialog).toHaveCount(0);
-	const row = page.getByRole('row').filter({ hasText: 'Team' });
+	const row = page.getByRole('row').filter({ hasText: 'Team plan' });
 	await expect(row).toContainText('249,000 / month');
-	await expect(row).toContainText('team');
-	const onSale = page.getByRole('switch', { name: 'Team: on sale' });
+	await expect(row).toContainText('team_monthly');
+	// A new price applies from now on; key and type stay.
+	await row.getByRole('button', { name: 'Edit Team plan' }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit product' });
+	await expect(edit.getByLabel('Key')).toBeDisabled();
+	await edit.getByLabel('Price (IDR)').fill('299.000');
+	await edit.getByRole('button', { name: 'Save' }).click();
+	await expect(edit).toHaveCount(0);
+	await expect(row).toContainText('299,000 / month');
+	const onSale = page.getByRole('switch', { name: 'Team plan: on sale' });
 	await expect(onSale).toBeChecked();
 	await onSale.click();
 	await expect(onSale).not.toBeChecked();
-	await expect(page.getByText('Team is no longer on sale')).toBeVisible();
+	await expect(page.getByText('Team plan is no longer on sale')).toBeVisible();
+	await row.getByRole('button', { name: 'Delete Team plan' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Delete Team plan?' })
+		.getByRole('button', { name: 'Delete' })
+		.click();
+	await expect(row).toHaveCount(0);
 
-	// Provider: the project follows the workspace until it sets its own.
+	expect(problems).toEqual([]);
+});
+
+test('billing: providers inherited from the workspace, a refused key, settings', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openBilling(page, 'Storefront');
+
+	// Provider: the project follows the workspace until it has a connection of its own.
 	await tabs(page).getByRole('link', { name: 'Provider' }).click();
-	const current = page.getByRole('region', { name: 'Provider', exact: true });
-	await expect(current).toContainText('From the workspace');
+	const inUse = page.getByRole('region', { name: 'In use for Live payments' });
+	await expect(inUse).toContainText('From the workspace');
+	await expect(inUse.getByRole('listitem').filter({ hasText: 'QRIS' })).toContainText('Midtrans');
 	// The radios are visually hidden inside their labels: people click the label.
 	const provider = (name: string) => page.locator('label').filter({ hasText: name });
-	await provider('Stripe').click();
-	await expect(page.getByRole('radio', { name: 'Stripe' })).toBeChecked();
+	await provider('Xendit').click();
+	await expect(page.getByRole('radio', { name: 'Xendit' })).toBeChecked();
 	await page.getByRole('button', { name: 'Connect' }).click();
-	await expect(page.getByText('Enter the secret key from your provider.')).toBeVisible();
+	await expect(page.getByText('Required').first()).toBeVisible();
+	// The provider is asked before anything is stored.
+	await page.locator('#credential-secret_key').fill('xnd_invalid_key');
+	await page.locator('#credential-callback_token').fill('token-from-xendit');
+	await page.getByRole('button', { name: 'Connect' }).click();
+	await expect(page.getByText('Xendit refused these credentials.')).toBeVisible();
 	await provider('Bank transfer').click();
 	await page.getByLabel('Bank', { exact: true }).fill('BCA');
 	await page.getByLabel('Account number').fill('1234567890');
 	await page.getByLabel('Account holder').fill('PT Toko Kita');
 	await page.getByRole('button', { name: 'Connect' }).click();
-	await expect(current).toContainText('Bank transfer');
-	await expect(current).toContainText('This project');
-	await expect(current).toContainText('1234567890');
-	// Going back to the workspace's provider asks first and names both.
-	await current.getByRole('button', { name: "Use the workspace's provider" }).click();
+	const own = page.getByRole('region', { name: "This project's providers" });
+	await expect(own).toContainText('Bank transfer');
+	await expect(own).toContainText('1234567890');
+	await expect(inUse).not.toContainText('From the workspace');
+	await expect(inUse.getByRole('listitem')).toHaveCount(1);
+	// Removing it asks first, names both, and the workspace's providers apply again.
+	await own.getByRole('button', { name: 'Remove Bank transfer (Live)' }).click();
 	await page
-		.getByRole('alertdialog', { name: 'Remove Bank transfer from Storefront?' })
+		.getByRole('alertdialog', { name: 'Remove Bank transfer (Live) from Storefront?' })
 		.getByRole('button', { name: 'Remove' })
 		.click();
-	await expect(current).toContainText('From the workspace');
+	await expect(inUse).toContainText('From the workspace');
+
+	// Settings: the seller on receipts; the prefix is fixed once there are payments.
+	await tabs(page).getByRole('link', { name: 'Settings' }).click();
+	await expect(page.getByLabel('Seller name')).toHaveValue('PT Acme Niaga');
+	await page.getByLabel('Reference prefix').fill('SHOP');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Fixed once the project has payments.')).toBeVisible();
+	await page.getByLabel('Reference prefix').fill('SF');
+	await page.getByLabel('Receipt footer').fill('Thank you for your order');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Billing settings saved')).toBeVisible();
 
 	expect(problems).toEqual([]);
 });
@@ -169,6 +245,20 @@ test('billing: subscriptions, soonest to end first, by status, linked to the per
 		await expect(row).toContainText('Ends soon');
 		await expect(row).toContainText('Reminder sent');
 	}
+
+	// Canceling stops the reminders; it names the plan and the person.
+	const ending = await rows.count();
+	await rows
+		.first()
+		.getByRole('button', { name: /^Cancel the subscription of / })
+		.click();
+	await page
+		.getByRole('alertdialog', { name: /^Cancel .+ for .+@example\.com\?$/ })
+		.getByRole('button', { name: 'Cancel', exact: true })
+		.last()
+		.click();
+	await expect(page.getByText('Subscription canceled')).toBeVisible();
+	await expect.poll(() => rows.count()).toBe(ending - 1);
 
 	// The customer is a person in Auth.
 	const customer = rows.first().getByRole('link');

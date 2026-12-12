@@ -1,206 +1,299 @@
 // Billing pillar: payments the project's own customers make (PRD: BL-01…BL-11). The platform
 // orchestrates; money goes to the customer's Midtrans, Xendit or Stripe account, or their bank.
-// Proposed API, not in the contract yet: see #lib/api/preview.
-import { preview, type Page } from '#lib/api/preview.js';
+// Typed by the iteration 6 contract draft (`draftApi`).
+import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
+import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
-export type Provider = 'manual' | 'midtrans' | 'xendit' | 'stripe';
-export const PROVIDERS = ['manual', 'midtrans', 'xendit', 'stripe'] as const;
+type S = components['schemas'];
+export type Provider = S['PaymentProvider'];
+export type PaymentMode = S['PaymentMode'];
+export type PaymentMethod = S['PaymentMethod'];
+export type PaymentStatus = S['PaymentStatus'];
+export type Connection = S['PaymentConnection'];
+export type ConnectionInput = S['PaymentConnectionInput'];
+export type ConnectionList = S['PaymentConnectionList'];
+export type BankAccount = S['BankAccount'];
+export type BillingSummary = S['BillingSummary'];
+export type BillingSettings = S['BillingSettings'];
+export type BillingSettingsUpdate = S['BillingSettingsUpdate'];
+export type Payment = S['Payment'];
+export type PaymentDetail = S['PaymentDetail'];
+export type ProductKind = S['ProductKind'];
+export type Product = S['Product'];
+export type NewProduct = S['NewProduct'];
+export type ProductUpdate = S['ProductUpdate'];
+export type SubscriptionStatus = S['SubscriptionStatus'];
+export type Subscription = S['Subscription'];
 
-export type PaymentStatus =
-	'pending' | 'awaiting_review' | 'paid' | 'failed' | 'expired' | 'refunded';
-export type PaymentMethod = 'qris' | 'virtual_account' | 'ewallet' | 'card' | 'manual_transfer';
+export const PROVIDERS = ['manual', 'midtrans', 'xendit', 'stripe'] as const satisfies Provider[];
+export const PRODUCT_KINDS = [
+	'one_time',
+	'subscription',
+	'top_up'
+] as const satisfies ProductKind[];
+export const SUBSCRIPTION_STATUSES = [
+	'active',
+	'ending',
+	'expired',
+	'canceled'
+] as const satisfies SubscriptionStatus[];
 
-export type Connection = {
-	/** Where the connection in effect comes from; a project falls back to its workspace. */
-	source: 'project' | 'workspace';
-	provider: Provider;
-	mode: 'live' | 'test';
-	status: 'connected' | 'error';
-	/** Manual transfer only: the account customers pay into. */
-	bank: { name: string; account_number: string; account_holder: string } | null;
-	updated_at: string;
+/** What each provider serves at checkout, and the secrets it is configured with (write-only). */
+export const PROVIDER_SPEC: Record<
+	Provider,
+	{ methods: PaymentMethod[]; credentials: { name: string; optional?: boolean }[] }
+> = {
+	manual: { methods: ['manual_transfer'], credentials: [] },
+	midtrans: {
+		methods: ['qris', 'virtual_account', 'ewallet'],
+		credentials: [{ name: 'server_key' }]
+	},
+	xendit: {
+		methods: ['qris', 'virtual_account', 'ewallet'],
+		credentials: [{ name: 'secret_key' }, { name: 'callback_token' }]
+	},
+	stripe: {
+		methods: ['card'],
+		credentials: [{ name: 'api_key' }, { name: 'webhook_secret', optional: true }]
+	}
 };
 
-export type BillingSummary = {
-	currency: string;
-	connection: Connection | null;
-	revenue: { today: number; last_30d: number; previous_30d: number };
-	payments: { paid_30d: number; pending: number; failed_30d: number };
-	/** Manual transfers with a proof uploaded, waiting for an admin. */
-	awaiting_review: number;
-	active_subscriptions: number;
-	/** Paid amount per day, oldest first (30 values). */
-	daily: number[];
-};
+/** `^[a-z][a-z0-9_]{0,39}$`: a product's key and an entitlement's name. */
+export const BILLING_NAME = /^[a-z][a-z0-9_]{0,39}$/;
 
-export type Payment = {
-	id: string;
-	reference: string;
-	status: PaymentStatus;
-	amount: number;
-	currency: string;
-	method: PaymentMethod;
-	provider: Provider;
-	product_name: string;
-	customer_email: string;
-	/** Manual transfer: whether the customer uploaded a proof of payment. */
-	has_proof: boolean;
-	created_at: string;
-	paid_at: string | null;
-};
-
-export type ProductKind = 'one_time' | 'subscription' | 'top_up';
-export const PRODUCT_KINDS = ['one_time', 'subscription', 'top_up'] as const;
-export type Product = {
-	id: string;
-	name: string;
-	kind: ProductKind;
-	amount: number;
-	currency: string;
-	interval: 'month' | 'year' | null;
-	/** What `hasAccess(user, …)` checks once paid. */
-	entitlement: string | null;
-	active: boolean;
-	created_at: string;
-};
-/**
- * BL-08: the platform records how long a subscription is paid for and reminds the customer to
- * renew; there is no automatic debit. `ending`: the reminder went out and it is not renewed yet.
- */
-export type SubscriptionStatus = 'active' | 'ending' | 'expired' | 'canceled';
-export const SUBSCRIPTION_STATUSES = ['active', 'ending', 'expired', 'canceled'] as const;
-export type Subscription = {
-	id: string;
-	status: SubscriptionStatus;
-	customer_email: string;
-	/** The person in Auth, when the customer signed in. */
-	user_id: string | null;
-	product_name: string;
-	amount: number;
-	currency: string;
-	interval: 'month' | 'year';
-	started_at: string;
-	/** Paid up to here; access ends then unless they pay again. */
-	current_period_end: string;
-	reminder_sent_at: string | null;
-	/** How many times it was paid again after the first period. */
-	renewals: number;
-};
-
-export type NewProduct = Pick<Product, 'name' | 'kind' | 'amount' | 'interval' | 'entitlement'>;
-
-export type DeliveryStatus = 'delivered' | 'retrying' | 'failed';
-export type WebhookDelivery = {
-	id: string;
-	event: 'payment.paid' | 'payment.failed' | 'payment.expired' | 'payment.refunded';
-	payment_reference: string;
-	status: DeliveryStatus;
-	attempts: number;
-	response_status: number | null;
-	created_at: string;
-	next_attempt_at: string | null;
-};
+export type PaymentFilters = { status: PaymentStatus | ''; search: string };
 
 export const billingKeys = {
 	all: (projectId: string) => ['project', projectId, 'billing'] as const,
-	summary: (projectId: string) => ['project', projectId, 'billing', 'summary'] as const,
-	payments: (projectId: string, status: PaymentStatus | '') =>
-		['project', projectId, 'billing', 'payments', status] as const,
-	subscriptions: (projectId: string, status: SubscriptionStatus | '') =>
-		['project', projectId, 'billing', 'subscriptions', status] as const,
-	products: (projectId: string) => ['project', projectId, 'billing', 'products'] as const,
-	deliveries: (projectId: string) => ['project', projectId, 'billing', 'deliveries'] as const
+	summary: (projectId: string, environmentId?: string) =>
+		['project', projectId, 'billing', 'summary', environmentId ?? 'production'] as const,
+	connections: (projectId: string) => ['project', projectId, 'billing', 'connections'] as const,
+	settings: (projectId: string) => ['project', projectId, 'billing', 'settings'] as const,
+	payments: (projectId: string, environmentId: string, filters: PaymentFilters) =>
+		['project', projectId, 'billing', 'payments', environmentId, filters] as const,
+	payment: (projectId: string, paymentId: string) =>
+		['project', projectId, 'billing', 'payment', paymentId] as const,
+	subscriptions: (projectId: string, environmentId: string, status: SubscriptionStatus | '') =>
+		['project', projectId, 'billing', 'subscriptions', environmentId, status] as const,
+	products: (projectId: string) => ['project', projectId, 'billing', 'products'] as const
 };
 
-export const billingSummaryQuery = (projectId: string) =>
+// ---------------------------------------------------------------- summary and settings
+
+/** Numbers of one environment; without one, the production environment's. */
+export const billingSummaryQuery = (projectId: string, environmentId?: string) =>
 	queryOptions({
-		queryKey: billingKeys.summary(projectId),
-		queryFn: () => preview.get<BillingSummary>(`/v1/projects/${projectId}/billing`)
+		queryKey: billingKeys.summary(projectId, environmentId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/billing', {
+					params: {
+						path: { project_id: projectId },
+						query: environmentId ? { environment_id: environmentId } : {}
+					}
+				})
+			)
 	});
 
-export const paymentsQuery = (projectId: string, status: PaymentStatus | '') =>
-	infiniteQueryOptions({
-		queryKey: billingKeys.payments(projectId, status),
-		queryFn: ({ pageParam }) =>
-			preview.get<Page<Payment>>(`/v1/projects/${projectId}/payments`, {
-				limit: 50,
-				cursor: pageParam,
-				status
-			}),
-		initialPageParam: '',
-		getNextPageParam: (last) => last.next_cursor ?? undefined
+export const billingSettingsQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: billingKeys.settings(projectId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/billing/settings', {
+					params: { path: { project_id: projectId } }
+				})
+			)
 	});
 
-export const subscriptionsQuery = (projectId: string, status: SubscriptionStatus | '') =>
-	infiniteQueryOptions({
-		queryKey: billingKeys.subscriptions(projectId, status),
-		queryFn: ({ pageParam }) =>
-			preview.get<Page<Subscription>>(`/v1/projects/${projectId}/subscriptions`, {
-				limit: 50,
-				cursor: pageParam,
-				status
-			}),
-		initialPageParam: '',
-		getNextPageParam: (last) => last.next_cursor ?? undefined
+export const updateBillingSettings = (projectId: string, change: BillingSettingsUpdate) =>
+	unwrap(
+		draftApi.PATCH('/v1/projects/{project_id}/billing/settings', {
+			params: { path: { project_id: projectId } },
+			body: change
+		})
+	);
+
+// ---------------------------------------------------------------- connections
+
+/** The project's own connections, and per mode and method the one a checkout would use. */
+export const connectionsQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: billingKeys.connections(projectId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/billing/connections', {
+					params: { path: { project_id: projectId } }
+				})
+			)
 	});
+
+/**
+ * Configures the project's own connection for a provider and mode. Credentials are checked with
+ * the provider, stored sealed and never returned (BL-02); left out, the stored ones stay.
+ */
+export const putConnection = (
+	projectId: string,
+	provider: Provider,
+	mode: PaymentMode,
+	input: ConnectionInput
+) =>
+	unwrapWithStatus(
+		draftApi.PUT('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
+			params: { path: { project_id: projectId, provider, mode } },
+			body: input
+		})
+	);
+
+export const deleteConnection = (projectId: string, provider: Provider, mode: PaymentMode) =>
+	unwrap(
+		draftApi.DELETE('/v1/projects/{project_id}/billing/connections/{provider}/{mode}', {
+			params: { path: { project_id: projectId, provider, mode } }
+		})
+	);
+
+// ---------------------------------------------------------------- products
 
 export const productsQuery = (projectId: string) =>
 	queryOptions({
 		queryKey: billingKeys.products(projectId),
 		queryFn: async () =>
-			(await preview.get<{ data: Product[] }>(`/v1/projects/${projectId}/products`)).data
-	});
-
-export const deliveriesQuery = (projectId: string) =>
-	queryOptions({
-		queryKey: billingKeys.deliveries(projectId),
-		queryFn: async () =>
 			(
-				await preview.get<{ data: WebhookDelivery[] }>(
-					`/v1/projects/${projectId}/webhook-deliveries`
+				await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/products', {
+						params: { path: { project_id: projectId } }
+					})
 				)
 			).data
 	});
 
+export const createProduct = (projectId: string, product: NewProduct) =>
+	unwrapWithStatus(
+		draftApi.POST('/v1/projects/{project_id}/products', {
+			params: { path: { project_id: projectId } },
+			body: product
+		})
+	);
+
+/** A change of price makes a new price version; payments keep the one they were made with. */
+export const updateProduct = (productId: string, change: ProductUpdate) =>
+	unwrapWithStatus(
+		draftApi.PATCH('/v1/products/{product_id}', {
+			params: { path: { product_id: productId } },
+			body: change
+		})
+	);
+
+/** Deletes the product, or archives it when it has payments. */
+export const deleteProduct = (productId: string) =>
+	unwrap(
+		draftApi.DELETE('/v1/products/{product_id}', { params: { path: { product_id: productId } } })
+	);
+
+// ---------------------------------------------------------------- payments
+
+export const paymentsQuery = (projectId: string, environmentId: string, filters: PaymentFilters) =>
+	infiniteQueryOptions({
+		queryKey: billingKeys.payments(projectId, environmentId, filters),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/payments', {
+					params: {
+						path: { project_id: projectId },
+						query: {
+							limit: 50,
+							environment_id: environmentId,
+							...(filters.status ? { status: filters.status } : {}),
+							...(filters.search ? { search: filters.search } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined
+	});
+
+/** One payment with what the provider said about it and what the project's backend was told. */
+export const paymentQuery = (projectId: string, paymentId: string) =>
+	queryOptions({
+		queryKey: billingKeys.payment(projectId, paymentId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/payments/{payment_id}', {
+					params: { path: { project_id: projectId, payment_id: paymentId } }
+				})
+			)
+	});
+
 /** Admin decision on a manual transfer (BL-05). */
-export function reviewPayment(
+export const reviewPayment = (
+	projectId: string,
 	paymentId: string,
 	decision: 'approve' | 'reject',
 	note: string
-): Promise<Payment> {
-	return preview.post(`/v1/payments/${paymentId}/review`, {
-		decision,
-		...(note.trim() ? { note: note.trim() } : {})
-	});
-}
+) =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/payments/{payment_id}/review', {
+			params: { path: { project_id: projectId, payment_id: paymentId } },
+			body: { decision, ...(note.trim() ? { note: note.trim() } : {}) }
+		})
+	);
 
-export function createProduct(projectId: string, product: NewProduct): Promise<Product> {
-	return preview.post(`/v1/projects/${projectId}/products`, product);
-}
-
-export function setProductActive(productId: string, active: boolean): Promise<Product> {
-	return preview.patch(`/v1/products/${productId}`, { active });
-}
-
-export function resendDelivery(deliveryId: string): Promise<WebhookDelivery> {
-	return preview.post(`/v1/webhook-deliveries/${deliveryId}/resend`);
-}
-
-/**
- * Sets the project's own connection, or removes it (`null`) to follow the workspace again.
- * Credentials are write-only: sent once, never returned (BL-02).
- */
-export function setConnection(
+/** Records a refund made outside the platform (at the provider, or by bank transfer). */
+export const markRefunded = (
 	projectId: string,
-	connection: {
-		provider: Provider;
-		mode: 'live' | 'test';
-		secret_key?: string;
-		bank?: NonNullable<Connection['bank']>;
-	} | null
-): Promise<BillingSummary> {
-	return connection
-		? preview.post(`/v1/projects/${projectId}/billing/connection`, connection)
-		: preview.delete(`/v1/projects/${projectId}/billing/connection`);
-}
+	paymentId: string,
+	amount: number,
+	reason: string
+) =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/payments/{payment_id}/mark-refunded', {
+			params: { path: { project_id: projectId, payment_id: paymentId } },
+			body: { amount, reason }
+		})
+	);
+
+/** A link to the customer's uploaded proof, valid for five minutes. */
+export const proofLink = (projectId: string, paymentId: string) =>
+	unwrap(
+		draftApi.GET('/v1/projects/{project_id}/payments/{payment_id}/proof', {
+			params: { path: { project_id: projectId, payment_id: paymentId } }
+		})
+	);
+
+// ---------------------------------------------------------------- subscriptions
+
+export const subscriptionsQuery = (
+	projectId: string,
+	environmentId: string,
+	status: SubscriptionStatus | ''
+) =>
+	infiniteQueryOptions({
+		queryKey: billingKeys.subscriptions(projectId, environmentId, status),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/subscriptions', {
+					params: {
+						path: { project_id: projectId },
+						query: {
+							limit: 50,
+							environment_id: environmentId,
+							...(status ? { status } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined
+	});
+
+/** Stops renewal reminders; access stays until the paid period ends. */
+export const cancelSubscription = (projectId: string, subscriptionId: string) =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/subscriptions/{subscription_id}/cancel', {
+			params: { path: { project_id: projectId, subscription_id: subscriptionId } }
+		})
+	);

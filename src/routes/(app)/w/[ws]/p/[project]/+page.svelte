@@ -68,7 +68,7 @@
 		enabled: shell.has('auth')
 	}));
 	const billing = createQuery(() => ({
-		...billingSummaryQuery(data.projectId),
+		...billingSummaryQuery(data.projectId, env?.id),
 		enabled: shell.has('billing')
 	}));
 	const analytics = createQuery(() => ({
@@ -192,7 +192,7 @@
 						? compactMoney(revenue.last_30d, billing.data!.currency)
 						: undefined,
 				empty:
-					billing.data && !billing.data.connection
+					billing.data && billing.data.connections.length === 0
 						? m.overview_billing_no_connection()
 						: m.overview_billing_empty(),
 				note: m.overview_billing_period(),

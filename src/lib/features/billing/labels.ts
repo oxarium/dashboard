@@ -1,8 +1,9 @@
 import type { StatusView } from '#lib/features/fleet/status.js';
 import { money } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
+import type { WebhookDeliveryStatus } from '#lib/features/webhooks/api.js';
 import type {
-	DeliveryStatus,
+	PaymentDetail,
 	PaymentMethod,
 	PaymentStatus,
 	Product,
@@ -32,7 +33,8 @@ export const PAYMENT_STATUSES = [
 	'paid',
 	'failed',
 	'expired',
-	'refunded'
+	'refunded',
+	'partially_refunded'
 ] as const satisfies readonly PaymentStatus[];
 
 const PAYMENT: Record<PaymentStatus, () => StatusView> = {
@@ -41,16 +43,20 @@ const PAYMENT: Record<PaymentStatus, () => StatusView> = {
 	paid: () => ({ tone: 'success', label: m.billing_status_paid() }),
 	failed: () => ({ tone: 'danger', label: m.billing_status_failed() }),
 	expired: () => ({ tone: 'idle', label: m.billing_status_expired() }),
-	refunded: () => ({ tone: 'neutral', label: m.billing_status_refunded() })
+	refunded: () => ({ tone: 'neutral', label: m.billing_status_refunded() }),
+	partially_refunded: () => ({
+		tone: 'neutral',
+		label: m.billing_status_partially_refunded()
+	})
 };
 export const paymentStatusView = (status: PaymentStatus): StatusView => PAYMENT[status]();
 
-const DELIVERY: Record<DeliveryStatus, () => StatusView> = {
+const DELIVERY: Record<WebhookDeliveryStatus, () => StatusView> = {
 	delivered: () => ({ tone: 'success', label: m.billing_delivery_delivered() }),
 	retrying: () => ({ tone: 'progress', label: m.billing_delivery_retrying() }),
 	failed: () => ({ tone: 'danger', label: m.billing_delivery_failed() })
 };
-export const deliveryStatusView = (status: DeliveryStatus): StatusView => DELIVERY[status]();
+export const deliveryStatusView = (status: WebhookDeliveryStatus): StatusView => DELIVERY[status]();
 
 const SUBSCRIPTION: Record<SubscriptionStatus, () => StatusView> = {
 	active: () => ({ tone: 'success', label: m.billing_sub_active() }),
@@ -68,12 +74,41 @@ export const KIND: Record<ProductKind, () => string> = {
 };
 
 /** "Rp 99.000 / month" for a subscription, the plain price otherwise. */
-export function priceLabel(product: Pick<Product, 'amount' | 'currency' | 'interval'>): string {
+export function priceLabel(product: {
+	amount: number | null;
+	currency: string;
+	interval: Product['interval'];
+	top_up?: Product['top_up'];
+}): string {
+	// A top-up with a range has no one price: the customer chooses within it.
+	if (product.amount === null)
+		return m.billing_product_range({
+			min: money(product.top_up?.min_amount ?? 0, product.currency),
+			max: money(product.top_up?.max_amount ?? 0, product.currency)
+		});
 	const price = money(product.amount, product.currency);
 	if (product.interval === 'month') return m.billing_per_month({ price });
 	if (product.interval === 'year') return m.billing_per_year({ price });
 	return price;
 }
+
+/** The secrets a provider is configured with, by the name the API takes them under. */
+export const CREDENTIAL: Record<string, () => string> = {
+	server_key: m.billing_credential_server_key,
+	secret_key: m.billing_credential_secret_key,
+	callback_token: m.billing_credential_callback_token,
+	api_key: m.billing_credential_api_key,
+	webhook_secret: m.billing_credential_webhook_secret
+};
+
+/** Who said what a payment's state is. */
+export const EVENT_SOURCE: Record<PaymentDetail['events'][number]['source'], () => string> = {
+	checkout: m.billing_source_checkout,
+	notification: m.billing_source_notification,
+	reconciliation: m.billing_source_reconciliation,
+	review: m.billing_source_review,
+	admin: m.billing_source_admin
+};
 
 /** The smallest amount a product may cost (the API's rule, in the currency's main unit). */
 export const MIN_AMOUNT = 1000;

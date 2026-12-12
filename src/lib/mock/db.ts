@@ -4,7 +4,9 @@ import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
+import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
+import { seedDemoLedgers, type MockLedgers } from './ledger';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
@@ -275,7 +277,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 10;
+	version: 12;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -308,8 +310,12 @@ export type MockDb = {
 	pillars?: Record<string, MockPillars>;
 	/** End-user sign-in settings and workspace attributes, by workspace id. */
 	workspace_auth?: Record<string, MockWorkspaceAuth>;
+	/** Default payment connections by workspace id. */
+	workspace_connections?: Record<string, Connection[]>;
 	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */
 	webhooks?: Record<string, MockWebhooks>;
+	/** Ledgers by workspace id. */
+	ledgers?: Record<string, MockLedgers>;
 	webhook_keys?: Record<string, WebhookSigningKey[]>;
 };
 
@@ -351,7 +357,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 10,
+		version: 12,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -382,7 +388,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 10) return parsed;
+			if (parsed.version === 12) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
@@ -704,6 +710,7 @@ export function demoDb(): MockDb {
 	seedDemoCompute(db);
 	seedDemoPillars(db);
 	seedDemoWebhooks(db);
+	seedDemoLedgers(db);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;
 }

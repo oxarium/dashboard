@@ -73,6 +73,8 @@ import {
 	tickCompute
 } from './compute';
 import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
+import { billingRoutes } from './billing';
+import { ledgerRoutes } from './ledger';
 import { webhookRoutes } from './webhooks';
 
 // ------------------------------------------------------------------ routes
@@ -108,7 +110,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					...(typeof sessionStorage !== 'undefined' &&
 					sessionStorage.getItem('oxarium-mock-pillars') === '0'
 						? []
-						: (['compute', 'builds', 'github', ...PILLAR_FEATURES] as const))
+						: (['compute', 'builds', 'github', 'ledger', ...PILLAR_FEATURES] as const))
 				]
 			})
 	],
@@ -1588,7 +1590,9 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)
 	...pillarRoutes,
-	...webhookRoutes
+	...webhookRoutes,
+	...ledgerRoutes,
+	...billingRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {

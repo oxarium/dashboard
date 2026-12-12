@@ -6,6 +6,9 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { queryClient } from '#lib/api/query-client.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import { toast } from 'svelte-sonner';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { relativeTime, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -13,24 +16,40 @@
 	import { cn } from '#lib/utils.js';
 	import RepeatIcon from '@lucide/svelte/icons/repeat';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { SUBSCRIPTION_STATUSES, subscriptionsQuery, type SubscriptionStatus } from './api';
+	import {
+		billingKeys,
+		cancelSubscription,
+		SUBSCRIPTION_STATUSES,
+		subscriptionsQuery,
+		type Subscription,
+		type SubscriptionStatus
+	} from './api';
 	import { priceLabel, subscriptionStatusView } from './labels';
 
 	/**
 	 * Who pays for a plan and until when, soonest to end first. Nothing is charged automatically:
 	 * the platform reminds the customer, and the period moves when they pay again.
 	 */
-	let { projectId }: { projectId: string } = $props();
+	let { projectId, environmentId }: { projectId: string; environmentId: string } = $props();
 
 	const shell = useShell();
+	const admin = $derived(shell.can('admin'));
 	let status = $state<SubscriptionStatus | ''>('');
 	const subscriptions = createInfiniteQuery(() => ({
-		...subscriptionsQuery(projectId, status),
+		...subscriptionsQuery(projectId, environmentId, status),
 		placeholderData: keepPreviousData
 	}));
 	const list = $derived(subscriptions.data?.pages.flatMap((page) => page.data) ?? []);
 	const statusLabel = (value: SubscriptionStatus | '') =>
 		value ? subscriptionStatusView(value).label : m.billing_sub_all();
+
+	let canceling = $state<Subscription>();
+	let cancelOpen = $state(false);
+	async function cancel(subscription: Subscription) {
+		await cancelSubscription(projectId, subscription.id);
+		await queryClient.invalidateQueries({ queryKey: billingKeys.all(projectId) });
+		toast.success(m.billing_sub_canceled_toast());
+	}
 </script>
 
 {#if subscriptions.isPending}
@@ -77,6 +96,9 @@
 						<Table.Head class="hidden text-right lg:table-cell">
 							{m.billing_sub_col_since()}
 						</Table.Head>
+						{#if admin}
+							<Table.Head class="w-20"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+						{/if}
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -134,6 +156,25 @@
 									{/if}
 								</div>
 							</Table.Cell>
+							{#if admin}
+								<Table.Cell class="text-right">
+									{#if subscription.status === 'active' || subscription.status === 'ending'}
+										<Button
+											variant="ghost"
+											size="sm"
+											aria-label={m.billing_sub_cancel_named({
+												email: subscription.customer_email
+											})}
+											onclick={() => {
+												canceling = subscription;
+												cancelOpen = true;
+											}}
+										>
+											{m.billing_sub_cancel()}
+										</Button>
+									{/if}
+								</Table.Cell>
+							{/if}
 						</Table.Row>
 					{/each}
 				</Table.Body>
@@ -152,4 +193,18 @@
 			</div>
 		{/if}
 	{/if}
+{/if}
+
+{#if canceling}
+	{@const subscription = canceling}
+	<ConfirmDialog
+		bind:open={cancelOpen}
+		title={m.billing_sub_cancel_title({
+			plan: subscription.product_name,
+			email: subscription.customer_email
+		})}
+		description={m.billing_sub_cancel_body({ date: shortDate(subscription.current_period_end) })}
+		confirmLabel={m.billing_sub_cancel()}
+		onConfirm={() => cancel(subscription)}
+	/>
 {/if}

@@ -1,7 +1,7 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
 
 const BCP47: Record<string, string> = { id: 'id-ID', en: 'en-GB' };
-const tag = () => BCP47[getLocale()] ?? 'id-ID';
+export const tag = () => BCP47[getLocale()] ?? 'id-ID';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	['year', 365 * 24 * 3600],

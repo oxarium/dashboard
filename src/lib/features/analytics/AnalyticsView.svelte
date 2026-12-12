@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { describeError } from '#lib/api/errors.js';
+	import { queryClient } from '#lib/api/query-client.js';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import RankedBars from '#lib/components/charts/RankedBars.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import {
 		change,
@@ -21,23 +25,35 @@
 	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { ANALYTICS_RANGES, analyticsQuery, type AnalyticsRange } from './api';
+	import { toast } from 'svelte-sonner';
+	import {
+		ANALYTICS_RANGES,
+		analyticsKeys,
+		analyticsQuery,
+		updateAnalyticsSettings,
+		type AnalyticsRange
+	} from './api';
 
 	/** Who came, what they did and what it earned, for one period. */
-	let { projectId }: { projectId: string } = $props();
+	let {
+		projectId,
+		environmentId,
+		canManage = false
+	}: { projectId: string; environmentId?: string | undefined; canManage?: boolean } = $props();
 
 	let range = $state<AnalyticsRange>('7d');
 	let metric = $state<'visitors' | 'pageviews'>('visitors');
 
 	const analytics = createQuery(() => ({
-		...analyticsQuery(projectId, range),
+		...analyticsQuery(projectId, range, environmentId),
 		placeholderData: keepPreviousData
 	}));
 
 	const RANGE: Record<AnalyticsRange, () => string> = {
 		'24h': m.analytics_range_24h,
 		'7d': m.analytics_range_7d,
-		'30d': m.analytics_range_30d
+		'30d': m.analytics_range_30d,
+		'90d': m.analytics_range_90d
 	};
 	const METRIC = { visitors: m.analytics_visitors, pageviews: m.analytics_pageviews };
 
@@ -52,6 +68,25 @@
 		if (!data) return [];
 		const { totals: now, previous: before, currency } = data;
 		const counted = data.receiving;
+		type Tile = { label: string; value: string; delta: string | null; up: boolean };
+		// A figure the server does not have (the feature is off, or no visitors to divide by) is
+		// left out instead of shown as zero.
+		const tile = (
+			label: string,
+			current: number | null,
+			earlier: number | null,
+			show: (value: number) => string
+		): Tile[] =>
+			current === null
+				? []
+				: [
+						{
+							label,
+							value: show(current),
+							delta: earlier === null ? null : change(current, earlier),
+							up: current >= (earlier ?? 0)
+						}
+					];
 		return [
 			...(counted
 				? [
@@ -69,32 +104,27 @@
 						}
 					]
 				: []),
-			{
-				label: m.analytics_new_users(),
-				value: compactNumber(now.new_users),
-				delta: change(now.new_users, before.new_users),
-				up: now.new_users >= before.new_users
-			},
-			{
-				label: m.analytics_active_users(),
-				value: compactNumber(now.active_users),
-				delta: change(now.active_users, before.active_users),
-				up: now.active_users >= before.active_users
-			},
-			{
-				label: m.analytics_revenue(),
-				value: compactMoney(now.revenue, currency),
-				delta: change(now.revenue, before.revenue),
-				up: now.revenue >= before.revenue
-			},
+			...tile(m.analytics_new_users(), now.new_users, before.new_users, compactNumber),
+			...tile(m.analytics_active_users(), now.active_users, before.active_users, compactNumber),
+			...(currency
+				? tile(m.analytics_revenue(), now.revenue, before.revenue, (value) =>
+						compactMoney(value, currency)
+					)
+				: []),
 			...(counted
 				? [
-						{
-							label: m.analytics_conversion(),
-							value: percentOf(now.conversion),
-							delta: change(now.conversion, before.conversion),
-							up: now.conversion >= before.conversion
-						}
+						...tile(
+							m.analytics_signup_rate(),
+							now.signup_conversion,
+							before.signup_conversion,
+							percentOf
+						),
+						...tile(
+							m.analytics_purchase_rate(),
+							now.purchase_conversion,
+							before.purchase_conversion,
+							percentOf
+						)
 					]
 				: [])
 		];
@@ -104,17 +134,25 @@
 		m.analytics_share({
 			share: percentOf(value / Math.max(1, analytics.data?.totals.visitors ?? 1))
 		});
-	// Written in two parts: the closing tag in one piece would end this script block.
-	const CLOSE = '</' + 'script>';
-	const tag = $derived(
-		analytics.data
-			? `<script defer src="${analytics.data.script_url}" data-project="${projectId}">${CLOSE}`
-			: ''
-	);
+	const tag = $derived(analytics.data?.script_tag ?? '');
+
+	let turningOn = $state(false);
+	async function turnOn() {
+		turningOn = true;
+		try {
+			await updateAnalyticsSettings(projectId, { enabled: true });
+			await queryClient.invalidateQueries({ queryKey: analyticsKeys.all(projectId) });
+			toast.success(m.analytics_turned_on());
+		} catch (error) {
+			toast.error(describeError(error));
+		} finally {
+			turningOn = false;
+		}
+	}
 </script>
 
 <!-- One row of filters above everything they scope. -->
-<fieldset class="mb-5">
+<fieldset class="mb-5" disabled={analytics.data?.enabled === false}>
 	<legend class="sr-only">{m.analytics_range()}</legend>
 	<div class="inline-flex gap-0.5 rounded-[11px] well p-[3px]">
 		{#each ANALYTICS_RANGES as option (option)}
@@ -146,6 +184,14 @@
 	</div>
 {:else if analytics.isError}
 	<QueryError error={analytics.error} retry={() => analytics.refetch()} />
+{:else if !analytics.data.enabled}
+	<EmptyState title={m.analytics_off_title()} note={m.analytics_off_note()} icon={RadioIcon}>
+		{#snippet action()}
+			{#if canManage}
+				<Button disabled={turningOn} onclick={turnOn}>{m.analytics_turn_on()}</Button>
+			{/if}
+		{/snippet}
+	</EmptyState>
 {:else}
 	{@const data = analytics.data}
 	<!-- While another period loads, the previous one stays in place, dimmed. -->
@@ -156,7 +202,7 @@
 		<dl
 			class={cn(
 				'grid grid-cols-2 gap-3',
-				tiles.length > 3 ? 'sm:grid-cols-3 xl:grid-cols-6' : 'sm:grid-cols-3'
+				tiles.length > 3 ? 'sm:grid-cols-3 lg:grid-cols-4' : 'sm:grid-cols-3'
 			)}
 		>
 			{#each tiles as tile (tile.label)}
@@ -249,8 +295,13 @@
 				</AreaChart>
 			</section>
 
-			<div class="grid gap-4 lg:grid-cols-3">
-				{#each [{ id: 'pages', title: m.analytics_pages(), mono: true, rows: data.pages.map( (p) => ({ name: p.path, value: p.visitors }) ) }, { id: 'referrers', title: m.analytics_referrers(), mono: false, rows: data.referrers.map( (r) => ({ name: r.source, value: r.visitors }) ) }, { id: 'campaigns', title: m.analytics_campaigns(), mono: false, rows: data.campaigns.map( (c) => ({ name: c.name, value: c.visitors }) ) }] as list (list.id)}
+			<p class="-mt-1 text-[13px] text-gray-11">
+				{m.analytics_days_in({ zone: data.time_zone })}{#if data.estimated}
+					· {m.analytics_estimated()}{/if}
+			</p>
+
+			<div class="grid gap-4 md:grid-cols-2">
+				{#each [{ id: 'pages', title: m.analytics_pages(), mono: true, rows: data.pages }, { id: 'referrers', title: m.analytics_referrers(), mono: false, rows: data.referrers }, { id: 'campaigns', title: m.analytics_campaigns(), mono: false, rows: data.campaigns }, { id: 'events', title: m.analytics_events(), mono: true, rows: data.events }].map( (list) => ({ ...list, rows: list.rows.map( (row) => ({ name: row.key, value: row.visitors }) ) }) ) as list (list.id)}
 					<section class="card p-4" aria-labelledby="analytics-{list.id}">
 						<h2 id="analytics-{list.id}" class="mb-3 flex items-baseline text-sm font-semibold">
 							<span class="flex-1">{list.title}</span>

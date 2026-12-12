@@ -28,10 +28,12 @@
 	/** Money coming in: the last 30 days, what needs attention, where it goes. */
 	let {
 		projectId,
+		environmentId,
 		connectionHref,
 		onreview
 	}: {
 		projectId: string;
+		environmentId: string;
 		connectionHref: ResolvedPathname;
 		/** Opens the payments waiting for a decision. */
 		onreview: () => void;
@@ -39,7 +41,7 @@
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
-	const summary = createQuery(() => billingSummaryQuery(projectId));
+	const summary = createQuery(() => billingSummaryQuery(projectId, environmentId));
 
 	const points = $derived.by(() => {
 		const daily = summary.data?.daily ?? [];
@@ -64,7 +66,7 @@
 {:else}
 	{@const data = summary.data}
 	{@const empty = data.revenue.last_30d === 0 && data.payments.paid_30d === 0}
-	{#if !data.connection && empty}
+	{#if data.connections.length === 0 && empty}
 		<EmptyState
 			title={m.billing_no_connection()}
 			note={m.billing_no_connection_note()}
@@ -142,12 +144,18 @@
 				]}
 			/>
 
-			{#if data.connection}
+			{#if data.connections.length > 0}
 				<a
 					href={connectionHref}
-					class="flex card-lift flex-wrap items-center gap-x-3 gap-y-1 card px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					class="grid card-lift card outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<ConnectionLine connection={data.connection} />
+					{#each data.connections as connection (connection.id)}
+						<span
+							class="flex flex-wrap items-center gap-x-3 gap-y-1 border-line px-4 py-3 not-first:border-t"
+						>
+							<ConnectionLine {connection} />
+						</span>
+					{/each}
 				</a>
 			{/if}
 		</div>

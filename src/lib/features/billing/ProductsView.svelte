@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -11,9 +12,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import PackageIcon from '@lucide/svelte/icons/package';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { billingKeys, productsQuery, setProductActive, type Product } from './api';
+	import { billingKeys, deleteProduct, productsQuery, updateProduct, type Product } from './api';
 	import { KIND, priceLabel } from './labels';
 	import ProductDialog from './ProductDialog.svelte';
 
@@ -25,14 +28,32 @@
 	}: { projectId: string; currency: string; adding?: boolean } = $props();
 
 	const shell = useShell();
+	// The API decides: a developer while the project has no live payments, an admin after.
+	const mayEdit = $derived(shell.can('developer'));
 	const admin = $derived(shell.can('admin'));
+
+	let editing = $state<Product>();
+	let dialogOpen = $state(false);
+	$effect(() => {
+		if (!adding) return;
+		adding = false;
+		editing = undefined;
+		dialogOpen = true;
+	});
+	let removing = $state<Product>();
+	let removeOpen = $state(false);
+	async function remove(product: Product) {
+		await deleteProduct(product.id);
+		await queryClient.invalidateQueries({ queryKey: billingKeys.products(projectId) });
+		toast.success(m.billing_product_deleted({ name: product.name }));
+	}
 	const products = createQuery(() => productsQuery(projectId));
 
 	let switching = $state<string>();
 	async function setActive(product: Product, active: boolean) {
 		switching = product.id;
 		try {
-			await setProductActive(product.id, active);
+			await updateProduct(product.id, { active });
 			await queryClient.invalidateQueries({ queryKey: billingKeys.products(projectId) });
 			toast.success(
 				active
@@ -58,7 +79,7 @@
 		icon={PackageIcon}
 	>
 		{#snippet action()}
-			{#if admin}
+			{#if mayEdit}
 				<Button onclick={() => (adding = true)}>{m.billing_product_add()}</Button>
 			{/if}
 		{/snippet}
@@ -73,13 +94,21 @@
 					<Table.Head class="text-right">{m.billing_product_price()}</Table.Head>
 					<Table.Head class="hidden md:table-cell">{m.billing_product_entitlement()}</Table.Head>
 					<Table.Head class="w-20 text-right">{m.billing_product_on_sale()}</Table.Head>
+					{#if mayEdit}
+						<Table.Head class="w-20"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+					{/if}
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each products.data as product (product.id)}
 					<Table.Row>
-						<Table.Cell class={cn('font-medium', !product.active && 'text-gray-11')}>
-							{product.name}
+						<Table.Cell>
+							<div class="grid leading-tight">
+								<span class={cn('font-medium', !product.active && 'text-gray-11')}>
+									{product.name}
+								</span>
+								<span class="font-mono text-[12.5px] text-gray-11">{product.key}</span>
+							</div>
 						</Table.Cell>
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
 							{KIND[product.kind]()}
@@ -93,10 +122,38 @@
 								class="align-middle"
 								checked={product.active}
 								label={m.billing_product_toggle({ name: product.name })}
-								disabled={!admin || switching !== undefined}
+								disabled={!mayEdit || switching !== undefined}
 								onchange={(next) => setActive(product, next)}
 							/>
 						</Table.Cell>
+						{#if mayEdit}
+							<Table.Cell class="text-right whitespace-nowrap">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={m.billing_product_edit_named({ name: product.name })}
+									onclick={() => {
+										editing = product;
+										dialogOpen = true;
+									}}
+								>
+									<PencilIcon aria-hidden="true" />
+								</Button>
+								{#if admin}
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.billing_product_delete_named({ name: product.name })}
+										onclick={() => {
+											removing = product;
+											removeOpen = true;
+										}}
+									>
+										<Trash2Icon aria-hidden="true" />
+									</Button>
+								{/if}
+							</Table.Cell>
+						{/if}
 					</Table.Row>
 				{/each}
 			</Table.Body>
@@ -104,6 +161,16 @@
 	</div>
 {/if}
 
-{#if admin}
-	<ProductDialog bind:open={adding} {projectId} {currency} />
+{#if mayEdit}
+	<ProductDialog bind:open={dialogOpen} {projectId} {currency} {editing} />
+{/if}
+{#if removing}
+	{@const product = removing}
+	<ConfirmDialog
+		bind:open={removeOpen}
+		title={m.billing_product_delete_title({ name: product.name })}
+		description={m.billing_product_delete_body()}
+		confirmLabel={m.action_delete()}
+		onConfirm={() => remove(product)}
+	/>
 {/if}

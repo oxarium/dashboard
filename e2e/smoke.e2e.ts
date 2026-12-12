@@ -186,6 +186,8 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${workspace}/audit`,
 		`${workspace}/settings`,
 		`${workspace}/sign-in`,
+		`${workspace}/ledgers`,
+		`${workspace}/ledgers/credits`,
 		project!,
 		`${project}/env/production`,
 		`${project}/env/production/variables`,

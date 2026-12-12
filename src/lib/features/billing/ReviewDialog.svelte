@@ -30,7 +30,7 @@
 	async function decide(decision: 'approve' | 'reject') {
 		deciding = decision;
 		await form.run(async () => {
-			await reviewPayment(payment.id, decision, note);
+			await reviewPayment(projectId, payment.id, decision, note);
 			void queryClient.invalidateQueries({ queryKey: billingKeys.all(projectId) });
 			toast.success(
 				decision === 'approve'
@@ -56,7 +56,7 @@
 			</p>
 			<dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]">
 				<dt class="text-gray-11">{m.billing_col_customer()}</dt>
-				<dd class="truncate">{payment.customer_email}</dd>
+				<dd class="truncate">{payment.customer_email ?? m.billing_guest()}</dd>
 				<dt class="text-gray-11">{m.billing_col_product()}</dt>
 				<dd class="truncate">{payment.product_name}</dd>
 				<dt class="text-gray-11">{m.field_created()}</dt>

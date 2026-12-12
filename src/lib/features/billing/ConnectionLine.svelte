@@ -17,11 +17,13 @@
 	</span>
 {/if}
 <span class="text-[13px] text-gray-11">
-	{connection.source === 'workspace' ? m.billing_from_workspace() : m.billing_from_project()}
+	{connection.scope === 'workspace' ? m.billing_from_workspace() : m.billing_from_project()}
 </span>
 <StatusBadge
 	class="ml-auto"
 	view={connection.status === 'connected'
 		? { tone: 'success', label: m.billing_connection_ok() }
-		: { tone: 'danger', label: m.billing_connection_error() }}
+		: connection.status === 'disabled'
+			? { tone: 'idle', label: m.billing_connection_disabled() }
+			: { tone: 'danger', label: m.billing_connection_error() }}
 />
