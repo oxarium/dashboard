@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dateTime, formatNumber, relativeTime, shortDate } from './format';
+import {
+	change,
+	compactMoney,
+	compactNumber,
+	dateTime,
+	duration,
+	formatNumber,
+	money,
+	relativeTime,
+	shortDate
+} from './format';
 
 const NOW = Date.parse('2026-12-11T10:00:00Z');
 const ago = (seconds: number) => new Date(NOW - seconds * 1000).toISOString();
@@ -39,5 +49,30 @@ describe('dateTime', () => {
 
 	it('formats a short date', () => {
 		expect(shortDate(iso, 'en-GB')).toContain('2026');
+	});
+});
+
+describe('money and change', () => {
+	it('writes rupiah without cents', () => {
+		expect(money(99000, 'IDR', 'id-ID').replace(/\s/g, ' ')).toBe('Rp 99.000');
+		expect(compactMoney(7_540_000, 'IDR', 'id-ID').replace(/\s/g, ' ')).toBe('Rp 7,5 jt');
+	});
+	it('signs a change against the earlier period', () => {
+		expect(change(120, 100, 'en-GB')).toBe('+20%');
+		expect(change(80, 100, 'en-GB')).toBe('-20%');
+		expect(change(100, 100, 'en-GB')).toBe('0%');
+	});
+	it('has no percentage when there is nothing to compare with', () => {
+		expect(change(50, 0, 'en-GB')).toBeNull();
+		expect(change(Number.NaN, 10, 'en-GB')).toBeNull();
+	});
+	it('writes durations in minutes and seconds', () => {
+		expect(duration(83_000)).toBe('1m 23s');
+		expect(duration(9_400)).toBe('9s');
+		expect(duration(-5)).toBe('0s');
+	});
+	it('abbreviates large counts', () => {
+		expect(compactNumber(3_340, 'en-US')).toBe('3.3K');
+		expect(compactNumber(12_400, 'id-ID').replace(/\s/g, ' ')).toBe('12,4 rb');
 	});
 });

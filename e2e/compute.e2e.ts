@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
+function watch(page: Page): string[] {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		const text = message.text();
+		if (/Content Security Policy|TrustedHTML|TrustedScript|Trusted Type/i.test(text))
+			problems.push(`console: ${text}`);
+		else if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+			problems.push(`console.error: ${text}`);
+	});
+	return problems;
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+		document.addEventListener('securitypolicyviolation', (event) => {
+			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
+		});
+	});
+});
+
+/** Signs in to the demo (Rani: owner) and opens a project by name. */
+async function openProject(page: Page, name: string): Promise<void> {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name, exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+}
+
+const projectNav = (page: Page) => page.getByRole('navigation', { name: 'Project navigation' });
+const tabs = (page: Page) => page.getByRole('navigation', { name: 'Compute' });
+/** The rows of one of the page's lists (direct children: a domain row holds a list itself). */
+const items = (page: Page, name: string) => page.getByRole('list', { name }).locator('> li');
+
+test('compute: services, a rollback that goes live, a custom domain, log search', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+
+	// The project navigation leads to the selected environment's services.
+	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	await expect(page).toHaveURL(/\/env\/production\/compute$/);
+	await expect(page.getByRole('heading', { name: 'Compute', level: 1 })).toBeVisible();
+	const services = items(page, 'Services');
+	await expect(services).toHaveCount(4);
+	await expect(services.filter({ hasText: 'nightly-report' })).toContainText('Scheduled');
+	await expect(services.filter({ hasText: 'worker' })).toContainText('Running');
+
+	// Deployments: the one that runs is marked. Roll back to the one before it.
+	await tabs(page).getByRole('link', { name: 'Deployments' }).click();
+	const rows = items(page, 'Deployments');
+	await expect(rows.first()).toContainText('#7');
+	await expect(rows.first()).toContainText('Live');
+	await rows.filter({ hasText: '#6' }).getByRole('button').click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('heading', { name: 'Builds' })).toBeVisible();
+	await sheet.getByRole('button', { name: 'Roll back to this' }).click();
+	// The confirmation names the environment and the deployment.
+	const confirm = page.getByRole('alertdialog', { name: 'Roll production back to #6?' });
+	await expect(confirm).toContainText('Database migrations are not undone.');
+	await confirm.getByRole('button', { name: 'Roll back to this' }).click();
+	await expect(confirm).toHaveCount(0);
+	// A new deployment reuses #6's images, releases, and becomes the live one.
+	await expect(rows.first()).toContainText('#8');
+	await expect(rows.first()).toContainText('Rollback to #6');
+	await expect(rows.first()).toContainText('Live', { timeout: 30_000 });
+	await expect(rows.filter({ hasText: '#7' })).not.toContainText('Live');
+
+	// Domains: a pasted address is cleaned up; the records to create are listed.
+	await tabs(page).getByRole('link', { name: 'Domains' }).click();
+	await page.getByRole('button', { name: 'Add domain' }).click();
+	const add = page.getByRole('dialog');
+	await add.getByLabel('Domain').fill('not a domain');
+	await add.getByRole('button', { name: 'Add domain' }).click();
+	await expect(add.getByText('Enter a domain like shop.example.com.')).toBeVisible();
+	await add.getByLabel('Domain').fill('https://Shop.Example.com/');
+	await add.getByRole('button', { name: 'Add domain' }).click();
+	const domain = items(page, 'Domains').filter({ hasText: 'shop.example.com' });
+	await expect(domain).toContainText('Waiting for the TXT record');
+	await expect(domain).toContainText('_oxarium.shop.example.com');
+	// The mock finds one more record per check; then the certificate is issued.
+	await domain.getByRole('button', { name: 'Check now' }).click();
+	await expect(domain).toContainText('Waiting for DNS');
+	await domain.getByRole('button', { name: 'Check now' }).click();
+	await expect(domain).toContainText('Active', { timeout: 30_000 });
+	// Removing asks first and names the domain.
+	await domain.getByRole('button', { name: 'Remove shop.example.com' }).click();
+	const remove = page.getByRole('alertdialog', { name: 'Remove shop.example.com?' });
+	await remove.getByRole('button', { name: 'Remove' }).click();
+	await expect(page.locator('main').getByText('shop.example.com', { exact: true })).toHaveCount(0);
+
+	// Logs: search narrows what is shown.
+	await tabs(page).getByRole('link', { name: 'Logs' }).click();
+	const log = page.getByRole('log');
+	await expect(log.locator('li').first()).toBeVisible();
+	await page.getByRole('searchbox', { name: 'Search logs' }).fill('healthz');
+	await expect(log.locator('li').first()).toContainText('/healthz');
+	await expect(log.locator('li').filter({ hasNotText: 'healthz' })).toHaveCount(0);
+
+	expect(problems).toEqual([]);
+});
+
+test('compute: a failed deploy says why, and the first-run state says what to do', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openProject(page, 'Checkout');
+
+	// The overview leads with the problem.
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('The last deploy to production failed');
+	await alert.getByRole('link', { name: 'Open' }).click();
+	await expect(page).toHaveURL(/\/env\/production\/compute\/deployments$/);
+	const failed = items(page, 'Deployments').first();
+	await expect(failed).toContainText('The new version did not pass its health check');
+	// What was serving before still is.
+	await expect(items(page, 'Deployments').nth(1)).toContainText('Live');
+	await failed.getByRole('button').click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('alert')).toContainText('MIDTRANS_SERVER_KEY is not set');
+	await expect(sheet.getByRole('alert')).toContainText('The previous deployment keeps serving.');
+	await page.keyboard.press('Escape');
+
+	// A project with nothing deployed: one line and the command, no numbers.
+	await openProject(page, 'Billing API');
+	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	await expect(page.getByText('Nothing is deployed to production yet.')).toBeVisible();
+	await expect(page.getByText('oxa deploy --env production')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
