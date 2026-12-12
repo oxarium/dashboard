@@ -73,6 +73,7 @@ import {
 	tickCompute
 } from './compute';
 import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
+import { webhookRoutes } from './webhooks';
 
 // ------------------------------------------------------------------ routes
 
@@ -1584,7 +1585,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...computeRoutes,
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)
-	...pillarRoutes
+	...pillarRoutes,
+	...webhookRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {

@@ -4,6 +4,8 @@ import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
+import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
+import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -273,7 +275,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 9;
+	version: 10;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -306,6 +308,9 @@ export type MockDb = {
 	pillars?: Record<string, MockPillars>;
 	/** End-user sign-in settings and workspace attributes, by workspace id. */
 	workspace_auth?: Record<string, MockWorkspaceAuth>;
+	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */
+	webhooks?: Record<string, MockWebhooks>;
+	webhook_keys?: Record<string, WebhookSigningKey[]>;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
@@ -346,7 +351,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 9,
+		version: 10,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -377,7 +382,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 9) return parsed;
+			if (parsed.version === 10) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
@@ -698,6 +703,7 @@ export function demoDb(): MockDb {
 	seedDemoDatabases(db, ownerActor);
 	seedDemoCompute(db);
 	seedDemoPillars(db);
+	seedDemoWebhooks(db);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;
 }

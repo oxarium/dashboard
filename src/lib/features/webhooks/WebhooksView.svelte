@@ -1,0 +1,460 @@
+<script lang="ts">
+	import { describeError } from '#lib/api/errors.js';
+	import { queryClient } from '#lib/api/query-client.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import Switch from '#lib/components/common/Switch.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { deliveryStatusView } from '#lib/features/billing/labels.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { dateTime, formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
+	import SendIcon from '@lucide/svelte/icons/send';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import WebhookIcon from '@lucide/svelte/icons/webhook';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+	import {
+		deleteWebhook,
+		deliveriesQuery,
+		MAX_WEBHOOKS,
+		redeliver,
+		rotateSigningKey,
+		testWebhook,
+		updateWebhook,
+		webhookKeys,
+		webhooksQuery,
+		type Webhook,
+		type WebhookDelivery,
+		type WebhookDeliveryStatus
+	} from './api';
+	import EndpointDialog from './EndpointDialog.svelte';
+
+	/**
+	 * Where the platform tells an environment's backend what happened (a user signed up, was
+	 * banned, later a payment), whether each message arrived, and the key that signs them.
+	 */
+	let {
+		environmentId,
+		environmentName,
+		production,
+		projectId,
+		projectName
+	}: {
+		environmentId: string;
+		environmentName: string;
+		production: boolean;
+		projectId: string;
+		projectName: string;
+	} = $props();
+
+	const shell = useShell();
+	// What production is told is an admin's to change; a preview's, a developer's.
+	const mayEdit = $derived(shell.can(production ? 'admin' : 'developer'));
+	const admin = $derived(shell.can('admin'));
+	const webhooks = createQuery(() => webhooksQuery(environmentId));
+	const refresh = () => queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
+
+	// --- endpoints
+	let dialogOpen = $state(false);
+	let editing = $state<Webhook>();
+	let removing = $state<Webhook>();
+	let removeOpen = $state(false);
+	let busy = $state<string>();
+	async function act(id: string, action: () => Promise<unknown>) {
+		busy = id;
+		try {
+			await action();
+			await refresh();
+		} catch (error) {
+			toast.error(describeError(error));
+		} finally {
+			busy = undefined;
+		}
+	}
+	const test = (endpoint: Webhook) =>
+		act(endpoint.id, async () => {
+			const sent = await testWebhook(endpoint.id);
+			if (sent.status === 'delivered')
+				toast.success(m.webhook_test_delivered({ status: sent.response_status ?? 200 }));
+			else
+				toast.error(
+					m.webhook_test_failed({
+						reason: sent.error ?? String(sent.response_status ?? m.webhook_no_response())
+					})
+				);
+		});
+	const events = (endpoint: Webhook) =>
+		endpoint.events.includes('*') ? m.webhook_events_all() : endpoint.events.join(', ');
+
+	// --- deliveries of one endpoint
+	let picked = $state<string>();
+	const selected = $derived(
+		webhooks.data?.data.find((endpoint) => endpoint.id === picked) ?? webhooks.data?.data[0]
+	);
+	let status = $state<WebhookDeliveryStatus>();
+	const STATUSES = ['delivered', 'retrying', 'failed'] as const;
+	const deliveries = createInfiniteQuery(() => ({
+		...deliveriesQuery(environmentId, selected?.id ?? '', status),
+		enabled: selected !== undefined
+	}));
+	const rows = $derived(deliveries.data?.pages.flatMap((page) => page.data) ?? []);
+	const again = (delivery: WebhookDelivery) =>
+		act(delivery.id, async () => {
+			await redeliver(delivery.id);
+			toast.success(m.webhook_redelivered({ event: delivery.event }));
+		});
+	const response = (delivery: WebhookDelivery) =>
+		delivery.response_status ?? delivery.error ?? m.webhook_no_response();
+
+	// --- signing key
+	let rotateOpen = $state(false);
+	async function rotate() {
+		await rotateSigningKey(projectId);
+		await refresh();
+		toast.success(m.webhook_key_rotated());
+	}
+</script>
+
+{#if webhooks.isPending}
+	<div class="grid gap-5" aria-busy="true">
+		<Skeleton class="h-32 rounded-xl" />
+		<Skeleton class="h-48 rounded-xl" />
+	</div>
+{:else if webhooks.isError}
+	<QueryError error={webhooks.error} retry={() => webhooks.refetch()} />
+{:else}
+	{@const list = webhooks.data.data}
+	{@const [current, previous] = webhooks.data.signing_keys}
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
+		{#if list.length === 0}
+			<EmptyState title={m.webhook_empty({ env: environmentName })} icon={WebhookIcon}>
+				{#snippet action()}
+					{#if mayEdit}
+						<Button
+							onclick={() => {
+								editing = undefined;
+								dialogOpen = true;
+							}}
+						>
+							{m.webhook_add()}
+						</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		{:else}
+			<section class="card" aria-labelledby="webhook-endpoints">
+				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2.5">
+					<h2 id="webhook-endpoints" class="text-base font-semibold">{m.webhook_endpoints()}</h2>
+					<span class="flex-1 text-[13px] text-gray-11 tabular-nums">
+						{m.webhook_count({ count: list.length, max: MAX_WEBHOOKS })}
+					</span>
+					{#if mayEdit}
+						<Button
+							size="sm"
+							disabled={list.length >= MAX_WEBHOOKS}
+							onclick={() => {
+								editing = undefined;
+								dialogOpen = true;
+							}}
+						>
+							{m.webhook_add()}
+						</Button>
+					{/if}
+				</div>
+				<ul class="divide-y divide-line border-t border-line" aria-labelledby="webhook-endpoints">
+					{#each list as endpoint (endpoint.id)}
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+							<div class="grid min-w-0 flex-1 basis-64 gap-1">
+								<span class="truncate font-mono text-[13px] font-medium">{endpoint.url}</span>
+								<span
+									class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-gray-11"
+								>
+									<span
+										class={endpoint.events.includes('*') ? '' : 'truncate font-mono text-[12.5px]'}
+									>
+										{events(endpoint)}
+									</span>
+									{#if endpoint.disabled_reason === 'failing'}
+										<span class="text-danger-text">{m.webhook_failing()}</span>
+									{:else if endpoint.last_delivery}
+										<span class="inline-flex items-center gap-1.5">
+											<StatusBadge view={deliveryStatusView(endpoint.last_delivery.status)} />
+											<RelativeTime iso={endpoint.last_delivery.at} />
+										</span>
+									{:else}
+										<span>{m.webhook_never()}</span>
+									{/if}
+								</span>
+							</div>
+							{#if mayEdit}
+								<div class="flex items-center gap-1">
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.webhook_test_named({ url: endpoint.url })}
+										data-tooltip={m.webhook_test()}
+										disabled={busy !== undefined}
+										onclick={() => test(endpoint)}
+									>
+										<SendIcon aria-hidden="true" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.webhook_edit_named({ url: endpoint.url })}
+										onclick={() => {
+											editing = endpoint;
+											dialogOpen = true;
+										}}
+									>
+										<PencilIcon aria-hidden="true" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.webhook_remove_named({ url: endpoint.url })}
+										onclick={() => {
+											removing = endpoint;
+											removeOpen = true;
+										}}
+									>
+										<Trash2Icon aria-hidden="true" />
+									</Button>
+								</div>
+							{/if}
+							<Switch
+								checked={endpoint.enabled}
+								label={m.webhook_enabled_named({ url: endpoint.url })}
+								disabled={!mayEdit || busy !== undefined}
+								onchange={(next) =>
+									act(endpoint.id, () => updateWebhook(endpoint.id, { enabled: next }))}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+
+			{#if selected}
+				<section aria-labelledby="webhook-deliveries" class="grid gap-3">
+					<div class="flex flex-wrap items-center gap-2">
+						<h2 id="webhook-deliveries" class="flex-1 text-base font-semibold">
+							{m.webhook_deliveries()}
+						</h2>
+						{#if list.length > 1}
+							<Select.Root
+								type="single"
+								value={selected.id}
+								onValueChange={(next) => (picked = next)}
+							>
+								<Select.Trigger
+									size="sm"
+									class="max-w-64 font-mono text-[12.5px]"
+									aria-label={m.webhook_endpoint()}
+								>
+									<span class="truncate">{new URL(selected.url).host}</span>
+								</Select.Trigger>
+								<Select.Content>
+									{#each list as endpoint (endpoint.id)}
+										<Select.Item value={endpoint.id} label={endpoint.url}>
+											<span class="font-mono text-[12.5px]">{endpoint.url}</span>
+										</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/if}
+						<Select.Root
+							type="single"
+							value={status ?? 'any'}
+							onValueChange={(next) => (status = STATUSES.find((option) => option === next))}
+						>
+							<Select.Trigger size="sm" aria-label={m.field_status()}>
+								{status ? deliveryStatusView(status).label : m.webhook_status_any()}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Item value="any" label={m.webhook_status_any()}>
+									{m.webhook_status_any()}
+								</Select.Item>
+								{#each STATUSES as option (option)}
+									<Select.Item value={option} label={deliveryStatusView(option).label}>
+										{deliveryStatusView(option).label}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+					{#if deliveries.isPending}
+						<RowsSkeleton rows={5} columns={4} />
+					{:else if deliveries.isError}
+						<QueryError error={deliveries.error} retry={() => deliveries.refetch()} />
+					{:else if rows.length === 0}
+						<EmptyState
+							title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
+							icon={SendIcon}
+						/>
+					{:else}
+						<div class="overflow-hidden card">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row class="hover:bg-transparent">
+										<Table.Head>{m.webhook_col_event()}</Table.Head>
+										<Table.Head>{m.field_status()}</Table.Head>
+										<Table.Head class="hidden text-right md:table-cell">
+											{m.webhook_col_attempts()}
+										</Table.Head>
+										<Table.Head class="hidden md:table-cell">{m.webhook_col_response()}</Table.Head>
+										<Table.Head class="hidden text-right sm:table-cell">
+											{m.field_created()}
+										</Table.Head>
+										{#if mayEdit}
+											<Table.Head class="w-12">
+												<span class="sr-only">{m.field_actions()}</span>
+											</Table.Head>
+										{/if}
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{#each rows as delivery (delivery.id)}
+										<Table.Row>
+											<Table.Cell>
+												<div class="grid leading-tight">
+													<span class="font-mono text-[13px] font-medium">{delivery.event}</span>
+													{#if delivery.subject}
+														<span class="truncate text-[12.5px] text-gray-11">
+															{delivery.subject}
+														</span>
+													{/if}
+												</div>
+											</Table.Cell>
+											<Table.Cell>
+												<div class="grid justify-items-start gap-0.5">
+													<StatusBadge view={deliveryStatusView(delivery.status)} />
+													{#if delivery.next_attempt_at}
+														<span class="text-[12.5px] whitespace-normal text-gray-11">
+															{m.webhook_next_attempt()}
+															<RelativeTime iso={delivery.next_attempt_at} />
+														</span>
+													{/if}
+												</div>
+											</Table.Cell>
+											<Table.Cell class="hidden text-right text-gray-11 tabular-nums md:table-cell">
+												{formatNumber(delivery.attempts)}
+											</Table.Cell>
+											<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
+												<span class="font-mono text-[12.5px]">{response(delivery)}</span>
+												{#if delivery.duration_ms !== null}
+													<span class="text-[12.5px]">
+														· {formatNumber(delivery.duration_ms)} ms
+													</span>
+												{/if}
+											</Table.Cell>
+											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
+												<RelativeTime iso={delivery.created_at} />
+											</Table.Cell>
+											{#if mayEdit}
+												<Table.Cell class="text-right">
+													<Button
+														variant="ghost"
+														size="icon-sm"
+														aria-label={m.webhook_redeliver_named({ event: delivery.event })}
+														data-tooltip={m.webhook_redeliver()}
+														disabled={busy !== undefined}
+														onclick={() => again(delivery)}
+													>
+														<RotateCwIcon aria-hidden="true" />
+													</Button>
+												</Table.Cell>
+											{/if}
+										</Table.Row>
+									{/each}
+								</Table.Body>
+							</Table.Root>
+						</div>
+						{#if deliveries.hasNextPage}
+							<div class="flex justify-center">
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={deliveries.isFetchingNextPage}
+									onclick={() => deliveries.fetchNextPage()}
+								>
+									{m.webhook_load_more()}
+								</Button>
+							</div>
+						{/if}
+					{/if}
+				</section>
+			{/if}
+		{/if}
+
+		{#if current}
+			<section class="card" aria-labelledby="webhook-key">
+				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2">
+					<h2 id="webhook-key" class="flex-1 text-base font-semibold">{m.webhook_key()}</h2>
+					{#if admin}
+						<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
+							{m.webhook_key_rotate()}
+						</Button>
+					{/if}
+				</div>
+				<dl class="divide-y divide-line">
+					<div class="flex items-center gap-3 px-4 py-2">
+						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_id()}</dt>
+						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{current.key_id}</dd>
+					</div>
+					<div class="flex items-center gap-3 px-4 py-2">
+						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
+						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{current.public_key}</dd>
+						<CopyButton
+							value={current.public_key}
+							label="{m.action_copy()}: {m.webhook_key_public()}"
+							variant="ghost"
+							size="icon-sm"
+						/>
+					</div>
+				</dl>
+				{#if previous?.retires_at}
+					<p class="border-t border-line px-4 py-2.5 text-[13px] text-gray-11">
+						{m.webhook_key_previous({ id: previous.key_id, time: dateTime(previous.retires_at) })}
+					</p>
+				{/if}
+			</section>
+		{/if}
+	</div>
+{/if}
+
+{#if mayEdit}
+	<EndpointDialog bind:open={dialogOpen} {environmentId} {editing} />
+{/if}
+{#if removing}
+	{@const endpoint = removing}
+	<ConfirmDialog
+		bind:open={removeOpen}
+		title={m.webhook_remove_title({ url: endpoint.url })}
+		description={m.webhook_remove_body()}
+		confirmLabel={m.action_remove()}
+		onConfirm={async () => {
+			await deleteWebhook(endpoint.id);
+			await refresh();
+			toast.success(m.webhook_removed());
+		}}
+	/>
+{/if}
+<ConfirmDialog
+	bind:open={rotateOpen}
+	tone="default"
+	title={m.webhook_key_rotate_title({ project: projectName })}
+	description={m.webhook_key_rotate_body()}
+	confirmLabel={m.webhook_key_rotate()}
+	onConfirm={rotate}
+/>

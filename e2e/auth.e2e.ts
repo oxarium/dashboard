@@ -342,3 +342,84 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 
 	expect(problems).toEqual([]);
 });
+
+test('auth: webhook endpoints, a test event, the delivery log and the signing key', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await tabs(page).getByRole('link', { name: 'Webhooks' }).click();
+	const endpoints = page.getByRole('list', { name: 'Endpoints' });
+	await expect(endpoints.getByRole('listitem')).toHaveCount(2);
+	await expect(endpoints).toContainText('Turned off after 3 days of failures');
+
+	// The log is one endpoint's; a filter narrows it and a failed event can be sent again.
+	const rows = page.locator('tbody tr');
+	await expect(rows).toHaveCount(25);
+	await page.getByRole('button', { name: 'Show more' }).click();
+	await expect(rows).toHaveCount(34);
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Failed' }).click();
+	await expect(rows).toHaveCount(1);
+	await rows.getByRole('button', { name: /^Send user\.\w+ again$/ }).click();
+	await expect(page.getByText(/queued again$/)).toBeVisible();
+	await expect(page.getByText('No deliveries match')).toBeVisible();
+
+	// A new endpoint: https only, a private address is refused by the platform.
+	await page.getByRole('button', { name: 'Add endpoint' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add endpoint' });
+	const add = dialog.getByRole('button', { name: 'Add endpoint' });
+	await dialog.getByLabel('URL').fill('http://api.example.com/hook');
+	await add.click();
+	await expect(dialog.getByText('Enter an https:// URL.')).toBeVisible();
+	await dialog.getByLabel('URL').fill('https://10.0.0.8/hook');
+	await add.click();
+	await expect(dialog.getByText('This address is private.')).toBeVisible();
+	await dialog.getByLabel('URL').fill('https://api.example.com/hooks/oxarium');
+	await dialog.getByRole('switch', { name: 'All events' }).click();
+	await add.click();
+	await expect(dialog.getByText('Choose at least one event.')).toBeVisible();
+	await dialog.getByRole('checkbox', { name: 'user.deleted' }).click();
+	await add.click();
+	await expect(dialog).toHaveCount(0);
+	const created = endpoints.getByRole('listitem').filter({ hasText: 'api.example.com' });
+	await expect(created).toContainText('user.deleted');
+	await expect(created).toContainText('Nothing sent yet');
+
+	// A test event says how it went, on both a healthy and a failing address.
+	await created
+		.getByRole('button', { name: 'Send a test event to https://api.example.com/hooks/oxarium' })
+		.click();
+	await expect(page.getByText('Test delivered: 200')).toBeVisible();
+	await expect(created).toContainText('Delivered');
+	await page
+		.getByRole('button', { name: 'Send a test event to https://hooks.example.net/crm/oxarium' })
+		.click();
+	await expect(page.getByText('Test failed: connection_refused')).toBeVisible();
+
+	// Off and on is immediate; removing names the address.
+	const toggle = page.getByRole('switch', {
+		name: 'Deliver to https://api.example.com/hooks/oxarium'
+	});
+	await toggle.click();
+	await expect(toggle).not.toBeChecked();
+	await created
+		.getByRole('button', { name: 'Remove https://api.example.com/hooks/oxarium' })
+		.click();
+	await page
+		.getByRole('alertdialog', { name: 'Remove https://api.example.com/hooks/oxarium?' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect(endpoints.getByRole('listitem')).toHaveCount(2);
+
+	// A rotated key leaves the previous one listed for a day.
+	const key = page.getByRole('region', { name: 'Signing key' });
+	await key.getByRole('button', { name: 'Rotate' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Rotate the signing key of Storefront?' })
+		.getByRole('button', { name: 'Rotate' })
+		.click();
+	await expect(key.getByText(/^Previous key whk_/)).toBeVisible();
+
+	expect(problems).toEqual([]);
+});

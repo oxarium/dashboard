@@ -1,0 +1,138 @@
+<script lang="ts">
+	import { queryClient } from '#lib/api/query-client.js';
+	import Field from '#lib/components/common/Field.svelte';
+	import FormError from '#lib/components/common/FormError.svelte';
+	import { FormController } from '#lib/components/common/form.svelte.js';
+	import Switch from '#lib/components/common/Switch.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from 'svelte-sonner';
+	import {
+		createWebhook,
+		updateWebhook,
+		validWebhookUrl,
+		WEBHOOK_EVENTS,
+		webhookKeys,
+		type Webhook,
+		type WebhookEvent
+	} from './api';
+
+	/** A new address for the environment's backend, or with `editing` a change to one. */
+	let {
+		open = $bindable(false),
+		environmentId,
+		editing
+	}: { open?: boolean; environmentId: string; editing?: Webhook | undefined } = $props();
+
+	let url = $state('');
+	let everything = $state(true);
+	let chosen = $state<WebhookEvent[]>([]);
+	let formEl = $state<HTMLFormElement | null>(null);
+	const form = new FormController(() => formEl);
+
+	$effect(() => {
+		if (!open) return;
+		url = editing?.url ?? '';
+		everything = editing ? editing.events.includes('*') : true;
+		chosen = editing ? editing.events.filter((event) => event !== '*') : [];
+		form.error = undefined;
+		form.fields = {};
+	});
+
+	function choose(event: WebhookEvent, on: boolean) {
+		chosen = on ? [...chosen, event] : chosen.filter((other) => other !== event);
+		form.clear('events');
+	}
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		const address = url.trim();
+		const errors: Record<string, string> = {};
+		if (!address) errors.url = m.field_required();
+		else if (!validWebhookUrl(address)) errors.url = m.webhook_url_invalid();
+		if (!everything && chosen.length === 0) errors.events = m.webhook_events_some();
+		if (!form.setFields(errors)) return;
+		const events: WebhookEvent[] = everything
+			? ['*']
+			: WEBHOOK_EVENTS.filter((name) => chosen.includes(name));
+		await form.run(async () => {
+			if (editing) await updateWebhook(editing.id, { url: address, events });
+			else await createWebhook(environmentId, { url: address, events, enabled: true });
+			void queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
+			toast.success(editing ? m.webhook_saved() : m.webhook_added());
+			open = false;
+		});
+	}
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content class="sm:max-w-md">
+		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
+			<Dialog.Header>
+				<Dialog.Title>{editing ? m.webhook_edit() : m.webhook_add()}</Dialog.Title>
+			</Dialog.Header>
+			<FormError message={form.error} />
+			<Field id="webhook-url" label={m.webhook_url()} error={form.fields.url}>
+				{#snippet children(props)}
+					<Input
+						{...props}
+						bind:value={url}
+						placeholder="https://api.example.com/webhooks/oxarium"
+						maxlength={500}
+						inputmode="url"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck={false}
+						class="font-mono text-[13px]"
+						oninput={() => form.clear('url')}
+					/>
+				{/snippet}
+			</Field>
+			<fieldset class="grid gap-3">
+				<legend class="sr-only">{m.webhook_events()}</legend>
+				<div class="flex items-center gap-3 rounded-xl well px-3.5 py-3">
+					<span id="webhook-all" class="flex-1 text-sm font-medium">{m.webhook_events_all()}</span>
+					<Switch
+						checked={everything}
+						labelledby="webhook-all"
+						onchange={(next) => {
+							everything = next;
+							form.clear('events');
+						}}
+					/>
+				</div>
+				{#if !everything}
+					<ul class="grid gap-x-4 gap-y-2.5 px-1 sm:grid-cols-2">
+						{#each WEBHOOK_EVENTS as name (name)}
+							<li>
+								<label class="flex cursor-pointer items-center gap-2.5 font-mono text-[13px]">
+									<Checkbox
+										checked={chosen.includes(name)}
+										onCheckedChange={(next) => choose(name, next)}
+									/>
+									{name}
+								</label>
+							</li>
+						{/each}
+					</ul>
+					{#if form.fields.events}
+						<p class="text-sm text-danger-text" role="alert">{form.fields.events}</p>
+					{/if}
+				{/if}
+			</fieldset>
+			<Dialog.Footer>
+				<Dialog.Close>
+					{#snippet child({ props })}
+						<Button {...props} type="button" variant="outline">{m.action_cancel()}</Button>
+					{/snippet}
+				</Dialog.Close>
+				<Button type="submit" disabled={form.pending}>
+					{form.pending ? m.state_working() : editing ? m.action_save() : m.webhook_add()}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

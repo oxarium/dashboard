@@ -109,6 +109,7 @@ const FIELD_COPY: Record<string, (field: string) => string> = {
 	invalid_format: (field) =>
 		field.includes('email') ? m.field_email_invalid() : m.field_invalid_format(),
 	taken: () => m.field_taken(),
+	private_address: () => m.field_private_address(),
 	tier_limit: () => m.compute_scale_tier_limit()
 };
 
