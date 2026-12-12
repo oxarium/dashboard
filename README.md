@@ -127,9 +127,10 @@ with the same entries.
 | Auth, Billing, Analytics | shapes proposed by the dashboard (`features/*/api.ts`) | `src/lib/api/preview.ts`, untyped paths                                        |
 
 Project settings has a Deploys card (deploy settings; with the `github` feature, the repository
-whose pushes deploy the project). Installing the GitHub App leaves the dashboard and returns on
-`/github/setup`, which links the installation to the workspace that started it
-(`features/compute/github-return.ts`); the mock plays GitHub's part and comes straight back.
+whose pushes deploy the project) and a Private registries card (pull sign-ins, write-only).
+Installing the GitHub App leaves the dashboard and returns on `/github/setup`, which sends the
+installation and GitHub's one-time `state` to the API; the API reads the workspace from the
+state, and the dashboard goes there. The mock plays GitHub's part and comes straight back.
 
 Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `analytics`),
 which today only the mock does. When a contract is published the calls move to the typed client

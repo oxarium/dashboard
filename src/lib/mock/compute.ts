@@ -18,6 +18,7 @@ import type {
 	DeploySettings,
 	GithubInstallation,
 	GithubRepository,
+	RegistryCredential,
 	RepositoryLink
 } from '#lib/features/compute/deploys-api.js';
 import {
@@ -60,6 +61,8 @@ export type MockCompute = {
 	/** Unset until changed: the defaults apply. */
 	deploySettings?: Omit<DeploySettings, 'preview_limit'>;
 	repository?: RepositoryLink;
+	/** Pull sign-ins for external registries; the password is never kept. */
+	registries?: RegistryCredential[];
 };
 
 /** GitHub App installations linked to a workspace, and the repositories each can see. */
@@ -358,7 +361,8 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 const DEMO_INSTALLATION = 48211734;
 /** The installation a mocked "Install the GitHub App" round trip brings back. */
 const NEW_INSTALLATION = 51877402;
-const INSTALL_STATE = 'mock-install-state';
+/** The real state is signed and single-use; the mock's only names the workspace. */
+const INSTALL_STATE = 'mock-state-';
 const PREVIEW_LIMIT = 10;
 
 export function seedDemoCompute(db: MockDb): void {
@@ -407,6 +411,7 @@ export function seedDemoCompute(db: MockDb): void {
 				}
 			}
 		};
+		state.registries = [{ host: 'ghcr.io', username: 'acme-id-bot', updated_at: iso(21 * DAY) }];
 		state.repository = {
 			provider: 'github',
 			installation_id: DEMO_INSTALLATION,
@@ -1284,6 +1289,43 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 	],
 	[
 		'GET',
+		'/v1/projects/:project/registry-credentials',
+		(ctx) => json(200, { data: projectScope(ctx).state.registries ?? [] })
+	],
+	[
+		'PUT',
+		'/v1/projects/:project/registry-credentials/:host',
+		(ctx) => {
+			const { state } = projectScope(ctx, 'admin');
+			const host = ctx.params.host ?? '';
+			const username = str(ctx.body, 'username').trim();
+			const password = str(ctx.body, 'password');
+			validate([
+				['username', username.length > 0, 'required'],
+				['username', username.length <= 256, 'too_long'],
+				['password', password.length > 0, 'required'],
+				['password', password.length <= 8192, 'too_long']
+			]);
+			const list = (state.registries ??= []);
+			const existing = list.find((r) => r.host === host);
+			if (existing) Object.assign(existing, { username, updated_at: now() });
+			else list.push({ host, username, updated_at: now() });
+			list.sort((a, b) => a.host.localeCompare(b.host));
+			return empty();
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/registry-credentials/:host',
+		(ctx) => {
+			const { state } = projectScope(ctx, 'admin');
+			const host = ctx.params.host ?? '';
+			state.registries = (state.registries ?? []).filter((r) => r.host !== host);
+			return empty();
+		}
+	],
+	[
+		'GET',
 		'/v1/workspaces/:workspace/github/installations',
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
@@ -1291,7 +1333,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const back = new URLSearchParams({
 				installation_id: String(NEW_INSTALLATION),
 				setup_action: 'install',
-				state: INSTALL_STATE
+				state: INSTALL_STATE + ws.id
 			});
 			return json(200, {
 				data: githubOf(ctx.db, ws.id).installations,
@@ -1301,18 +1343,21 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 	],
 	[
 		'POST',
-		'/v1/workspaces/:workspace/github/installations',
+		'/v1/github/installations',
 		(ctx) => {
-			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
-			requireRole(ctx, ws.id, 'admin');
-			const github = githubOf(ctx.db, ws.id);
+			// The workspace comes from the state the install link carried, not from the browser.
+			const state = str(ctx.body, 'state');
 			const installationId = Number(ctx.body.installation_id);
+			const known = ctx.db.workspaces.some((w) => INSTALL_STATE + w.id === state);
 			validate([
 				['installation_id', Number.isInteger(installationId) && installationId > 0, 'required'],
-				['state', str(ctx.body, 'state') === INSTALL_STATE, 'invalid_format']
+				['state', known, 'invalid_format']
 			]);
+			const ws = workspaceById(ctx, state.slice(INSTALL_STATE.length));
+			requireRole(ctx, ws.id, 'admin');
+			const github = githubOf(ctx.db, ws.id);
 			const existing = github.installations.find((i) => i.installation_id === installationId);
-			if (existing) return json(201, existing);
+			if (existing) return json(201, { ...existing, workspace_id: ws.id });
 			const created: GithubInstallation = {
 				installation_id: installationId,
 				account_login: 'rani-wijaya',
@@ -1326,7 +1371,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				{ full_name: `${created.account_login}/landing`, private: false, default_branch: 'main' },
 				{ full_name: `${created.account_login}/dotfiles`, private: true, default_branch: 'master' }
 			];
-			return json(201, created);
+			return json(201, { ...created, workspace_id: ws.id });
 		}
 	],
 	[

@@ -3,6 +3,7 @@
 // settings page does not load the compute screens' code.
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { hasCode } from '#lib/api/errors.js';
+import { preview } from '#lib/api/preview.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
@@ -14,12 +15,14 @@ export type LinkRepository = Schemas['LinkRepositoryRequest'];
 export type PreviewMode = RepositoryLink['previews'];
 export type GithubInstallation = Schemas['GithubInstallation'];
 export type GithubRepository = Schemas['GithubRepository'];
+export type RegistryCredential = Schemas['RegistryCredentialList']['data'][number];
 
 export const PREVIEW_MODES = ['pull_requests', 'all_branches', 'off'] as const;
 
 export const deployKeys = {
 	settings: (projectId: string) => ['project', projectId, 'deploy-settings'] as const,
 	repository: (projectId: string) => ['project', projectId, 'repository'] as const,
+	registries: (projectId: string) => ['project', projectId, 'registries'] as const,
 	installations: (workspaceId: string) => ['workspace', workspaceId, 'github'] as const,
 	repositories: (workspaceId: string, installationId: number, q: string) =>
 		['workspace', workspaceId, 'github', installationId, q] as const
@@ -124,19 +127,71 @@ export const repositoriesQuery = (workspaceId: string, installationId: number, q
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});
 
-/** After GitHub sent the person back with the installation and the one-time state. */
+/**
+ * After GitHub sent the person back with the installation and the one-time state. The API reads
+ * the workspace from the signed state, so the browser does not have to remember it.
+ * Not in the draft schema yet (lead order 03): typed here until it is.
+ */
 export function linkInstallation(
-	workspaceId: string,
 	installationId: number,
 	state: string
-): Promise<GithubInstallation> {
-	return unwrap(
-		draftApi.POST('/v1/workspaces/{workspace_id}/github/installations', {
-			params: { path: { workspace_id: workspaceId } },
-			body: { installation_id: installationId, state }
-		})
-	);
+): Promise<GithubInstallation & { workspace_id?: string }> {
+	return preview.post('/v1/github/installations', { installation_id: installationId, state });
 }
 
 /** `owner/name`, the only form the API takes. */
 export const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+export const registriesQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: deployKeys.registries(projectId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/registry-credentials', {
+						params: { path: { project_id: projectId } }
+					})
+				)
+			).data
+	});
+
+/** The password is write-only: it is sent once and never read back. */
+export async function setRegistryCredential(
+	projectId: string,
+	host: string,
+	username: string,
+	password: string
+): Promise<void> {
+	await unwrap(
+		draftApi.PUT('/v1/projects/{project_id}/registry-credentials/{registry_host}', {
+			params: { path: { project_id: projectId, registry_host: host } },
+			body: { username, password }
+		})
+	);
+}
+
+export async function deleteRegistryCredential(projectId: string, host: string): Promise<void> {
+	await unwrap(
+		draftApi.DELETE('/v1/projects/{project_id}/registry-credentials/{registry_host}', {
+			params: { path: { project_id: projectId, registry_host: host } }
+		})
+	);
+}
+
+const REGISTRY_HOST =
+	/^(?=.{1,253}$)(localhost|([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63})(:\d{1,5})?$/;
+
+/**
+ * The registry's host from what people paste: `https://GHCR.io/acme/web:1` is `ghcr.io`.
+ * `undefined` when it is not a host (optionally with a port).
+ */
+export function registryHost(input: string): string | undefined {
+	const host = input
+		.trim()
+		.toLowerCase()
+		.replace(/^[a-z][a-z0-9+.-]*:\/\//, '')
+		.replace(/\/.*$/, '');
+	if (!REGISTRY_HOST.test(host)) return undefined;
+	const port = host.includes(':') ? Number(host.slice(host.indexOf(':') + 1)) : 443;
+	return port >= 1 && port <= 65535 ? host : undefined;
+}

@@ -190,17 +190,40 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 	await expect(card.getByLabel('Remove an idle preview after')).toHaveValue('14');
 	await expect(approval).toBeChecked();
 
-	// Adding a GitHub account leaves and comes back to the same place, dialog open.
+	// Adding a GitHub account leaves for GitHub and comes back to the workspace, linked.
 	await card.getByRole('button', { name: 'Change' }).click();
 	await dialog.getByRole('button', { name: 'Add another account' }).click();
-	await expect(page).toHaveURL(/\/settings$/);
 	await expect(page.getByText('rani-wijaya connected')).toBeVisible();
-	await expect(dialog).toBeVisible();
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/settings$/);
+	await card.getByRole('button', { name: 'Change' }).click();
 	await dialog.getByRole('combobox', { name: 'GitHub account' }).click();
 	await page.getByRole('option', { name: 'rani-wijaya' }).click();
 	await expect(repositories.filter({ hasText: 'rani-wijaya/landing' })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toBeHidden();
+
+	// A private registry: the address is cleaned up, the password is never shown again.
+	const registries = page.getByRole('region', { name: 'Private registries' });
+	await registries.getByRole('button', { name: 'Add registry' }).click();
+	const registry = page.getByRole('dialog', { name: 'Add registry' });
+	await registry.getByRole('button', { name: 'Save' }).click();
+	await expect(registry.getByText('Required.').first()).toBeVisible();
+	await registry.getByLabel('Registry').fill('https://Registry.Example.com:5000/acme/web');
+	await registry.getByLabel('Username').fill('deploy-bot');
+	await registry.getByLabel('Password or token', { exact: true }).fill('s3cret-token');
+	await registry.getByRole('button', { name: 'Save' }).click();
+	await expect(registry).toBeHidden();
+	const row = registries.getByRole('listitem').filter({ hasText: 'registry.example.com:5000' });
+	await expect(row).toContainText('deploy-bot');
+	await expect(page.locator('body')).not.toContainText('s3cret-token');
+	await row.getByRole('button', { name: 'Remove registry.example.com:5000' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Remove the sign-in for registry.example.com:5000?' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect(row).toHaveCount(0);
 
 	// Disconnecting asks first and names the repository.
 	await card.getByRole('button', { name: 'Disconnect' }).click();

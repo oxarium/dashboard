@@ -4,7 +4,6 @@
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
-	import { consumeQueryFlag } from '#lib/components/common/useQueryFlag.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -15,6 +14,7 @@
 	import FolderGitIcon from '@lucide/svelte/icons/folder-git-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
+	import RegistriesCard from './RegistriesCard.svelte';
 	import {
 		deployKeys,
 		deploySettingsQuery,
@@ -80,8 +80,6 @@
 		linkWanted = true;
 		linking = true;
 	}
-	// Back from installing the GitHub App: carry on where the person left.
-	consumeQueryFlag('repository', openLink);
 
 	let unlinkOpen = $state(false);
 	async function unlink() {
@@ -225,6 +223,8 @@
 		</div>
 	{/if}
 </section>
+
+<RegistriesCard {projectId} />
 
 {#if linkWanted && admin}
 	{#await loadDialog() then { default: LinkRepositoryDialog }}

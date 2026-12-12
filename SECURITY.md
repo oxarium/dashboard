@@ -35,9 +35,11 @@ its customers (names, emails) and DNS.
   starts with `https://`. All open with `rel="noreferrer"`. Page paths, referrers and campaign
   names from analytics are never links.
 - **Leaving for GitHub.** "Install the GitHub App" follows the URL the API gives only when it
-  is `https://github.com/…` (or this origin, for the mock). The page to return to is kept in
-  `sessionStorage` and used only if it is a path of this app; the one-time `state` GitHub sends
-  back is passed to the API, which checks it (`features/compute/github-return.spec.ts`).
+  is `https://github.com/…` (or this origin, for the mock; `features/compute/install-url.spec.ts`).
+  Coming back, the dashboard keeps nothing: it passes the installation and the one-time `state`
+  to the API, which checks the state and reads the workspace from it.
+- **Registry sign-ins** are write-only: the password is sent once, never fetched, and dropped
+  from memory when the dialog closes (e2e asserts it is gone from the page).
 - **Redirect URLs** (where sign-in may return to) are accepted only as absolute `https://` URLs
   without a fragment; plain `http://` only for `localhost`, `127.0.0.1` and `[::1]`
   (`features/enduser/enduser.spec.ts`). The API decides in the end.

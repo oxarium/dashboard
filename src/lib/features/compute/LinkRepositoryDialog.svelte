@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { queryClient } from '#lib/api/query-client.js';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -25,7 +24,7 @@
 		type PreviewMode,
 		type RepositoryLink
 	} from './deploys-api';
-	import { rememberGithubReturn, safeInstallUrl } from './github-return';
+	import { safeInstallUrl } from './install-url';
 
 	/** Pick the repository whose pushes deploy this project. `current` prefills a change. */
 	let {
@@ -96,9 +95,7 @@
 	function install() {
 		if (!installations.data?.configured) return;
 		const url = safeInstallUrl(installations.data.installUrl, location.origin);
-		if (!url) return;
-		rememberGithubReturn({ workspaceId, path: page.url.pathname });
-		location.assign(url);
+		if (url) location.assign(url);
 	}
 
 	async function submit(event: SubmitEvent) {
