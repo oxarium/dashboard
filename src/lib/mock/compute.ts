@@ -14,6 +14,12 @@ import type {
 	ServiceKind,
 	ServiceRuntime
 } from '#lib/features/compute/api.js';
+import type {
+	DeploySettings,
+	GithubInstallation,
+	GithubRepository,
+	RepositoryLink
+} from '#lib/features/compute/deploys-api.js';
 import {
 	actorOf,
 	empty,
@@ -22,9 +28,11 @@ import {
 	json,
 	now,
 	paginate,
+	projectById,
 	requireRole,
 	str,
 	validate,
+	workspaceById,
 	type Ctx,
 	type Handler
 } from './context';
@@ -49,6 +57,15 @@ export type MockCompute = {
 	domains: Domain[];
 	/** Cron runs by `<environment>/<service>`, newest first. */
 	runs: Record<string, CronRun[]>;
+	/** Unset until changed: the defaults apply. */
+	deploySettings?: Omit<DeploySettings, 'preview_limit'>;
+	repository?: RepositoryLink;
+};
+
+/** GitHub App installations linked to a workspace, and the repositories each can see. */
+export type MockGithub = {
+	installations: GithubInstallation[];
+	repositories: Record<number, GithubRepository[]>;
 };
 
 /** Deterministic pseudo-random numbers, so sample data is stable across reloads. */
@@ -338,8 +355,15 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 }
 
 /** Fills the demo workspace: four projects in four different situations. */
+const DEMO_INSTALLATION = 48211734;
+/** The installation a mocked "Install the GitHub App" round trip brings back. */
+const NEW_INSTALLATION = 51877402;
+const INSTALL_STATE = 'mock-install-state';
+const PREVIEW_LIMIT = 10;
+
 export function seedDemoCompute(db: MockDb): void {
 	db.compute = {};
+	db.github = {};
 	const owner = db.accounts[0];
 	const developer = db.accounts[2] ?? owner;
 	const token = db.tokens[0];
@@ -358,6 +382,40 @@ export function seedDemoCompute(db: MockDb): void {
 	if (storefront) {
 		const rand = random(11);
 		const state = computeOf(db, storefront);
+		// Its repository deploys on push; the workspace installed the GitHub App on one account.
+		db.github = {
+			[storefront.workspace_id]: {
+				installations: [
+					{
+						installation_id: DEMO_INSTALLATION,
+						account_login: 'acme-id',
+						account_type: 'Organization',
+						repository_selection: 'selected',
+						suspended: false,
+						linked_at: iso(40 * DAY)
+					}
+				],
+				repositories: {
+					[DEMO_INSTALLATION]: [
+						{ full_name: 'acme-id/storefront', private: true, default_branch: 'main' },
+						{ full_name: 'acme-id/checkout', private: true, default_branch: 'main' },
+						{ full_name: 'acme-id/search-api', private: true, default_branch: 'main' },
+						{ full_name: 'acme-id/billing-api', private: true, default_branch: 'develop' },
+						{ full_name: 'acme-id/design-system', private: false, default_branch: 'main' },
+						{ full_name: 'acme-id/docs', private: false, default_branch: 'main' }
+					]
+				}
+			}
+		};
+		state.repository = {
+			provider: 'github',
+			installation_id: DEMO_INSTALLATION,
+			repository: 'acme-id/storefront',
+			production_branch: 'main',
+			previews: 'pull_requests',
+			linked_by: people[0] ?? { type: 'system', id: null, name: 'System' },
+			linked_at: iso(38 * DAY)
+		};
 		const web = define(state, 'web', 'web', 'nextjs');
 		const api = define(state, 'api', 'api', 'bun');
 		const worker = define(state, 'worker', 'worker', 'bun');
@@ -1123,8 +1181,194 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			state.domains = state.domains.filter((d) => d.id !== item.id);
 			return empty();
 		}
+	],
+	// ------------------------------------------------- deploy settings and the GitHub repository
+	[
+		'GET',
+		'/v1/projects/:project/deploy-settings',
+		(ctx) => json(200, deploySettings(projectScope(ctx).state))
+	],
+	[
+		'PATCH',
+		'/v1/projects/:project/deploy-settings',
+		(ctx) => {
+			const { project, state } = projectScope(ctx, 'admin');
+			const current = deploySettings(state);
+			const {
+				production_deploys: mode,
+				preview_variables_from: from,
+				preview_ttl_days: ttl
+			} = ctx.body;
+			const environments = ctx.db.environments.filter((e) => e.project_id === project.id);
+			validate([
+				[
+					'production_deploys',
+					mode === undefined || mode === 'auto' || mode === 'approval',
+					'invalid_format'
+				],
+				[
+					'preview_variables_from',
+					from === undefined || from === null || environments.some((e) => e.id === from),
+					'invalid_format'
+				],
+				[
+					'preview_ttl_days',
+					ttl === undefined || (Number.isInteger(ttl) && Number(ttl) >= 1 && Number(ttl) <= 90),
+					'invalid_format'
+				]
+			]);
+			state.deploySettings = {
+				production_deploys: mode === undefined ? current.production_deploys : (mode as 'auto'),
+				preview_variables_from:
+					from === undefined ? current.preview_variables_from : (from as string | null),
+				preview_ttl_days: ttl === undefined ? current.preview_ttl_days : Number(ttl)
+			};
+			return json(200, deploySettings(state));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/repository',
+		(ctx) => {
+			const { state } = projectScope(ctx);
+			return state.repository ? json(200, state.repository) : fail(404, 'not_found');
+		}
+	],
+	[
+		'PUT',
+		'/v1/projects/:project/repository',
+		(ctx) => {
+			const { project, state } = projectScope(ctx, 'admin');
+			const github = githubOf(ctx.db, project.workspace_id);
+			const installationId = Number(ctx.body.installation_id);
+			const name = str(ctx.body, 'repository');
+			const repository = github.repositories[installationId]?.find((r) => r.full_name === name);
+			const previews = ctx.body.previews ?? 'pull_requests';
+			validate([
+				[
+					'installation_id',
+					github.installations.some((i) => i.installation_id === installationId),
+					'invalid_format'
+				],
+				['repository', /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(name), 'invalid_format'],
+				[
+					'previews',
+					previews === 'pull_requests' || previews === 'all_branches' || previews === 'off',
+					'invalid_format'
+				]
+			]);
+			// The installation cannot see it (not granted, or it does not exist).
+			if (!repository) fail(422, 'validation_failed', [{ field: 'repository', code: 'not_found' }]);
+			const branch = str(ctx.body, 'production_branch').trim();
+			const same = state.repository?.repository === name;
+			state.repository = {
+				provider: 'github',
+				installation_id: installationId,
+				repository: name,
+				production_branch: branch || repository!.default_branch,
+				previews: previews as RepositoryLink['previews'],
+				linked_by: same && state.repository ? state.repository.linked_by : actorOf(ctx.principal!),
+				linked_at: same && state.repository ? state.repository.linked_at : now()
+			};
+			return json(200, state.repository);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/repository',
+		(ctx) => {
+			const { state } = projectScope(ctx, 'admin');
+			delete state.repository;
+			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/github/installations',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			// The mocked GitHub sends the person straight back, as the real one does after installing.
+			const back = new URLSearchParams({
+				installation_id: String(NEW_INSTALLATION),
+				setup_action: 'install',
+				state: INSTALL_STATE
+			});
+			return json(200, {
+				data: githubOf(ctx.db, ws.id).installations,
+				install_url: `${location.origin}/github/setup?${back.toString()}`
+			});
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/github/installations',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const github = githubOf(ctx.db, ws.id);
+			const installationId = Number(ctx.body.installation_id);
+			validate([
+				['installation_id', Number.isInteger(installationId) && installationId > 0, 'required'],
+				['state', str(ctx.body, 'state') === INSTALL_STATE, 'invalid_format']
+			]);
+			const existing = github.installations.find((i) => i.installation_id === installationId);
+			if (existing) return json(201, existing);
+			const created: GithubInstallation = {
+				installation_id: installationId,
+				account_login: 'rani-wijaya',
+				account_type: 'User',
+				repository_selection: 'all',
+				suspended: false,
+				linked_at: now()
+			};
+			github.installations.push(created);
+			github.repositories[installationId] = [
+				{ full_name: `${created.account_login}/landing`, private: false, default_branch: 'main' },
+				{ full_name: `${created.account_login}/dotfiles`, private: true, default_branch: 'master' }
+			];
+			return json(201, created);
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/github/installations/:installation/repositories',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			const github = githubOf(ctx.db, ws.id);
+			const list = github.repositories[Number(ctx.params.installation)];
+			if (!list) fail(404, 'not_found');
+			const q = (ctx.url.searchParams.get('q') ?? '').trim().toLowerCase();
+			return json(
+				200,
+				paginate(
+					ctx,
+					(list ?? []).filter((r) => !q || r.full_name.toLowerCase().includes(q))
+				)
+			);
+		}
 	]
 ];
+
+function projectScope(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer') {
+	const project = projectById(ctx, ctx.params.project ?? '');
+	requireRole(ctx, project.workspace_id, min);
+	return { project, state: computeOf(ctx.db, project) };
+}
+
+function deploySettings(state: MockCompute): DeploySettings {
+	return {
+		production_deploys: 'auto',
+		preview_variables_from: null,
+		preview_ttl_days: 7,
+		...state.deploySettings,
+		preview_limit: PREVIEW_LIMIT
+	};
+}
+
+function githubOf(db: MockDb, workspaceId: string): MockGithub {
+	db.github ??= {};
+	return (db.github[workspaceId] ??= { installations: [], repositories: {} });
+}
 
 /** Changing what production runs is for admins; previews are open to developers. */
 function env_min(ctx: Ctx): 'developer' | 'admin' {

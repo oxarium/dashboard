@@ -126,6 +126,11 @@ with the same entries.
 | Compute                  | `contract` branch `iteration-4` (draft)                | `draftApi`, typed by `src/lib/api/schema-draft.d.ts` (`npm run gen:api:draft`) |
 | Auth, Billing, Analytics | shapes proposed by the dashboard (`features/*/api.ts`) | `src/lib/api/preview.ts`, untyped paths                                        |
 
+Project settings has a Deploys card (deploy settings; with the `github` feature, the repository
+whose pushes deploy the project). Installing the GitHub App leaves the dashboard and returns on
+`/github/setup`, which links the installation to the workspace that started it
+(`features/compute/github-return.ts`); the mock plays GitHub's part and comes straight back.
+
 Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `analytics`),
 which today only the mock does. When a contract is published the calls move to the typed client
 and the mock follows it. `src/lib/api/schema.d.ts` is still generated from the contract's `main`.

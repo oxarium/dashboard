@@ -101,6 +101,12 @@
 
 	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
 
+	{#if shell.has('compute')}
+		{#await import('#lib/features/compute/DeploysCard.svelte') then { default: DeploysCard }}
+			<DeploysCard projectId={project.id} workspaceId={ws.id} />
+		{/await}
+	{/if}
+
 	{#if shell.can('admin')}
 		<section class="card border-danger/40" aria-labelledby="project-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">

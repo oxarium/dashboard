@@ -137,3 +137,78 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 
 	expect(problems).toEqual([]);
 });
+
+test('deploys: connect a repository, add a GitHub account, settings, disconnect', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openProject(page, 'Checkout');
+	await projectNav(page).getByRole('link', { name: 'Settings' }).click();
+	const card = page.getByRole('region', { name: 'Deploys' });
+	await expect(card.getByText('No repository connected')).toBeVisible();
+
+	// Pick a repository of the account the workspace already connected.
+	await card.getByRole('button', { name: 'Connect a repository' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Connect a repository' });
+	await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
+	await expect(dialog.getByText('Choose a repository.')).toBeVisible();
+	await dialog.getByRole('searchbox', { name: 'Search repositories' }).fill('check');
+	const repositories = dialog.locator('label').filter({ has: page.locator('input[type=radio]') });
+	await expect(repositories).toHaveCount(1);
+	await repositories.filter({ hasText: 'acme-id/checkout' }).click();
+	await expect(dialog.getByLabel('Production branch')).toHaveAttribute(
+		'placeholder',
+		'Default: main'
+	);
+	await dialog.getByRole('combobox', { name: 'Previews' }).click();
+	await page.getByRole('option', { name: 'Every branch' }).click();
+	await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(card.getByRole('link', { name: 'acme-id/checkout' })).toHaveAttribute(
+		'href',
+		'https://github.com/acme-id/checkout'
+	);
+	await expect(card).toContainText('main deploys production · Previews: every branch');
+
+	// Settings apply at once; a wrong number of days is caught on the field.
+	const approval = card.getByRole('switch', {
+		name: 'Wait for an admin before deploying to production'
+	});
+	await approval.click();
+	await expect(approval).toBeChecked();
+	const days = card.getByLabel('Remove an idle preview after');
+	await days.fill('0');
+	await days.blur();
+	await expect(card.getByText('Enter 1 to 90 days.')).toBeVisible();
+	await days.fill('14');
+	await days.blur();
+	await expect(card.getByText('Enter 1 to 90 days.')).toHaveCount(0);
+	// The field is locked while the change is saved.
+	await expect(days).toBeEnabled();
+	await expect(days).toHaveValue('14');
+	await page.reload();
+	await expect(card.getByLabel('Remove an idle preview after')).toHaveValue('14');
+	await expect(approval).toBeChecked();
+
+	// Adding a GitHub account leaves and comes back to the same place, dialog open.
+	await card.getByRole('button', { name: 'Change' }).click();
+	await dialog.getByRole('button', { name: 'Add another account' }).click();
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page.getByText('rani-wijaya connected')).toBeVisible();
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('combobox', { name: 'GitHub account' }).click();
+	await page.getByRole('option', { name: 'rani-wijaya' }).click();
+	await expect(repositories.filter({ hasText: 'rani-wijaya/landing' })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toBeHidden();
+
+	// Disconnecting asks first and names the repository.
+	await card.getByRole('button', { name: 'Disconnect' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Disconnect acme-id/checkout?' })
+		.getByRole('button', { name: 'Disconnect' })
+		.click();
+	await expect(card.getByText('No repository connected')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});

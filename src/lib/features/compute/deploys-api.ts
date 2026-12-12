@@ -1,0 +1,142 @@
+// How a project deploys: its deploy settings and its GitHub repository (contract iteration 4,
+// `compute.md`: "GitHub", "Preview environments"). Kept apart from `./api` so the project
+// settings page does not load the compute screens' code.
+import { draftApi, unwrap } from '#lib/api/client.js';
+import { hasCode } from '#lib/api/errors.js';
+import type { components } from '#lib/api/schema-draft.js';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+
+type Schemas = components['schemas'];
+export type DeploySettings = Schemas['DeploySettings'];
+export type UpdateDeploySettings = Schemas['UpdateDeploySettingsRequest'];
+export type RepositoryLink = Schemas['RepositoryLink'];
+export type LinkRepository = Schemas['LinkRepositoryRequest'];
+export type PreviewMode = RepositoryLink['previews'];
+export type GithubInstallation = Schemas['GithubInstallation'];
+export type GithubRepository = Schemas['GithubRepository'];
+
+export const PREVIEW_MODES = ['pull_requests', 'all_branches', 'off'] as const;
+
+export const deployKeys = {
+	settings: (projectId: string) => ['project', projectId, 'deploy-settings'] as const,
+	repository: (projectId: string) => ['project', projectId, 'repository'] as const,
+	installations: (workspaceId: string) => ['workspace', workspaceId, 'github'] as const,
+	repositories: (workspaceId: string, installationId: number, q: string) =>
+		['workspace', workspaceId, 'github', installationId, q] as const
+};
+
+export const deploySettingsQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: deployKeys.settings(projectId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/projects/{project_id}/deploy-settings', {
+					params: { path: { project_id: projectId } }
+				})
+			)
+	});
+
+export function updateDeploySettings(
+	projectId: string,
+	body: UpdateDeploySettings
+): Promise<DeploySettings> {
+	return unwrap(
+		draftApi.PATCH('/v1/projects/{project_id}/deploy-settings', {
+			params: { path: { project_id: projectId } },
+			body
+		})
+	);
+}
+
+/** The linked repository, or `null` when there is none (the API answers 404). */
+export const repositoryQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: deployKeys.repository(projectId),
+		queryFn: async (): Promise<RepositoryLink | null> => {
+			try {
+				return await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/repository', {
+						params: { path: { project_id: projectId } }
+					})
+				);
+			} catch (error) {
+				if (hasCode(error, 'not_found')) return null;
+				throw error;
+			}
+		}
+	});
+
+export function linkRepository(projectId: string, body: LinkRepository): Promise<RepositoryLink> {
+	return unwrap(
+		draftApi.PUT('/v1/projects/{project_id}/repository', {
+			params: { path: { project_id: projectId } },
+			body
+		})
+	);
+}
+
+export async function unlinkRepository(projectId: string): Promise<void> {
+	await unwrap(
+		draftApi.DELETE('/v1/projects/{project_id}/repository', {
+			params: { path: { project_id: projectId } }
+		})
+	);
+}
+
+export type Installations =
+	/** The instance has no GitHub App yet (409): an operator registers one first. */
+	{ configured: false } | { configured: true; data: GithubInstallation[]; installUrl: string };
+
+export const installationsQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: deployKeys.installations(workspaceId),
+		queryFn: async (): Promise<Installations> => {
+			try {
+				const list = await unwrap(
+					draftApi.GET('/v1/workspaces/{workspace_id}/github/installations', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				);
+				return { configured: true, data: list.data, installUrl: list.install_url };
+			} catch (error) {
+				if (hasCode(error, 'conflict')) return { configured: false };
+				throw error;
+			}
+		}
+	});
+
+export const repositoriesQuery = (workspaceId: string, installationId: number, q: string) =>
+	infiniteQueryOptions({
+		queryKey: deployKeys.repositories(workspaceId, installationId, q),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET(
+					'/v1/workspaces/{workspace_id}/github/installations/{installation_id}/repositories',
+					{
+						params: {
+							path: { workspace_id: workspaceId, installation_id: installationId },
+							query: { limit: 30, ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) }
+						}
+					}
+				)
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined
+	});
+
+/** After GitHub sent the person back with the installation and the one-time state. */
+export function linkInstallation(
+	workspaceId: string,
+	installationId: number,
+	state: string
+): Promise<GithubInstallation> {
+	return unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/github/installations', {
+			params: { path: { workspace_id: workspaceId } },
+			body: { installation_id: installationId, state }
+		})
+	);
+}
+
+/** `owner/name`, the only form the API takes. */
+export const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;

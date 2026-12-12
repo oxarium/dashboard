@@ -34,6 +34,10 @@ its customers (names, emails) and DNS.
   with the scheme written by the dashboard; the hosted sign-in page is linked only when its URL
   starts with `https://`. All open with `rel="noreferrer"`. Page paths, referrers and campaign
   names from analytics are never links.
+- **Leaving for GitHub.** "Install the GitHub App" follows the URL the API gives only when it
+  is `https://github.com/…` (or this origin, for the mock). The page to return to is kept in
+  `sessionStorage` and used only if it is a path of this app; the one-time `state` GitHub sends
+  back is passed to the API, which checks it (`features/compute/github-return.spec.ts`).
 - **Redirect URLs** (where sign-in may return to) are accepted only as absolute `https://` URLs
   without a fragment; plain `http://` only for `localhost`, `127.0.0.1` and `[::1]`
   (`features/enduser/enduser.spec.ts`). The API decides in the end.
