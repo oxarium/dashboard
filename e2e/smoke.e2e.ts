@@ -190,6 +190,8 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${project}/env/production/compute/domains`,
 		`${project}/env/production/compute/logs`,
 		`${project}/auth`,
+		`${project}/auth/sign-in`,
+		`${project}/auth/attributes`,
 		`${project}/billing`,
 		`${project}/analytics`,
 		`${project}/settings`,

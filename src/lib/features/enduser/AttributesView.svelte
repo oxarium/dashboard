@@ -1,0 +1,116 @@
+<script lang="ts">
+	import { queryClient } from '#lib/api/query-client.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import TagsIcon from '@lucide/svelte/icons/tags';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+	import { attributesQuery, authKeys, deleteAttribute, type Attribute } from './api';
+	import AttributeDialog from './AttributeDialog.svelte';
+	import { ATTRIBUTE_TYPE, SCOPE, WRITABLE } from './labels';
+
+	/** Extra fields kept on each user. `adding` opens the dialog (the page header owns the button). */
+	let { projectId, adding = $bindable(false) }: { projectId: string; adding?: boolean } = $props();
+
+	const shell = useShell();
+	const admin = $derived(shell.can('admin'));
+	const attributes = createQuery(() => attributesQuery(projectId));
+
+	let removing = $state<Attribute>();
+	let removeOpen = $state(false);
+	async function remove(attribute: Attribute) {
+		await deleteAttribute(attribute.id);
+		void queryClient.invalidateQueries({ queryKey: authKeys.attributes(projectId) });
+		toast.success(m.enduser_attr_deleted({ name: attribute.name }));
+	}
+</script>
+
+{#if attributes.isPending}
+	<RowsSkeleton rows={3} columns={4} />
+{:else if attributes.isError}
+	<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+{:else if attributes.data.length === 0}
+	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()} icon={TagsIcon}>
+		{#snippet action()}
+			{#if admin}
+				<Button onclick={() => (adding = true)}>{m.enduser_attr_add()}</Button>
+			{/if}
+		{/snippet}
+	</EmptyState>
+{:else}
+	<div class="overflow-hidden card">
+		<Table.Root>
+			<Table.Header>
+				<Table.Row class="hover:bg-transparent">
+					<Table.Head>{m.field_name()}</Table.Head>
+					<Table.Head>{m.field_type()}</Table.Head>
+					<Table.Head class="hidden sm:table-cell">{m.enduser_attr_scope()}</Table.Head>
+					<Table.Head class="hidden md:table-cell">{m.enduser_attr_writable()}</Table.Head>
+					<Table.Head class="hidden text-center lg:table-cell">
+						{m.enduser_attr_in_session()}
+					</Table.Head>
+					{#if admin}
+						<Table.Head class="w-12"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+					{/if}
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each attributes.data as attribute (attribute.id)}
+					<Table.Row>
+						<Table.Cell class="font-mono text-[13px] font-medium">{attribute.name}</Table.Cell>
+						<Table.Cell class="text-gray-11">{ATTRIBUTE_TYPE[attribute.type]()}</Table.Cell>
+						<Table.Cell class="hidden text-gray-11 sm:table-cell">
+							{SCOPE[attribute.scope]()}
+						</Table.Cell>
+						<Table.Cell class="hidden text-gray-11 md:table-cell">
+							{WRITABLE[attribute.writable_by]()}
+						</Table.Cell>
+						<Table.Cell class="hidden text-center lg:table-cell">
+							{#if attribute.include_in_session}
+								<CheckIcon class="mx-auto size-4 text-success-text" aria-hidden="true" />
+								<span class="sr-only">{m.enduser_attr_in_session()}</span>
+							{/if}
+						</Table.Cell>
+						{#if admin}
+							<Table.Cell class="text-right">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={m.enduser_attr_delete_named({ name: attribute.name })}
+									onclick={() => {
+										removing = attribute;
+										removeOpen = true;
+									}}
+								>
+									<Trash2Icon aria-hidden="true" />
+								</Button>
+							</Table.Cell>
+						{/if}
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+	</div>
+{/if}
+
+{#if admin}
+	<AttributeDialog bind:open={adding} {projectId} />
+{/if}
+{#if removing}
+	{@const attribute = removing}
+	<ConfirmDialog
+		bind:open={removeOpen}
+		title={m.enduser_attr_delete_title({ name: attribute.name })}
+		description={m.enduser_attr_delete_body()}
+		confirmLabel={m.action_delete()}
+		onConfirm={() => remove(attribute)}
+	/>
+{/if}
