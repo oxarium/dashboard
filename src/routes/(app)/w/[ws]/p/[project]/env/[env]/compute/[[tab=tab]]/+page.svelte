@@ -46,7 +46,7 @@
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
 	const domains = createQuery(() => ({
 		...domainsQuery(data.environmentId),
-		enabled: tab === 'domains'
+		enabled: tab === 'domains' && shell.has('domains')
 	}));
 </script>
 
@@ -59,7 +59,7 @@
 			<EnvBadge kind={env.kind} />
 		{/snippet}
 		{#snippet actions()}
-			{#if tab === 'domains' && shell.can('admin') && !notOnServer(domains.error)}
+			{#if tab === 'domains' && shell.can('admin') && shell.has('domains') && !notOnServer(domains.error)}
 				<Button onclick={() => (addingDomain = true)}>{m.compute_domain_add()}</Button>
 			{/if}
 		{/snippet}

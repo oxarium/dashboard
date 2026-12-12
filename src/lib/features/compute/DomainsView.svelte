@@ -34,7 +34,9 @@
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
-	const domains = createQuery(() => domainsQuery(environmentId));
+	// Own domains need a certificate issuer on the server (`domains` in `Meta.features`).
+	const offered = $derived(shell.has('domains'));
+	const domains = createQuery(() => ({ ...domainsQuery(environmentId), enabled: offered }));
 	const services = createQuery(() => servicesQuery(environmentId));
 	const targets = $derived((services.data ?? []).filter((s) => s.url));
 	const serviceName = (id: string) =>
@@ -75,10 +77,10 @@
 	}
 </script>
 
-{#if domains.isPending}
-	<RowsSkeleton rows={3} columns={3} />
-{:else if notOnServer(domains.error)}
+{#if !offered || notOnServer(domains.error)}
 	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} icon={GlobeIcon} />
+{:else if domains.isPending}
+	<RowsSkeleton rows={3} columns={3} />
 {:else if domains.isError}
 	<QueryError error={domains.error} retry={() => domains.refetch()} />
 {:else if list.length === 0}
