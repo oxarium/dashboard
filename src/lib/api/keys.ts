@@ -31,6 +31,10 @@ export const keys = {
 		['workspace', workspaceId, 'audit', filters] as const,
 	project: (projectId: string) => ['project', projectId] as const,
 	environments: (projectId: string) => ['project', projectId, 'environments'] as const,
+	/** Every environment's summary of the project sits under `projectSummaries`. */
+	projectSummaries: (projectId: string) => ['project', projectId, 'summary'] as const,
+	projectSummary: (projectId: string, environmentId: string | undefined) =>
+		['project', projectId, 'summary', environmentId ?? 'production'] as const,
 	variables: (environmentId: string) => ['environment', environmentId, 'variables'] as const,
 	invitationPreview: (token: string) => ['invitation', token] as const,
 	// Servers area. Everything under ['fleet'] is refreshed together after a change.

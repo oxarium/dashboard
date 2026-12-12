@@ -21,6 +21,7 @@ export type InvitationCreated = S['InvitationCreated'];
 export type InvitationPreview = S['InvitationPreview'];
 export type Project = S['Project'];
 export type ProjectPage = S['ProjectPage'];
+export type ProjectSummary = S['ProjectSummary'];
 export type Environment = S['Environment'];
 export type EnvironmentKind = S['EnvironmentKind'];
 export type Variable = S['Variable'];
