@@ -66,7 +66,8 @@
 		placeholderData: keepPreviousData
 	}));
 	const lines = $derived(entries.data?.pages.flatMap((p) => p.data) ?? []);
-	// An entry carries the user's id; the address comes from the balances already on the page.
+	// An entry carries the address (null once the person was erased); an older server sends only
+	// the id, and the address then comes from the balances already on the page.
 	const emailOf = (userId: string) =>
 		accounts.find((a) => a.user_id === userId)?.email ??
 		(person?.user_id === userId ? person.email : m.ledger_unknown_user({ id: userId.slice(0, 8) }));
@@ -290,7 +291,9 @@
 								<Table.Row>
 									<Table.Cell class="max-w-56">
 										<div class="grid min-w-0 leading-tight">
-											<span class="truncate font-medium">{emailOf(entry.user_id)}</span>
+											<span class="truncate font-medium">
+												{entry.email ?? emailOf(entry.user_id)}
+											</span>
 											<time
 												datetime={entry.created_at}
 												title={dateTime(entry.created_at)}
