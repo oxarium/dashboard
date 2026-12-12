@@ -30,6 +30,7 @@ import {
 	now,
 	paginate,
 	projectById,
+	requireOperator,
 	requireRole,
 	str,
 	validate,
@@ -363,6 +364,12 @@ const DEMO_INSTALLATION = 48211734;
 const NEW_INSTALLATION = 51877402;
 /** The real state is signed and single-use; the mock's only names the workspace. */
 const INSTALL_STATE = 'mock-state-';
+/** compute.md, tiers and sizing. */
+const FREE_TIER = { replicas: 1, cpu_millis: 250, memory_bytes: 256 * 1024 ** 2 };
+const PAID_TIER = { replicas: 10, cpu_millis: 4000, memory_bytes: 8 * 1024 ** 3 };
+/** What the mocked GitHub sends back after the manifest was submitted. */
+export const APP_CODE = 'mock-app-code';
+export const APP_STATE = 'mock-app-state';
 const PREVIEW_LIMIT = 10;
 
 export function seedDemoCompute(db: MockDb): void {
@@ -387,11 +394,18 @@ export function seedDemoCompute(db: MockDb): void {
 		const rand = random(11);
 		const state = computeOf(db, storefront);
 		// Its repository deploys on push; the workspace installed the GitHub App on one account.
+		db.github_app = {
+			app_id: 918_274,
+			slug: 'oxarium-acme',
+			html_url: 'https://github.com/apps/oxarium-acme',
+			registered_at: iso(41 * DAY)
+		};
 		db.github = {
 			[storefront.workspace_id]: {
 				installations: [
 					{
 						installation_id: DEMO_INSTALLATION,
+						workspace_id: storefront.workspace_id,
 						account_login: 'acme-id',
 						account_type: 'Organization',
 						repository_selection: 'selected',
@@ -890,8 +904,6 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 						(Number.isInteger(replicas) && Number(replicas) >= 0 && Number(replicas) <= 10),
 					'invalid_format'
 				],
-				['replicas', !(free && Number(replicas) > 1), 'invalid_format'],
-				['sleep_after_s', !(free && sleep === null), 'invalid_format'],
 				[
 					'sleep_after_s',
 					sleep === undefined ||
@@ -900,6 +912,19 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					'invalid_format'
 				]
 			]);
+			// What the tier does not allow is its own problem, with the most it does allow.
+			const cap = free ? FREE_TIER : PAID_TIER;
+			const asked = (resources ?? {}) as { cpu_millis?: unknown; memory_bytes?: unknown };
+			const over: { field: string; code: string; limit: number | null }[] = [];
+			if (Number(replicas) > cap.replicas)
+				over.push({ field: 'replicas', code: 'tier_limit', limit: cap.replicas });
+			if (Number(asked.cpu_millis) > cap.cpu_millis)
+				over.push({ field: 'resources.cpu_millis', code: 'tier_limit', limit: cap.cpu_millis });
+			if (Number(asked.memory_bytes) > cap.memory_bytes)
+				over.push({ field: 'resources.memory_bytes', code: 'tier_limit', limit: cap.memory_bytes });
+			if (free && sleep === null)
+				over.push({ field: 'sleep_after_s', code: 'tier_limit', limit: null });
+			if (over.length > 0) fail(422, 'tier_limit_exceeded', over);
 			if (typeof replicas === 'number') {
 				runtime.replicas = replicas;
 				if (replicas === 0) {
@@ -1326,9 +1351,48 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 	],
 	[
 		'GET',
+		'/v1/admin/github/app',
+		(ctx) => {
+			requireOperator(ctx);
+			return ctx.db.github_app ? json(200, ctx.db.github_app) : fail(404, 'not_found');
+		}
+	],
+	[
+		'POST',
+		'/v1/admin/github/app',
+		(ctx) => {
+			requireOperator(ctx);
+			if (ctx.db.github_app) fail(409, 'conflict');
+			validate([['code', str(ctx.body, 'code') !== '', 'required']]);
+			if (str(ctx.body, 'state') !== APP_STATE || str(ctx.body, 'code') !== APP_CODE)
+				fail(422, 'github_state_invalid');
+			ctx.db.github_app = {
+				app_id: 1_204_771,
+				slug: 'oxarium-acme',
+				html_url: 'https://github.com/apps/oxarium-acme',
+				registered_at: now()
+			};
+			return json(200, ctx.db.github_app);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/admin/github/app',
+		(ctx) => {
+			requireOperator(ctx);
+			const app = ctx.db.github_app;
+			if (!app) return fail(404, 'not_found');
+			if (str(ctx.body, 'confirm_name') !== app.slug) fail(422, 'confirmation_mismatch');
+			ctx.db.github_app = null;
+			return empty();
+		}
+	],
+	[
+		'GET',
 		'/v1/workspaces/:workspace/github/installations',
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			if (!ctx.db.github_app) fail(409, 'conflict');
 			// The mocked GitHub sends the person straight back, as the real one does after installing.
 			const back = new URLSearchParams({
 				installation_id: String(NEW_INSTALLATION),
@@ -1348,18 +1412,19 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			// The workspace comes from the state the install link carried, not from the browser.
 			const state = str(ctx.body, 'state');
 			const installationId = Number(ctx.body.installation_id);
-			const known = ctx.db.workspaces.some((w) => INSTALL_STATE + w.id === state);
 			validate([
-				['installation_id', Number.isInteger(installationId) && installationId > 0, 'required'],
-				['state', known, 'invalid_format']
+				['installation_id', Number.isInteger(installationId) && installationId > 0, 'required']
 			]);
-			const ws = workspaceById(ctx, state.slice(INSTALL_STATE.length));
+			const issuedFor = ctx.db.workspaces.find((w) => INSTALL_STATE + w.id === state);
+			if (!issuedFor) return fail(422, 'github_state_invalid');
+			const ws = workspaceById(ctx, issuedFor.id);
 			requireRole(ctx, ws.id, 'admin');
 			const github = githubOf(ctx.db, ws.id);
 			const existing = github.installations.find((i) => i.installation_id === installationId);
-			if (existing) return json(201, { ...existing, workspace_id: ws.id });
+			if (existing) return json(201, existing);
 			const created: GithubInstallation = {
 				installation_id: installationId,
+				workspace_id: ws.id,
 				account_login: 'rani-wijaya',
 				account_type: 'User',
 				repository_selection: 'all',
@@ -1371,7 +1436,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				{ full_name: `${created.account_login}/landing`, private: false, default_branch: 'main' },
 				{ full_name: `${created.account_login}/dotfiles`, private: true, default_branch: 'master' }
 			];
-			return json(201, { ...created, workspace_id: ws.id });
+			return json(201, created);
 		}
 	],
 	[

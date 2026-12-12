@@ -218,6 +218,7 @@ test('every screen renders without errors or policy violations', async ({ page }
 		'/servers/add',
 		'/servers/workloads',
 		'/servers/operators',
+		'/servers/github',
 		'/servers/audit',
 		'/servers/databases'
 	];

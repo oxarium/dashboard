@@ -3,7 +3,6 @@
 // settings page does not load the compute screens' code.
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { hasCode } from '#lib/api/errors.js';
-import { preview } from '#lib/api/preview.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
@@ -14,6 +13,7 @@ export type RepositoryLink = Schemas['RepositoryLink'];
 export type LinkRepository = Schemas['LinkRepositoryRequest'];
 export type PreviewMode = RepositoryLink['previews'];
 export type GithubInstallation = Schemas['GithubInstallation'];
+export type GithubApp = Schemas['GithubApp'];
 export type GithubRepository = Schemas['GithubRepository'];
 export type RegistryCredential = Schemas['RegistryCredentialList']['data'][number];
 
@@ -130,13 +130,16 @@ export const repositoriesQuery = (workspaceId: string, installationId: number, q
 /**
  * After GitHub sent the person back with the installation and the one-time state. The API reads
  * the workspace from the signed state, so the browser does not have to remember it.
- * Not in the draft schema yet (lead order 03): typed here until it is.
  */
 export function linkInstallation(
 	installationId: number,
 	state: string
-): Promise<GithubInstallation & { workspace_id?: string }> {
-	return preview.post('/v1/github/installations', { installation_id: installationId, state });
+): Promise<GithubInstallation> {
+	return unwrap(
+		draftApi.POST('/v1/github/installations', {
+			body: { installation_id: installationId, state }
+		})
+	);
 }
 
 /** `owner/name`, the only form the API takes. */

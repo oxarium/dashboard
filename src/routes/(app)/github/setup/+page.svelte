@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { toApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,6 +17,8 @@
 	// state. The API knows which workspace the state was issued for; go there once it is linked.
 	const shell = useShell();
 	let failed = $state(false);
+	// 422 from the API here is the state: unknown, used, too old or issued to someone else.
+	let expired = $state(false);
 
 	onMount(async () => {
 		const installationId = Number(page.url.searchParams.get('installation_id'));
@@ -32,7 +35,8 @@
 			}
 			toast.success(m.deploys_installation_linked({ account: installation.account_login }));
 			await goto(workspace ? to.workspace(workspace.slug) : to.home(), { replaceState: true });
-		} catch {
+		} catch (error) {
+			expired = toApiError(error).status === 422;
 			failed = true;
 		}
 	});
@@ -42,7 +46,10 @@
 
 <div class="mx-auto max-w-md py-16">
 	{#if failed}
-		<EmptyState title={m.deploys_installation_failed()} icon={FolderGitIcon}>
+		<EmptyState
+			title={expired ? m.deploys_installation_expired() : m.deploys_installation_failed()}
+			icon={FolderGitIcon}
+		>
 			{#snippet action()}
 				<Button href={to.home()}>{m.action_go_home()}</Button>
 			{/snippet}

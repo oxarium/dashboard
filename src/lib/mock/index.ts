@@ -1,6 +1,7 @@
 // Development-only mock of the API contract. Loaded through a dynamic import guarded by the
 // build-time constant PUBLIC_API_MOCK, so production builds contain none of this code.
 // `scripts/postbuild.mjs` fails a production build if this marker string shows up in the output.
+import { APP_CODE, APP_STATE } from './compute';
 import { demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
@@ -57,6 +58,21 @@ export function installMock(apiBase: string, location: URL): URL | null {
 		saveDb(db);
 		return response;
 	};
+	// The one real form post of the dashboard (registering the GitHub App) cannot be answered by a
+	// replaced `fetch`. Stand in for the API's hand-off page and for GitHub: send the operator
+	// back as GitHub does, with a code and the state.
+	document.addEventListener(
+		'submit',
+		(event) => {
+			const form = event.target;
+			if (!(form instanceof HTMLFormElement)) return;
+			if (new URL(form.action).pathname !== '/v1/admin/github/app/manifest') return;
+			event.preventDefault();
+			const back = new URLSearchParams({ code: APP_CODE, state: APP_STATE });
+			window.location.assign(`/servers/github?${back.toString()}`);
+		},
+		true
+	);
 	// Simulate a server going silent or coming back: oxariumMock.node('compute-2', 'down').
 	window.oxariumMock = {
 		node(hostname, state) {

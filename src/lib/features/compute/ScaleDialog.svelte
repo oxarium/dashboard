@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -53,24 +54,49 @@
 	const sleepLabel = (value: string) =>
 		value === 'never' ? m.compute_scale_sleep_never() : idleDuration(Number(value));
 
+	/** `tier_limit_exceeded`: say the most the tier allows, in the unit of the control. */
+	function tierLimits(error: ApiError): boolean {
+		const entries = Object.entries(error.limits);
+		if (entries.length === 0) return false;
+		const unit: Record<string, (limit: number) => string> = {
+			'resources.memory_bytes': bytes,
+			'resources.cpu_millis': cores
+		};
+		form.fields = {
+			...error.fields,
+			...Object.fromEntries(
+				entries.map(([field, limit]) => [
+					field,
+					limit === null
+						? m.compute_scale_tier_limit()
+						: m.compute_scale_tier_max({ limit: (unit[field] ?? String)(limit) })
+				])
+			)
+		};
+		return true;
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const target = runtime;
 		if (!target) return;
-		await form.run(async () => {
-			const { held } = await updateRuntime(target.environment_id, target.service_id, {
-				replicas,
-				resources: { cpu_millis: cpu, memory_bytes: memory },
-				...(sleeps ? { sleep_after_s: sleep === 'never' ? null : Number(sleep) } : {}),
-				...(target.kind === 'api' ? { public: isPublic } : {})
-			});
-			void queryClient.invalidateQueries({
-				queryKey: computeKeys.all(target.environment_id)
-			});
-			if (held) toast.info(m.compute_scale_held());
-			else toast.success(m.compute_scale_saved({ name: target.service_name }));
-			open = false;
-		});
+		await form.run(
+			async () => {
+				const { held } = await updateRuntime(target.environment_id, target.service_id, {
+					replicas,
+					resources: { cpu_millis: cpu, memory_bytes: memory },
+					...(sleeps ? { sleep_after_s: sleep === 'never' ? null : Number(sleep) } : {}),
+					...(target.kind === 'api' ? { public: isPublic } : {})
+				});
+				void queryClient.invalidateQueries({
+					queryKey: computeKeys.all(target.environment_id)
+				});
+				if (held) toast.info(m.compute_scale_held());
+				else toast.success(m.compute_scale_saved({ name: target.service_name }));
+				open = false;
+			},
+			{ onError: tierLimits }
+		);
 	}
 </script>
 
@@ -99,7 +125,7 @@
 							/>
 							{#if form.fields.replicas}
 								<p id="scale-replicas-error" class="text-sm text-danger-text">
-									{free ? m.compute_scale_tier_limit() : form.fields.replicas}
+									{form.fields.replicas}
 								</p>
 							{/if}
 						</div>
@@ -111,7 +137,14 @@
 							value={String(memory)}
 							onValueChange={(value) => (memory = Number(value))}
 						>
-							<Select.Trigger class="w-full" aria-labelledby="scale-memory-label">
+							<Select.Trigger
+								class="w-full"
+								aria-labelledby="scale-memory-label"
+								aria-invalid={form.fields['resources.memory_bytes'] ? true : undefined}
+								aria-describedby={form.fields['resources.memory_bytes']
+									? 'scale-memory-error'
+									: undefined}
+							>
 								{bytes(memory)}
 							</Select.Trigger>
 							<Select.Content>
@@ -122,6 +155,11 @@
 								{/each}
 							</Select.Content>
 						</Select.Root>
+						{#if form.fields['resources.memory_bytes']}
+							<p id="scale-memory-error" class="text-sm text-danger-text">
+								{form.fields['resources.memory_bytes']}
+							</p>
+						{/if}
 					</div>
 					<div class="grid gap-1.5">
 						<Label id="scale-cpu-label">{m.compute_scale_cpu()}</Label>
@@ -130,7 +168,14 @@
 							value={String(cpu)}
 							onValueChange={(value) => (cpu = Number(value))}
 						>
-							<Select.Trigger class="w-full" aria-labelledby="scale-cpu-label">
+							<Select.Trigger
+								class="w-full"
+								aria-labelledby="scale-cpu-label"
+								aria-invalid={form.fields['resources.cpu_millis'] ? true : undefined}
+								aria-describedby={form.fields['resources.cpu_millis']
+									? 'scale-cpu-error'
+									: undefined}
+							>
 								{cores(cpu)}
 							</Select.Trigger>
 							<Select.Content>
@@ -141,6 +186,11 @@
 								{/each}
 							</Select.Content>
 						</Select.Root>
+						{#if form.fields['resources.cpu_millis']}
+							<p id="scale-cpu-error" class="text-sm text-danger-text">
+								{form.fields['resources.cpu_millis']}
+							</p>
+						{/if}
 					</div>
 					{#if sleeps}
 						<div class="col-span-2 grid gap-1.5">

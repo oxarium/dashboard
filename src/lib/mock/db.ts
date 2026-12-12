@@ -1,6 +1,7 @@
 // In-memory state of the development mock. Persisted to sessionStorage so a reload keeps the
 // mock "server" state (development only; this module is never part of a production build).
 import { seedDemoDatabases } from './database-demo';
+import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars } from './pillars';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
@@ -272,7 +273,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 7;
+	version: 8;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -299,6 +300,8 @@ export type MockDb = {
 	compute?: Record<string, MockCompute>;
 	/** GitHub App installations by workspace id. */
 	github?: Record<string, MockGithub>;
+	/** The instance's GitHub App, once an operator registered one. */
+	github_app?: GithubApp | null;
 	/** Auth, billing and analytics per project id (see ./pillars). */
 	pillars?: Record<string, MockPillars>;
 };
@@ -341,7 +344,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 7,
+		version: 8,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -372,7 +375,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 7) return parsed;
+			if (parsed.version === 8) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database

@@ -13,6 +13,7 @@ const ICONS = [
 	'cpu',
 	'database',
 	'fingerprint-pattern',
+	'folder-git-2',
 	'house',
 	'key-round',
 	'menu',

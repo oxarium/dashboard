@@ -35,7 +35,7 @@ export class Problem extends Error {
 	constructor(
 		readonly status: number,
 		readonly code: string,
-		readonly errors?: { field: string; code: string }[],
+		readonly errors?: { field: string; code: string; limit?: number | null }[],
 		/** Extra members, e.g. for query_failed: the Postgres message as `detail`, sqlstate, position. */
 		readonly extra?: { detail?: string; sqlstate?: string; position?: number }
 	) {
@@ -77,7 +77,7 @@ export function problemResponse(problem: Problem): Response {
 export const fail = (
 	status: number,
 	code: string,
-	errors?: { field: string; code: string }[]
+	errors?: { field: string; code: string; limit?: number | null }[]
 ): never => {
 	throw new Problem(status, code, errors);
 };

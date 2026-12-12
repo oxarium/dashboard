@@ -235,3 +235,90 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 
 	expect(problems).toEqual([]);
 });
+
+test('scale: what the tier does not allow is said in the unit of the control', async ({ page }) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await page.goto(page.url() + '/env/preview/compute');
+	const services = items(page, 'Services');
+	await expect(services.first()).toBeVisible();
+	await services
+		.first()
+		.getByRole('button', { name: /^Actions: / })
+		.click();
+	await page.getByRole('menuitem', { name: 'Scale' }).click();
+	const dialog = page.getByRole('dialog', { name: /^Scale / });
+	await dialog.getByRole('combobox', { name: 'Memory' }).click();
+	await page.getByRole('option', { name: '1 GiB' }).click();
+	await dialog.getByRole('combobox', { name: 'CPU' }).click();
+	await page.getByRole('option', { name: '1', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByText('This tier allows at most 256 MiB')).toBeVisible();
+	await expect(dialog.getByText('This tier allows at most 0.25')).toBeVisible();
+	await expect(dialog.getByRole('combobox', { name: 'Memory' })).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+
+	// Within the tier it saves.
+	await dialog.getByRole('combobox', { name: 'Memory' }).click();
+	await page.getByRole('option', { name: '256 MiB' }).click();
+	await dialog.getByRole('combobox', { name: 'CPU' }).click();
+	await page.getByRole('option', { name: '0.25', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('operators: remove the GitHub App, a project says so, register it again', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/servers/github');
+	const servers = page.getByRole('navigation', { name: 'Servers navigation' });
+	await expect(servers.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	const app = page.getByRole('region', { name: 'oxarium-acme' });
+	await expect(app.getByRole('link', { name: 'Open on GitHub' })).toHaveAttribute(
+		'href',
+		'https://github.com/apps/oxarium-acme'
+	);
+	await expect(app).toContainText('918274');
+
+	// Removing asks for the app's name.
+	await page.getByRole('button', { name: 'Remove app' }).click();
+	const confirm = page.getByRole('dialog', { name: 'Remove the GitHub App' });
+	const remove = confirm.getByRole('button', { name: 'Remove app' });
+	await expect(remove).toBeDisabled();
+	await confirm.getByRole('textbox').fill('oxarium-acme');
+	await remove.click();
+	await expect(page.getByText('GitHub App removed.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No GitHub App yet' })).toBeVisible();
+
+	// A project cannot connect a repository now, and an operator is shown the way.
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Checkout', exact: true }).first().click();
+	await projectNav(page).getByRole('link', { name: 'Settings' }).click();
+	await page
+		.getByRole('region', { name: 'Deploys' })
+		.getByRole('button', { name: 'Connect a repository' })
+		.click();
+	const dialog = page.getByRole('dialog', { name: 'Connect a repository' });
+	await expect(dialog.getByText('GitHub is not set up on this server yet.')).toBeVisible();
+	await dialog.getByRole('link', { name: 'Register the GitHub App' }).click();
+	await expect(page).toHaveURL(/\/servers\/github$/);
+
+	// The form leaves for GitHub (the API's hand-off page) and GitHub sends the operator back
+	// with a code, which is used once and taken out of the address bar.
+	await page.getByRole('button', { name: 'Register on GitHub' }).click();
+	await expect(page.getByText('GitHub App registered.')).toBeVisible();
+	await expect(page).toHaveURL(/\/servers\/github$/);
+	await expect(page.getByRole('region', { name: 'oxarium-acme' })).toContainText('1204771');
+
+	// A code that GitHub did not issue is refused, and the way to start again stays.
+	await page.goto('/servers/github?code=forged&state=forged');
+	await expect(page.getByRole('region', { name: 'oxarium-acme' })).toBeVisible();
+	expect(problems).toEqual([]);
+});

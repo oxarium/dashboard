@@ -54,6 +54,7 @@ export const to = {
 	adminDatabases: () => resolve('/(app)/servers/databases'),
 	adminDatabase: (database: string) => resolve('/(app)/servers/databases/[database]', { database }),
 	operators: () => resolve('/(app)/servers/operators'),
+	serversGithub: () => resolve('/(app)/servers/github'),
 	serversAudit: () => resolve('/(app)/servers/audit')
 };
 

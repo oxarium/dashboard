@@ -785,6 +785,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a workspace */
         get: {
             parameters: {
                 query?: never;
@@ -879,6 +880,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Workspace overview counts */
         get: {
             parameters: {
                 query?: never;
@@ -918,6 +920,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List members */
         get: {
             parameters: {
                 query?: never;
@@ -1141,6 +1144,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List projects */
         get: {
             parameters: {
                 query?: {
@@ -1211,6 +1215,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a project */
         get: {
             parameters: {
                 query?: never;
@@ -1265,6 +1270,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
+        /** Update a project */
         patch: {
             parameters: {
                 query?: never;
@@ -1295,6 +1301,53 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/projects/{project_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Project overview for one environment (one request, every pillar)
+         * @description Status and counts per pillar for the project Overview. A pillar the instance does not offer (see `Meta.features`) is `null`. Answered from the control plane's own tables in a fixed number of queries; `Cache-Control: private, max-age=5`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default is the production environment */
+                    environment_id?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectSummary"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/environments": {
         parameters: {
             query?: never;
@@ -1304,6 +1357,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List environments */
         get: {
             parameters: {
                 query?: never;
@@ -1496,6 +1550,7 @@ export interface paths {
             };
         };
         post?: never;
+        /** Delete a variable */
         delete: {
             parameters: {
                 query?: never;
@@ -1652,10 +1707,13 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** List approvals */
         get: {
             parameters: {
                 query?: {
                     status?: components["schemas"]["ApprovalStatus"];
+                    /** @description Only approvals whose resource belongs to this project (filtered by the server, so paging stays correct) */
+                    project_id?: string;
                     limit?: components["parameters"]["Limit"];
                     cursor?: components["parameters"]["Cursor"];
                 };
@@ -1676,6 +1734,7 @@ export interface paths {
                         "application/json": components["schemas"]["ApprovalPage"];
                     };
                 };
+                422: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -1695,6 +1754,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get an approval */
         get: {
             parameters: {
                 query?: never;
@@ -1905,6 +1965,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List nodes */
         get: {
             parameters: {
                 query?: {
@@ -1948,6 +2009,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a node with its instances */
         get: {
             parameters: {
                 query?: never;
@@ -2203,6 +2265,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Revoke a join token */
         delete: {
             parameters: {
                 query?: never;
@@ -2260,6 +2323,7 @@ export interface paths {
             };
         };
         put?: never;
+        /** Create a system workload */
         post: {
             parameters: {
                 query?: never;
@@ -2301,6 +2365,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a system workload */
         get: {
             parameters: {
                 query?: never;
@@ -2326,6 +2391,7 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        /** Delete a system workload */
         delete: {
             parameters: {
                 query?: never;
@@ -2394,6 +2460,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Restart an instance */
         post: {
             parameters: {
                 query?: never;
@@ -2431,6 +2498,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List operators */
         get: {
             parameters: {
                 query?: never;
@@ -2502,6 +2570,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Remove an operator */
         delete: {
             parameters: {
                 query?: never;
@@ -2693,6 +2762,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a database */
         get: {
             parameters: {
                 query?: never;
@@ -3549,6 +3619,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a database (operator view) */
         get: {
             parameters: {
                 query?: never;
@@ -3728,6 +3799,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a service definition */
         get: {
             parameters: {
                 query?: never;
@@ -3865,6 +3937,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get what an environment runs of a service */
         get: {
             parameters: {
                 query?: never;
@@ -4589,6 +4662,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get a domain */
         get: {
             parameters: {
                 query?: never;
@@ -4812,6 +4886,7 @@ export interface paths {
             };
             cookie?: never;
         };
+        /** Get the deploy settings of a project */
         get: {
             parameters: {
                 query?: never;
@@ -5037,6 +5112,7 @@ export interface paths {
             };
         };
         post?: never;
+        /** Delete a registry credential */
         delete: {
             parameters: {
                 query?: never;
@@ -5097,14 +5173,31 @@ export interface paths {
             };
         };
         put?: never;
-        /** Link an installation after GitHub redirected back (admin+, humans only) */
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/github/installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link an installation after GitHub redirected back (humans only)
+         * @description GitHub returns the browser to the dashboard at `/github/setup?installation_id=…&state=…`. The workspace is not in the URL and the browser stores nothing: `state` is the signed, single-use value from `install_url` (10 min), bound to the workspace it was issued for and to the signed-in account, which must still be admin+ there. The answer carries the workspace id. A `state` that is unknown, used, expired or issued to another account answers `422 github_state_invalid`.
+         */
         post: {
             parameters: {
                 query?: never;
                 header?: never;
-                path: {
-                    workspace_id: components["parameters"]["WorkspaceId"];
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody: {
@@ -5122,6 +5215,7 @@ export interface paths {
                         "application/json": components["schemas"]["GithubInstallation"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -5249,8 +5343,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * Start or finish registering the instance's GitHub App (manifest flow)
-         * @description Without `code`: answers the GitHub URL and the manifest the dashboard must POST there. With the `code` GitHub sent back: exchanges it and stores the app's credentials sealed.
+         * Finish registering the instance's GitHub App with the code GitHub sent back
+         * @description Step 2 of the manifest flow. GitHub redirects the operator to the dashboard with `code` and `state`; this call exchanges the code and stores the app's credentials sealed. `state` is the single-use value issued by the hand-off page (10 min).
          */
         post: {
             parameters: {
@@ -5259,19 +5353,19 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
+            requestBody: {
                 content: {
                     "application/json": components["schemas"]["RegisterGithubAppRequest"];
                 };
             };
             responses: {
-                /** @description Manifest to submit, or the registered app */
+                /** @description The registered app */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["GithubAppRegistration"];
+                        "application/json": components["schemas"]["GithubApp"];
                     };
                 };
                 409: components["responses"]["Problem"];
@@ -5302,6 +5396,51 @@ export interface paths {
                 422: components["responses"]["Problem"];
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/github/app/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand-off page that submits the app manifest to GitHub (operators, a browser form post)
+         * @description Step 1 of the manifest flow. The dashboard keeps `form-action 'self'`, so it cannot post to GitHub itself: it submits an empty same-origin HTML form here (a top-level navigation; the session cookie and the `Origin` check apply). The answer is a minimal HTML page with its own policy — `default-src 'none'; script-src 'nonce-…'; form-action https://github.com; frame-ancestors 'none'` — that contains only a form to `https://github.com/settings/apps/new?state=…` (GitHub Enterprise: `GITHUB_URL`) with the manifest in a hidden field, a nonce'd script that submits it, and a button for browsers without scripts. No other content, no user data. `state` is signed, single-use and bound to the operator. `Cache-Control: no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/x-www-form-urlencoded": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description The hand-off page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5456,11 +5595,13 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
-                /** @description e.g. required, too_short, too_long, invalid_format */
+                /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
                 code: string;
+                /** @description With tier_limit_exceeded: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free) */
+                limit?: number | null;
             }[];
             request_id?: string;
             /** @description query_failed only: Postgres SQLSTATE */
@@ -5513,6 +5654,63 @@ export interface components {
             members: number;
             pending_approvals: number;
             active_tokens: number;
+        };
+        ProjectSummary: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @description null when the environment has no database or the instance has no `databases` feature */
+            database: null | {
+                /** Format: uuid */
+                id: string;
+                /** @description Database.status */
+                status: string;
+                /** @enum {string} */
+                tier: "free" | "paid";
+                size_bytes: number | null;
+                quota_bytes: number;
+            };
+            /** @description null without the `compute` feature */
+            compute: null | {
+                /** @description Services that run in this environment */
+                services: number;
+                running: number;
+                sleeping: number;
+                failed: number;
+                active_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
+                /** @description The newest deployment when it is not the active one (in progress or failed) */
+                latest_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
+                /** @description Public URL of the web service (else the first public service) */
+                url: string | null;
+            };
+            /** @description Iteration 5 */
+            auth: null;
+            /** @description Iteration 6 */
+            billing: null;
+            /** @description Iteration 7 */
+            analytics: null;
+            approvals: {
+                /** @description Pending approvals whose resource belongs to this project */
+                pending: number;
+            };
+            /** @description The newest audit event of the project the caller may see */
+            last_activity: null | {
+                /** Format: date-time */
+                at: string;
+                action: string;
+                actor: components["schemas"]["Actor"];
+            };
+        };
+        ProjectSummaryDeployment: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            status: components["schemas"]["DeploymentStatus"];
+            /** Format: date-time */
+            created_at: string;
+            git_sha: string | null;
+            git_message: string | null;
         };
         MeResponse: {
             account: components["schemas"]["Account"];
@@ -6158,7 +6356,7 @@ export interface components {
         DatabaseSchema: {
             schemas: {
                 name: string;
-                /** @description Platform-owned (_platform */
+                /** @description Platform-owned (_platform, auth, billing, ledger) */
                 locked: boolean;
                 tables: {
                     name: string;
@@ -6437,7 +6635,7 @@ export interface components {
             last_exit?: "oom" | "error" | "signal" | null;
         };
         UpdateServiceRuntimeRequest: {
-            /** @description More than 1 needs the paid tier; cron is 0 or 1 */
+            /** @description More than 1 needs the paid tier; cron is 0 or 1. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit } */
             replicas?: number;
             resources?: components["schemas"]["ServiceResources"];
             /** @description null (never) needs the paid tier */
@@ -6511,7 +6709,7 @@ export interface components {
              * @enum {string}
              */
             location: "external" | "builder" | "system";
-            /** @description What detection chose */
+            /** @description What detection chose, e.g. nextjs */
             builder: string | null;
             /** @enum {string|null} */
             runtime: "container" | "static" | null;
@@ -6521,7 +6719,7 @@ export interface components {
             image: string | null;
             image_bytes?: number | null;
             duration_ms?: number | null;
-            /** @description The image comes from an earlier deployment (promote */
+            /** @description The image comes from an earlier deployment (promote, rollback, shared build) */
             reused: boolean;
             /**
              * @description How the service was released; null before releasing
@@ -6563,7 +6761,7 @@ export interface components {
             files: components["schemas"]["MigrationFile"][];
         };
         MigrationResult: {
-            /** @description Names applied by this request */
+            /** @description Names applied by this request, in order */
             applied: string[];
         };
         AppliedMigration: {
@@ -6692,7 +6890,7 @@ export interface components {
         };
         LogPage: {
             data: components["schemas"]["LogLine"][];
-            /** @description Continue the scan from here (more lines */
+            /** @description Continue the scan from here (more lines, or the scan budget ran out) */
             next_cursor: string | null;
             /** @description false when the scan budget ended before the whole time range was read */
             complete: boolean;
@@ -6800,6 +6998,11 @@ export interface components {
             suspended: boolean;
             /** Format: date-time */
             linked_at: string;
+            /**
+             * Format: uuid
+             * @description The workspace it is linked to
+             */
+            workspace_id: string;
         };
         GithubInstallationList: {
             data: components["schemas"]["GithubInstallation"][];
@@ -6808,7 +7011,7 @@ export interface components {
         };
         LinkGithubInstallationRequest: {
             installation_id: number;
-            /** @description The state GitHub sent back; single use */
+            /** @description The state GitHub sent back; signed, single use, 10 min, bound to a workspace and to the signed-in account */
             state: string;
         };
         GithubRepository: {
@@ -6829,20 +7032,8 @@ export interface components {
         };
         RegisterGithubAppRequest: {
             /** @description Sent back by GitHub after the manifest was submitted */
-            code?: string;
-            state?: string;
-        };
-        GithubAppRegistration: {
-            /** @description Step 1 — where the dashboard submits the manifest */
-            post_url?: string;
-            /** @description Step 1 */
-            manifest?: {
-                [key: string]: unknown;
-            };
-            /** @description Step 1 */
-            state?: string;
-            /** @description Step 2 — the registered app */
-            app?: components["schemas"]["GithubApp"] | null;
+            code: string;
+            state: string;
         };
         RegistryCredentialList: {
             data: {

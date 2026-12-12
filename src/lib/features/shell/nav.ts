@@ -204,6 +204,16 @@ export function serversNav(shell: Pick<Shell, 'has'>): PlainNavItem[] {
 				]
 			: []),
 		{ id: 'servers-operators', label: m.nav_operators(), href: to.operators(), icon: 'users' },
+		...(shell.has('github')
+			? [
+					{
+						id: 'servers-github',
+						label: 'GitHub',
+						href: to.serversGithub(),
+						icon: 'folder-git-2' as const
+					}
+				]
+			: []),
 		{ id: 'servers-audit', label: m.nav_audit(), href: to.serversAudit(), icon: 'activity' }
 	];
 }

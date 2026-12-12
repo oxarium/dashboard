@@ -8,7 +8,9 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -117,6 +119,7 @@
 			open = false;
 		});
 	}
+	const shell = useShell();
 </script>
 
 <Dialog.Root bind:open>
@@ -134,7 +137,19 @@
 			{:else if installations.isError}
 				<FormError message={installations.error.message} />
 			{:else if !installations.data.configured}
-				<p class="rounded-lg well px-3 py-2.5 text-sm text-gray-11">{m.deploys_no_app()}</p>
+				<p
+					class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg well px-3 py-2.5 text-sm text-gray-11"
+				>
+					<span class="flex-1">{m.deploys_no_app()}</span>
+					{#if shell.operator}
+						<a
+							href={to.serversGithub()}
+							class="rounded font-medium text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{m.deploys_no_app_register()}
+						</a>
+					{/if}
+				</p>
 			{:else if accounts.length === 0 || !account}
 				<div class="flex justify-center hollow rounded-xl px-4 py-8">
 					<Button type="button" onclick={install}>{m.deploys_install()}</Button>

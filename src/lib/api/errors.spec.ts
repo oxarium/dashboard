@@ -102,6 +102,23 @@ describe('toApiError', () => {
 		expect(Object.values(error.fields).join(' ')).not.toContain('server text');
 	});
 
+	it('keeps what the tier allows per field (tier_limit_exceeded)', () => {
+		const error = toApiError({
+			status: 422,
+			code: 'tier_limit_exceeded',
+			title: 'Beyond the tier',
+			errors: [
+				{ field: 'replicas', code: 'tier_limit', message: 'x', limit: 1 },
+				{ field: 'sleep_after_s', code: 'tier_limit', message: 'x', limit: null },
+				{ field: 'name', code: 'required', message: 'x' }
+			]
+		});
+		expect(error.code).toBe('validation_failed');
+		expect(error.limits).toEqual({ replicas: 1, sleep_after_s: null });
+		expect(error.fields.replicas).toBe(fieldMessage('replicas', 'tier_limit'));
+		expect(toApiError({ status: 404, code: 'not_found', title: 'x' }).limits).toEqual({});
+	});
+
 	it('falls back on the status for unknown codes', () => {
 		expect(toApiError({ status: 403, code: 'brand_new_code', title: 'x' }).code).toBe('forbidden');
 	});

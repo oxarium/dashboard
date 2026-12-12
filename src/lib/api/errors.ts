@@ -14,6 +14,8 @@ export class ApiError extends Error {
 	readonly status: number;
 	readonly code: ErrorCode;
 	readonly fields: Record<string, string>;
+	/** `tier_limit_exceeded`: per field, the most the tier allows (`null`: not at all). */
+	readonly limits: Record<string, number | null>;
 	readonly requestId: string | undefined;
 	/** `query_failed` only: what Postgres said (see `postgresError`). */
 	readonly postgres: PostgresError | undefined;
@@ -22,6 +24,7 @@ export class ApiError extends Error {
 		status: number;
 		code: ErrorCode;
 		fields?: Record<string, string>;
+		limits?: Record<string, number | null>;
 		requestId?: string;
 		postgres?: PostgresError;
 	}) {
@@ -30,6 +33,7 @@ export class ApiError extends Error {
 		this.status = init.status;
 		this.code = init.code;
 		this.fields = init.fields ?? {};
+		this.limits = init.limits ?? {};
 		this.requestId = init.requestId;
 		this.postgres = init.postgres;
 	}
@@ -104,7 +108,8 @@ const FIELD_COPY: Record<string, (field: string) => string> = {
 	too_long: () => m.field_too_long(),
 	invalid_format: (field) =>
 		field.includes('email') ? m.field_email_invalid() : m.field_invalid_format(),
-	taken: () => m.field_taken()
+	taken: () => m.field_taken(),
+	tier_limit: () => m.compute_scale_tier_limit()
 };
 
 /** Copy for a field-level error code from `Problem.errors[]`. Unknown codes get a generic message. */
@@ -121,14 +126,20 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 	if (error instanceof ApiError) return error;
 	if (isProblem(error)) {
 		const fields: Record<string, string> = {};
+		const limits: Record<string, number | null> = {};
 		for (const item of error.errors ?? []) {
 			fields[item.field] ??= fieldMessage(item.field, item.code);
+			if (item.code === 'tier_limit') {
+				const limit = (item as { limit?: unknown }).limit;
+				limits[item.field] = typeof limit === 'number' ? limit : null;
+			}
 		}
 		const code = isKnownCode(error.code) ? error.code : statusFallback(error.status);
 		return new ApiError({
 			status: error.status,
 			code,
 			fields,
+			limits,
 			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined,
 			...(code === 'query_failed' ? { postgres: postgresError(error) } : {})
 		});
