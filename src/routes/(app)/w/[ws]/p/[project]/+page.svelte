@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
-	import type { Environment } from '#lib/api/types.js';
+	import type { DatabaseStatus, Environment } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -14,9 +14,8 @@
 	import { actionLabel, auditDetail } from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
-	import { deploymentsQuery, IN_FLIGHT, servicesQuery } from '#lib/features/compute/api.js';
+	import { IN_FLIGHT, type Deployment } from '#lib/features/compute/api.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
-	import { projectDatabasesQuery } from '#lib/features/databases/api.js';
 	import { databaseStatusView, statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import CreateEnvironmentDialog from '#lib/features/environments/CreateEnvironmentDialog.svelte';
@@ -24,6 +23,8 @@
 	import type { StatusView, Tone } from '#lib/features/fleet/status.js';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { projectSummaryQuery } from '#lib/features/projects/api.js';
+	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { rememberEnvironment } from '#lib/features/shell/current-env.svelte.js';
 	import { compactMoney, compactNumber, change, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -48,21 +49,15 @@
 	const admin = $derived(shell.can('admin'));
 	const developer = $derived(shell.can('developer'));
 
-	// Everything below is optional: each pillar asks only if the server has it.
-	const databases = createQuery(() => ({
-		...projectDatabasesQuery(data.projectId),
-		enabled: shell.has('databases')
+	// One request answers compute and the databases of every environment (`null` or empty for a
+	// part the server does not have). The pillars below it ask only if the server has them.
+	const summary = createQuery(() => ({
+		...projectSummaryQuery(data.projectId, env?.id),
+		enabled: Boolean(env)
 	}));
-	const services = createQuery(() => ({
-		...servicesQuery(env?.id ?? ''),
-		enabled: shell.has('compute') && Boolean(env)
-	}));
-	const deployments = createInfiniteQuery(() => ({
-		...deploymentsQuery(env?.id ?? ''),
-		enabled: shell.has('compute') && Boolean(env)
-	}));
-	/** The newest deployment of the selected environment: in flight, failed, or what runs. */
-	const lastDeployment = $derived(deployments.data?.pages[0]?.data[0]);
+	const compute = $derived(summary.data?.compute ?? null);
+	/** The newest deployment when it is not the one that runs: in flight, or failed. */
+	const lastDeployment = $derived(compute?.latest_deployment ?? null);
 	const auth = createQuery(() => ({
 		...projectAuthQuery(data.projectId),
 		enabled: shell.has('auth')
@@ -85,9 +80,12 @@
 	}));
 
 	const databaseByEnv = $derived(
-		new Map((databases.data ?? []).map((db) => [db.environment_id, db] as const))
+		new Map((summary.data?.databases ?? []).map((db) => [db.environment_id, db] as const))
 	);
-	const database = $derived(env ? databaseByEnv.get(env.id) : undefined);
+	const database = $derived(summary.data?.database ?? null);
+	// The summary types codes as plain strings; they are the same codes as on the pillar's page.
+	type DeploymentFailure = Deployment['status_message'];
+	const databaseView = (status: string) => databaseStatusView(status as DatabaseStatus);
 	const waiting = $derived(
 		(approvals.data?.pages.flatMap((p) => p.data) ?? []).filter(
 			(a) => a.resource.project_id === data.projectId
@@ -114,32 +112,24 @@
 		trend?: number[] | undefined;
 	};
 
-	const count = (list: { status: string }[], status: string) =>
-		list.filter((item) => item.status === status).length;
-
 	const tiles = $derived.by<Tile[]>(() => {
 		const slug = ws.slug;
 		const envName = env?.name ?? '';
 		const home = to.project(slug, project.id);
 
-		const list = services.data ?? [];
-		const failed = count(list, 'failed') + count(list, 'degraded');
-		const up = count(list, 'running') + count(list, 'scheduled');
+		const services = compute?.services ?? 0;
 		const computeStatus: StatusView | undefined =
-			list.length === 0
+			!compute || services === 0
 				? undefined
-				: failed > 0
-					? { tone: 'danger', label: m.overview_compute_failed({ count: failed }) }
+				: compute.failed > 0
+					? { tone: 'danger', label: m.overview_compute_failed({ count: compute.failed }) }
 					: lastDeployment && IN_FLIGHT.has(lastDeployment.status)
 						? { tone: 'progress', label: m.overview_compute_deploying() }
 						: lastDeployment?.status === 'failed'
 							? { tone: 'danger', label: m.overview_compute_deploy_failed() }
-							: up > 0
-								? { tone: 'success', label: m.overview_compute_running({ count: up }) }
-								: {
-										tone: 'idle',
-										label: m.overview_compute_sleeping({ count: count(list, 'sleeping') })
-									};
+							: compute.running > 0
+								? { tone: 'success', label: m.overview_compute_running({ count: compute.running }) }
+								: { tone: 'idle', label: m.overview_compute_sleeping({ count: compute.sleeping }) };
 
 		const revenue = billing.data?.revenue;
 		const totals = analytics.data?.totals;
@@ -150,8 +140,8 @@
 				icon: CpuIcon,
 				href: env ? to.compute(slug, project.id, envName) : home,
 				available: shell.has('compute'),
-				loading: services.isPending,
-				figure: list.length > 0 ? formatNumber(list.length) : undefined,
+				loading: summary.isPending,
+				figure: services > 0 ? formatNumber(services) : undefined,
 				unit: m.overview_compute_services(),
 				empty: m.overview_compute_empty(),
 				status: computeStatus
@@ -162,11 +152,11 @@
 				icon: DatabaseIcon,
 				href: env ? to.database(slug, project.id, envName) : home,
 				available: shell.has('databases'),
-				loading: databases.isPending,
+				loading: summary.isPending,
 				figure: database ? bytes(database.size_bytes ?? 0) : undefined,
 				unit: database ? m.overview_db_quota({ quota: bytes(database.quota_bytes) }) : undefined,
 				empty: m.overview_no_database(),
-				status: database ? databaseStatusView(database.status) : undefined
+				status: database ? databaseView(database.status) : undefined
 			},
 			{
 				id: 'auth',
@@ -244,7 +234,7 @@
 			return {
 				tone: 'danger',
 				title: m.overview_next_deploy_failed({ env: env.name }),
-				detail: deploymentFailure(lastDeployment.status_message),
+				detail: deploymentFailure(lastDeployment.status_message as DeploymentFailure),
 				href: to.compute(slug, project.id, env.name, 'deployments'),
 				action: m.overview_next_open()
 			};
@@ -256,14 +246,14 @@
 				action: m.overview_review()
 			};
 		if (!developer) return null;
-		if (shell.has('compute') && services.data?.length === 0)
+		if (compute?.services === 0)
 			return {
 				tone: 'neutral',
 				title: m.overview_next_deploy({ env: env.name }),
 				href: to.compute(slug, project.id, env.name),
 				action: m.overview_next_open()
 			};
-		if (shell.has('databases') && databases.isSuccess && !database)
+		if (shell.has('databases') && summary.isSuccess && !database)
 			return {
 				tone: 'neutral',
 				title: m.overview_next_database({ env: env.name }),
@@ -323,6 +313,12 @@
 			{next.action}
 			<ArrowRightIcon aria-hidden="true" />
 		</Button>
+	</div>
+{/if}
+
+{#if summary.isError}
+	<div class="mb-6">
+		<QueryError error={summary.error} retry={() => summary.refetch()} />
 	</div>
 {/if}
 
@@ -444,7 +440,7 @@
 									class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									{#if db}
-										<StatusBadge view={databaseStatusView(db.status)} />
+										<StatusBadge view={databaseView(db.status)} />
 									{:else}
 										<DatabaseIcon class="size-3.5" aria-hidden="true" />{m.overview_no_database()}
 									{/if}
