@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
@@ -12,6 +13,17 @@ function watch(page: Page): string[] {
 			problems.push(`console.error: ${text}`);
 	});
 	return problems;
+}
+
+/** WCAG 2.2 AA violations inside `scope`, as "rule: target" lines. */
+async function axe(page: Page, scope: string): Promise<string[]> {
+	const results = await new AxeBuilder({ page })
+		.include(scope)
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	return results.violations.flatMap((violation) =>
+		violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')}`)
+	);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -78,6 +90,18 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	const dialog = page.getByRole('dialog', { name: `Review ${reference}` });
 	await expect(dialog).toContainText('Rp');
 	await expect(dialog).toContainText('@example.com');
+
+	// The customer's proof is shown in the page: fetched through the API, never from another origin.
+	await dialog.getByRole('button', { name: 'View proof' }).click();
+	const proof = dialog.getByRole('img', { name: `Proof of transfer for ${reference}` });
+	await expect(proof).toHaveAttribute('src', /^blob:/);
+	await expect.poll(() => proof.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
+	await expect(dialog.getByRole('link', { name: 'Download' })).toHaveAttribute(
+		'download',
+		`proof-${reference}.png`
+	);
+	await dialog.getByRole('button', { name: 'Hide proof' }).click();
+	await expect(proof).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Mark as paid' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(waiting).toHaveCount(2);
@@ -92,7 +116,10 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	const sheet = page.getByRole('dialog', { name: reference });
 	await expect(sheet).toContainText('Marked as paid by Rani');
 	await expect(sheet.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(3);
-	await expect(sheet.getByRole('button', { name: 'Open proof' })).toBeVisible();
+	await sheet.getByRole('button', { name: 'View proof' }).click();
+	const shown = sheet.getByRole('img', { name: `Proof of transfer for ${reference}` });
+	await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
+	expect(await axe(page, '[role="dialog"]')).toEqual([]);
 	await sheet.getByRole('button', { name: 'Record a refund' }).click();
 	await sheet.getByLabel('Amount').fill('900.000');
 	await sheet.getByLabel('Reason').fill('Order canceled');
