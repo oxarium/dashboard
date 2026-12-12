@@ -418,6 +418,22 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 		}
 	],
 	[
+		'GET',
+		'/v1/environments/:env/database',
+		(ctx) => {
+			const env = ctx.db.environments.find((e) => e.id === ctx.params.env);
+			const project = env && ctx.db.projects.find((p) => p.id === env.project_id);
+			if (!env || !project) return fail(404, 'not_found');
+			roleIn(ctx, project.workspace_id);
+			requireScope(ctx, 'databases:read', project.id);
+			const database = ctx.db.databases.find(
+				(d) => d.kind === 'project' && d.environment_id === env.id
+			);
+			if (!database) return fail(404, 'not_found');
+			return json(200, databaseView(ctx.db, database));
+		}
+	],
+	[
 		'POST',
 		'/v1/environments/:env/database',
 		(ctx) => {

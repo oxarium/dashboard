@@ -21,13 +21,39 @@ function contractOperations(): string[] {
 }
 
 /**
- * Operations the browser mock deliberately leaves out, as written in the contract. Only for
- * transports a browser `fetch` cannot serve (a WebSocket upgrade used by the CLI); each needs a
- * reason here. A mock route for one of them may answer 409/426, but it never counts as coverage.
+ * Operations the browser mock deliberately leaves out, as written in the contract. Each needs a
+ * reason here: a transport a browser `fetch` cannot serve, or a caller that is never the
+ * dashboard (the CLI, a container client, GitHub). A mock route for one of them may answer
+ * 409/426, but it never counts as coverage. An operation a screen calls is never listed.
  */
 const OUT_OF_SCOPE: readonly string[] = [
 	// The CLI's WebSocket byte tunnel (`oxa db tunnel`); the dashboard never opens it.
-	'GET /v1/databases/{database_id}/tunnel'
+	'GET /v1/databases/{database_id}/tunnel',
+	// Service definitions come from `oxarium.toml` through the CLI; the dashboard shows and
+	// changes what an environment runs (`/v1/environments/{id}/services`), not the definition.
+	'GET /v1/projects/{project_id}/services',
+	'POST /v1/projects/{project_id}/services',
+	'GET /v1/services/{service_id}',
+	'PATCH /v1/services/{service_id}',
+	'DELETE /v1/services/{service_id}',
+	// New deployments are made by `oxa deploy` and the GitHub App (they upload source or name an
+	// image); the dashboard only redeploys, promotes, rolls back and cancels.
+	'POST /v1/environments/{environment_id}/deployments',
+	'POST /v1/deployments/{deployment_id}/start',
+	// Migrations are planned and applied by the CLI and by deployments; the dashboard has no
+	// migrations screen (the applied ones are rows of the `_platform` schema in the table viewer).
+	'GET /v1/databases/{database_id}/migrations',
+	'POST /v1/databases/{database_id}/migrations',
+	'POST /v1/databases/{database_id}/migrations/plan',
+	// Called by container clients and by the registry itself.
+	'GET /v1/registry/jwks',
+	'GET /v1/registry/token',
+	'POST /v1/registry/token',
+	// Called by GitHub.
+	'POST /webhooks/github',
+	// A form post that answers an HTML hand-off page, not JSON: the mock serves it from its
+	// submit listener (`./index.ts`), where a route handler cannot.
+	'POST /v1/admin/github/app/manifest'
 ];
 
 describe('API mock', () => {

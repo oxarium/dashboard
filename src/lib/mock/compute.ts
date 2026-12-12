@@ -891,6 +891,24 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		}
 	],
 	[
+		'GET',
+		'/v1/environments/:environment/services/:service',
+		(ctx) => json(200, runtimeOf(ctx, 'viewer').runtime)
+	],
+	[
+		// Stops the service in this environment; its definition and its deployments stay.
+		'DELETE',
+		'/v1/environments/:environment/services/:service',
+		(ctx) => {
+			const { state, runtime } = runtimeOf(ctx, 'admin');
+			state.runtimes = state.runtimes.filter((r) => r !== runtime);
+			state.domains = state.domains.filter(
+				(d) => !(d.environment_id === runtime.environment_id && d.service_id === runtime.service_id)
+			);
+			return empty();
+		}
+	],
+	[
 		'PATCH',
 		'/v1/environments/:environment/services/:service',
 		(ctx) => {
@@ -1484,6 +1502,26 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				data: githubOf(ctx.db, ws.id).installations,
 				install_url: `${location.origin}/github/setup?${back.toString()}`
 			});
+		}
+	],
+	[
+		// Unlinks the installation from the workspace; projects that deploy from it lose their link.
+		'DELETE',
+		'/v1/workspaces/:workspace/github/installations/:installation',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const github = githubOf(ctx.db, ws.id);
+			const id = Number(ctx.params.installation);
+			if (!github.installations.some((i) => i.installation_id === id))
+				return fail(404, 'not_found');
+			github.installations = github.installations.filter((i) => i.installation_id !== id);
+			delete github.repositories[id];
+			for (const project of ctx.db.projects.filter((p) => p.workspace_id === ws.id)) {
+				const state = computeOf(ctx.db, project);
+				if (state.repository?.installation_id === id) delete state.repository;
+			}
+			return empty();
 		}
 	],
 	[
