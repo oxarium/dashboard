@@ -31,8 +31,12 @@
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
 	const github = $derived(shell.has('github'));
-	const settings = createQuery(() => deploySettingsQuery(projectId));
-	const repository = createQuery(() => ({ ...repositoryQuery(projectId), enabled: github }));
+	const offered = $derived(shell.has('deploys'));
+	const settings = createQuery(() => ({ ...deploySettingsQuery(projectId), enabled: offered }));
+	const repository = createQuery(() => ({
+		...repositoryQuery(projectId),
+		enabled: offered && github
+	}));
 
 	const PREVIEWS: Record<PreviewMode, () => string> = {
 		pull_requests: m.deploys_previews_pull_requests,
@@ -91,7 +95,7 @@
 </script>
 
 <!-- Nothing to set up on a server without this part. -->
-{#if !notOnServer(settings.error)}
+{#if offered && !notOnServer(settings.error)}
 	<section class="card" aria-labelledby="project-deploys">
 		<h2 id="project-deploys" class="px-5 pt-5 pb-3 text-base font-semibold">{m.deploys_title()}</h2>
 
