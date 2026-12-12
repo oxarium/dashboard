@@ -24,7 +24,8 @@
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
-	const registries = createQuery(() => registriesQuery(projectId));
+	const offered = $derived(shell.has('registries'));
+	const registries = createQuery(() => ({ ...registriesQuery(projectId), enabled: offered }));
 
 	let editing = $state(false);
 	let replacing = $state<RegistryCredential | null>(null);
@@ -47,7 +48,7 @@
 </script>
 
 <!-- Nothing to set up on a server without this part. -->
-{#if !notOnServer(registries.error)}
+{#if offered && !notOnServer(registries.error)}
 	<section class="card" aria-labelledby="project-registries">
 		<div class="flex items-center gap-3 px-5 pt-4 pb-3">
 			<h2 id="project-registries" class="flex-1 text-base font-semibold">
