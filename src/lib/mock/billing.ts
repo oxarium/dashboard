@@ -3,6 +3,7 @@
  * inheritance from the workspace, settings, products with price versions, payments with their
  * review and refund, subscriptions.
  */
+import { sampleSlip } from './png';
 import type {
 	BillingSettings,
 	BillingSummary,
@@ -866,6 +867,24 @@ export const billingRoutes: [method: string, pattern: string, handler: Handler][
 				url: `https://acme.oxarium.app/proofs/${item.id.replaceAll('-', '')}?expires=300`,
 				content_type: 'image/jpeg',
 				expires_at: new Date(Date.now() + 5 * MIN).toISOString()
+			});
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/payments/:payment/proof/file',
+		(ctx) => {
+			const { item } = payment(ctx, 'admin');
+			if (!item.has_proof) fail(404, 'not_found');
+			const slip = sampleSlip(Number.parseInt(item.id.replaceAll('-', '').slice(0, 8), 16));
+			return new Response(slip.slice().buffer, {
+				status: 200,
+				headers: {
+					'content-type': 'image/png',
+					'content-length': String(slip.length),
+					'cache-control': 'private, no-store',
+					'x-content-type-options': 'nosniff'
+				}
 			});
 		}
 	],
