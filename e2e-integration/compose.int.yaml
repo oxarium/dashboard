@@ -1,0 +1,9 @@
+# Self-host mode on the fleet integration stack (../node/dev/int-stack.sh, compose project
+# `oxarium-int`): its backend serves this dashboard's build on http://localhost:8580.
+# Used by scripts/integration.sh with STACK=int (paths are relative to ../backend).
+services:
+  backend:
+    environment:
+      DASHBOARD_DIR: /dashboard
+    volumes:
+      - ${DASHBOARD_BUILD:?set by scripts/integration.sh}:/dashboard:ro

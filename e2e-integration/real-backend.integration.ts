@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { freshTotp, totp } from '../e2e/totp';
 
@@ -8,6 +9,8 @@ const DEV = {
 	password: 'another long passphrase'
 };
 const SETUP_TOKEN = process.env.SETUP_TOKEN ?? '';
+/** `../node/dev/int-stack.sh` when the backend is the fleet integration stack (STACK=int). */
+const INT_STACK = process.env.INT_STACK ?? '';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -322,6 +325,102 @@ test('servers: overview, join command, operators, instance audit', async ({ brow
 	// Instance-level actions are in the instance audit log.
 	await page.goto('/servers/audit');
 	await expect(page.getByText('Created join command').first()).toBeVisible();
+
+	expect(problems).toEqual([]);
+	await done();
+});
+
+test('databases on real nodes: create, SQL console, temporary login, backup, operator view', async ({
+	browser,
+	request
+}) => {
+	const meta = (await (await request.get('/v1/meta')).json()) as { features: string[] };
+	test.skip(!meta.features.includes('databases'), 'backend without managed databases');
+	test.skip(INT_STACK === '', 'no fleet to run databases on: use STACK=int scripts/integration.sh');
+	test.setTimeout(900_000);
+
+	// The stack's nodes (DB router, database servers) join with this operator's session.
+	execFileSync(INT_STACK, ['join'], {
+		env: {
+			...process.env,
+			INT_EMAIL: OWNER.email,
+			INT_PASSWORD: OWNER.password,
+			INT_TOTP_SECRET: owner.secret
+		},
+		stdio: 'inherit',
+		timeout: 480_000
+	});
+	owner.step = totp(owner.secret).step; // the script may have used this step's code
+
+	const { page, done } = await ownerPage(browser);
+	const problems = watch(page);
+	const header = page.locator('main header');
+	const tabs = page.getByRole('navigation', { name: 'Database sections' });
+	const projectId = projectPath.split('/').at(-1)!;
+
+	// 1. One action creates the database; the page follows it until it is ready.
+	await page.goto(`${projectPath}/env/production/database`);
+	await expect(page.getByText('production has no database.')).toBeVisible();
+	await page.getByRole('button', { name: 'Create database' }).click();
+	await expect(page.getByTestId('db-progress')).toContainText('Creating the database');
+	await expect(header.getByText('Ready')).toBeVisible({ timeout: 420_000 });
+	await expect(page.getByTestId('db-progress')).toHaveCount(0);
+	await expect(
+		page.getByRole('listitem').filter({ hasText: 'DATABASE_URL' }).first()
+	).toBeVisible();
+	const listed = (await (await page.request.get(`/v1/projects/${projectId}/databases`)).json()) as {
+		data: { ref: string }[];
+	};
+	const ref = listed.data[0].ref;
+	expect(ref).toMatch(/^[a-z][a-z0-9]{13}$/);
+
+	// 2. SQL console through the DB router: an error points at the spot, then results.
+	await tabs.getByRole('link', { name: 'SQL' }).click();
+	const editor = page.getByLabel('SQL statement');
+	await editor.fill('SELECT * FORM pg_class');
+	await editor.press('Control+Enter');
+	const error = page.getByTestId('sql-error');
+	await expect(error).toContainText('SQLSTATE 42601', { timeout: 30_000 });
+	await expect(page.locator('main pre mark')).toHaveText('FORM');
+	await editor.fill('SELECT 41 + 1 AS answer, current_user AS who');
+	await page.getByRole('button', { name: 'Run', exact: true }).click();
+	await expect(page.getByTestId('sql-summary')).toContainText('1 row', { timeout: 30_000 });
+	const results = page.getByRole('grid', { name: 'Results' });
+	await expect(results).toContainText('42');
+	await expect(results).toContainText('readonly');
+	// Read-only by default: a write is refused by Postgres itself.
+	await editor.fill('CREATE TABLE refused (id int)');
+	await editor.press('Control+Enter');
+	await expect(page.getByTestId('sql-error')).toBeVisible({ timeout: 30_000 });
+
+	// 3. A temporary login: the password is shown once.
+	await tabs.getByRole('link', { name: 'Overview' }).click();
+	await page.getByRole('button', { name: 'Create login' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Temporary login' });
+	await dialog.getByRole('button', { name: 'Create login' }).click();
+	const created = dialog.getByTestId('db-login-created');
+	await expect(created).toContainText('postgres://s_');
+	await expect(created).toContainText(`.${ref}:`);
+	await dialog.getByRole('button', { name: 'Done' }).click();
+	await expect(page.getByText(/postgres:\/\/s_/)).toHaveCount(0);
+
+	// 4. Backups: the restore window and a backup on demand.
+	await tabs.getByRole('link', { name: 'Backups' }).click();
+	await expect(page.getByTestId('restore-window')).toBeVisible();
+	await page.getByRole('button', { name: 'Back up now' }).click();
+	await expect(page.getByText('Backup started.')).toBeVisible();
+
+	// 5. The managed variables are locked.
+	await page.goto(`${projectPath}/env/production`);
+	const managed = page.getByRole('row', { name: /DATABASE_URL/ }).first();
+	await expect(managed.getByTestId('variable-managed')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Delete DATABASE_URL' })).toHaveCount(0);
+
+	// 6. Operators see it with the server it runs on.
+	await page.goto('/servers/databases');
+	await page.getByRole('link', { name: ref }).click();
+	await expect(page.locator('main h1')).toHaveText(ref);
+	await expect(page.getByRole('link', { name: 'db', exact: true })).toBeVisible();
 
 	expect(problems).toEqual([]);
 	await done();
