@@ -321,9 +321,9 @@
 
 <section aria-labelledby="overview-pillars" class="mb-8">
 	<h2 id="overview-pillars" class="sr-only">{m.overview_pillars()}</h2>
-	<ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+	<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
 		{#each tiles as tile (tile.id)}
-			<li class="min-w-0">
+			<li class="min-w-0 max-sm:last:col-span-2">
 				<a
 					href={tile.href}
 					class={cn(

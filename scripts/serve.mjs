@@ -1,7 +1,7 @@
 // Minimal static server for a built dashboard, behaving like Cloudflare Workers Static Assets:
 // rules from <dir>/_headers are applied and unknown paths fall back to index.html (SPA).
 // Used by the e2e tests and for checking the production headers/CSP locally.
-//   node scripts/serve.mjs build-mock 4181
+//   node scripts/serve.mjs build-mock 4181 [host]
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -9,6 +9,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const root = resolve(process.argv[2] ?? 'build');
 const port = Number(process.argv[3] ?? 4181);
+// Loopback unless told otherwise (a shared preview on a private address).
+const host = process.argv[4] ?? '127.0.0.1';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -78,6 +80,6 @@ createServer(async (req, res) => {
 	headers.set('content-type', TYPES[extname(file)] ?? 'application/octet-stream');
 	res.writeHead(200, Object.fromEntries(headers));
 	createReadStream(file).pipe(res);
-}).listen(port, '127.0.0.1', () => {
-	console.log(`serving ${root} on http://127.0.0.1:${port}`);
+}).listen(port, host, () => {
+	console.log(`serving ${root} on http://${host}:${port}`);
 });
