@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	api,
+	draftApi,
 	ApiError,
 	onMfaSetupRequired,
 	onSessionLost,
@@ -51,6 +52,21 @@ describe('request', () => {
 			}
 		});
 		expect(calls[0]?.url).toBe('https://api.example.com/v1/workspaces/w1/projects?limit=50');
+	});
+
+	it('sends header parameters next to its own headers', async () => {
+		await draftApi.POST('/v1/workspaces/{workspace_id}/ledgers/{ledger}/adjust', {
+			params: {
+				path: { workspace_id: 'w1', ledger: 'credits' },
+				header: { 'Idempotency-Key': 'key-12345678' }
+			},
+			body: { user_id: 'u1', direction: 'credit', amount: 5, reason: 'test' }
+		});
+		expect(calls[0]?.init.headers).toEqual({
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			'Idempotency-Key': 'key-12345678'
+		});
 	});
 
 	it('encodes query values', async () => {

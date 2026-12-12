@@ -47,7 +47,11 @@ async function notify(response: Response): Promise<void> {
 
 type Scalar = string | number | boolean | null | undefined;
 type Init = {
-	params?: { path?: Record<string, Scalar>; query?: Record<string, Scalar | Scalar[]> };
+	params?: {
+		path?: Record<string, Scalar>;
+		query?: Record<string, Scalar | Scalar[]>;
+		header?: Record<string, string>;
+	};
 	body?: unknown;
 };
 
@@ -78,7 +82,8 @@ async function request(method: string, path: string, init: Init = {}): Promise<R
 		credentials: 'include',
 		headers: {
 			Accept: 'application/json',
-			...(json ? { 'Content-Type': 'application/json' } : {})
+			...(json ? { 'Content-Type': 'application/json' } : {}),
+			...init.params?.header
 		},
 		...(json ? { body: JSON.stringify(init.body) } : {})
 	});
