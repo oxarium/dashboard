@@ -12,6 +12,7 @@
 	import FileXIcon from '@lucide/svelte/icons/file-x';
 	import { toast } from 'svelte-sonner';
 	import { billingKeys, reviewPayment, type Payment } from './api';
+	import ProofPanel from './ProofPanel.svelte';
 
 	/** A bank transfer the customer says they made: an admin checks the bank and decides. */
 	let {
@@ -23,8 +24,12 @@
 	let note = $state('');
 	let deciding = $state<'approve' | 'reject'>();
 	const form = new FormController();
+	let proofOpen = $state(false);
 	$effect(() => {
-		if (!open) note = '';
+		if (!open) {
+			note = '';
+			proofOpen = false;
+		}
 	});
 
 	async function decide(decision: 'approve' | 'reject') {
@@ -66,6 +71,16 @@
 					{#if payment.has_proof}
 						<FileCheckIcon class="size-4 text-success-text" aria-hidden="true" />
 						{m.billing_review_proof_yes()}
+						<Button
+							variant="link"
+							size="sm"
+							class="h-auto p-0"
+							aria-expanded={proofOpen}
+							aria-controls="review-proof"
+							onclick={() => (proofOpen = !proofOpen)}
+						>
+							{proofOpen ? m.billing_proof_hide() : m.billing_proof_view()}
+						</Button>
 					{:else}
 						<FileXIcon class="size-4 text-warning-text" aria-hidden="true" />
 						{m.billing_review_proof_no()}
@@ -73,6 +88,14 @@
 				</dd>
 			</dl>
 		</div>
+		{#if open && payment.has_proof && proofOpen}
+			<ProofPanel
+				id="review-proof"
+				{projectId}
+				paymentId={payment.id}
+				reference={payment.reference}
+			/>
+		{/if}
 		<div class="grid gap-1.5">
 			<Label for="review-note">{m.billing_review_note()}</Label>
 			<Textarea id="review-note" bind:value={note} rows={2} maxlength={500} />
