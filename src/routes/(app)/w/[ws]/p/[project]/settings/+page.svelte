@@ -9,6 +9,8 @@
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { consumeQueryFlag } from '#lib/components/common/useQueryFlag.svelte.js';
+	import EnvironmentsCard from '#lib/features/environments/EnvironmentsCard.svelte';
 	import { deleteProject, renameProject } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -24,6 +26,8 @@
 	const form = new FormController(() => formEl);
 	const dirty = $derived(name.trim() !== project.name);
 	let deleting = $state(false);
+	let creatingEnvironment = $state(false);
+	consumeQueryFlag('environment', () => (creatingEnvironment = true));
 
 	async function rename(event: SubmitEvent) {
 		event.preventDefault();
@@ -61,7 +65,7 @@
 <PageHeader title={m.nav_project_settings()} />
 
 <div class="grid max-w-2xl gap-8">
-	<section class="rounded-xl border bg-surface" aria-labelledby="project-general">
+	<section class="card" aria-labelledby="project-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4 p-5">
 				<h2 id="project-general" class="text-base font-semibold">{m.settings_general()}</h2>
@@ -95,8 +99,10 @@
 		</form>
 	</section>
 
+	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
+
 	{#if shell.can('admin')}
-		<section class="rounded-xl border border-danger/40 bg-surface" aria-labelledby="project-danger">
+		<section class="card border-danger/40" aria-labelledby="project-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">
 				<div class="grid flex-1 gap-1">
 					<h2 id="project-danger" class="text-base font-semibold">{m.projects_delete_title()}</h2>

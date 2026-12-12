@@ -1,6 +1,7 @@
 // In-memory state of the development mock. Persisted to sessionStorage so a reload keeps the
 // mock "server" state (development only; this module is never part of a production build).
 import { seedDemoDatabases } from './database-demo';
+import { seedDemoPillars, type MockPillars } from './pillars';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -293,6 +294,8 @@ export type MockDb = {
 	instances: MockInstance[];
 	databases: MockDatabase[];
 	db_sessions: MockDbSession[];
+	/** Compute, auth, billing and analytics per project id (see ./pillars). */
+	pillars?: Record<string, MockPillars>;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
@@ -683,6 +686,7 @@ export function demoDb(): MockDb {
 	}
 	seedFleet(db, ownerActor);
 	seedDemoDatabases(db, ownerActor);
+	seedDemoPillars(db);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;
 }

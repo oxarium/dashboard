@@ -47,3 +47,58 @@ export function shortDate(iso: string, locale = tag()): string {
 export function formatNumber(value: number, locale = tag()): string {
 	return new Intl.NumberFormat(locale).format(value);
 }
+
+/** 12 400 → "12,4 rb" / "12.4K": for figures where the exact count does not matter. */
+export function compactNumber(value: number, locale = tag()): string {
+	return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
+		value
+	);
+}
+
+/** "Rp 99.000". Rupiah has no cents in practice; other currencies keep their own digits. */
+export function money(amount: number, currency: string, locale = tag()): string {
+	return new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency,
+		currencyDisplay: 'narrowSymbol',
+		...(currency === 'IDR' ? { maximumFractionDigits: 0 } : {})
+	}).format(amount);
+}
+
+/** "Rp 12,4 jt": totals on tiles. */
+export function compactMoney(amount: number, currency: string, locale = tag()): string {
+	return new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency,
+		currencyDisplay: 'narrowSymbol',
+		notation: 'compact',
+		maximumFractionDigits: 1
+	}).format(amount);
+}
+
+/** A share between 0 and 1 as "3,2%". */
+export function percentOf(value: number, locale = tag()): string {
+	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(
+		value
+	);
+}
+
+/**
+ * Change against an earlier period as a signed percentage ("+12%"), or null when there is nothing
+ * to compare with (a first period has no honest percentage).
+ */
+export function change(current: number, previous: number, locale = tag()): string | null {
+	if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) return null;
+	return new Intl.NumberFormat(locale, {
+		style: 'percent',
+		maximumFractionDigits: 0,
+		signDisplay: 'exceptZero'
+	}).format((current - previous) / previous);
+}
+
+/** 83 000 ms → "1m 23s", 9 400 → "9s". */
+export function duration(ms: number): string {
+	const seconds = Math.max(0, Math.round(ms / 1000));
+	const minutes = Math.floor(seconds / 60);
+	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
+}

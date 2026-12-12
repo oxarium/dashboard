@@ -65,6 +65,13 @@ import {
 import { randomSecret, verifyTotp } from './totp';
 import { applyDatabaseApproval, databaseRoutes } from './database-routes';
 import { databaseInstanceViews, dropDatabases, tickDatabases } from './databases';
+import {
+	PILLAR_FEATURES,
+	dropEnvironmentPillars,
+	dropPillars,
+	pillarRoutes,
+	tickPillars
+} from './pillars';
 
 // ------------------------------------------------------------------ routes
 
@@ -93,7 +100,13 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					...(typeof sessionStorage !== 'undefined' &&
 					sessionStorage.getItem('oxarium-mock-databases') === '0'
 						? []
-						: ['databases'])
+						: ['databases']),
+					// Not in the contract yet (./pillars); off with
+					// sessionStorage['oxarium-mock-pillars'] = '0' to see what a real server shows today.
+					...(typeof sessionStorage !== 'undefined' &&
+					sessionStorage.getItem('oxarium-mock-pillars') === '0'
+						? []
+						: PILLAR_FEATURES)
 				]
 			})
 	],
@@ -778,6 +791,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				ctx.db.environments.filter((e) => e.project_id === project.id).map((e) => e.id)
 			);
 			dropDatabases(ctx.db, (d) => d.project_id === project.id);
+			dropPillars(ctx.db, project.id);
 			ctx.db.projects = ctx.db.projects.filter((p) => p !== project);
 			ctx.db.environments = ctx.db.environments.filter((e) => !envIds.has(e.id));
 			ctx.db.variables = ctx.db.variables.filter((v) => !envIds.has(v.environment_id));
@@ -850,6 +864,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			requireScope(ctx, 'projects:write', project.id);
 			if (env.kind === 'production') fail(403, 'production_protected');
 			dropDatabases(ctx.db, (d) => d.environment_id === env.id);
+			dropEnvironmentPillars(ctx.db, project.id, env.id);
 			ctx.db.environments = ctx.db.environments.filter((e) => e !== env);
 			ctx.db.variables = ctx.db.variables.filter((v) => v.environment_id !== env.id);
 			audit(
@@ -1559,7 +1574,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	],
 
 	// ---------------------------------------------------------------- databases (./database-routes)
-	...databaseRoutes
+	...databaseRoutes,
+
+	// ------------------------------------------- compute, auth, billing, analytics (./pillars)
+	...pillarRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
@@ -1713,6 +1731,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	}
 	tick(db);
 	tickDatabases(db);
+	tickPillars(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {

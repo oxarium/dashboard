@@ -76,7 +76,7 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
 	const projectUrl = new URL(page.url());
 	const projectId = projectUrl.pathname.split('/').at(-1)!;
-	await expect(page.getByRole('cell', { name: 'production', exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Work in production' })).toBeVisible();
 
 	// Set a variable in production from the dashboard (applies immediately).
 	await page.goto(`${projectUrl.pathname}/env/production`);
@@ -184,6 +184,11 @@ test('every screen renders without errors or policy violations', async ({ page }
 		`${workspace}/settings`,
 		project!,
 		`${project}/env/production`,
+		`${project}/env/production/variables`,
+		`${project}/env/production/compute`,
+		`${project}/auth`,
+		`${project}/billing`,
+		`${project}/analytics`,
 		`${project}/settings`,
 		`${project}/env/production/database`,
 		`${project}/env/production/database/tables`,
