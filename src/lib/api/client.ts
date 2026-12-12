@@ -1,5 +1,5 @@
 import { PUBLIC_API_URL } from '$app/env/public';
-import createClient, { type Middleware } from 'openapi-fetch';
+import type { Client } from 'openapi-fetch';
 import { ApiError, toApiError } from './errors';
 import type { paths } from './schema';
 import type { paths as draftPaths } from './schema-draft';
@@ -35,37 +35,91 @@ async function problemCode(response: Response): Promise<string | undefined> {
 	}
 }
 
-const sessionMiddleware: Middleware = {
-	async onResponse({ response }) {
-		if (response.status === 401 && sessionLostListener) {
-			const code = await problemCode(response);
-			if (code && SESSION_GONE.has(code)) sessionLostListener();
-		} else if (response.status === 403 && mfaSetupListener) {
-			if ((await problemCode(response)) === 'mfa_setup_required') mfaSetupListener();
-		}
-		return undefined;
+/** Tell the shell when the server says the session is gone, or two-step setup is required. */
+async function notify(response: Response): Promise<void> {
+	if (response.status === 401 && sessionLostListener) {
+		const code = await problemCode(response);
+		if (code && SESSION_GONE.has(code)) sessionLostListener();
+	} else if (response.status === 403 && mfaSetupListener) {
+		if ((await problemCode(response)) === 'mfa_setup_required') mfaSetupListener();
 	}
+}
+
+type Scalar = string | number | boolean | null | undefined;
+type Init = {
+	params?: { path?: Record<string, Scalar>; query?: Record<string, Scalar | Scalar[]> };
+	body?: unknown;
 };
 
-export const api = createClient<paths>({
-	baseUrl: PUBLIC_API_URL,
-	credentials: 'include',
-	headers: { Accept: 'application/json' },
-	// Resolve fetch lazily so the development mock can replace it.
-	fetch: (request) => globalThis.fetch(request)
-});
-api.use(sessionMiddleware);
+/**
+ * One call to the API: path parameters filled in, query appended, body as JSON, the session
+ * cookie sent. Answers what openapi-fetch answers (`{ data, error, response }`) in 0.4 KB instead
+ * of its 2.9 KB: the app uses none of its serialisers, parsers or middleware chain.
+ */
+async function request(method: string, path: string, init: Init = {}): Promise<Result<unknown>> {
+	let url =
+		PUBLIC_API_URL +
+		path.replace(/\{([^}]+)\}/g, (_, name: string) =>
+			encodeURIComponent(String(init.params?.path?.[name]))
+		);
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(init.params?.query ?? {})) {
+		for (const item of Array.isArray(value) ? value : [value]) {
+			if (item !== undefined && item !== null) query.append(key, String(item));
+		}
+	}
+	const search = query.toString();
+	if (search) url += `?${search}`;
+
+	const json = init.body !== undefined;
+	// `globalThis.fetch` is read at call time so the development mock can replace it.
+	const response = await globalThis.fetch(url, {
+		method,
+		credentials: 'include',
+		headers: {
+			Accept: 'application/json',
+			...(json ? { 'Content-Type': 'application/json' } : {})
+		},
+		...(json ? { body: JSON.stringify(init.body) } : {})
+	});
+	await notify(response);
+
+	const text = response.status === 204 ? '' : await response.text();
+	if (response.ok) return { data: text ? (JSON.parse(text) as unknown) : undefined, response };
+	let error: unknown = text || undefined;
+	try {
+		error = JSON.parse(text);
+	} catch {
+		// Not JSON (a proxy's error page): `toApiError` falls back to the status.
+	}
+	return { error, response };
+}
+
+type Methods<Paths extends object> = Pick<
+	Client<Paths>,
+	'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+>;
+const call = (method: string) => (path: string, init?: Init) => request(method, path, init);
+
+/** Typed by the contract (`schema.d.ts`); the types are openapi-fetch's, the code is `request`. */
+export const api = {
+	GET: call('GET'),
+	POST: call('POST'),
+	PUT: call('PUT'),
+	PATCH: call('PATCH'),
+	DELETE: call('DELETE')
+} as unknown as Methods<paths>;
 
 /**
  * The same client, typed by a contract draft that is not merged yet (`npm run gen:api:draft`,
  * today iteration 4: compute). Only called when `/v1/meta` lists the feature the draft adds.
  * When the draft lands in `contract/openapi.yaml`, its callers move to `api` and this goes.
  */
-export const draftApi = api as unknown as ReturnType<typeof createClient<draftPaths>>;
+export const draftApi = api as unknown as Methods<draftPaths>;
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
-/** Awaits an openapi-fetch call and returns its data, or throws an ApiError. */
+/** Awaits an API call and returns its data, or throws an ApiError. */
 export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
 	let result: Result<T>;
 	try {

@@ -14,6 +14,7 @@ export default defineConfig(
 		ignores: [
 			'src/lib/api/schema.d.ts',
 			'src/lib/api/schema-draft.d.ts',
+			'src/lib/tw-merge.ts',
 			'src/lib/paraglide/**',
 			'build/**',
 			'build-mock/**'

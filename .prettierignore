@@ -9,4 +9,5 @@ package-lock.json
 src/lib/paraglide
 src/lib/api/schema.d.ts
 src/lib/api/schema-draft.d.ts
+src/lib/tw-merge.ts
 project.inlang/cache
