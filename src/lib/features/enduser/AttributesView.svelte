@@ -15,7 +15,8 @@
 	import { toast } from 'svelte-sonner';
 	import { attributesQuery, authKeys, deleteAttribute, type Attribute } from './api';
 	import AttributeDialog from './AttributeDialog.svelte';
-	import { ATTRIBUTE_TYPE, SCOPE, WRITABLE } from './labels';
+	import { ATTRIBUTE_TYPE, SCOPE, valueLabel, WRITABLE } from './labels';
+	import { rulesText } from './values';
 
 	/** Extra fields kept on each user. `adding` opens the dialog (the page header owns the button). */
 	let { projectId, adding = $bindable(false) }: { projectId: string; adding?: boolean } = $props();
@@ -52,8 +53,10 @@
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
 					<Table.Head>{m.field_type()}</Table.Head>
+					<Table.Head class="hidden xl:table-cell">{m.enduser_attr_limits()}</Table.Head>
+					<Table.Head class="hidden md:table-cell">{m.enduser_attr_default()}</Table.Head>
 					<Table.Head class="hidden sm:table-cell">{m.enduser_attr_scope()}</Table.Head>
-					<Table.Head class="hidden md:table-cell">{m.enduser_attr_writable()}</Table.Head>
+					<Table.Head class="hidden lg:table-cell">{m.enduser_attr_writable()}</Table.Head>
 					<Table.Head class="hidden text-center lg:table-cell">
 						{m.enduser_attr_in_session()}
 					</Table.Head>
@@ -67,10 +70,16 @@
 					<Table.Row>
 						<Table.Cell class="font-mono text-[13px] font-medium">{attribute.name}</Table.Cell>
 						<Table.Cell class="text-gray-11">{ATTRIBUTE_TYPE[attribute.type]()}</Table.Cell>
+						<Table.Cell class="hidden max-w-56 truncate text-gray-11 xl:table-cell">
+							{rulesText(attribute.type, attribute.validation)}
+						</Table.Cell>
+						<Table.Cell class="hidden max-w-40 truncate md:table-cell">
+							{valueLabel(attribute.default)}
+						</Table.Cell>
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
 							{SCOPE[attribute.scope]()}
 						</Table.Cell>
-						<Table.Cell class="hidden text-gray-11 md:table-cell">
+						<Table.Cell class="hidden text-gray-11 lg:table-cell">
 							{WRITABLE[attribute.writable_by]()}
 						</Table.Cell>
 						<Table.Cell class="hidden text-center lg:table-cell">

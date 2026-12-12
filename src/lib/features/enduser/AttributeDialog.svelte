@@ -19,7 +19,9 @@
 		type Attribute,
 		type AttributeType
 	} from './api';
-	import { ATTRIBUTE_TYPE, SCOPE, WRITABLE } from './labels';
+	import { ATTRIBUTE_TYPE, SCOPE, valueProblemText, WRITABLE } from './labels';
+	import ValueInput from './ValueInput.svelte';
+	import { parseOptions, parseValue, rulesFor } from './values';
 
 	let { open = $bindable(false), projectId }: { open?: boolean; projectId: string } = $props();
 
@@ -28,6 +30,13 @@
 	let scope = $state<Attribute['scope']>('project');
 	let writableBy = $state<Attribute['writable_by']>('backend');
 	let inSession = $state(false);
+	// Limits, as typed; which ones show depends on the type.
+	let options = $state('');
+	let min = $state('');
+	let max = $state('');
+	let maxLength = $state('');
+	let pattern = $state('');
+	let initial = $state('');
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
@@ -38,7 +47,16 @@
 		scope = 'project';
 		writableBy = 'backend';
 		inSession = false;
+		options = min = max = maxLength = pattern = initial = '';
 	});
+
+	// The default's own control follows the limits as they are typed (the choices of a choice).
+	const draft = $derived({ type, validation: { options: parseOptions(options) } });
+	function setType(next: AttributeType) {
+		type = next;
+		initial = '';
+		form.clear('default');
+	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -46,7 +64,20 @@
 		const errors: Record<string, string> = {};
 		if (!value) errors.name = m.field_required();
 		else if (!ATTRIBUTE_NAME.test(value)) errors.name = m.enduser_attr_name_invalid();
-		if (!form.setFields(errors)) return;
+		const limits = rulesFor(type, { options, min, max, maxLength, pattern });
+		if (!limits.ok) {
+			errors[limits.field] = {
+				options: m.enduser_attr_options_required,
+				min: m.enduser_value_number,
+				max: limits.problem === 'min' ? m.enduser_attr_max_below_min : m.enduser_value_number,
+				max_length: m.enduser_attr_max_length_invalid,
+				pattern: m.enduser_attr_pattern_invalid
+			}[limits.field as 'options' | 'min' | 'max' | 'max_length' | 'pattern']();
+		}
+		const validation = limits.ok ? limits.rules : {};
+		const start = parseValue({ type, validation }, initial);
+		if (limits.ok && !start.ok) errors.default = valueProblemText(start.problem, validation);
+		if (!form.setFields(errors) || !start.ok) return;
 		await form.run(
 			async () => {
 				const created = await createAttribute(projectId, {
@@ -54,7 +85,9 @@
 					type,
 					scope,
 					writable_by: writableBy,
-					include_in_session: inSession
+					include_in_session: inSession,
+					default: start.value,
+					validation
 				});
 				void queryClient.invalidateQueries({ queryKey: authKeys.attributes(projectId) });
 				toast.success(m.enduser_attr_added({ name: created.name }));
@@ -123,9 +156,103 @@
 					type,
 					ATTRIBUTE_TYPES,
 					ATTRIBUTE_TYPE,
-					(value) => (type = value)
+					setType
 				)}
 			</div>
+			{#if type === 'enum'}
+				<Field id="attribute-options" label={m.enduser_attr_options()} error={form.fields.options}>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							bind:value={options}
+							placeholder="free, pro, team"
+							maxlength={1000}
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck={false}
+							oninput={() => form.clear('options')}
+						/>
+					{/snippet}
+				</Field>
+			{:else if type === 'number'}
+				<div class="grid grid-cols-2 gap-4">
+					<Field id="attribute-min" label={m.enduser_attr_min()} error={form.fields.min}>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={min}
+								inputmode="decimal"
+								maxlength={20}
+								autocomplete="off"
+								class="tabular-nums"
+								oninput={() => form.clear('min')}
+							/>
+						{/snippet}
+					</Field>
+					<Field id="attribute-max" label={m.enduser_attr_max()} error={form.fields.max}>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={max}
+								inputmode="decimal"
+								maxlength={20}
+								autocomplete="off"
+								class="tabular-nums"
+								oninput={() => form.clear('max')}
+							/>
+						{/snippet}
+					</Field>
+				</div>
+			{:else if type === 'string'}
+				<div class="grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+					<Field
+						id="attribute-max-length"
+						label={m.enduser_attr_max_length()}
+						error={form.fields.max_length}
+					>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={maxLength}
+								inputmode="numeric"
+								maxlength={5}
+								autocomplete="off"
+								class="tabular-nums"
+								oninput={() => form.clear('max_length')}
+							/>
+						{/snippet}
+					</Field>
+					<Field
+						id="attribute-pattern"
+						label={m.enduser_attr_pattern()}
+						error={form.fields.pattern}
+					>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={pattern}
+								placeholder="[a-z0-9-]+"
+								maxlength={200}
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck={false}
+								class="font-mono text-[13px]"
+								oninput={() => form.clear('pattern')}
+							/>
+						{/snippet}
+					</Field>
+				</div>
+			{/if}
+			<Field id="attribute-default" label={m.enduser_attr_default()} error={form.fields.default}>
+				{#snippet children(props)}
+					<ValueInput
+						{...props}
+						attribute={draft}
+						bind:value={initial}
+						onchange={() => form.clear('default')}
+					/>
+				{/snippet}
+			</Field>
 			<div class="grid gap-4 sm:grid-cols-2">
 				{@render choice(
 					'attribute-scope',

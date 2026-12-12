@@ -1,0 +1,155 @@
+<script lang="ts">
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { relativeTime, shortDate } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import { cn } from '#lib/utils.js';
+	import RepeatIcon from '@lucide/svelte/icons/repeat';
+	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { SUBSCRIPTION_STATUSES, subscriptionsQuery, type SubscriptionStatus } from './api';
+	import { priceLabel, subscriptionStatusView } from './labels';
+
+	/**
+	 * Who pays for a plan and until when, soonest to end first. Nothing is charged automatically:
+	 * the platform reminds the customer, and the period moves when they pay again.
+	 */
+	let { projectId }: { projectId: string } = $props();
+
+	const shell = useShell();
+	let status = $state<SubscriptionStatus | ''>('');
+	const subscriptions = createInfiniteQuery(() => ({
+		...subscriptionsQuery(projectId, status),
+		placeholderData: keepPreviousData
+	}));
+	const list = $derived(subscriptions.data?.pages.flatMap((page) => page.data) ?? []);
+	const statusLabel = (value: SubscriptionStatus | '') =>
+		value ? subscriptionStatusView(value).label : m.billing_sub_all();
+</script>
+
+{#if subscriptions.isPending}
+	<RowsSkeleton rows={6} columns={4} />
+{:else if subscriptions.isError}
+	<QueryError error={subscriptions.error} retry={() => subscriptions.refetch()} />
+{:else if list.length === 0 && !status}
+	<EmptyState title={m.billing_sub_empty()} icon={RepeatIcon} />
+{:else}
+	<div class="mb-3">
+		<Select.Root
+			type="single"
+			value={status}
+			onValueChange={(value) => (status = value as SubscriptionStatus | '')}
+		>
+			<Select.Trigger class="w-auto" aria-label={m.field_status()}>
+				{statusLabel(status)}
+			</Select.Trigger>
+			<Select.Content>
+				{#each ['', ...SUBSCRIPTION_STATUSES] as const as option (option)}
+					<Select.Item value={option} label={statusLabel(option)}>
+						{statusLabel(option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+	{#if list.length === 0}
+		<EmptyState title={m.billing_sub_empty_filtered()} />
+	{:else}
+		<div
+			class={cn(
+				'overflow-hidden card transition-opacity',
+				subscriptions.isPlaceholderData && 'opacity-60'
+			)}
+		>
+			<Table.Root>
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head>{m.billing_col_customer()}</Table.Head>
+						<Table.Head class="hidden md:table-cell">{m.billing_sub_col_plan()}</Table.Head>
+						<Table.Head>{m.field_status()}</Table.Head>
+						<Table.Head class="text-right">{m.billing_sub_col_until()}</Table.Head>
+						<Table.Head class="hidden text-right lg:table-cell">
+							{m.billing_sub_col_since()}
+						</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each list as subscription (subscription.id)}
+						<Table.Row>
+							<Table.Cell class="max-w-64">
+								<div class="grid min-w-0 leading-tight">
+									{#if subscription.user_id && shell.has('auth')}
+										<a
+											href={to.projectUser(
+												shell.workspace?.slug ?? '',
+												projectId,
+												subscription.user_id
+											)}
+											class="w-fit max-w-full truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+										>
+											{subscription.customer_email}
+										</a>
+									{:else}
+										<span class="truncate font-medium">{subscription.customer_email}</span>
+									{/if}
+									<span class="truncate text-sm text-gray-11 md:hidden">
+										{subscription.product_name}
+									</span>
+								</div>
+							</Table.Cell>
+							<Table.Cell class="hidden md:table-cell">
+								<div class="grid leading-tight">
+									<span>{subscription.product_name}</span>
+									<span class="text-sm text-gray-11 tabular-nums">{priceLabel(subscription)}</span>
+								</div>
+							</Table.Cell>
+							<Table.Cell>
+								<StatusBadge view={subscriptionStatusView(subscription.status)} />
+							</Table.Cell>
+							<Table.Cell class="text-right">
+								<div class="grid leading-tight">
+									<span class="tabular-nums">{shortDate(subscription.current_period_end)}</span>
+									{#if subscription.status === 'ending' && subscription.reminder_sent_at}
+										<span class="text-[13px] text-gray-11">
+											{m.billing_sub_reminded({
+												when: relativeTime(subscription.reminder_sent_at)
+											})}
+										</span>
+									{/if}
+								</div>
+							</Table.Cell>
+							<Table.Cell class="hidden text-right text-gray-11 lg:table-cell">
+								<div class="grid leading-tight">
+									<span class="tabular-nums">{shortDate(subscription.started_at)}</span>
+									{#if subscription.renewals > 0}
+										<span class="text-[13px]">
+											{m.billing_sub_renewals({ count: subscription.renewals })}
+										</span>
+									{/if}
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
+		{#if subscriptions.hasNextPage}
+			<div class="mt-3 flex justify-center">
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={subscriptions.isFetchingNextPage}
+					onclick={() => subscriptions.fetchNextPage()}
+				>
+					{subscriptions.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
+				</Button>
+			</div>
+		{/if}
+	{/if}
+{/if}

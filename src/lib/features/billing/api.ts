@@ -64,6 +64,30 @@ export type Product = {
 	active: boolean;
 	created_at: string;
 };
+/**
+ * BL-08: the platform records how long a subscription is paid for and reminds the customer to
+ * renew; there is no automatic debit. `ending`: the reminder went out and it is not renewed yet.
+ */
+export type SubscriptionStatus = 'active' | 'ending' | 'expired' | 'canceled';
+export const SUBSCRIPTION_STATUSES = ['active', 'ending', 'expired', 'canceled'] as const;
+export type Subscription = {
+	id: string;
+	status: SubscriptionStatus;
+	customer_email: string;
+	/** The person in Auth, when the customer signed in. */
+	user_id: string | null;
+	product_name: string;
+	amount: number;
+	currency: string;
+	interval: 'month' | 'year';
+	started_at: string;
+	/** Paid up to here; access ends then unless they pay again. */
+	current_period_end: string;
+	reminder_sent_at: string | null;
+	/** How many times it was paid again after the first period. */
+	renewals: number;
+};
+
 export type NewProduct = Pick<Product, 'name' | 'kind' | 'amount' | 'interval' | 'entitlement'>;
 
 export type DeliveryStatus = 'delivered' | 'retrying' | 'failed';
@@ -83,6 +107,8 @@ export const billingKeys = {
 	summary: (projectId: string) => ['project', projectId, 'billing', 'summary'] as const,
 	payments: (projectId: string, status: PaymentStatus | '') =>
 		['project', projectId, 'billing', 'payments', status] as const,
+	subscriptions: (projectId: string, status: SubscriptionStatus | '') =>
+		['project', projectId, 'billing', 'subscriptions', status] as const,
 	products: (projectId: string) => ['project', projectId, 'billing', 'products'] as const,
 	deliveries: (projectId: string) => ['project', projectId, 'billing', 'deliveries'] as const
 };
@@ -98,6 +124,19 @@ export const paymentsQuery = (projectId: string, status: PaymentStatus | '') =>
 		queryKey: billingKeys.payments(projectId, status),
 		queryFn: ({ pageParam }) =>
 			preview.get<Page<Payment>>(`/v1/projects/${projectId}/payments`, {
+				limit: 50,
+				cursor: pageParam,
+				status
+			}),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined
+	});
+
+export const subscriptionsQuery = (projectId: string, status: SubscriptionStatus | '') =>
+	infiniteQueryOptions({
+		queryKey: billingKeys.subscriptions(projectId, status),
+		queryFn: ({ pageParam }) =>
+			preview.get<Page<Subscription>>(`/v1/projects/${projectId}/subscriptions`, {
 				limit: 50,
 				cursor: pageParam,
 				status

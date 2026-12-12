@@ -7,7 +7,8 @@ import type {
 	PaymentStatus,
 	Product,
 	ProductKind,
-	Provider
+	Provider,
+	SubscriptionStatus
 } from './api';
 
 export const PROVIDER: Record<Provider, () => string> = {
@@ -50,6 +51,15 @@ const DELIVERY: Record<DeliveryStatus, () => StatusView> = {
 	failed: () => ({ tone: 'danger', label: m.billing_delivery_failed() })
 };
 export const deliveryStatusView = (status: DeliveryStatus): StatusView => DELIVERY[status]();
+
+const SUBSCRIPTION: Record<SubscriptionStatus, () => StatusView> = {
+	active: () => ({ tone: 'success', label: m.billing_sub_active() }),
+	ending: () => ({ tone: 'warning', label: m.billing_sub_ending() }),
+	expired: () => ({ tone: 'idle', label: m.billing_sub_expired() }),
+	canceled: () => ({ tone: 'neutral', label: m.billing_sub_canceled() })
+};
+export const subscriptionStatusView = (status: SubscriptionStatus): StatusView =>
+	SUBSCRIPTION[status]();
 
 export const KIND: Record<ProductKind, () => string> = {
 	one_time: m.billing_kind_one_time,

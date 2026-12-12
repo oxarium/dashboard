@@ -22,6 +22,8 @@ export const to = {
 		resolve('/(app)/w/[ws]/p/[project]/settings', { ws, project }),
 	projectAuth: (ws: string, project: string, tab?: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/auth/[[tab=tab]]', { ws, project, ...(tab ? { tab } : {}) }),
+	projectUser: (ws: string, project: string, user: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/auth/users/[user]', { ws, project, user }),
 	projectBilling: (ws: string, project: string, tab?: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/billing/[[tab=tab]]', {
 			ws,

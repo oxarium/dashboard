@@ -132,6 +132,12 @@ Installing the GitHub App leaves the dashboard and returns on `/github/setup`, w
 installation and GitHub's one-time `state` to the API; the API reads the workspace from the
 state, and the dashboard goes there. The mock plays GitHub's part and comes straight back.
 
+Auth: a user has a page (`auth/users/[user]`: attribute values, the projects they use, ban,
+delete); attributes carry a default and limits by type, and the same rules
+(`features/enduser/values.ts`) check a value in the forms and in the mock; the users list filters
+by one attribute's value. Billing lists subscriptions (paid until, reminder sent), soonest to end
+first.
+
 Each is called only when `/v1/meta` lists its feature (`compute`, `auth`, `billing`, `analytics`),
 which today only the mock does. When a contract is published the calls move to the typed client
 and the mock follows it. `src/lib/api/schema.d.ts` is still generated from the contract's `main`.

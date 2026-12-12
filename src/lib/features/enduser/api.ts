@@ -32,6 +32,21 @@ export type EndUser = {
 
 export type AttributeType = 'string' | 'number' | 'boolean' | 'enum' | 'date' | 'json';
 export const ATTRIBUTE_TYPES = ['string', 'number', 'boolean', 'enum', 'date', 'json'] as const;
+/** `null` = no value. A JSON attribute holds any JSON; the others a scalar of their type. */
+export type AttributeValue =
+	string | number | boolean | null | AttributeValue[] | { [key: string]: AttributeValue };
+/** Limits on a value; which ones apply depends on the type (AT-01). */
+export type AttributeRules = {
+	/** enum: the values to choose from. */
+	options?: string[];
+	/** number */
+	min?: number;
+	max?: number;
+	/** string */
+	max_length?: number;
+	/** string: a regular expression the whole value must match. */
+	pattern?: string;
+};
 export type Attribute = {
 	id: string;
 	name: string;
@@ -39,20 +54,38 @@ export type Attribute = {
 	scope: 'workspace' | 'project';
 	writable_by: 'backend' | 'user';
 	include_in_session: boolean;
+	/** What a user has until a value is set. */
+	default: AttributeValue;
+	validation: AttributeRules;
 	created_at: string;
 };
 export type NewAttribute = Pick<
 	Attribute,
-	'name' | 'type' | 'scope' | 'writable_by' | 'include_in_session'
+	'name' | 'type' | 'scope' | 'writable_by' | 'include_in_session' | 'default' | 'validation'
 >;
 
-export type UserFilters = { search: string; status: EndUserStatus | '' };
+/** `attribute` + `value`: only users whose attribute has exactly this value (AT-05). */
+export type UserFilters = {
+	search: string;
+	status: EndUserStatus | '';
+	attribute: string;
+	value: string;
+};
+
+/** One person, with what the list leaves out (AU-06: the projects they use). */
+export type EndUserDetail = EndUser & {
+	used_projects: { id: string; name: string; joined_at: string; last_seen_at: string | null }[];
+	/** By attribute name; attributes without a stored value hold their default. */
+	attributes: Record<string, AttributeValue>;
+};
 
 export const authKeys = {
 	all: (projectId: string) => ['project', projectId, 'auth'] as const,
 	settings: (projectId: string) => ['project', projectId, 'auth', 'settings'] as const,
 	users: (projectId: string, filters: UserFilters) =>
 		['project', projectId, 'auth', 'users', filters] as const,
+	user: (projectId: string, userId: string) =>
+		['project', projectId, 'auth', 'user', userId] as const,
 	attributes: (projectId: string) => ['project', projectId, 'auth', 'attributes'] as const
 };
 
@@ -70,11 +103,30 @@ export const usersQuery = (projectId: string, filters: UserFilters) =>
 				limit: 50,
 				cursor: pageParam,
 				search: filters.search,
-				status: filters.status
+				status: filters.status,
+				// Half a filter filters nothing.
+				...(filters.attribute && filters.value !== ''
+					? { attribute: filters.attribute, value: filters.value }
+					: {})
 			}),
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});
+
+export const userQuery = (projectId: string, userId: string) =>
+	queryOptions({
+		queryKey: authKeys.user(projectId, userId),
+		queryFn: () => preview.get<EndUserDetail>(`/v1/projects/${projectId}/users/${userId}`)
+	});
+
+/** Sets (or with `null` clears) attribute values of one person. */
+export function setUserAttributes(
+	projectId: string,
+	userId: string,
+	values: Record<string, AttributeValue>
+): Promise<EndUserDetail> {
+	return preview.patch(`/v1/projects/${projectId}/users/${userId}/attributes`, values);
+}
 
 export const attributesQuery = (projectId: string) =>
 	queryOptions({

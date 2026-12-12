@@ -10,6 +10,7 @@
 	import OverviewView from '#lib/features/billing/OverviewView.svelte';
 	import PaymentsView from '#lib/features/billing/PaymentsView.svelte';
 	import ProductsView from '#lib/features/billing/ProductsView.svelte';
+	import SubscriptionsView from '#lib/features/billing/SubscriptionsView.svelte';
 	import WebhooksView from '#lib/features/billing/WebhooksView.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -34,6 +35,7 @@
 			href: href('payments'),
 			count: summary.data?.awaiting_review || undefined
 		},
+		{ label: m.billing_tab_subscriptions(), href: href('subscriptions') },
 		{ label: m.billing_tab_products(), href: href('products') },
 		{ label: m.billing_tab_webhooks(), href: href('webhooks') },
 		{ label: m.billing_tab_connection(), href: href('provider') }
@@ -59,6 +61,8 @@
 	{#key project.id}
 		{#if tab === 'payments'}
 			<PaymentsView projectId={project.id} bind:status={paymentStatus} />
+		{:else if tab === 'subscriptions'}
+			<SubscriptionsView projectId={project.id} />
 		{:else if tab === 'products'}
 			<ProductsView
 				projectId={project.id}

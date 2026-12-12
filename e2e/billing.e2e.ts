@@ -151,3 +151,36 @@ test('billing: add a product, take it off sale, change the provider and go back'
 
 	expect(problems).toEqual([]);
 });
+
+test('billing: subscriptions, soonest to end first, by status, linked to the person', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openBilling(page, 'Storefront');
+	await tabs(page).getByRole('link', { name: 'Subscriptions' }).click();
+	const rows = page.locator('tbody tr');
+	await expect(rows.first()).toBeVisible();
+	const all = await rows.count();
+
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Ends soon' }).click();
+	await expect.poll(() => rows.count()).toBeLessThan(all);
+	for (const row of await rows.all()) {
+		await expect(row).toContainText('Ends soon');
+		await expect(row).toContainText('Reminder sent');
+	}
+
+	// The customer is a person in Auth.
+	const customer = rows.first().getByRole('link');
+	const email = (await customer.textContent())?.trim() ?? '';
+	await customer.click();
+	await expect(page).toHaveURL(/\/auth\/users\/[^/]+$/);
+	await expect(page.getByRole('main')).toContainText(email);
+
+	// A project that sells no plan has none.
+	await openBilling(page, 'Checkout');
+	await tabs(page).getByRole('link', { name: 'Subscriptions' }).click();
+	await expect(page.getByText('No subscriptions yet')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});

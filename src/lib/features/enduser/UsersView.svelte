@@ -24,7 +24,9 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
+	import { to } from '#lib/routes.js';
 	import {
+		attributesQuery,
 		authKeys,
 		authSettingsQuery,
 		deleteUser,
@@ -34,6 +36,7 @@
 		type EndUserStatus
 	} from './api';
 	import { METHOD } from './labels';
+	import ValueInput from './ValueInput.svelte';
 
 	/** The people who sign in to this project's app. */
 	let { projectId }: { projectId: string } = $props();
@@ -51,13 +54,26 @@
 		return () => clearTimeout(timer);
 	});
 
+	// Filter by one attribute's exact value (AT-05). Text is applied after a pause, like search.
+	const attributes = createQuery(() => attributesQuery(projectId));
+	const filterable = $derived((attributes.data ?? []).filter((a) => a.type !== 'json'));
+	let attributeName = $state('');
+	let valueTerm = $state('');
+	let value = $state('');
+	const attribute = $derived(filterable.find((a) => a.name === attributeName));
+	$effect(() => {
+		const next = valueTerm.trim();
+		const timer = setTimeout(() => (value = next), 300);
+		return () => clearTimeout(timer);
+	});
+
 	const settings = createQuery(() => authSettingsQuery(projectId));
 	const users = createInfiniteQuery(() => ({
-		...usersQuery(projectId, { search, status }),
+		...usersQuery(projectId, { search, status, attribute: attribute?.name ?? '', value }),
 		placeholderData: keepPreviousData
 	}));
 	const list = $derived(users.data?.pages.flatMap((page) => page.data) ?? []);
-	const filtered = $derived(Boolean(search || status));
+	const filtered = $derived(Boolean(search || status || (attribute && value)));
 	const stats = $derived(settings.data?.users);
 
 	const STATUS_LABEL: Record<EndUserStatus | '', () => string> = {
@@ -151,6 +167,49 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
+		{#if filterable.length > 0}
+			<Select.Root
+				type="single"
+				value={attributeName}
+				onValueChange={(next) => {
+					attributeName = next;
+					valueTerm = value = '';
+				}}
+			>
+				<Select.Trigger class="w-auto" aria-label={m.enduser_filter_attribute()}>
+					{#if attribute}
+						<span class="font-mono text-[13px]">{attribute.name}</span>
+					{:else}
+						{m.enduser_filter_any_attribute()}
+					{/if}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.enduser_filter_any_attribute()}>
+						{m.enduser_filter_any_attribute()}
+					</Select.Item>
+					{#each filterable as option (option.id)}
+						<Select.Item value={option.name} label={option.name}>
+							<span class="font-mono text-[13px]">{option.name}</span>
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			{#if attribute}
+				<div class="w-40">
+					<span id="users-filter-value" class="sr-only">
+						{m.enduser_filter_value({ name: attribute.name })}
+					</span>
+					<ValueInput
+						id="users-filter-value-input"
+						{attribute}
+						bind:value={valueTerm}
+						labelledby="users-filter-value"
+						unset={m.enduser_filter_any_value()}
+						placeholder={m.field_value()}
+					/>
+				</div>
+			{/if}
+		{/if}
 	</div>
 
 	{#if list.length === 0}
@@ -185,7 +244,12 @@
 									/>
 									<div class="grid min-w-0 leading-tight">
 										<span class="flex min-w-0 items-center gap-2">
-											<span class="truncate font-medium">{display(user)}</span>
+											<a
+												href={to.projectUser(shell.workspace?.slug ?? '', projectId, user.id)}
+												class="truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+											>
+												{display(user)}
+											</a>
 											{#if user.status === 'banned'}
 												<span
 													class="shrink-0 rounded-md bg-danger-subtle px-1.5 py-0.5 text-[11px] font-medium text-danger-text"

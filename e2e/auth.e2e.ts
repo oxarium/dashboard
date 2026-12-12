@@ -150,16 +150,90 @@ test('auth: sign-in methods, branding with preview, redirect URLs, attributes', 
 	await expect(dialog.getByText('An attribute with this name exists.')).toBeVisible();
 	await dialog.getByLabel('Name').fill('tier');
 	await dialog.getByRole('switch', { name: 'Include in the session' }).click();
+	// A choice needs its choices; the default is one of them.
+	await dialog.getByRole('combobox', { name: 'Type' }).click();
+	await page.getByRole('option', { name: 'Choice' }).click();
+	await add.click();
+	await expect(dialog.getByText('Add at least one choice.')).toBeVisible();
+	await dialog.getByLabel('Choices').fill('bronze, silver, gold');
+	await dialog.getByRole('combobox', { name: 'Default' }).click();
+	await page.getByRole('option', { name: 'silver' }).click();
 	await add.click();
 	await expect(dialog).toHaveCount(0);
 	const created = page.getByRole('row').filter({ hasText: 'tier' });
 	await expect(created).toContainText('This project');
+	await expect(created).toContainText('bronze, silver, gold');
+	await expect(created.getByRole('cell', { name: 'silver', exact: true })).toBeVisible();
 	await created.getByRole('button', { name: 'Delete tier' }).click();
 	await page
 		.getByRole('alertdialog', { name: 'Delete tier?' })
 		.getByRole('button', { name: 'Delete' })
 		.click();
 	await expect(created).toHaveCount(0);
+
+	expect(problems).toEqual([]);
+});
+
+test('auth: filter users by an attribute, open one, change their attributes', async ({ page }) => {
+	const problems = watch(page);
+	await openAuth(page);
+	const rows = page.locator('tbody tr');
+	await expect(rows.first()).toBeVisible();
+	const everyone = await rows.count();
+
+	// Only the people on the team plan.
+	await page.getByRole('combobox', { name: 'Attribute' }).click();
+	await page.getByRole('option', { name: 'plan' }).click();
+	await page.getByRole('combobox', { name: 'plan is' }).click();
+	await page.getByRole('option', { name: 'team' }).click();
+	await expect.poll(() => rows.count()).toBeLessThan(everyone);
+	const team = await rows.count();
+	expect(team).toBeGreaterThan(0);
+
+	// Open the first of them: the page says who they are and where else they sign in.
+	const link = rows.first().getByRole('link');
+	const name = (await link.textContent())?.trim() ?? '';
+	await link.click();
+	await expect(page).toHaveURL(/\/auth\/users\/[^/]+$/);
+	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+	const attributes = page.getByRole('region', { name: 'Attributes' });
+	await expect(attributes.getByRole('combobox', { name: 'plan' })).toHaveText('team');
+	await expect(
+		page.getByRole('region', { name: 'Projects' }).getByRole('listitem').first()
+	).toContainText('Storefront');
+
+	// A value outside the limits is explained on its field and nothing is saved.
+	const save = attributes.getByRole('button', { name: 'Save' });
+	await expect(save).toBeDisabled();
+	const seats = attributes.getByLabel('seats');
+	await seats.fill('80');
+	await save.click();
+	await expect(attributes.getByText('At most 50.')).toBeVisible();
+	await seats.fill('12');
+	await attributes.getByRole('combobox', { name: 'plan' }).click();
+	await page.getByRole('option', { name: 'pro', exact: true }).click();
+	await attributes.getByLabel('trial_ends').fill('2027-01-31');
+	await save.click();
+	await expect(page.getByText('Attributes saved')).toBeVisible();
+	await expect(save).toBeDisabled();
+	await page.reload();
+	await expect(attributes.getByLabel('seats')).toHaveValue('12');
+	await expect(attributes.getByLabel('trial_ends')).toHaveValue('2027-01-31');
+	await expect(attributes.getByRole('combobox', { name: 'plan' })).toHaveText('pro');
+
+	// Back in the list, the team filter has one person fewer.
+	await page.getByRole('link', { name: 'All users' }).click();
+	await page.getByRole('combobox', { name: 'Attribute' }).click();
+	await page.getByRole('option', { name: 'plan' }).click();
+	await page.getByRole('combobox', { name: 'plan is' }).click();
+	await page.getByRole('option', { name: 'team' }).click();
+	await expect.poll(() => rows.count()).toBe(team - 1);
+
+	// A user that does not exist says so.
+	await page.goto(
+		page.url().replace(/\/auth.*$/, '/auth/users/00000000-0000-7000-8000-000000000000')
+	);
+	await expect(page.getByText('This user no longer exists')).toBeVisible();
 
 	expect(problems).toEqual([]);
 });

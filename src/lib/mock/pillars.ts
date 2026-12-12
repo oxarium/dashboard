@@ -11,9 +11,19 @@ import type {
 	PaymentStatus,
 	Product,
 	Provider,
+	Subscription,
 	WebhookDelivery
 } from '#lib/features/billing/api.js';
-import type { Attribute, AuthSettings, EndUser, SignInMethod } from '#lib/features/enduser/api.js';
+import type {
+	Attribute,
+	AttributeRules,
+	AttributeValue,
+	AuthSettings,
+	EndUser,
+	EndUserDetail,
+	SignInMethod
+} from '#lib/features/enduser/api.js';
+import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
 import {
 	empty,
 	fail,
@@ -38,10 +48,13 @@ export type MockPillars = {
 	auth: Pick<AuthSettings, 'methods' | 'branding'> & { redirect_uris: string[] };
 	users: EndUser[];
 	attributes: Attribute[];
+	/** Attribute values by user id, then attribute name. Missing = the attribute's default. */
+	values?: Record<string, Record<string, AttributeValue>>;
 	/** The project's own payment connection; null follows the workspace. */
 	connection: Connection | null;
 	products: Product[];
 	payments: Payment[];
+	subscriptions?: Subscription[];
 	deliveries: WebhookDelivery[];
 	/** Start of payment references, which is how the platform tells projects apart (BL-06). */
 	reference_prefix: string;
@@ -119,6 +132,46 @@ function people(rand: () => number, count: number): EndUser[] {
 }
 
 const PRICES = [49_000, 99_000, 149_000, 25_000, 50_000, 100_000];
+
+/** People on a subscription product: most paid up, a few about to lapse, some gone (BL-08). */
+function subscribers(state: MockPillars, rand: () => number, count: number): void {
+	const plans = state.products.filter((p) => p.kind === 'subscription');
+	const list: Subscription[] = [];
+	for (const user of state.users.slice(0, count)) {
+		const plan = plans[Math.floor(rand() * plans.length)];
+		if (!plan?.interval) continue;
+		const period = (plan.interval === 'year' ? 365 : 30) * DAY;
+		const renewals = Math.floor(rand() ** 2 * 6);
+		const roll = rand();
+		// How far into the current period they are; negative = it ended that long ago.
+		const left =
+			roll < 0.62
+				? (0.25 + rand() * 0.7) * period
+				: roll < 0.8
+					? (0.5 + rand() * 5) * DAY
+					: -(1 + rand() * 20) * DAY;
+		const status: Subscription['status'] =
+			left < 0 ? (rand() < 0.3 ? 'canceled' : 'expired') : left < 7 * DAY ? 'ending' : 'active';
+		list.push({
+			id: uuid(Date.now() - (renewals + 1) * period + left),
+			status,
+			customer_email: user.email,
+			user_id: user.id,
+			product_name: plan.name,
+			amount: plan.amount,
+			currency: plan.currency,
+			interval: plan.interval,
+			started_at: iso((renewals + 1) * period - left),
+			current_period_end: iso(-left),
+			reminder_sent_at: left < 7 * DAY ? iso(7 * DAY - left) : null,
+			renewals
+		});
+	}
+	// Soonest to end first: that is who needs attention.
+	state.subscriptions = list.sort((a, b) =>
+		a.current_period_end.localeCompare(b.current_period_end)
+	);
+}
 
 function sales(
 	state: MockPillars,
@@ -206,6 +259,8 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 		scope: 'project',
 		writable_by: 'backend',
 		include_in_session: false,
+		default: null,
+		validation: {},
 		created_at: iso(30 * DAY),
 		...extra
 	};
@@ -226,10 +281,33 @@ export function seedDemoPillars(db: MockDb): void {
 		state.auth.redirect_uris = ['https://toko.example.com/auth/callback'];
 		state.users = people(rand, 64);
 		state.attributes = [
-			attribute('plan', { type: 'enum', include_in_session: true, scope: 'workspace' }),
-			attribute('phone', { writable_by: 'user' }),
-			attribute('newsletter', { type: 'boolean', writable_by: 'user' })
+			attribute('plan', {
+				type: 'enum',
+				include_in_session: true,
+				scope: 'workspace',
+				default: 'free',
+				validation: { options: ['free', 'pro', 'team'] }
+			}),
+			attribute('phone', {
+				writable_by: 'user',
+				validation: { max_length: 16, pattern: '\\+?[0-9]{8,15}' }
+			}),
+			attribute('newsletter', { type: 'boolean', writable_by: 'user', default: false }),
+			attribute('seats', { type: 'number', default: 1, validation: { min: 1, max: 50 } }),
+			attribute('trial_ends', { type: 'date' })
 		];
+		// A few people on paid plans, most on the default.
+		state.values = {};
+		for (const user of state.users) {
+			const roll = rand();
+			const values: Record<string, AttributeValue> = {};
+			if (roll < 0.22) values.plan = 'pro';
+			else if (roll < 0.3) values.plan = 'team';
+			if (values.plan === 'team') values.seats = 3 + Math.floor(rand() * 12);
+			if (rand() < 0.4) values.newsletter = true;
+			if (rand() < 0.5) values.phone = `+62812${String(Math.floor(rand() * 1e8)).padStart(8, '0')}`;
+			if (Object.keys(values).length > 0) state.values[user.id] = values;
+		}
 		state.products = [
 			product('Pro', 'subscription', 99_000, { entitlement: 'pro' }),
 			product('Top-up 50.000', 'top_up', 50_000),
@@ -237,6 +315,7 @@ export function seedDemoPillars(db: MockDb): void {
 			product('Starter (old)', 'subscription', 49_000, { active: false, entitlement: 'starter' })
 		];
 		sales(state, rand, 'midtrans', 120, 0);
+		subscribers(state, rand, 23);
 		state.traffic = 480;
 	}
 
@@ -453,6 +532,74 @@ function owning<T extends { id: string }>(
 
 const ATTRIBUTE_NAME = /^[a-z][a-z0-9_]{0,39}$/;
 
+/** A person's attributes: stored values over the defaults. */
+function valuesOf(state: MockPillars, user: EndUser): Record<string, AttributeValue> {
+	const stored = state.values?.[user.id] ?? {};
+	return Object.fromEntries(state.attributes.map((a) => [a.name, stored[a.name] ?? a.default]));
+}
+
+function userDetail(
+	db: MockDb,
+	project: MockProject,
+	state: MockPillars,
+	user: EndUser
+): EndUserDetail {
+	// One identity for the workspace (AU-04): this project, then as many others as `projects` says.
+	const others = db.projects
+		.filter((p) => p.workspace_id === project.workspace_id && p.id !== project.id)
+		.slice(0, Math.max(0, user.projects - 1));
+	const joined = Date.parse(user.joined_at);
+	return {
+		...user,
+		projects: 1 + others.length,
+		used_projects: [
+			{
+				id: project.id,
+				name: project.name,
+				joined_at: user.joined_at,
+				last_seen_at: user.last_seen_at
+			},
+			...others.map((p, i) => ({
+				id: p.id,
+				name: p.name,
+				// Later than this project, never in the future.
+				joined_at: new Date(joined + (Date.now() - joined) * (0.2 + 0.3 * i)).toISOString(),
+				last_seen_at: i === 0 && user.last_seen_at ? iso(26 * HOUR) : null
+			}))
+		],
+		attributes: valuesOf(state, user)
+	};
+}
+
+/** The rules a type may carry, or `undefined` when what was sent is not one of them. */
+function attributeRules(type: Attribute['type'], sent: unknown): AttributeRules | undefined {
+	const rules = (sent && typeof sent === 'object' ? sent : {}) as Record<string, unknown>;
+	const number = (key: string) => (typeof rules[key] === 'number' ? rules[key] : undefined);
+	if (type === 'enum') {
+		const options = Array.isArray(rules.options)
+			? rules.options.filter((o): o is string => typeof o === 'string' && o.length > 0)
+			: [];
+		return options.length > 0 && options.length <= 50 ? { options } : undefined;
+	}
+	if (type === 'number') {
+		const min = number('min');
+		const max = number('max');
+		if (min !== undefined && max !== undefined && min > max) return undefined;
+		return { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
+	}
+	if (type === 'string') {
+		const length = number('max_length');
+		const pattern = typeof rules.pattern === 'string' ? rules.pattern : undefined;
+		if (length !== undefined && (!Number.isInteger(length) || length < 1)) return undefined;
+		if (pattern && !safePattern(pattern)) return undefined;
+		return {
+			...(length !== undefined ? { max_length: length } : {}),
+			...(pattern ? { pattern } : {})
+		};
+	}
+	return {};
+}
+
 export const pillarRoutes: [method: string, pattern: string, handler: Handler][] = [
 	// ---------------------------------------------------------------- auth (end users)
 	[
@@ -506,12 +653,51 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const { state } = projectState(ctx);
 			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
 			const status = ctx.url.searchParams.get('status');
+			const name = ctx.url.searchParams.get('attribute');
+			const wanted = ctx.url.searchParams.get('value');
+			const filter = name ? state.attributes.find((a) => a.name === name) : undefined;
+			if (name && !filter)
+				fail(422, 'validation_failed', [{ field: 'attribute', code: 'not_found' }]);
 			const list = state.users.filter(
 				(u) =>
 					(!status || u.status === status) &&
-					(!search || u.email.includes(search) || (u.name ?? '').toLowerCase().includes(search))
+					(!search || u.email.includes(search) || (u.name ?? '').toLowerCase().includes(search)) &&
+					(!filter || wanted === null || valueText(valuesOf(state, u)[filter.name]) === wanted)
 			);
 			return json(200, paginate(ctx, list));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/users/:user',
+		(ctx) => {
+			const { project, state } = projectState(ctx);
+			const user = state.users.find((u) => u.id === ctx.params.user);
+			if (!user) return fail(404, 'not_found');
+			return json(200, userDetail(ctx.db, project, state, user));
+		}
+	],
+	[
+		'PATCH',
+		'/v1/projects/:project/users/:user/attributes',
+		(ctx) => {
+			const { project, state } = projectState(ctx, 'admin');
+			const user = state.users.find((u) => u.id === ctx.params.user);
+			if (!user) return fail(404, 'not_found');
+			const changes = Object.entries(ctx.body) as [string, AttributeValue][];
+			validate(
+				changes.map(([key, value]) => {
+					const target = state.attributes.find((a) => a.name === key);
+					return [key, Boolean(target) && !valueProblem(target!, value), 'invalid_format'];
+				})
+			);
+			const values = ((state.values ??= {})[user.id] ??= {});
+			for (const [key, value] of changes) {
+				// `null` goes back to the default.
+				if (value === null) delete values[key];
+				else values[key] = value;
+			}
+			return json(200, userDetail(ctx.db, project, state, user));
 		}
 	],
 	[
@@ -554,10 +740,22 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const { state } = projectState(ctx, 'admin');
 			const name = str(ctx.body, 'name').trim();
 			const type = str(ctx.body, 'type') as Attribute['type'];
+			const validation = attributeRules(type, ctx.body.validation);
+			const initial = (ctx.body.default ?? null) as AttributeValue;
 			validate([
 				['name', name.length > 0, 'required'],
 				['name', !name || ATTRIBUTE_NAME.test(name), 'invalid_format'],
-				['type', ['string', 'number', 'boolean', 'enum', 'date', 'json'].includes(type), 'required']
+				[
+					'type',
+					['string', 'number', 'boolean', 'enum', 'date', 'json'].includes(type),
+					'required'
+				],
+				['validation', validation !== undefined, 'invalid_format'],
+				[
+					'default',
+					validation === undefined || !valueProblem({ type, validation }, initial),
+					'invalid_format'
+				]
 			]);
 			if (state.attributes.some((a) => a.name === name))
 				fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
@@ -568,6 +766,8 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				scope: ctx.body.scope === 'workspace' ? 'workspace' : 'project',
 				writable_by: ctx.body.writable_by === 'user' ? 'user' : 'backend',
 				include_in_session: ctx.body.include_in_session === true,
+				default: initial,
+				validation: validation ?? {},
 				created_at: now()
 			};
 			state.attributes.push(created);
@@ -580,6 +780,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		(ctx) => {
 			const { item, state } = owning(ctx, (s) => s.attributes, ctx.params.attribute ?? '', 'admin');
 			state.attributes = state.attributes.filter((a) => a.id !== item.id);
+			for (const values of Object.values(state.values ?? {})) delete values[item.name];
 			return empty();
 		}
 	],
@@ -646,6 +847,21 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				paginate(
 					ctx,
 					state.payments.filter((p) => !status || p.status === status)
+				)
+			);
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/subscriptions',
+		(ctx) => {
+			const { state } = projectState(ctx);
+			const status = ctx.url.searchParams.get('status');
+			return json(
+				200,
+				paginate(
+					ctx,
+					(state.subscriptions ?? []).filter((s) => !status || s.status === status)
 				)
 			);
 		}

@@ -272,7 +272,7 @@ export type MockDbSession = {
 };
 
 export type MockDb = {
-	version: 6;
+	version: 7;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -341,7 +341,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 6,
+		version: 7,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -372,7 +372,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 6) return parsed;
+			if (parsed.version === 7) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
