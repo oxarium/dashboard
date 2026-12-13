@@ -32,7 +32,9 @@
 	/** Seconds as text for the select; "never" = null. */
 	let sleep = $state('never');
 	let isPublic = $state(true);
-	const form = new FormController();
+	let formEl = $state<HTMLFormElement | null>(null);
+	// With the element it finds the fields it marks invalid instead of repeating them on top.
+	const form = new FormController(() => formEl);
 
 	$effect(() => {
 		if (!open || !runtime) return;
@@ -125,7 +127,7 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-sm">
 		{#if runtime}
-			<form onsubmit={submit} novalidate class="grid gap-5">
+			<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
 				<Dialog.Header>
 					<Dialog.Title>{m.compute_scale_title({ name: runtime.service_name })}</Dialog.Title>
 				</Dialog.Header>
