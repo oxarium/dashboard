@@ -82,8 +82,13 @@
 	// --- on and off
 	let turning = $state(false);
 	let offOpen = $state(false);
-	/** The server has no mail of its own: sign-in turns on together with the workspace's sender. */
-	let needsSender = $state(false);
+	/**
+	 * The server has no mail of its own: sign-in turns on together with the workspace's sender.
+	 * Known up front from `sender.source: none`, or learnt from the 422 of an older server.
+	 */
+	let refused = $state(false);
+	const noSender = $derived(auth.data?.sender.source === 'none');
+	const needsSender = $derived(refused || noSender);
 	async function turnOn() {
 		turning = true;
 		try {
@@ -91,7 +96,7 @@
 			toast.success(m.wsauth_turned_on());
 		} catch (error) {
 			if (toApiError(error).fields.sender) {
-				needsSender = true;
+				refused = true;
 				own = true;
 			} else {
 				toast.error(describeError(error));
@@ -179,7 +184,7 @@
 					}
 				});
 				password = '';
-				needsSender = false;
+				refused = false;
 				toast.success(turningOn ? m.wsauth_turned_on() : m.enduser_saved());
 			},
 			{ fieldPrefix: 'sender.' }
@@ -226,7 +231,7 @@
 		if (!data || stamp === seen) return;
 		seen = stamp;
 		clientId = data.google.client_id ?? '';
-		own = data.sender.source === 'workspace';
+		own = data.sender.source !== 'instance';
 		from = data.sender.from ?? '';
 		host = data.sender.smtp_host ?? '';
 		port = PORTS.find((p) => p === data.sender.smtp_port) ?? 587;
@@ -590,13 +595,16 @@
 								name="sender-source"
 								class="sr-only"
 								checked={own === option.value}
-								disabled={!admin}
+								disabled={!admin || (!option.value && noSender)}
 								onchange={() => (own = option.value)}
 							/>
 							{option.label}
 						</label>
 					{/each}
 				</div>
+				{#if noSender}
+					<p class="text-sm text-warning-text">{m.wsauth_sender_none_note()}</p>
+				{/if}
 				{#if own}{@render ownSender(data.sender.has_smtp_password)}{/if}
 				{#if admin}
 					<div>
