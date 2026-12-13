@@ -47,7 +47,6 @@ async function openProject(page: Page, name: string): Promise<void> {
 }
 
 const projectNav = (page: Page) => page.getByRole('navigation', { name: 'Project navigation' });
-const tabs = (page: Page) => page.getByRole('navigation', { name: 'Compute' });
 /** The rows of one of the page's lists. */
 const items = (page: Page, name: string) => page.getByRole('list', { name }).locator('> li');
 
