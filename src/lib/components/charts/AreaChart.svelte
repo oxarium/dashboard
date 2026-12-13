@@ -5,13 +5,13 @@
 	import TableIcon from '@lucide/svelte/icons/table-2';
 	import type { Snippet } from 'svelte';
 	import { labelIndexes, niceScale } from './scale';
-
-	export type ChartPoint = { at: string; value: number };
+	import type { ChartBand, ChartMarker, ChartPoint } from './types';
 
 	/**
 	 * One measure over time: a 2 px line over a light wash, a crosshair that snaps to the nearest
 	 * point (pointer or arrow keys), and the same numbers as a table. One series, so no legend:
-	 * `name` says what is plotted.
+	 * `name` says what is plotted. Optional: gaps, shaded bands, event markers and a dashed
+	 * ceiling; `active` binds the crosshair so several charts of one time axis move together.
 	 */
 	let {
 		points,
@@ -23,7 +23,12 @@
 		whenHeading = m.chart_date(),
 		integer = false,
 		height = 220,
-		header
+		header,
+		bands = [],
+		markers = [],
+		ceiling,
+		gap = m.chart_no_data(),
+		active = $bindable()
 	}: {
 		points: ChartPoint[];
 		/** What the values are ("Revenue"). Names the chart, the tooltip row and the table column. */
@@ -42,6 +47,14 @@
 		height?: number;
 		/** Title area, left of the chart/table switch. */
 		header?: Snippet;
+		bands?: ChartBand[];
+		markers?: ChartMarker[];
+		/** A limit the values run against, drawn dashed and always inside the scale. */
+		ceiling?: { value: number; label: string };
+		/** Said where a point has no value and no band explains why. */
+		gap?: string;
+		/** Index of the point under the crosshair. */
+		active?: number;
 	} = $props();
 
 	const RIGHT = 10;
@@ -49,37 +62,111 @@
 	const BOTTOM = 24;
 
 	let width = $state(0);
-	let active = $state<number>();
 	let asTable = $state(false);
 
-	const scale = $derived(niceScale(Math.max(0, ...points.map((p) => p.value)), { integer }));
+	const values = $derived(points.map((p) => p.value).filter((v): v is number => v !== null));
+	const scale = $derived(niceScale(Math.max(0, ...values, ceiling?.value ?? 0), { integer }));
 	// Room for the widest axis label (11 px digits are about 6.4 px wide), so none is cut off.
 	const LEFT = $derived(
 		Math.ceil(Math.max(...scale.ticks.map((value) => tick(value).length), 2) * 6.4) + 14
 	);
 	const plotWidth = $derived(Math.max(0, width - LEFT - RIGHT));
 	const plotHeight = $derived(height - TOP - BOTTOM);
+	const bottom = $derived(TOP + plotHeight);
 	const x = (index: number) =>
 		LEFT + (points.length > 1 ? (index / (points.length - 1)) * plotWidth : plotWidth / 2);
 	const y = (value: number) => TOP + (1 - value / scale.max) * plotHeight;
 
+	// Points are evenly spaced: a time maps to a fractional index between them.
+	const start = $derived(points.length ? Date.parse(points[0]!.at) : 0);
+	const step = $derived(points.length > 1 ? Date.parse(points[1]!.at) - start : 60_000);
+	const indexAt = (iso: string) =>
+		Math.max(0, Math.min(points.length - 1, (Date.parse(iso) - start) / step));
+
+	/** Runs of measured points; a `null` ends one. */
+	const runs = $derived.by(() => {
+		const out: number[][] = [];
+		let run: number[] = [];
+		points.forEach((p, i) => {
+			if (p.value === null) {
+				if (run.length) out.push(run);
+				run = [];
+			} else run.push(i);
+		});
+		if (run.length) out.push(run);
+		return out;
+	});
 	const line = $derived(
-		points
-			.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
+		runs
+			.map((run) =>
+				run
+					.map(
+						(i, k) => `${k === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(points[i]!.value!).toFixed(1)}`
+					)
+					.join('')
+			)
 			.join('')
 	);
 	const area = $derived(
-		points.length > 1
-			? `${line}L${x(points.length - 1).toFixed(1)},${TOP + plotHeight}L${x(0).toFixed(1)},${TOP + plotHeight}Z`
-			: ''
+		runs
+			.filter((run) => run.length > 1)
+			.map((run) => {
+				const top = run
+					.map(
+						(i, k) => `${k === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(points[i]!.value!).toFixed(1)}`
+					)
+					.join('');
+				return `${top}L${x(run.at(-1)!).toFixed(1)},${bottom}L${x(run[0]!).toFixed(1)},${bottom}Z`;
+			})
+			.join('')
 	);
+	/** Lone measured points (no neighbour to draw a line to) get a dot. */
+	const lone = $derived(runs.filter((run) => run.length === 1).map((run) => run[0]!));
+
+	const shaded = $derived(
+		bands.map((band) => {
+			const from = x(indexAt(band.from));
+			const to = band.to === null ? x(points.length - 1) : x(indexAt(band.to));
+			return { ...band, x: from, width: Math.max(1, to - from) };
+		})
+	);
+	const marks = $derived(markers.map((marker) => ({ ...marker, x: x(indexAt(marker.at)) })));
+
 	// One label per ~72 px, so dates never touch.
 	const labels = $derived(labelIndexes(points.length, plotWidth / 72));
 	const current = $derived(active === undefined ? undefined : points[active]);
+
+	/** What explains the point at `index`: the bands over it and the markers inside its step. */
+	function notes(index: number): { text: string; danger: boolean }[] {
+		const point = points[index];
+		if (!point) return [];
+		const from = Date.parse(point.at);
+		const to = from + step;
+		const out: { text: string; danger: boolean }[] = [];
+		for (const band of bands) {
+			const bandFrom = Date.parse(band.from);
+			const bandTo = band.to === null ? Infinity : Date.parse(band.to);
+			if (bandFrom < to && bandTo > from)
+				out.push({ text: band.label, danger: band.tone === 'danger' });
+		}
+		for (const marker of markers) {
+			const at = Date.parse(marker.at);
+			if (at >= from && at < to) out.push({ text: marker.label, danger: marker.tone === 'danger' });
+		}
+		return out;
+	}
+	const valueText = (point: ChartPoint, index: number) =>
+		point.value === null ? (notes(index)[0]?.text ?? gap) : format(point.value);
+
 	// What a screen reader hears: the point under the crosshair, the latest one before any move.
 	const spoken = $derived.by(() => {
-		const point = current ?? points.at(-1);
-		return point ? `${whenLong(point.at)}: ${format(point.value)}` : '';
+		const index = active ?? points.length - 1;
+		const point = points[index];
+		if (!point) return '';
+		const extra = notes(index)
+			.map((n) => n.text)
+			.join(', ');
+		return `${whenLong(point.at)}: ${valueText(point, index)}${extra ? ` (${extra})` : ''}`;
 	});
 
 	function nearest(event: PointerEvent) {
@@ -131,10 +218,20 @@
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
-					{#each points as point (point.at)}
+					{#each points as point, index (point.at)}
+						{@const extra = notes(index)}
 						<tr>
-							<td class="px-3 py-1.5">{whenLong(point.at)}</td>
-							<td class="px-3 py-1.5 text-right tabular-nums">{format(point.value)}</td>
+							<td class="px-3 py-1.5">
+								{whenLong(point.at)}
+								{#each extra as note (note.text)}
+									<span class="block text-xs" class:text-danger-text={note.danger}>
+										{note.text}
+									</span>
+								{/each}
+							</td>
+							<td class="px-3 py-1.5 text-right align-top tabular-nums">
+								{point.value === null ? '—' : format(point.value)}
+							</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -167,6 +264,15 @@
 				onpointerleave={() => (active = undefined)}
 			>
 				{#if width > 0}
+					{#each shaded as band, index (index)}
+						<rect
+							x={band.x}
+							y={TOP}
+							width={band.width}
+							height={plotHeight}
+							fill={band.tone === 'danger' ? 'var(--danger-subtle)' : 'var(--gray-3)'}
+						/>
+					{/each}
 					{#each scale.ticks as value (value)}
 						<line
 							x1={LEFT}
@@ -197,6 +303,26 @@
 							{when(points[index]?.at ?? '')}
 						</text>
 					{/each}
+					{#if ceiling}
+						<line
+							x1={LEFT}
+							x2={width - RIGHT}
+							y1={y(ceiling.value)}
+							y2={y(ceiling.value)}
+							stroke="var(--gray-11)"
+							stroke-width="1"
+							stroke-dasharray="4 3"
+							shape-rendering="crispEdges"
+						/>
+						<text
+							x={width - RIGHT}
+							y={y(ceiling.value) - 4}
+							text-anchor="end"
+							class="fill-gray-11 text-[11px]"
+						>
+							{ceiling.label}
+						</text>
+					{/if}
 					{#if area}
 						<path d={area} fill="var(--chart-1)" opacity="0.1" />
 					{/if}
@@ -208,37 +334,70 @@
 						stroke-linejoin="round"
 						stroke-linecap="round"
 					/>
+					{#each lone as index (index)}
+						<circle cx={x(index)} cy={y(points[index]!.value!)} r="3" fill="var(--chart-1)" />
+					{/each}
+					{#each marks as mark, index (index)}
+						<line
+							x1={mark.x}
+							x2={mark.x}
+							y1={TOP}
+							y2={bottom}
+							stroke={mark.tone === 'danger' ? 'var(--danger-text)' : 'var(--gray-10)'}
+							stroke-width="1"
+							stroke-dasharray="2 2"
+						/>
+						<circle
+							cx={mark.x}
+							cy={TOP}
+							r="3.5"
+							fill={mark.tone === 'danger' ? 'var(--danger-text)' : 'var(--gray-10)'}
+							stroke="var(--card)"
+							stroke-width="2"
+						/>
+					{/each}
 					{#if current && active !== undefined}
 						<line
 							x1={x(active)}
 							x2={x(active)}
 							y1={TOP}
-							y2={TOP + plotHeight}
+							y2={bottom}
 							stroke="var(--line-strong)"
 							stroke-width="1"
 							shape-rendering="crispEdges"
 						/>
-						<circle
-							cx={x(active)}
-							cy={y(current.value)}
-							r="4.5"
-							fill="var(--chart-1)"
-							stroke="var(--card)"
-							stroke-width="2"
-						/>
-					{:else if points.length === 1 && points[0]}
-						<circle cx={x(0)} cy={y(points[0].value)} r="4.5" fill="var(--chart-1)" />
+						{#if current.value !== null}
+							<circle
+								cx={x(active)}
+								cy={y(current.value)}
+								r="4.5"
+								fill="var(--chart-1)"
+								stroke="var(--card)"
+								stroke-width="2"
+							/>
+						{/if}
 					{/if}
 				{/if}
 			</svg>
 			{#if current && active !== undefined}
+				{@const extra = notes(active)}
 				<div
-					class="pointer-events-none absolute z-10 grid -translate-x-1/2 gap-0.5 rounded-lg overlay px-2.5 py-1.5 text-center whitespace-nowrap"
+					class="pointer-events-none absolute z-10 grid max-w-64 -translate-x-1/2 gap-0.5 rounded-lg overlay px-2.5 py-1.5 text-center"
 					style:left="{Math.max(64, Math.min(width - 64, x(active)))}px"
-					style:top="{Math.max(0, y(current.value) - 58)}px"
+					style:top="{Math.max(
+						0,
+						(current.value === null ? TOP + plotHeight / 2 : y(current.value)) -
+							58 -
+							extra.length * 16
+					)}px"
 				>
-					<span class="text-[13px] font-semibold tabular-nums">{format(current.value)}</span>
-					<span class="text-[11px] text-gray-11">{whenLong(current.at)}</span>
+					<span class="text-[13px] font-semibold whitespace-nowrap tabular-nums">
+						{valueText(current, active)}
+					</span>
+					<span class="text-[11px] whitespace-nowrap text-gray-11">{whenLong(current.at)}</span>
+					{#each extra as note (note.text)}
+						<span class="text-[11px]" class:text-danger-text={note.danger}>{note.text}</span>
+					{/each}
 				</div>
 			{/if}
 		</div>
