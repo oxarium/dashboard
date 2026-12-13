@@ -8,6 +8,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -53,6 +54,11 @@
 	const form = new FormController(() => formEl);
 	// A top-up whose customer chooses the amount is made by the API or CLI; here it keeps its range.
 	const ranged = $derived(editing?.kind === 'top_up' && editing.amount === null);
+	// A top-up credits a ledger: offered only where balances are on (or when one is being edited).
+	const shell = useShell();
+	const kinds = $derived(
+		PRODUCT_KINDS.filter((option) => option !== 'top_up' || shell.has('ledger') || editing)
+	);
 
 	$effect(() => {
 		if (!open) return;
@@ -105,6 +111,8 @@
 			errors.entitlement = m.billing_product_key_invalid();
 		if (kind === 'one_time' && accessDays.trim() && (days === null || days < 1))
 			errors.access_days = m.billing_product_days_invalid();
+		else if (kind === 'one_time' && days !== null && days > 36_500)
+			errors.access_days = m.billing_product_days_max();
 		if (kind === 'subscription' && (grace === null || grace > 7))
 			errors.grace_days = m.billing_product_grace_invalid();
 		if (kind === 'top_up') {
@@ -214,7 +222,7 @@
 							{KIND[kind]()}
 						</Select.Trigger>
 						<Select.Content>
-							{#each PRODUCT_KINDS as option (option)}
+							{#each kinds as option (option)}
 								<Select.Item value={option} label={KIND[option]()}>{KIND[option]()}</Select.Item>
 							{/each}
 						</Select.Content>

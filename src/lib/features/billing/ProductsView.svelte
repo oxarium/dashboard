@@ -16,7 +16,14 @@
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { billingKeys, deleteProduct, productsQuery, updateProduct, type Product } from './api';
+	import {
+		billingKeys,
+		billingSettingsQuery,
+		deleteProduct,
+		productsQuery,
+		updateProduct,
+		type Product
+	} from './api';
 	import { KIND, priceLabel } from './labels';
 	import ProductDialog from './ProductDialog.svelte';
 
@@ -28,8 +35,9 @@
 	}: { projectId: string; currency: string; adding?: boolean } = $props();
 
 	const shell = useShell();
-	// The API decides: a developer while the project has no live payments, an admin after.
-	const mayEdit = $derived(shell.can('developer'));
+	// A developer while the project has no live payments, an admin after (`locked`).
+	const settings = createQuery(() => billingSettingsQuery(projectId));
+	const mayEdit = $derived(shell.can(settings.data?.locked ? 'admin' : 'developer'));
 	const admin = $derived(shell.can('admin'));
 
 	let editing = $state<Product>();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
@@ -106,8 +107,9 @@
 		try {
 			const result = await updateBillingSettings(projectId, { allow_test_in_production: next });
 			queryClient.setQueryData(billingKeys.settings(projectId), result);
-		} catch {
+		} catch (error) {
 			allowTest = !next;
+			toast.error(describeError(error));
 		} finally {
 			switching = false;
 		}
@@ -192,13 +194,14 @@
 						id="billing-currency"
 						label={m.billing_settings_currency()}
 						error={form.fields.currency}
-						hint={locked ? m.billing_settings_fixed() : undefined}
+						hint={locked ? m.billing_settings_fixed() : m.billing_settings_currency_only()}
 					>
 						{#snippet children(props)}
+							<!-- The server takes IDR only for now: shown, not editable. -->
 							<Input
 								{...props}
 								bind:value={draft.currency}
-								readonly={!admin || locked}
+								readonly
 								maxlength={3}
 								autocomplete="off"
 								autocapitalize="characters"

@@ -91,7 +91,7 @@
 			{:else if tab === 'provider'}
 				<ConnectionView
 					owner={{ kind: 'project', id: project.id, name: project.name }}
-					mode={env.kind === 'production' ? 'live' : 'test'}
+					mode={summary.data?.mode ?? (env.kind === 'production' ? 'live' : 'test')}
 				/>
 			{:else if tab === 'settings'}
 				<SettingsView projectId={project.id} />
