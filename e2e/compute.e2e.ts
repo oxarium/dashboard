@@ -43,7 +43,8 @@ async function openProject(page: Page, name: string): Promise<void> {
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name, exact: true }).first().click();
-	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	// Client-side navigation commits once the project's data is loaded.
+	await page.waitForURL(/\/p\/[^/]+$/);
 }
 
 const projectNav = (page: Page) => page.getByRole('navigation', { name: 'Project navigation' });
@@ -410,7 +411,8 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 	// with a code, which is used once and taken out of the address bar.
 	await page.getByRole('button', { name: 'Register on GitHub' }).click();
 	await expect(page.getByText('GitHub App registered.')).toBeVisible();
-	await expect(page).toHaveURL(/\/servers\/github$/);
+	// The code leaves the address bar once the registration is in.
+	await page.waitForURL(/\/servers\/github$/);
 	await expect(page.getByRole('region', { name: 'oxarium-acme' })).toContainText('1204771');
 
 	// A code that GitHub did not issue is refused, and the way to start again stays.
