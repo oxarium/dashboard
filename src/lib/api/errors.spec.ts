@@ -8,6 +8,7 @@ import '#lib/features/databases/api.js';
 import '#lib/features/fleet/api.js';
 import '#lib/features/billing/errors.js';
 import '#lib/features/enduser/errors.js';
+import '#lib/features/imports/errors.js';
 import { locales } from '#lib/paraglide/runtime.js';
 import { withLocale } from '#lib/i18n/test-locale.js';
 import {
