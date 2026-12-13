@@ -1714,6 +1714,8 @@
 	"variables_replaces_hint": "This key exists. Its value will be replaced.",
 	"variables_saved": "{key} saved.",
 	"variables_search": "Search keys",
+	"waiting_backend_note": "{name} is ready here; the server does not serve it yet. It appears as soon as it does.",
+	"waiting_backend_title": "Waiting for the backend",
 	"webhook_add": "Add endpoint",
 	"webhook_added": "Endpoint added",
 	"webhook_col_attempts": "Attempts",

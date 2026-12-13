@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
+	import { describeError, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -129,6 +130,8 @@
 
 {#if users.isPending}
 	<RowsSkeleton rows={6} columns={4} />
+{:else if users.isError && notOnServer(users.error)}
+	<WaitingForBackend name={m.enduser_tab_users()} />
 {:else if users.isError}
 	<QueryError error={users.error} retry={() => users.refetch()} />
 {:else if list.length === 0 && !filtered}

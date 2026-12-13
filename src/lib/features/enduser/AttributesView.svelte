@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { notOnServer } from '#lib/api/errors.js';
+	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { queryClient } from '#lib/api/query-client.js';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -51,7 +53,11 @@
 {#if attributes.isPending}
 	<RowsSkeleton rows={3} columns={4} />
 {:else if attributes.isError}
-	<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+	{#if notOnServer(attributes.error)}
+		<WaitingForBackend name={m.enduser_tab_attributes()} />
+	{:else}
+		<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+	{/if}
 {:else if attributes.data.length === 0}
 	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()} icon={TagsIcon}>
 		{#snippet action()}

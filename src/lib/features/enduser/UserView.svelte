@@ -1,6 +1,7 @@
 <script lang="ts">
+	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { goto } from '$app/navigation';
-	import { describeError, hasCode } from '#lib/api/errors.js';
+	import { describeError, hasCode, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -182,7 +183,11 @@
 		{/snippet}
 	</EmptyState>
 {:else if user.isError}
-	<QueryError error={user.error} retry={() => user.refetch()} />
+	{#if notOnServer(user.error)}
+		<WaitingForBackend name={m.enduser_tab_users()} />
+	{:else}
+		<QueryError error={user.error} retry={() => user.refetch()} />
+	{/if}
 {:else if data}
 	<header class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-4">
 		<Monogram
@@ -252,7 +257,11 @@
 					</div>
 				{:else if attributes.isError}
 					<div class="border-t border-line p-5">
-						<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+						{#if notOnServer(attributes.error)}
+							<WaitingForBackend name={m.enduser_tab_attributes()} />
+						{:else}
+							<QueryError error={attributes.error} retry={() => attributes.refetch()} />
+						{/if}
 					</div>
 				{:else if attributes.data.length === 0}
 					<div

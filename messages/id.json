@@ -1714,6 +1714,8 @@
 	"variables_replaces_hint": "Kunci ini sudah ada. Nilainya akan diganti.",
 	"variables_saved": "{key} disimpan.",
 	"variables_search": "Cari kunci",
+	"waiting_backend_note": "{name} sudah siap di sini; servernya belum melayaninya. Akan muncul begitu tersedia.",
+	"waiting_backend_title": "Menunggu backend",
 	"webhook_add": "Tambah endpoint",
 	"webhook_added": "Endpoint ditambahkan",
 	"webhook_col_attempts": "Percobaan",
