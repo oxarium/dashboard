@@ -35,7 +35,7 @@ async function openAuth(page: Page): Promise<void> {
 async function projectAuth(page: Page): Promise<void> {
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
-	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	await page.waitForURL(/\/p\/[^/]+$/);
 	await page
 		.getByRole('navigation', { name: 'Project navigation' })
 		.getByRole('link', { name: 'Auth' })
@@ -239,7 +239,8 @@ test('auth: filter users by an attribute, open one, change their attributes', as
 	const link = rows.first().getByRole('link');
 	const name = (await link.textContent())?.trim() ?? '';
 	await link.click();
-	await expect(page).toHaveURL(/\/auth\/users\/[^/]+$/);
+	// Client-side navigation: the address changes once the user's page is loaded.
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
 	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 	const attributes = page.getByRole('region', { name: 'Attributes' });
 	await expect(attributes.getByRole('combobox', { name: 'plan' })).toHaveText('team');
