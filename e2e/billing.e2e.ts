@@ -59,7 +59,7 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	await openBilling(page, 'Checkout');
 
 	// The chart reads point by point with the arrow keys, and is a table on request.
-	const chart = page.getByRole('slider', { name: 'Revenue' });
+	const chart = page.getByRole('slider', { name: 'Paid per day' });
 	await expect(chart).toHaveAttribute('aria-valuetext', /: Rp/);
 	const latest = await chart.getAttribute('aria-valuetext');
 	await chart.focus();
@@ -67,7 +67,7 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	await expect(chart).toHaveAttribute('aria-valuenow', '0');
 	await expect(chart).not.toHaveAttribute('aria-valuetext', latest ?? '');
 	await page.getByRole('button', { name: 'Table' }).click();
-	await expect(page.getByRole('columnheader', { name: 'Revenue' })).toBeVisible();
+	await expect(page.getByRole('columnheader', { name: 'Paid per day' })).toBeVisible();
 	await expect(page.getByRole('row')).toHaveCount(31);
 	await page.getByRole('button', { name: 'Chart' }).click();
 	await expect(chart).toBeVisible();

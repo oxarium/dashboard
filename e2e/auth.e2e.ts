@@ -403,7 +403,7 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 	await page
 		.getByRole('button', { name: 'Send a test event to https://hooks.example.net/crm/oxarium' })
 		.click();
-	await expect(page.getByText('Test failed: connection_refused')).toBeVisible();
+	await expect(page.getByText('Test failed: the connection was refused')).toBeVisible();
 
 	// Off and on is immediate; removing names the address.
 	const toggle = page.getByRole('switch', {
