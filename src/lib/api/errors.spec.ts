@@ -6,6 +6,8 @@ import '#lib/features/auth/setup-errors.js';
 import '#lib/features/compute/errors.js';
 import '#lib/features/databases/api.js';
 import '#lib/features/fleet/api.js';
+import '#lib/features/billing/errors.js';
+import '#lib/features/enduser/errors.js';
 import { locales } from '#lib/paraglide/runtime.js';
 import { withLocale } from '#lib/i18n/test-locale.js';
 import {
@@ -25,8 +27,8 @@ import {
 vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' }));
 
 /** Problem codes enumerated by the contract (read from the generated schema). */
-function contractCodes(): string[] {
-	const schema = readFileSync(new URL('./schema.d.ts', import.meta.url), 'utf8');
+function contractCodes(file = './schema.d.ts'): string[] {
+	const schema = readFileSync(new URL(file, import.meta.url), 'utf8');
 	const line = schema.match(/code: ("bad_request"[^;]+);/)?.[1] ?? '';
 	return [...line.matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
 }
@@ -36,6 +38,11 @@ describe('error copy', () => {
 		const codes = contractCodes();
 		expect(codes.length).toBeGreaterThan(10);
 		for (const code of codes) expect(isKnownCode(code), code).toBe(true);
+	});
+
+	it('covers every problem code in the contract drafts the screens use', () => {
+		for (const code of contractCodes('./schema-draft.d.ts'))
+			expect(isKnownCode(code), code).toBe(true);
 	});
 
 	it.each(locales)('has one short sentence per code in %s', (locale) => {
@@ -163,7 +170,7 @@ describe('statusFallback', () => {
 		[422, 'validation_failed'],
 		[429, 'rate_limited'],
 		[500, 'internal'],
-		[503, 'internal'],
+		[503, 'overloaded'],
 		[200, 'unknown']
 	] as const)('%i -> %s', (status, code) => {
 		expect(statusFallback(status)).toBe(code);
