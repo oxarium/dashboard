@@ -151,6 +151,27 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	expect(problems).toEqual([]);
 });
 
+test('deploy plan: lock hazards with the online form, files run after the switch', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	await tabs(page).getByRole('link', { name: 'Deployments' }).click();
+	const live = items(page, 'Deployments').filter({ hasText: 'Live' }).first();
+	await live.getByRole('button').click();
+	const sheet = page.getByRole('dialog');
+	const plan = sheet.getByRole('region', { name: /Migrations/ });
+	await expect(plan).toContainText('0013_orders_customer_index.sql');
+	await expect(plan).toContainText('writes to the table wait until it is done');
+	await expect(plan).toContainText('CREATE INDEX CONCURRENTLY orders_customer_idx');
+	await expect(plan.getByText('After the switch', { exact: true })).toBeVisible();
+	await expect(plan).toContainText('Files after the switch ran: 1.');
+	await page.keyboard.press('Escape');
+
+	expect(problems).toEqual([]);
+});
+
 test('deploys: connect a repository, add a GitHub account, settings, disconnect', async ({
 	page
 }) => {

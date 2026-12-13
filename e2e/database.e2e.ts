@@ -138,7 +138,7 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	expect(problems).toEqual([]);
 });
 
-test('database: restore to a point in time, then ready again', async ({ page }) => {
+test('database: replace the data with a point in time, then ready again', async ({ page }) => {
 	test.setTimeout(60_000);
 	const problems = watch(page);
 	const project = await storefront(page);
@@ -152,7 +152,11 @@ test('database: restore to a point in time, then ready again', async ({ page }) 
 	const dialog = page.getByRole('dialog', { name: `Restore ${PROD_REF}` });
 	await expect(dialog.getByText(/Your time zone:/)).toBeVisible();
 	await expect(dialog.getByLabel('Time', { exact: true })).not.toHaveValue('');
-	const submit = dialog.getByRole('button', { name: 'Restore' });
+	// A new database is the default; replacing this one is the scary choice.
+	await expect(dialog.getByRole('radio', { name: /^A new database/ })).toBeChecked();
+	await dialog.getByRole('radio', { name: /^This database/ }).check();
+	await expect(dialog.getByRole('alert')).toContainText('after that point is lost');
+	const submit = dialog.getByRole('button', { name: `Replace ${PROD_REF}` });
 	await expect(submit).toBeDisabled();
 	// Outside the window: said next to the field, input kept.
 	await dialog.getByLabel('Time', { exact: true }).fill('2020-01-01T10:00:00');
@@ -173,6 +177,49 @@ test('database: restore to a point in time, then ready again', async ({ page }) 
 	await expect(header(page).getByText('Restoring')).toBeVisible();
 	await expect(page.getByText(`${PROD_REF} is ready again.`)).toBeVisible({ timeout: 15_000 });
 	await expect(header(page).getByText('Ready')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
+
+test('database: restore a backup into a new database, leaving this one alone', async ({ page }) => {
+	test.setTimeout(60_000);
+	const problems = watch(page);
+	const project = await storefront(page);
+
+	await page.goto(`${project}/env/production/database/backups`);
+	await page.getByRole('button', { name: 'Restore', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `Restore ${PROD_REF}` });
+	await dialog.getByText('To a backup', { exact: true }).click();
+	await expect(dialog.getByLabel(`Type ${PROD_REF} to confirm`)).toHaveCount(0);
+	await dialog.getByLabel('New environment').fill('restore-check');
+	await dialog.getByRole('button', { name: 'Restore into a new database' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Restoring into a new database in restore-check.')).toBeVisible();
+	await expect(page).toHaveURL(/\/env\/restore-check\/database/);
+	await page.goto(`${project}/env/restore-check/database/backups`);
+	await expect(page.getByTestId('restored-from')).toContainText(
+		`Restored from ${PROD_REF}, backup`
+	);
+	// The source kept running.
+	await page.goto(`${project}/env/production/database`);
+	await expect(header(page).getByText('Ready')).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
+
+test('database: failing backup retention is shown with its error', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Checkout', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	await page.goto(`${new URL(page.url()).pathname}/env/production/database/backups`);
+	await expect(
+		page.getByText(/Deleting backups older than the retention keeps failing/)
+	).toBeVisible();
+	await expect(page.getByText(/AccessDenied/)).toBeVisible();
+	await expect(page.getByText(/of backups/)).toBeVisible();
 
 	expect(problems).toEqual([]);
 });
