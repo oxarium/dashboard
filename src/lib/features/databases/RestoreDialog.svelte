@@ -9,6 +9,8 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { keys } from '#lib/api/keys.js';
+	import { queryClient } from '#lib/api/query-client.js';
 	import { to } from '#lib/routes.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -128,6 +130,8 @@
 				const environment = name || defaultRestoreEnvironment(copy.ref);
 				toast.success(m.db_restore_new_started({ environment }));
 				if (copy.project_id && page.params.ws) {
+					// The new environment is not in the cached list yet; the page would be a 404.
+					await queryClient.invalidateQueries({ queryKey: keys.environments(copy.project_id) });
 					await goto(to.database(page.params.ws, copy.project_id, environment));
 				}
 				return;
