@@ -1,12 +1,10 @@
 <script lang="ts">
-	import NavIcon from '#lib/components/app/NavIcon.svelte';
 	import { page } from '$app/state';
 	import { onMfaSetupRequired } from '#lib/api/client.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to, withQuery } from '#lib/routes.js';
-	import TooltipLayer from '#lib/components/common/TooltipLayer.svelte';
+	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Snippet } from 'svelte';
 	import AppHeader from './AppHeader.svelte';
@@ -22,6 +20,7 @@
 	const loadPalette = () => import('./CommandPalette.svelte');
 	const loadMobileNav = () => import('./MobileNav.svelte');
 	const loadToaster = () => import('#lib/components/ui/sonner/sonner.svelte');
+	const loadTooltips = () => import('#lib/components/common/TooltipLayer.svelte');
 	const loadMfaDialog = () => import('./MfaSetupDialog.svelte');
 	let paletteWanted = $state(false);
 	let menuWanted = $state(false);
@@ -41,7 +40,8 @@
 	}
 
 	$effect(() => {
-		// Toasts are only needed after the first action; mount the toaster once the page is idle.
+		// Toasts are only needed after the first action, and tooltips after the first hover or
+		// focus: both mount once the page is idle.
 		const ready = () => (toasterWanted = true);
 		if ('requestIdleCallback' in window) window.requestIdleCallback(ready);
 		else setTimeout(ready, 200);
@@ -128,19 +128,10 @@
 		onmenuintent={() => void loadMobileNav()}
 	/>
 	{#if shell.mfaPending && !onSecurity}
-		<p
-			role="status"
-			class="mx-3 mb-2 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warning-line bg-warning-subtle px-3.5 py-2 text-sm text-warning-text shadow-xs"
-		>
-			<NavIcon name="shield-exclamation-point" class="size-4 shrink-0" />
-			<span>{m.mfa_required_notice()}</span>
-			<a
-				href={withQuery(to.security(), { next: page.url.pathname + page.url.search })}
-				class="font-medium underline underline-offset-2 hover:no-underline"
-			>
-				{m.mfa_required_action()}
-			</a>
-		</p>
+		<!-- Only accounts that still have to set up two-step verification see (and load) this. -->
+		{#await import('./MfaNotice.svelte') then { default: MfaNotice }}
+			<MfaNotice />
+		{/await}
 	{/if}
 	<div class="flex min-h-0 flex-1">
 		{#if hasSidebar}
@@ -178,8 +169,10 @@
 		<MfaSetupDialog bind:open={mfaOpen} />
 	{/await}
 {/if}
-<TooltipLayer />
 {#if toasterWanted}
+	{#await loadTooltips() then { default: TooltipLayer }}
+		<TooltipLayer />
+	{/await}
 	{#await loadToaster() then { default: Toaster }}
 		<Toaster position="bottom-right" />
 	{/await}
