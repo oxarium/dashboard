@@ -58,18 +58,22 @@
 	const form = new FormController(() => formEl);
 	const source = $derived(linked ? kind : 'images');
 
-	// A fresh form each time it opens, on the branch production deploys from.
+	// A fresh form each time it opens, started once on the branch production deploys from.
 	let wasOpen = false;
+	let prefilled = false;
 	$effect(() => {
 		if (open && !wasOpen) {
 			ref = '';
 			images = {};
 			kind = 'git';
+			prefilled = false;
 		}
 		wasOpen = open;
 	});
 	$effect(() => {
-		if (open && linked && !ref) ref = linked.production_branch;
+		if (!open || !linked || prefilled) return;
+		prefilled = true;
+		ref = linked.production_branch;
 	});
 
 	const COPY: Record<SourceError, () => string> = {
