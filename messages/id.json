@@ -1145,6 +1145,7 @@
 	"error_mfa_invalid": "Kode tidak cocok. Coba kode terbaru.",
 	"error_mfa_setup_required": "Aktifkan verifikasi dua langkah sebelum membuat perubahan.",
 	"error_migration_changed": "Migrasi yang sudah dijalankan diubah. Kembalikan, lalu tambahkan migrasi baru.",
+	"error_migration_lock_timeout": "Migrasi terus menunggu tabel yang sibuk. Deploy lagi saat lebih sepi, atau gunakan bentuk online.",
 	"error_name_taken": "Nama ini sudah dipakai.",
 	"error_network": "Tidak dapat terhubung ke server. Periksa koneksi Anda.",
 	"error_no_payment_connection": "Hubungkan penyedia pembayaran sebelum menerima pembayaran.",

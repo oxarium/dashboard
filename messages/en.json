@@ -1145,6 +1145,7 @@
 	"error_mfa_invalid": "That code didn't match. Try the latest one.",
 	"error_mfa_setup_required": "Turn on two-step verification before making changes.",
 	"error_migration_changed": "A migration that already ran was changed. Restore it, then add a new one.",
+	"error_migration_lock_timeout": "A migration kept waiting for a busy table. Deploy again when it is quieter, or use the online form.",
 	"error_name_taken": "This name is already in use.",
 	"error_network": "Can't connect to the server. Check your connection.",
 	"error_no_payment_connection": "Connect a payment provider before taking payments.",

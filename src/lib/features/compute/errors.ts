@@ -13,6 +13,7 @@ addErrorCopy({
 	domain_taken: m.error_domain_taken,
 	preview_limit: m.error_preview_limit,
 	migration_changed: m.error_migration_changed,
+	migration_lock_timeout: m.error_migration_lock_timeout,
 	github_not_configured: m.error_github_not_configured,
 	repository_not_linked: m.error_repository_not_linked,
 	github_state_invalid: m.error_github_state_invalid,
