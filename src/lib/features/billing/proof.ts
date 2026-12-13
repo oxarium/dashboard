@@ -4,8 +4,8 @@ import { toApiError } from '#lib/api/errors.js';
 /** What the customer may upload as proof of a transfer (the contract's `content_type`). */
 export type ProofKind = 'image/jpeg' | 'image/png' | 'application/pdf';
 
-/** Larger than any proof the platform accepts; a bigger answer is not a proof. */
-export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+/** The most the platform accepts as a proof; a bigger answer is not one. */
+export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 
 /** The first bytes each kind must start with. The declared type alone is not trusted. */
 const SIGNATURE: Record<ProofKind, number[]> = {
@@ -35,7 +35,7 @@ export interface Proof {
 }
 
 /**
- * Downloads the proof through the API with the session (`GET …/payments/{id}/proof/file`), so
+ * Downloads the proof through the API with the session (`GET …/payments/{id}/proof`), so
  * the page never puts another origin's address into an image. Rejects with an `ApiError` when
  * the server refuses and with a `ProofError` when the file is not a proof it can show.
  */
@@ -45,7 +45,7 @@ export async function fetchProof(
 	signal?: AbortSignal
 ): Promise<Proof> {
 	const response = await fetch(
-		`${PUBLIC_API_URL}/v1/projects/${encodeURIComponent(projectId)}/payments/${encodeURIComponent(paymentId)}/proof/file`,
+		`${PUBLIC_API_URL}/v1/projects/${encodeURIComponent(projectId)}/payments/${encodeURIComponent(paymentId)}/proof`,
 		{
 			credentials: 'include',
 			headers: { accept: 'image/jpeg, image/png, application/pdf' },

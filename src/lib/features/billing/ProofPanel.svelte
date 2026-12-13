@@ -1,13 +1,9 @@
 <script lang="ts">
-	import { describeError, notOnServer } from '#lib/api/errors.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import DownloadIcon from '@lucide/svelte/icons/download';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import { toast } from 'svelte-sonner';
-	import { proofLink } from './api';
 	import { fetchProof, ProofError, type ProofKind } from './proof';
 
 	/**
@@ -57,25 +53,6 @@
 	};
 	const fileName = (kind: ProofKind) =>
 		`proof-${reference.replace(/[^A-Za-z0-9_-]+/g, '-')}.${EXTENSION[kind]}`;
-
-	// A server without the file endpoint still has the short-lived link: open that in a new tab.
-	let opening = $state(false);
-	async function openElsewhere() {
-		// The tab is opened by the click itself, then pointed at the link.
-		const tab = window.open('about:blank', '_blank');
-		if (tab) tab.opener = null;
-		opening = true;
-		try {
-			const { url } = await proofLink(projectId, paymentId);
-			if (url.startsWith('https://') && tab) tab.location.replace(url);
-			else tab?.close();
-		} catch (error) {
-			tab?.close();
-			toast.error(describeError(error));
-		} finally {
-			opening = false;
-		}
-	}
 </script>
 
 <div {id} class="grid gap-2.5 rounded-xl well p-3">
@@ -89,18 +66,6 @@
 			<p class="text-[13px] text-gray-11" role="alert">
 				{view.error.reason === 'size' ? m.billing_proof_too_large() : m.billing_proof_unreadable()}
 			</p>
-		{:else if notOnServer(view.error)}
-			<p class="text-[13px] text-gray-11">{m.billing_proof_elsewhere()}</p>
-			<Button
-				variant="outline"
-				size="sm"
-				class="justify-self-start"
-				disabled={opening}
-				onclick={openElsewhere}
-			>
-				<ExternalLinkIcon aria-hidden="true" />
-				{m.billing_proof_open()}
-			</Button>
 		{:else}
 			<QueryError error={view.error} retry={() => attempt++} />
 		{/if}

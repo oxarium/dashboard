@@ -287,14 +287,6 @@ export const markRefunded = (
 		})
 	);
 
-/** A link to the customer's uploaded proof, valid for five minutes. */
-export const proofLink = (projectId: string, paymentId: string) =>
-	unwrap(
-		draftApi.GET('/v1/projects/{project_id}/payments/{payment_id}/proof', {
-			params: { path: { project_id: projectId, payment_id: paymentId } }
-		})
-	);
-
 // ---------------------------------------------------------------- subscriptions
 
 export const subscriptionsQuery = (

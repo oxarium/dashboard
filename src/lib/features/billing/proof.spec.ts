@@ -49,7 +49,7 @@ describe('fetchProof', () => {
 		expect(proof.blob.type).toBe('image/png');
 		expect(proof.blob.size).toBe(PNG.length);
 		const [url, init] = vi.mocked(fetch).mock.calls[0];
-		expect(url).toBe('https://api.example.com/v1/projects/p%201/payments/pay%2F1/proof/file');
+		expect(url).toBe('https://api.example.com/v1/projects/p%201/payments/pay%2F1/proof');
 		expect(init?.credentials).toBe('include');
 	});
 

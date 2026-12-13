@@ -863,26 +863,15 @@ export const billingRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { item } = payment(ctx, 'admin');
 			if (!item.has_proof) fail(404, 'not_found');
-			return json(200, {
-				url: `https://acme.oxarium.app/proofs/${item.id.replaceAll('-', '')}?expires=300`,
-				content_type: 'image/jpeg',
-				expires_at: new Date(Date.now() + 5 * MIN).toISOString()
-			});
-		}
-	],
-	[
-		'GET',
-		'/v1/projects/:project/payments/:payment/proof/file',
-		(ctx) => {
-			const { item } = payment(ctx, 'admin');
-			if (!item.has_proof) fail(404, 'not_found');
 			const slip = sampleSlip(Number.parseInt(item.id.replaceAll('-', '').slice(0, 8), 16));
 			return new Response(slip.slice().buffer, {
 				status: 200,
 				headers: {
 					'content-type': 'image/png',
 					'content-length': String(slip.length),
+					'content-disposition': 'attachment',
 					'cache-control': 'private, no-store',
+					'content-security-policy': 'sandbox',
 					'x-content-type-options': 'nosniff'
 				}
 			});
