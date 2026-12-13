@@ -11,13 +11,15 @@
 		"src",
 		"e2e",
 		"e2e-integration",
+		"e2e-int-stack",
 		"vite.config.ts",
 		"csp.config.js",
 		"paraglide.config.js",
 		"prettier.config.js",
 		"eslint.config.js",
 		"playwright.config.ts",
-		"playwright.integration.config.ts"
+		"playwright.integration.config.ts",
+		"playwright.int-stack.config.ts"
 	],
 	"exclude": ["node_modules", "build", "build-mock", "src/lib/paraglide"]
 }
