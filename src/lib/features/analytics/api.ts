@@ -66,3 +66,15 @@ export const eraseAnalytics = (projectId: string, confirmName: string) =>
 			body: { confirm_name: confirmName }
 		})
 	);
+
+/**
+ * A path to leave out, as the server takes it: starts with `/`, at most 200 characters, no
+ * control characters, and `*` only as the last character (a prefix: `/admin/*`).
+ */
+export function validExcludedPath(path: string): boolean {
+	if (!path.startsWith('/') || path.length > 200) return false;
+	// eslint-disable-next-line no-control-regex
+	if (/[\u0000-\u001f\u007f-\u009f]/.test(path)) return false;
+	const star = path.indexOf('*');
+	return star === -1 || star === path.length - 1;
+}

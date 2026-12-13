@@ -11,7 +11,8 @@
 	const shell = useShell();
 	const project = $derived(shell.project!);
 	const env = $derived(shell.environment);
-	const admin = $derived(shell.can('admin'));
+	// Settings and turning it on: developers (insights.md "Permissions"); erasing: admins.
+	const developer = $derived(shell.can('developer'));
 	let settingsOpen = $state(false);
 </script>
 
@@ -20,7 +21,7 @@
 {:else}
 	<PageHeader title={m.nav_analytics()}>
 		{#snippet actions()}
-			{#if admin}
+			{#if developer}
 				<Button variant="outline" onclick={() => (settingsOpen = true)}>
 					{m.nav_settings()}
 				</Button>
@@ -28,9 +29,9 @@
 		{/snippet}
 	</PageHeader>
 	{#key `${project.id}/${env?.id}`}
-		<AnalyticsView projectId={project.id} environmentId={env?.id} canManage={admin} />
+		<AnalyticsView projectId={project.id} environmentId={env?.id} canManage={developer} />
 	{/key}
-	{#if admin}
+	{#if developer}
 		<SettingsDialog bind:open={settingsOpen} projectId={project.id} projectName={project.name} />
 	{/if}
 {/if}

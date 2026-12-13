@@ -10,6 +10,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -17,7 +18,8 @@
 		analyticsKeys,
 		analyticsSettingsQuery,
 		eraseAnalytics,
-		updateAnalyticsSettings
+		updateAnalyticsSettings,
+		validExcludedPath
 	} from './api';
 
 	/** Counting on or off, where a day starts, paths to leave out, and erasing what was counted. */
@@ -27,6 +29,8 @@
 		projectName
 	}: { open?: boolean; projectId: string; projectName: string } = $props();
 
+	// Erasing every count is an admin's (humans only); the rest a developer's.
+	const admin = $derived(useShell().can('admin'));
 	const settings = createQuery(() => ({ ...analyticsSettingsQuery(projectId), enabled: open }));
 	let enabled = $state(true);
 	let timeZone = $state('');
@@ -58,7 +62,7 @@
 		const zone = timeZone.trim();
 		const errors: Record<string, string> = {};
 		if (!zone) errors.time_zone = m.field_required();
-		if (paths.length > 20 || paths.some((path) => !path.startsWith('/') || path.length > 200))
+		if (paths.length > 20 || !paths.every(validExcludedPath))
 			errors.excluded_paths = m.analytics_excluded_invalid();
 		if (!form.setFields(errors)) return;
 		await form.run(async () => {
@@ -136,14 +140,18 @@
 				{/snippet}
 			</Field>
 			<Dialog.Footer class="sm:justify-between">
-				<Button
-					type="button"
-					variant="ghost"
-					class="text-danger-text"
-					onclick={() => (eraseOpen = true)}
-				>
-					{m.analytics_erase()}
-				</Button>
+				{#if admin}
+					<Button
+						type="button"
+						variant="ghost"
+						class="text-danger-text"
+						onclick={() => (eraseOpen = true)}
+					>
+						{m.analytics_erase()}
+					</Button>
+				{:else}
+					<span></span>
+				{/if}
 				<div class="flex flex-col-reverse gap-2 sm:flex-row">
 					<Dialog.Close>
 						{#snippet child({ props })}
