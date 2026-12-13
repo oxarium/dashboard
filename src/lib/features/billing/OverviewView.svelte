@@ -97,7 +97,7 @@
 			<section class="card p-5" aria-labelledby="revenue-heading">
 				<AreaChart
 					{points}
-					name={m.billing_revenue_series()}
+					name={m.billing_paid_per_day()}
 					format={(value) => money(value, data.currency)}
 					tick={(value) => compactMoney(value, data.currency)}
 					when={dayMonth}

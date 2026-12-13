@@ -27,7 +27,7 @@
 	import { priceLabel, subscriptionStatusView } from './labels';
 
 	/**
-	 * Who pays for a plan and until when, soonest to end first. Nothing is charged automatically:
+	 * Who pays for a plan and until when, newest first. Nothing is charged automatically:
 	 * the platform reminds the customer, and the period moves when they pay again.
 	 */
 	let { projectId, environmentId }: { projectId: string; environmentId: string } = $props();
@@ -115,20 +115,27 @@
 											)}
 											class="w-fit max-w-full truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 										>
-											{subscription.customer_email}
+											{subscription.customer_email || m.billing_customer_gone()}
 										</a>
 									{:else}
-										<span class="truncate font-medium">{subscription.customer_email}</span>
+										<span class="truncate font-medium">
+											{subscription.customer_email || m.billing_customer_gone()}
+										</span>
 									{/if}
 									<span class="truncate text-sm text-gray-11 md:hidden">
-										{subscription.product_name}
+										{subscription.product_name || m.billing_product_gone()}
 									</span>
 								</div>
 							</Table.Cell>
 							<Table.Cell class="hidden md:table-cell">
 								<div class="grid leading-tight">
-									<span>{subscription.product_name}</span>
-									<span class="text-sm text-gray-11 tabular-nums">{priceLabel(subscription)}</span>
+									<!-- An archived product leaves no name and no price behind. -->
+									<span>{subscription.product_name || m.billing_product_gone()}</span>
+									{#if subscription.product_name}
+										<span class="text-sm text-gray-11 tabular-nums">
+											{priceLabel(subscription)}
+										</span>
+									{/if}
 								</div>
 							</Table.Cell>
 							<Table.Cell>

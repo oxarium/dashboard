@@ -56,9 +56,18 @@
 			</Dialog.Title>
 		</Dialog.Header>
 		<div class="rounded-xl well px-4 py-3">
-			<p class="text-2xl font-semibold tracking-tight">
-				{money(payment.amount, payment.currency)}
+			<!-- What arrives at the bank is the price plus the unique code: the figure to match. -->
+			<p class="text-2xl font-semibold tracking-tight tabular-nums">
+				{money(payment.amount + (payment.unique_code ?? 0), payment.currency)}
 			</p>
+			{#if payment.unique_code}
+				<p class="text-[13px] text-gray-11 tabular-nums">
+					{m.billing_review_transferred({
+						amount: money(payment.amount, payment.currency),
+						code: String(payment.unique_code)
+					})}
+				</p>
+			{/if}
 			<dl class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]">
 				<dt class="text-gray-11">{m.billing_col_customer()}</dt>
 				<dd class="truncate">{payment.customer_email ?? m.billing_guest()}</dd>

@@ -23,9 +23,18 @@
 		...workspaceBillingQuery(ws.id),
 		enabled: shell.has('billing')
 	}));
-	// Most revenue first: the projects that matter lead the table.
+	// Most revenue first: the projects that matter lead the table. The server lists every
+	// project; one with nothing to show (no money, no subscriptions, nothing to review) is left out.
 	const projects = $derived(
-		(summary.data?.by_project ?? []).toSorted((a, b) => b.revenue.last_30d - a.revenue.last_30d)
+		(summary.data?.by_project ?? [])
+			.filter(
+				(row) =>
+					row.revenue.last_30d > 0 ||
+					row.revenue.today > 0 ||
+					row.active_subscriptions > 0 ||
+					row.awaiting_review > 0
+			)
+			.toSorted((a, b) => b.revenue.last_30d - a.revenue.last_30d)
 	);
 </script>
 
@@ -97,7 +106,7 @@
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
-								{#each projects as row (row.project_id)}
+								{#each projects as row (`${row.project_id}:${row.currency}`)}
 									<Table.Row>
 										<Table.Cell class="max-w-56">
 											<a
