@@ -8,13 +8,15 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import {
 		createWebhook,
+		eventsToSave,
 		updateWebhook,
 		validWebhookUrl,
-		WEBHOOK_EVENTS,
+		WEBHOOK_EVENT_GROUPS,
 		webhookKeys,
 		type Webhook,
 		type WebhookEvent
@@ -26,6 +28,16 @@
 		environmentId,
 		editing
 	}: { open?: boolean; environmentId: string; editing?: Webhook | undefined } = $props();
+
+	const shell = useShell();
+	const GROUP_LABEL = {
+		users: m.webhook_group_users,
+		payments: m.webhook_group_payments,
+		subscriptions: m.webhook_group_subscriptions,
+		balances: m.webhook_group_balances
+	};
+	// Only the pillars this server runs; an event of another one the endpoint already has stays.
+	const groups = $derived(WEBHOOK_EVENT_GROUPS.filter((group) => shell.has(group.feature)));
 
 	let url = $state('');
 	let everything = $state(true);
@@ -52,12 +64,11 @@
 		const address = url.trim();
 		const errors: Record<string, string> = {};
 		if (!address) errors.url = m.field_required();
+		else if (address.includes('#')) errors.url = m.webhook_url_fragment();
 		else if (!validWebhookUrl(address)) errors.url = m.webhook_url_invalid();
 		if (!everything && chosen.length === 0) errors.events = m.webhook_events_some();
 		if (!form.setFields(errors)) return;
-		const events: WebhookEvent[] = everything
-			? ['*']
-			: WEBHOOK_EVENTS.filter((name) => chosen.includes(name));
+		const events: WebhookEvent[] = everything ? ['*'] : eventsToSave(chosen);
 		await form.run(
 			async () => {
 				if (editing) await updateWebhook(editing.id, { url: address, events });
@@ -115,19 +126,28 @@
 					/>
 				</div>
 				{#if !everything}
-					<ul class="grid gap-x-4 gap-y-2.5 px-1 sm:grid-cols-2">
-						{#each WEBHOOK_EVENTS as name (name)}
-							<li>
-								<label class="flex cursor-pointer items-center gap-2.5 font-mono text-[13px]">
-									<Checkbox
-										checked={chosen.includes(name)}
-										onCheckedChange={(next) => choose(name, next)}
-									/>
-									{name}
-								</label>
-							</li>
+					<div class="grid max-h-80 gap-4 overflow-y-auto px-1">
+						{#each groups as group (group.group)}
+							<fieldset class="grid gap-2.5">
+								<legend class="mb-2.5 text-xs font-medium tracking-wide text-gray-11 uppercase">
+									{GROUP_LABEL[group.group]()}
+								</legend>
+								<ul class="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+									{#each group.events as name (name)}
+										<li>
+											<label class="flex cursor-pointer items-center gap-2.5 font-mono text-[13px]">
+												<Checkbox
+													checked={chosen.includes(name)}
+													onCheckedChange={(next) => choose(name, next)}
+												/>
+												{name}
+											</label>
+										</li>
+									{/each}
+								</ul>
+							</fieldset>
 						{/each}
-					</ul>
+					</div>
 					{#if form.fields.events}
 						<p class="text-sm text-danger-text" role="alert">{form.fields.events}</p>
 					{/if}

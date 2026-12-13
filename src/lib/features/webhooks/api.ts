@@ -20,21 +20,61 @@ export const MAX_WEBHOOKS = 5;
 export const webhookLimit = (list: object): number =>
 	(list as { limits?: { webhooks_per_environment?: number } }).limits?.webhooks_per_environment ??
 	MAX_WEBHOOKS;
-/** What can be subscribed to today; `*` is all of it, also what comes later. */
-export const WEBHOOK_EVENTS = [
-	'user.created',
-	'user.updated',
-	'user.deleted',
-	'user.banned',
-	'user.unbanned',
-	'user.disconnected'
-] as const satisfies readonly WebhookEvent[];
+/**
+ * What can be subscribed to, by the pillar that sends it; `*` is all of it, also what comes
+ * later. A group shows only where its pillar is on (`Meta.features`).
+ */
+export const WEBHOOK_EVENT_GROUPS = [
+	{
+		group: 'users',
+		feature: 'auth',
+		events: [
+			'user.created',
+			'user.updated',
+			'user.deleted',
+			'user.banned',
+			'user.unbanned',
+			'user.disconnected'
+		]
+	},
+	{
+		group: 'payments',
+		feature: 'billing',
+		events: ['payment.paid', 'payment.failed', 'payment.expired', 'payment.refunded']
+	},
+	{
+		group: 'subscriptions',
+		feature: 'billing',
+		events: [
+			'subscription.started',
+			'subscription.renewed',
+			'subscription.ending',
+			'subscription.expired',
+			'subscription.canceled'
+		]
+	},
+	{ group: 'balances', feature: 'ledger', events: ['ledger.credited', 'ledger.debited'] }
+] as const satisfies readonly { group: string; feature: string; events: readonly WebhookEvent[] }[];
 
-/** https, or plain http for a service of the same fleet (`*.internal`). */
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = WEBHOOK_EVENT_GROUPS.flatMap(
+	(group) => group.events
+);
+
+/**
+ * The events to save: the ones ticked in the dialog's order, then any the endpoint already had
+ * that this dialog does not offer (a pillar turned off, a newer server), kept as they were.
+ */
+export function eventsToSave(chosen: readonly string[]): WebhookEvent[] {
+	const known = WEBHOOK_EVENTS.filter((name) => chosen.includes(name));
+	const kept = chosen.filter((name) => !(WEBHOOK_EVENTS as readonly string[]).includes(name));
+	return [...known, ...(kept as WebhookEvent[])];
+}
+
+/** https, or plain http for a service of the same fleet (`*.internal`). No fragment. */
 export function validWebhookUrl(value: string): boolean {
 	try {
 		const url = new URL(value);
-		if (url.username || url.password) return false;
+		if (url.username || url.password || url.hash || value.includes('#')) return false;
 		return (
 			url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname.endsWith('.internal'))
 		);
