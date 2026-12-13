@@ -47,6 +47,12 @@ its customers (names, emails) and DNS.
   six-digit hex colour; anything else falls back to grey.
 - **Provider secret keys** are write-only: typed into a password field, sent once, cleared from
   the form, never returned by the API and never stored in the browser.
+- **Import sources** (Supabase connection string, Vercel token) are write-only: typed into
+  password fields, sent once in the body of `POST /v1/projects/{id}/imports` (never a URL, a
+  query key, the mutation cache or a log line), and dropped from the form as soon as the server
+  took them. Report text from the source (table names, policies, server messages) is shown as
+  plain text. The cutover is always held for an owner's or admin's approval (e2e asserts the
+  secret is gone from the page and the fields after the start).
 - **Erasing a person** (UU PDP) needs the email typed back; the API checks it again.
   Banning and removing a provider or a redirect URL ask first and name what is affected.
 - **Charts** are SVG drawn from numbers; labels are text nodes. The tracking tag on the Analytics

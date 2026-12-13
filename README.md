@@ -179,6 +179,21 @@ Shown when `/v1/meta` lists the `databases` feature. See
 - `DATABASE_URL` and `DATABASE_MIGRATION_URL` (`WORKSPACE_DATABASE_URL`) are managed: locked in the
   variables list and refused as keys in the editor.
 
+## Imports
+
+`…/p/<project>/imports` (`features/imports/`, contract `migration.md`, typed by the draft schema):
+start an import from Supabase (connection string) and/or Vercel (token and project), follow it
+(polled every 2 s while it moves, 5 s while the cutover waits for approval, and once more when a
+ready import is due to expire), read the report (row counts, extensions, row level security
+policies not carried over, users and unsupported sign-in providers, variables, domains,
+verification) and ask for the cutover, which is always held for approval; owners and admins
+approve it on the page or in Approvals.
+
+The mock plays scenarios chosen by what is typed (see `src/lib/mock/imports.ts`): a host with
+`unreachable`, password `wrong`, database `broken`, `rows_mismatch` or `interrupted`, a Vercel
+token starting with `refused`, project `missing`. `sessionStorage['oxarium-mock-import-expiry-s']`
+sets how long a ready import waits before it expires (default 7 days).
+
 ## Bundle size
 
 `npm run build && npm run size` prints the JavaScript each route loads. The app shell (entry, root
