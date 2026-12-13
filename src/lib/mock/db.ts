@@ -7,6 +7,7 @@ import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pil
 import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
+import { seedPlatformDemo, type MockPlatform } from './platform';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
@@ -326,6 +327,8 @@ export type MockDb = {
 	webhooks?: Record<string, MockWebhooks>;
 	/** Ledgers by workspace id. */
 	ledgers?: Record<string, MockLedgers>;
+	/** Platform billing: plans, plan periods and the platform's invoices (see ./platform). */
+	platform?: MockPlatform;
 	webhook_keys?: Record<string, WebhookSigningKey[]>;
 };
 
@@ -721,6 +724,7 @@ export function demoDb(): MockDb {
 	seedDemoPillars(db);
 	seedDemoWebhooks(db);
 	seedDemoLedgers(db);
+	seedPlatformDemo(db, ws.id);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 	return db;
 }

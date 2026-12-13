@@ -76,6 +76,7 @@ import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
 import { summaryRoutes } from './summary';
 import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
+import { platformRoutes } from './platform';
 import { webhookRoutes } from './webhooks';
 
 // ------------------------------------------------------------------ routes
@@ -120,6 +121,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 								'logs',
 								'github',
 								'ledger',
+								'platform_billing',
 								...PILLAR_FEATURES
 							] as const))
 				]
@@ -1605,7 +1607,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...pillarRoutes,
 	...webhookRoutes,
 	...ledgerRoutes,
-	...billingRoutes
+	...billingRoutes,
+	...platformRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
