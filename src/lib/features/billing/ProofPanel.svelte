@@ -76,7 +76,7 @@
 			<img
 				src={view.url}
 				alt={m.billing_proof_alt({ reference })}
-				class="max-h-[28rem] w-full rounded-lg border border-line bg-background object-contain"
+				class="mx-auto max-h-[min(28rem,45vh)] max-w-full rounded-lg border border-line bg-background"
 			/>
 		{/if}
 		<Button
