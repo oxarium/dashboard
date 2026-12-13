@@ -111,6 +111,11 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 	} satisfies Partial<MockDatabase>);
 	checkout.instance = newInstance(db, node('db-free-1'), now - 12 * DAY, 'running');
 	daily(checkout, 7, 6 * HOUR);
+	// Deleting its expired backups failed twice (#33): storage grows until it works again.
+	checkout.retention_failed = {
+		at: iso(now - 5 * HOUR),
+		error: 'DeleteObjects: 403 AccessDenied (oxarium-backups/c8v3n6b2x5z1ka/base/)'
+	};
 
 	// Checkout preview: never placed.
 	const failed = make('Checkout', 'preview', 'r2t5y8u1i4o7pe', 2 * HOUR, 'starter');

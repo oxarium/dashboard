@@ -73,7 +73,15 @@ export type DatabaseStatus = S['DatabaseStatus'];
 export type DatabaseStatusMessage = NonNullable<S['Database']['status_message']>;
 export type DbRole = S['DbRole'];
 export type ExtensionName = S['ExtensionName'];
-export type Database = S['Database'];
+type DraftDatabase = DraftComponents['schemas']['Database'];
+/**
+ * Backup retention and storage (#33) are on contract main and in the draft types; the released
+ * schema does not have them yet.
+ */
+export type Database = Omit<S['Database'], 'backup'> & {
+	backup: S['Database']['backup'] &
+		Pick<DraftDatabase['backup'], 'retention_failed_at' | 'retention_error' | 'storage_bytes'>;
+};
 export type DatabaseList = S['DatabaseList'];
 export type Backup = S['Backup'];
 export type BackupList = S['BackupList'];

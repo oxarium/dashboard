@@ -264,6 +264,8 @@ export type MockDatabase = {
 	instance: MockDbInstance | null;
 	/** The replacement built during a restore or move (make-before-break). */
 	next: MockDbInstance | null;
+	/** When deleting expired backups last failed, and why (#33); absent after a success. */
+	retention_failed?: { at: string; error: string };
 	created_at: string;
 };
 export type MockDbSession = {

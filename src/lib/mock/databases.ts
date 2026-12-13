@@ -705,7 +705,14 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 				database.status_message !== 'archive_failing' &&
 				(lastBackup === null
 					? now - Date.parse(database.created_at) < 36 * HOUR
-					: now - lastBackup < 36 * HOUR)
+					: now - lastBackup < 36 * HOUR) &&
+				!database.retention_failed,
+			retention_failed_at: database.retention_failed?.at ?? null,
+			retention_error: database.retention_failed?.error ?? null,
+			storage_bytes:
+				database.backups.length === 0
+					? null
+					: database.backups.reduce((sum, b) => sum + b.size_bytes, 0)
 		},
 		created_at: database.created_at
 	};

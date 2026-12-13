@@ -515,6 +515,19 @@ describe('mock databases: API', () => {
 		expect(prodVars.some((v) => v.key === 'DATABASE_URL')).toBe(false);
 	});
 
+	it('reports failing backup retention and the backup storage', async () => {
+		const db = demoDb();
+		const checkout = await call(db, 'GET', `/v1/databases/${byRef(db, CHECKOUT).id}`);
+		expect(checkout.body.backup).toMatchObject({
+			healthy: false,
+			retention_error: expect.any(String)
+		});
+		expect(checkout.body.backup.retention_failed_at).not.toBeNull();
+		expect(checkout.body.backup.storage_bytes).toBeGreaterThan(0);
+		const storefront = await call(db, 'GET', `/v1/databases/${byRef(db, STOREFRONT).id}`);
+		expect(storefront.body.backup.retention_failed_at).toBeNull();
+	});
+
 	it('refuses to drop an extension that columns use; installs others', async () => {
 		const db = demoDb();
 		const id = byRef(db, STOREFRONT).id;

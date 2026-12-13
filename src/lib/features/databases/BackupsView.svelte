@@ -65,7 +65,7 @@
 			<span class="text-xs text-gray-11">
 				{backupModeLabel(db.backup.mode)} · {m.db_window_retention({
 					days: db.backup.retention_days
-				})}
+				})}{#if db.backup.storage_bytes != null}{` · ${m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}`}{/if}
 			</span>
 			<div class="ml-auto flex gap-2">
 				<GatedButton gate={backupGate} disabled={starting} onclick={startBackup}>
@@ -83,7 +83,23 @@
 			</div>
 		</div>
 
-		{#if !db.backup.healthy}
+		{#if db.backup.retention_failed_at}
+			<div
+				class="grid gap-1 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
+				role="status"
+			>
+				<p class="flex items-start gap-2">
+					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					<span>
+						{m.db_backup_retention_failing({ time: dateTime(db.backup.retention_failed_at) })}
+					</span>
+				</p>
+				{#if db.backup.retention_error}
+					<code class="pl-6 font-mono text-[12px] break-words">{db.backup.retention_error}</code>
+				{/if}
+			</div>
+		{/if}
+		{#if !db.backup.healthy && !db.backup.retention_failed_at}
 			<p
 				class="flex items-start gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
 				role="status"
