@@ -7557,7 +7557,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Link to the uploaded proof of a manual transfer (valid 5 minutes) */
+        /**
+         * The uploaded proof of a manual transfer, streamed by the API
+         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -7570,20 +7573,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
+                /** @description The file (at most 5 MiB); the type was checked from its content at upload */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            /** Format: uri */
-                            url: string;
-                            /** @enum {string} */
-                            content_type: "image/jpeg" | "image/png" | "application/pdf";
-                            /** Format: date-time */
-                            expires_at: string;
-                        };
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "application/pdf": string;
                     };
                 };
                 404: components["responses"]["Problem"];
@@ -9974,6 +9972,11 @@ export interface components {
         /** @description How to build and start the service. Every field is optional; detection fills what is missing. */
         ServiceConfig: {
             builder?: components["schemas"]["ServiceBuilder"];
+            /** @description Also serve this service under a path of another public service of the environment (compute.md "Path routes"); iteration 5 */
+            mount?: null | {
+                service: string;
+                path: string;
+            };
             dockerfile?: string | null;
             /** @description Build command */
             build?: string | null;
