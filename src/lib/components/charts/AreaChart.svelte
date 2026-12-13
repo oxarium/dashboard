@@ -27,6 +27,7 @@
 		bands = [],
 		markers = [],
 		ceiling,
+		binary = false,
 		gap = m.chart_no_data(),
 		active = $bindable()
 	}: {
@@ -51,6 +52,8 @@
 		markers?: ChartMarker[];
 		/** A limit the values run against, drawn dashed and always inside the scale. */
 		ceiling?: { value: number; label: string };
+		/** Byte values: ticks on 1, 2, 4 … KiB/MiB/GiB steps. */
+		binary?: boolean;
 		/** Said where a point has no value and no band explains why. */
 		gap?: string;
 		/** Index of the point under the crosshair. */
@@ -65,7 +68,9 @@
 	let asTable = $state(false);
 
 	const values = $derived(points.map((p) => p.value).filter((v): v is number => v !== null));
-	const scale = $derived(niceScale(Math.max(0, ...values, ceiling?.value ?? 0), { integer }));
+	const scale = $derived(
+		niceScale(Math.max(0, ...values, ceiling?.value ?? 0), { integer, binary })
+	);
 	// Room for the widest axis label (11 px digits are about 6.4 px wide), so none is cut off.
 	const LEFT = $derived(
 		Math.ceil(Math.max(...scale.ticks.map((value) => tick(value).length), 2) * 6.4) + 14
@@ -316,7 +321,7 @@
 						/>
 						<text
 							x={width - RIGHT}
-							y={y(ceiling.value) - 4}
+							y={y(ceiling.value) < TOP + 12 ? y(ceiling.value) + 12 : y(ceiling.value) - 4}
 							text-anchor="end"
 							class="fill-gray-11 text-[11px]"
 						>

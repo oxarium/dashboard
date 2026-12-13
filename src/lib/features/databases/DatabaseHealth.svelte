@@ -77,6 +77,7 @@
 					hint: m.db_graph_memory_hint({ limit: bytes(limits.memory_bytes) }),
 					points: pointsOf(at, data.memory_bytes),
 					format: (v: number) => bytes(v),
+					binary: true,
 					ceiling: { value: limits.memory_bytes, label: m.db_graph_limit() }
 				},
 				{
@@ -113,6 +114,7 @@
 					hint: m.db_graph_storage_hint({ quota: bytes(limits.quota_bytes) }),
 					points: pointsOf(at, data.size_bytes),
 					format: (v: number) => bytes(v),
+					binary: true,
 					ceiling: { value: limits.quota_bytes, label: m.db_graph_quota() }
 				}
 			]
@@ -179,6 +181,7 @@
 						format={chart.format}
 						tick={chart.tick ?? chart.format}
 						integer={chart.integer ?? false}
+						binary={chart.binary ?? false}
 						when={view.when}
 						whenLong={view.whenLong}
 						whenHeading={m.chart_time()}

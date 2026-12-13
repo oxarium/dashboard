@@ -1,11 +1,19 @@
 /** A y-axis that ends on a round number: `{ max, ticks }` with 0 first. */
 export function niceScale(
 	highest: number,
-	options: { ticks?: number; integer?: boolean } = {}
+	options: { ticks?: number; integer?: boolean; binary?: boolean } = {}
 ): { max: number; ticks: number[] } {
 	const wanted = options.ticks ?? 4;
 	if (!(highest > 0)) return { max: 1, ticks: [0, 1] };
 	const rough = highest / wanted;
+	// Bytes: steps of 1, 2, 4 … 512 KiB/MiB/GiB, so ticks read 256 MiB, 512 MiB, 1 GiB.
+	if (options.binary) {
+		const unit = 1024 ** Math.max(0, Math.floor(Math.log(rough) / Math.log(1024)));
+		const step = unit * 2 ** Math.max(0, Math.ceil(Math.log2(rough / unit) - 1e-9));
+		const count = Math.max(1, Math.ceil(highest / step - 1e-9));
+		const ticks = Array.from({ length: count + 1 }, (_, i) => i * step);
+		return { max: ticks.at(-1) ?? step, ticks };
+	}
 	const magnitude = 10 ** Math.floor(Math.log10(rough));
 	let step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((s) => s >= rough);
 	step ??= 10 * magnitude;

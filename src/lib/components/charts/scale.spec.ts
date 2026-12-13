@@ -19,6 +19,16 @@ describe('niceScale', () => {
 			expect(ticks.length).toBeLessThanOrEqual(6);
 		}
 	});
+	it('puts bytes on binary steps', () => {
+		const MIB = 1024 ** 2;
+		expect(niceScale(1024 * MIB, { binary: true }).ticks).toEqual(
+			[0, 256, 512, 768, 1024].map((v) => v * MIB)
+		);
+		expect(niceScale(10 * 1024 * MIB, { binary: true }).ticks).toEqual(
+			[0, 4, 8, 12].map((v) => v * 1024 * MIB)
+		);
+		expect(niceScale(900, { binary: true }).ticks).toEqual([0, 256, 512, 768, 1024]);
+	});
 	it('keeps counts whole', () => {
 		expect(niceScale(3, { integer: true }).ticks).toEqual([0, 1, 2, 3]);
 		expect(niceScale(1, { integer: true }).ticks).toEqual([0, 1]);
