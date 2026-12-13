@@ -23,7 +23,7 @@
 	} from '#lib/features/ledger/api.js';
 	import Choice from '#lib/features/ledger/Choice.svelte';
 	import LedgerDialog from '#lib/features/ledger/LedgerDialog.svelte';
-	import { ledgerAmount } from '#lib/features/ledger/units.js';
+	import { ledgerAmount, ledgerFloor } from '#lib/features/ledger/units.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { dateTime, formatNumber, relativeTime } from '#lib/i18n/format.js';
@@ -59,7 +59,13 @@
 		...balancesQuery(ws.id, name),
 		enabled: developer && ledger !== undefined
 	}));
-	const accounts = $derived(balances.data?.pages.flatMap((p) => p.data) ?? []);
+	// A person erased since keeps their account row without an address: name them by id.
+	const accounts = $derived(
+		(balances.data?.pages.flatMap((p) => p.data) ?? []).map((account) => ({
+			...account,
+			email: account.email ?? m.ledger_unknown_user({ id: account.user_id.slice(0, 8) })
+		}))
+	);
 	const entries = createInfiniteQuery(() => ({
 		...entriesQuery(ws.id, name, person?.user_id),
 		enabled: developer && ledger !== undefined && tab === 'entries',
@@ -80,8 +86,10 @@
 		try {
 			await deleteLedger(ws.id, name);
 		} catch (error) {
-			if (error instanceof ApiError && error.status === 409)
-				throw new Error(m.ledger_delete_has_entries(), { cause: error });
+			// `conflict` is "in use": entries, or a top-up product credits it. Other 409s (sign-in
+			// off, Workspace DB not ready) keep their own sentence.
+			if (error instanceof ApiError && error.code === 'conflict')
+				throw new Error(m.ledger_delete_in_use(), { cause: error });
 			throw error;
 		}
 		toast.success(m.ledger_deleted({ name }));
@@ -147,7 +155,9 @@
 				{ label: m.ledger_users(), value: formatNumber(ledger.accounts) },
 				{
 					label: m.ledger_floor(),
-					value: ledgerAmount(ledger.allow_negative ? ledger.min_balance : 0, ledger)
+					value: ((floor) => (floor === null ? m.ledger_no_floor() : ledgerAmount(floor, ledger)))(
+						ledgerFloor(ledger)
+					)
 				},
 				{
 					label: m.ledger_credit_by(),

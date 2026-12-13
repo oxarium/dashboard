@@ -13,7 +13,7 @@
 	import { toast } from 'svelte-sonner';
 	import { createLedger, LEDGER_NAME, ledgerKeys, updateLedger, type Ledger } from './api';
 	import Choice from './Choice.svelte';
-	import { parseLedgerAmount } from './units';
+	import { ledgerFloor, parseLedgerAmount } from './units';
 
 	/**
 	 * A new ledger, or with `editing` its floor and who may add to it. What an amount means
@@ -52,8 +52,9 @@
 		scope = editing?.scope ?? 'workspace';
 		projectId = editing?.project_id ?? '';
 		negative = editing?.allow_negative ?? false;
-		floor =
-			editing && editing.min_balance < 0 ? String(-editing.min_balance / 10 ** editing.scale) : '';
+		// Empty means no lowest balance (also what a ledger made through the API may carry).
+		const lowest = editing ? ledgerFloor(editing) : 0;
+		floor = editing && lowest !== null && lowest < 0 ? String(-lowest / 10 ** editing.scale) : '';
 		creditBy = editing?.credit_by ?? 'admins';
 		form.error = undefined;
 		form.fields = {};
@@ -62,8 +63,11 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const label = unit.trim();
-		// Typed as a positive amount ("how far below zero"); a leading minus is accepted too.
-		const depth = negative ? parseLedgerAmount(floor.trim().replace(/^[-−]/, ''), places) : 0;
+		// Typed as a positive amount ("how far below zero"); a leading minus is accepted too. Empty
+		// with negative balances allowed: no lowest balance at all.
+		const typed = floor.trim().replace(/^[-−]/, '');
+		const unlimited = negative && typed === '';
+		const depth = negative && !unlimited ? parseLedgerAmount(typed, places) : 0;
 		const errors: Record<string, string> = {};
 		if (!editing) {
 			if (!LEDGER_NAME.test(name)) errors.name = m.ledger_name_invalid();
@@ -75,7 +79,7 @@
 		if (!form.setFields(errors)) return;
 		const rules = {
 			allow_negative: negative,
-			min_balance: depth ? -depth : 0,
+			...(unlimited ? {} : { min_balance: depth ? -depth : 0 }),
 			credit_by: creditBy
 		};
 		await form.run(
@@ -236,6 +240,7 @@
 									bind:value={floor}
 									inputmode="decimal"
 									maxlength={16}
+									placeholder={m.ledger_no_floor()}
 									autocomplete="off"
 									class="pl-7 tabular-nums"
 									oninput={() => form.clear('min_balance')}

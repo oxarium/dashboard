@@ -9,7 +9,8 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 type S = components['schemas'];
 export type Ledger = S['Ledger'];
 export type NewLedger = S['NewLedger'];
-export type LedgerBalance = S['LedgerBalance'];
+/** `email` is null once the person was erased (the contract says string; the server sends null). */
+export type LedgerBalance = Omit<S['LedgerBalance'], 'email'> & { email: string | null };
 export type LedgerEntry = S['LedgerEntry'];
 
 /** `^[a-z][a-z0-9_]{0,29}$`, unique in the workspace. */
@@ -83,21 +84,21 @@ export const balancesQuery = (workspaceId: string, ledger: string) =>
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});
 
-/** One person's balance in one ledger; null while they have no account in it. */
-export const userBalanceQuery = (workspaceId: string, ledger: string, userId: string) =>
+/**
+ * One person's balance in every ledger, in one request (one Workspace DB round trip): ledger
+ * name to balance. A ledger they have no account in is absent, which means 0.
+ */
+export const userBalancesQuery = (workspaceId: string, userId: string) =>
 	queryOptions({
-		queryKey: [...ledgerKeys.balances(workspaceId, ledger), userId] as const,
-		queryFn: async () =>
-			(
-				await unwrap(
-					draftApi.GET('/v1/workspaces/{workspace_id}/ledgers/{ledger}/balances', {
-						params: {
-							path: { workspace_id: workspaceId, ledger },
-							query: { limit: 1, user_id: userId }
-						}
-					})
-				)
-			).data[0] ?? null
+		queryKey: [...ledgerKeys.all(workspaceId), 'user', userId] as const,
+		queryFn: async () => {
+			const { data } = await unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/users/{user_id}/balances', {
+					params: { path: { workspace_id: workspaceId, user_id: userId } }
+				})
+			);
+			return new Map(data.map((row) => [row.ledger, row.balance]));
+		}
 	});
 
 export const entriesQuery = (workspaceId: string, ledger: string, userId?: string) =>

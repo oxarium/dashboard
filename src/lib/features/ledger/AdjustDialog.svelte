@@ -10,7 +10,7 @@
 	import { toast } from 'svelte-sonner';
 	import { adjustBalance, ledgerKeys, type Ledger } from './api';
 	import Choice from './Choice.svelte';
-	import { ledgerAmount, parseLedgerAmount } from './units';
+	import { ledgerAmount, ledgerFloor, MAX_LEDGER_AMOUNT, parseLedgerAmount } from './units';
 
 	/**
 	 * Adds to or takes from one person's balance by hand. The entry stays forever with the reason
@@ -25,8 +25,10 @@
 		open?: boolean;
 		workspaceId: string;
 		ledger: Ledger;
-		account: { user_id: string; email: string; balance: number };
+		account: { user_id: string; email: string | null; balance: number };
 	} = $props();
+
+	const who = $derived(account.email ?? m.ledger_unknown_user({ id: account.user_id.slice(0, 8) }));
 
 	let direction = $state<'credit' | 'debit'>('credit');
 	let amount = $state('');
@@ -45,7 +47,8 @@
 		form.fields = {};
 	});
 
-	const floor = $derived(ledger.allow_negative ? ledger.min_balance : 0);
+	// null: the ledger has no lowest balance.
+	const floor = $derived(ledgerFloor(ledger));
 	const parsed = $derived(parseLedgerAmount(amount, ledger.scale));
 	const after = $derived(
 		parsed ? account.balance + (direction === 'credit' ? parsed : -parsed) : null
@@ -56,11 +59,17 @@
 		const why = reason.trim();
 		const errors: Record<string, string> = {};
 		if (!parsed) errors.amount = m.ledger_amount_invalid();
-		else if (direction === 'debit' && account.balance - parsed < floor)
+		else if (parsed > MAX_LEDGER_AMOUNT)
+			errors.amount = m.ledger_amount_too_large({
+				amount: ledgerAmount(MAX_LEDGER_AMOUNT, ledger)
+			});
+		else if (direction === 'debit' && floor !== null && account.balance - parsed < floor)
 			errors.amount = m.ledger_insufficient({ amount: ledgerAmount(floor, ledger) });
 		if (!why) errors.reason = m.field_required();
 		if (!form.setFields(errors) || !parsed) return;
-		const fingerprint = JSON.stringify([account.user_id, direction, parsed, why]);
+		// The ledger belongs in it: one dialog serves every ledger of a person, and the server keeps
+		// keys per workspace, so the same values in another ledger must not reuse a failed key.
+		const fingerprint = JSON.stringify([ledger.name, account.user_id, direction, parsed, why]);
 		if (attempt.fingerprint !== fingerprint) attempt = { fingerprint, key: crypto.randomUUID() };
 		await form.run(
 			async () => {
@@ -75,7 +84,7 @@
 				if ('balance_after' in entry)
 					toast.success(
 						m.ledger_adjusted({
-							email: account.email,
+							email: who,
 							amount: ledgerAmount(entry.balance_after, ledger)
 						})
 					);
@@ -85,7 +94,10 @@
 				onError: (error) => {
 					if (error.problem !== 'insufficient_balance') return false;
 					form.setFields({
-						amount: m.ledger_insufficient({ amount: ledgerAmount(floor, ledger) })
+						amount:
+							floor === null
+								? m.error_insufficient_balance()
+								: m.ledger_insufficient({ amount: ledgerAmount(floor, ledger) })
 					});
 					void queryClient.invalidateQueries({ queryKey: ledgerKeys.all(workspaceId) });
 					return true;
@@ -100,7 +112,7 @@
 		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
 			<Dialog.Header>
 				<Dialog.Title class="wrap-anywhere">
-					{m.ledger_adjust_title({ email: account.email })}
+					{m.ledger_adjust_title({ email: who })}
 				</Dialog.Title>
 				<Dialog.Description class="tabular-nums">
 					{m.ledger_balance()}: {ledgerAmount(account.balance, ledger)}

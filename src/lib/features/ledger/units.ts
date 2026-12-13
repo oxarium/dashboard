@@ -34,3 +34,19 @@ export function parseLedgerAmount(text: string, scale: number): number | null {
 	const value = Number(whole + fraction);
 	return Number.isSafeInteger(value) ? value : null;
 }
+
+/** The most one entry may move, in the smallest step (the server's limit). */
+export const MAX_LEDGER_AMOUNT = 999_999_999_999;
+
+/**
+ * The lowest balance a ledger allows, or null when it has none: a ledger made through the API
+ * with negative balances and no floor carries the server's "no floor" value (the smallest 64-bit
+ * integer), which is not a number to show or to compare with.
+ */
+export function ledgerFloor(ledger: {
+	allow_negative: boolean;
+	min_balance: number;
+}): number | null {
+	if (!ledger.allow_negative) return 0;
+	return ledger.min_balance < -Number.MAX_SAFE_INTEGER ? null : ledger.min_balance;
+}

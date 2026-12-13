@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ledgerAmount, parseLedgerAmount } from './units';
+import { ledgerAmount, ledgerFloor, parseLedgerAmount } from './units';
 
 describe('ledgerAmount', () => {
 	it('shows the smallest step with the decimal places and the unit of the ledger', () => {
@@ -27,5 +27,18 @@ describe('parseLedgerAmount', () => {
 	it('rejects what is not an amount', () => {
 		for (const bad of ['', 'abc', '-5', '1e6', '12.5.', '.5', '12345678901234'])
 			expect(parseLedgerAmount(bad, 0)).toBeNull();
+	});
+});
+
+describe('ledgerFloor', () => {
+	it('is 0 when negative balances are off', () => {
+		expect(ledgerFloor({ allow_negative: false, min_balance: -500 })).toBe(0);
+	});
+	it('is the floor when one is set', () => {
+		expect(ledgerFloor({ allow_negative: true, min_balance: -500 })).toBe(-500);
+	});
+	it("is null for the server's no-floor value", () => {
+		// i64::MIN arrives as a JSON number that rounds to -2^63.
+		expect(ledgerFloor({ allow_negative: true, min_balance: -9223372036854775808 })).toBeNull();
 	});
 });

@@ -160,6 +160,9 @@ export function seedDemoLedgers(db: MockDb): void {
 	}
 }
 
+/** The server's "no floor" (i64::MIN), as JSON numbers carry it. */
+const NO_FLOOR = -9223372036854775808;
+
 function ledgerOf(ctx: Ctx, min: 'viewer' | 'developer' | 'admin') {
 	const ws = workspaceById(ctx, ctx.params.workspace);
 	requireRole(ctx, ws.id, min);
@@ -193,7 +196,8 @@ export const ledgerRoutes: [method: string, pattern: string, handler: Handler][]
 			const scope = ctx.body.scope === 'project' ? 'project' : 'workspace';
 			const projectId = typeof ctx.body.project_id === 'string' ? ctx.body.project_id : null;
 			const negative = ctx.body.allow_negative === true;
-			const floor = negative ? Number(ctx.body.min_balance ?? 0) : 0;
+			// Like the server: negative allowed without a floor stores i64::MIN ("no floor").
+			const floor = negative ? Number(ctx.body.min_balance ?? NO_FLOOR) : 0;
 			validate([
 				['name', NAME.test(name), 'invalid_format'],
 				['unit', unit.length > 0, 'required'],
@@ -205,11 +209,11 @@ export const ledgerRoutes: [method: string, pattern: string, handler: Handler][]
 						ctx.db.projects.some((p) => p.id === projectId && p.workspace_id === ws.id),
 					'required'
 				],
-				['min_balance', Number.isInteger(floor) && floor <= 0, 'invalid_format'],
-				['name', state.ledgers.length < 20, 'too_many']
+				['min_balance', Number.isInteger(floor) && floor <= 0, 'invalid_format']
 			]);
-			if (state.ledgers.some((l) => l.name === name))
-				fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
+			// The server answers both without field errors.
+			if (state.ledgers.length >= 20) fail(409, 'conflict');
+			if (state.ledgers.some((l) => l.name === name)) fail(409, 'name_taken');
 			const created: Definition = {
 				name,
 				unit,
@@ -238,7 +242,9 @@ export const ledgerRoutes: [method: string, pattern: string, handler: Handler][]
 			const floor = !negative
 				? 0
 				: ctx.body.min_balance === undefined
-					? ledger.min_balance
+					? ledger.allow_negative
+						? ledger.min_balance
+						: NO_FLOOR
 					: Number(ctx.body.min_balance);
 			validate([['min_balance', Number.isInteger(floor) && floor <= 0, 'invalid_format']]);
 			ledger.allow_negative = negative;
@@ -273,6 +279,32 @@ export const ledgerRoutes: [method: string, pattern: string, handler: Handler][]
 						.toSorted((a, b) => b.balance - a.balance)
 				)
 			);
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/users/:user/balances',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'developer');
+			const state = stateOf(ctx.db, ws.id);
+			const data = state.balances
+				.filter((b) => b.user_id === ctx.params.user)
+				.flatMap((b) => {
+					const ledger = state.ledgers.find((l) => l.name === b.ledger);
+					return ledger
+						? [
+								{
+									ledger: ledger.name,
+									project_id: ledger.project_id,
+									unit: ledger.unit,
+									balance: b.balance,
+									updated_at: b.updated_at
+								}
+							]
+						: [];
+				});
+			return json(200, { data });
 		}
 	],
 	[
