@@ -1,3 +1,4 @@
+import type { Database } from '#lib/api/types.js';
 import { describe, expect, it } from 'vitest';
 import { demoDb, uuid, type MockDatabase, type MockDb } from './db';
 import {
@@ -523,9 +524,10 @@ describe('mock databases: API', () => {
 		const made = await call(db, 'POST', `/v1/databases/${source.id}/restore`, { body: { target } });
 		expect(made.status).toBe(201);
 		expect(made.body.restored_from).toEqual({ database_id: source.id, ref: source.ref, target });
-		expect(made.body.ref).not.toBe(source.ref);
-		const env = db.environments.find((e) => e.id === made.body.environment_id)!;
-		expect([env.name, env.kind]).toEqual([`restore-${made.body.ref.slice(0, 8)}`, 'preview']);
+		const copy = made.body as unknown as Database;
+		expect(copy.ref).not.toBe(source.ref);
+		const env = db.environments.find((e) => e.id === copy.environment_id)!;
+		expect([env.name, env.kind]).toEqual([`restore-${copy.ref.slice(0, 8)}`, 'preview']);
 		expect(db.environments.length).toBe(environments + 1);
 		expect(source.status).toBe('ready');
 
@@ -541,15 +543,15 @@ describe('mock databases: API', () => {
 
 	it('reports failing backup retention and the backup storage', async () => {
 		const db = demoDb();
-		const checkout = await call(db, 'GET', `/v1/databases/${byRef(db, CHECKOUT).id}`);
-		expect(checkout.body.backup).toMatchObject({
-			healthy: false,
-			retention_error: expect.any(String)
-		});
-		expect(checkout.body.backup.retention_failed_at).not.toBeNull();
-		expect(checkout.body.backup.storage_bytes).toBeGreaterThan(0);
-		const storefront = await call(db, 'GET', `/v1/databases/${byRef(db, STOREFRONT).id}`);
-		expect(storefront.body.backup.retention_failed_at).toBeNull();
+		const backup = async (ref: string) =>
+			((await call(db, 'GET', `/v1/databases/${byRef(db, ref).id}`)).body as unknown as Database)
+				.backup;
+		const checkout = await backup(CHECKOUT);
+		expect(checkout.healthy).toBe(false);
+		expect(checkout.retention_error).toContain('AccessDenied');
+		expect(checkout.retention_failed_at).not.toBeNull();
+		expect(checkout.storage_bytes).toBeGreaterThan(0);
+		expect((await backup(STOREFRONT)).retention_failed_at).toBeNull();
 	});
 
 	it('refuses to drop an extension that columns use; installs others', async () => {
