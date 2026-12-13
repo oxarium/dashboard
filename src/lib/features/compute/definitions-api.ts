@@ -18,7 +18,6 @@ export type DefinitionInput = { root?: string; config?: ServiceConfigInput };
 export type ServiceBuilder = Schemas['ServiceBuilder'];
 export type DefinitionKind = Schemas['ServiceKind'];
 export type CreatedDeployment = Schemas['DeploymentCreated'];
-export type AppliedMigration = Schemas['AppliedMigration'];
 
 export const KINDS = ['web', 'api', 'worker', 'cron'] as const satisfies readonly DefinitionKind[];
 export const BUILDERS = [
@@ -41,8 +40,7 @@ export const IMAGE_DIGEST = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 export const COMMIT_SHA = /^[0-9a-f]{40}$/;
 
 export const definitionKeys = {
-	list: (projectId: string) => ['project', projectId, 'services'] as const,
-	migrations: (databaseId: string) => ['database', databaseId, 'migrations'] as const
+	list: (projectId: string) => ['project', projectId, 'services'] as const
 };
 
 export const definitionsQuery = (projectId: string) =>
@@ -114,16 +112,3 @@ export function createDeployment(
 		})
 	);
 }
-
-export const migrationsQuery = (databaseId: string) =>
-	queryOptions({
-		queryKey: definitionKeys.migrations(databaseId),
-		queryFn: async () =>
-			(
-				await unwrap(
-					api.GET('/v1/databases/{database_id}/migrations', {
-						params: { path: { database_id: databaseId } }
-					})
-				)
-			).data
-	});

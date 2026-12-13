@@ -97,6 +97,14 @@ export const workspaceDatabaseQuery = (workspaceId: string) =>
 		...pollWhileTransitional()
 	});
 
+/** The migration files applied so far (rows of `_platform.migrations`), oldest first. */
+export const migrationsQuery = (databaseId: string) =>
+	queryOptions({
+		queryKey: dbKeys.migrations(databaseId),
+		queryFn: async () =>
+			(await unwrap(api.GET('/v1/databases/{database_id}/migrations', dbPath(databaseId)))).data
+	});
+
 export const backupsQuery = (databaseId: string) =>
 	queryOptions({
 		queryKey: dbKeys.backups(databaseId),

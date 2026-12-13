@@ -13,6 +13,7 @@ export const dbKeys = {
 	backups: (databaseId: string) => ['database', databaseId, 'backups'] as const,
 	extensions: (databaseId: string) => ['database', databaseId, 'extensions'] as const,
 	schema: (databaseId: string) => ['database', databaseId, 'schema'] as const,
+	migrations: (databaseId: string) => ['database', databaseId, 'migrations'] as const,
 	sessions: (databaseId: string) => ['database', databaseId, 'sessions'] as const,
 	rows: (databaseId: string, sql: string) => ['database', databaseId, 'rows', sql] as const,
 	workspaceDatabase: (workspaceId: string) => ['workspace', workspaceId, 'database'] as const,

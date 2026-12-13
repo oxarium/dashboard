@@ -196,6 +196,12 @@
 			</ul>
 		{/if}
 	</section>
+
+	{#if database.gate('view').allowed}
+		{#await import('./MigrationsSection.svelte') then { default: MigrationsSection }}
+			<MigrationsSection databaseId={db.id} />
+		{/await}
+	{/if}
 </div>
 
 <LoginDialog bind:open={loginOpen} />
