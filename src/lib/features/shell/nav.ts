@@ -183,13 +183,21 @@ export function projectNav(shell: Shell): NavItem[] {
 			icon: 'sliders-horizontal',
 			divider: true
 		});
-	items.push({
-		id: 'project-settings',
-		label: m.nav_settings(),
-		href: to.projectSettings(ws.slug, project.id),
-		icon: 'settings',
-		...(shell.has('variables') && env ? {} : { divider: true })
-	});
+	items.push(
+		{
+			id: 'imports',
+			label: m.nav_imports(),
+			href: to.projectImports(ws.slug, project.id),
+			icon: 'import',
+			...(shell.has('variables') && env ? {} : { divider: true })
+		},
+		{
+			id: 'project-settings',
+			label: m.nav_settings(),
+			href: to.projectSettings(ws.slug, project.id),
+			icon: 'settings'
+		}
+	);
 	return items;
 }
 

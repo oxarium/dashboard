@@ -16,6 +16,7 @@ const ICONS = [
 	'fingerprint-pattern',
 	'folder-git-2',
 	'house',
+	'import',
 	'key-round',
 	'menu',
 	'monitor-smartphone',
