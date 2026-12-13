@@ -238,6 +238,15 @@ test.describe('maintenance seen from Jakarta', () => {
 		await expect(planned.getByRole('heading', { name: 'Planned Postgres update' })).toBeVisible();
 		await expect(planned).toContainText('Starts');
 		await expect(planned).toContainText('Postgres 18.2: security fix');
+		// Health: graphs over the last day first; a week shows the OOM kill, said in words too.
+		const health = page.getByTestId('db-health');
+		await expect(health.getByRole('slider', { name: 'Memory' })).toBeVisible();
+		await health.getByText('7 days', { exact: true }).click();
+		await expect(page.getByTestId('db-health-notes')).toContainText('Postgres ran out of memory');
+		const memory = health.getByRole('slider', { name: 'Memory' });
+		await memory.focus();
+		await page.keyboard.press('End');
+		await expect(memory).toHaveAttribute('aria-valuetext', /MiB|GiB/);
 		const changes = page.getByTestId('db-changes');
 		await expect(changes).toContainText('Out of memory');
 		// Eight are shown; the settings change of five days ago is behind "Show all".
