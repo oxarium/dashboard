@@ -224,6 +224,68 @@ test('database: failing backup retention is shown with its error', async ({ page
 	expect(problems).toEqual([]);
 });
 
+test.describe('maintenance seen from Jakarta', () => {
+	test.use({ timezoneId: 'Asia/Jakarta' });
+
+	test('database: planned work, maintenance window and what changed', async ({ page }) => {
+		test.setTimeout(60_000);
+		const problems = watch(page);
+		const project = await storefront(page);
+		await page.goto(`${project}/env/production/database`);
+
+		// The demo plans a Postgres update in Sunday's window; people see when and what it does.
+		const planned = page.getByTestId('planned-maintenance');
+		await expect(planned.getByRole('heading', { name: 'Planned Postgres update' })).toBeVisible();
+		await expect(planned).toContainText('Starts');
+		await expect(planned).toContainText('Postgres 18.2: security fix');
+		const changes = page.getByTestId('db-changes');
+		await expect(changes).toContainText('Out of memory');
+		// Eight are shown; the settings change of five days ago is behind "Show all".
+		await page
+			.getByRole('region', { name: 'What changed' })
+			.getByRole('button', { name: /^Show all/ })
+			.click();
+		await expect(changes).toContainText('Statement timeout: 30 s → 60 s');
+
+		await page.goto(`${project}/env/production/database/settings`);
+		await page.getByLabel('Day').selectOption({ label: 'Every day' });
+		await page.getByLabel('Hour (UTC)').selectOption({ label: '03:00–04:00' });
+		await expect(page.getByText('That is 10:00–11:00 your time.')).toBeVisible();
+		await page
+			.locator('form')
+			.filter({ has: page.getByLabel('Day') })
+			.getByRole('button', { name: 'Save' })
+			.click();
+		await expect(page.getByText('Changes saved.')).toBeVisible();
+		await page.getByLabel('Day').selectOption({ label: 'No window' });
+		await expect(page.getByLabel('Hour (UTC)')).toBeDisabled();
+		await expect(
+			page.getByText('Without a window, planned work starts 10 minutes after its notice.')
+		).toBeVisible();
+
+		await page.goto(`${project}/env/production/database`);
+		await expect(page.getByTestId('db-changes')).toContainText(
+			'Maintenance window: Sunday, 19:00–20:00 UTC → Every day, 03:00–04:00 UTC'
+		);
+
+		// Operators cancel planned work that has not started.
+		await page.goto('/servers/databases');
+		await page.getByRole('link', { name: PROD_REF }).click();
+		await expect(page.locator('main')).toContainText('Every day, 03:00–04:00 UTC');
+		await page
+			.getByTestId('planned-maintenance')
+			.getByRole('button', { name: 'Cancel maintenance' })
+			.click();
+		const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+		await expect(dialog).toContainText('Cancel “Planned Postgres update”?');
+		await dialog.getByRole('button', { name: 'Cancel maintenance' }).click();
+		await expect(page.getByText('Planned maintenance canceled')).toBeVisible();
+		await expect(page.getByTestId('planned-maintenance')).toHaveCount(0);
+
+		expect(problems).toEqual([]);
+	});
+});
+
 test('operators: database list, detail and move', async ({ page }) => {
 	test.setTimeout(60_000);
 	const problems = watch(page);
