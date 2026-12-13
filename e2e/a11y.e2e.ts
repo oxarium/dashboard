@@ -96,33 +96,34 @@ const SERVERS = [
 	'/servers/databases'
 ];
 
+// Each test scans a few screens, so a slow machine slows a test down instead of running the
+// scan of a whole area past its time limit.
+const PER_TEST = 4;
+const AREAS: [string, (at: { workspace: string; project: string }) => string[]][] = [
+	['workspace and account', ({ workspace }) => WORKSPACE(workspace)],
+	['project', ({ project }) => PROJECT(project)],
+	['server', () => SERVERS]
+];
+
 for (const [theme, locale] of [
 	['light', 'en'],
 	['dark', 'id']
 ] as const) {
-	test(`a11y: workspace and account screens (${theme}, ${locale})`, async ({ page }) => {
-		test.setTimeout(120_000);
-		const { workspace } = await open(page, theme, locale);
-		const found: string[] = [];
-		for (const path of WORKSPACE(workspace)) found.push(...(await violations(page, path)));
-		expect(found).toEqual([]);
-	});
-
-	test(`a11y: project screens (${theme}, ${locale})`, async ({ page }) => {
-		test.setTimeout(180_000);
-		const { project } = await open(page, theme, locale);
-		const found: string[] = [];
-		for (const path of PROJECT(project)) found.push(...(await violations(page, path)));
-		expect(found).toEqual([]);
-	});
-
-	test(`a11y: server screens (${theme}, ${locale})`, async ({ page }) => {
-		test.setTimeout(120_000);
-		await open(page, theme, locale);
-		const found: string[] = [];
-		for (const path of SERVERS) found.push(...(await violations(page, path)));
-		expect(found).toEqual([]);
-	});
+	for (const [area, screens] of AREAS) {
+		const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
+		for (let part = 0; part < parts; part++) {
+			test(`a11y: ${area} screens, part ${part + 1} of ${parts} (${theme}, ${locale})`, async ({
+				page
+			}) => {
+				test.setTimeout(120_000);
+				const at = await open(page, theme, locale);
+				const found: string[] = [];
+				for (const path of screens(at).slice(part * PER_TEST, (part + 1) * PER_TEST))
+					found.push(...(await violations(page, path)));
+				expect(found).toEqual([]);
+			});
+		}
+	}
 }
 
 test('a11y: sign-in, and dialogs that open over a page', async ({ page }) => {
