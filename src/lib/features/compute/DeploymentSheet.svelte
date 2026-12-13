@@ -23,6 +23,7 @@
 	} from './api';
 	import DeployStages from './DeployStages.svelte';
 	import LogLines from './LogLines.svelte';
+	import MigrationPlanView from './MigrationPlanView.svelte';
 	import { buildView, deploymentFailure, deploymentStatusView, shortSha } from './status';
 
 	/** One deployment: how far it got, what it built, what it will do to the database, its output. */
@@ -173,43 +174,7 @@
 				</section>
 
 				{#if current.migrations && (current.migrations.database_id || current.migrations.pending.length > 0)}
-					<section aria-labelledby="deployment-migrations" class="grid gap-2">
-						<h3 id="deployment-migrations" class="flex items-center gap-2 text-sm font-semibold">
-							{m.compute_deploy_migrations()}
-							<span class="text-[13px] font-normal text-gray-11">
-								{current.migrations.pending.length === 0
-									? m.compute_deploy_migrations_none()
-									: m.compute_deploy_migrations_pending({
-											count: current.migrations.pending.length
-										})}
-							</span>
-						</h3>
-						{#if current.migrations.pending.length > 0}
-							<ul class="divide-y divide-line card">
-								{#each current.migrations.pending as file (file.name)}
-									<li class="grid gap-1.5 px-3.5 py-2.5 text-[13px]">
-										<div class="flex items-center gap-2">
-											<span class="truncate font-mono">{file.name}</span>
-											{#if file.destructive}
-												<span
-													class="ml-auto inline-flex items-center gap-1 rounded-full bg-danger-subtle px-2 py-px text-xs font-medium text-danger-text"
-												>
-													<TriangleAlertIcon class="size-3" aria-hidden="true" />
-													{m.compute_deploy_destructive()}
-												</span>
-											{/if}
-										</div>
-										{#each file.findings as finding (finding.line)}
-											<code class="rounded bg-gray-3 px-2 py-1 font-mono text-[12px] break-words">
-												<span class="text-gray-11">{finding.line}:</span>
-												{finding.statement}
-											</code>
-										{/each}
-									</li>
-								{/each}
-							</ul>
-						{/if}
-					</section>
+					<MigrationPlanView plan={current.migrations} />
 				{/if}
 
 				{#if current.release_command}

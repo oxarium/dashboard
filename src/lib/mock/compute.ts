@@ -473,6 +473,46 @@ export function seedDemoCompute(db: MockDb): void {
 				});
 			}
 			if (latest) activate(state, latest, prod ? [] : ['api']);
+			if (latest && prod) {
+				// What the current release did to the database: a lock hazard (#28) and a
+				// destructive file that ran after the switch (#27).
+				latest.migrations = {
+					database_id: uuid(Date.now() - 30 * DAY),
+					applied_count: 12,
+					destructive: true,
+					pending: [
+						{
+							name: '0013_orders_customer_index.sql',
+							sha256: hex(rand, 64),
+							destructive: false,
+							transactional: true,
+							findings: [],
+							warnings: [
+								{
+									line: 1,
+									kind: 'index_without_concurrently',
+									statement: 'CREATE INDEX orders_customer_idx ON orders (customer_id)',
+									suggestion:
+										'CREATE INDEX CONCURRENTLY orders_customer_idx ON orders (customer_id), in a file of its own (it cannot run in a transaction)'
+								}
+							]
+						},
+						{
+							name: '0014_drop_orders_legacy_total.sql',
+							sha256: hex(rand, 64),
+							destructive: true,
+							transactional: true,
+							findings: [
+								{ line: 1, kind: 'drop', statement: 'ALTER TABLE orders DROP COLUMN legacy_total' }
+							],
+							warnings: []
+						}
+					],
+					after_switch: ['0014_drop_orders_legacy_total.sql'],
+					after_switch_state: 'done',
+					after_switch_error: null
+				};
+			}
 			if (prod) {
 				const key = `${env.id}/${nightly.id}`;
 				state.runs[key] = Array.from({ length: 6 }, (_, i) => {
