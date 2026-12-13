@@ -34,7 +34,7 @@
 			<span
 				class={cn(
 					'flex min-w-0 items-center gap-1 text-xs',
-					current ? 'font-medium text-foreground' : done ? 'text-gray-11' : 'text-gray-10'
+					current ? 'font-medium text-foreground' : 'text-gray-11'
 				)}
 			>
 				{#if done}<CheckIcon class="size-3 shrink-0" aria-hidden="true" />{/if}
