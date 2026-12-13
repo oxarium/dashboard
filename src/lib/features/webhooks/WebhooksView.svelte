@@ -61,8 +61,10 @@
 	const shell = useShell();
 	// What production is told is an admin's to change; a preview's, a developer's.
 	const mayEdit = $derived(shell.can(production ? 'admin' : 'developer'));
+	// Reading endpoints and deliveries, sending a test or a delivery again: developers, everywhere.
+	const developer = $derived(shell.can('developer'));
 	const admin = $derived(shell.can('admin'));
-	const webhooks = createQuery(() => webhooksQuery(environmentId));
+	const webhooks = createQuery(() => ({ ...webhooksQuery(environmentId), enabled: developer }));
 	const refresh = () => queryClient.invalidateQueries({ queryKey: webhookKeys.all(environmentId) });
 
 	// --- endpoints
@@ -82,6 +84,18 @@
 			busy = undefined;
 		}
 	}
+	const REASON: Record<string, () => string> = {
+		timeout: m.webhook_error_timeout,
+		connection_refused: m.webhook_error_connection_refused,
+		tls_error: m.webhook_error_tls_error,
+		dns_error: m.webhook_error_dns_error,
+		connection_error: m.webhook_error_connection_error,
+		response_too_large: m.webhook_error_response_too_large,
+		invalid_url: m.webhook_error_invalid_url,
+		private_address: m.webhook_error_private_address
+	};
+	/** Why a delivery did not arrive, in words (an unknown code from a newer server as it is). */
+	const reason = (code: string) => REASON[code]?.() ?? code;
 	const test = (endpoint: Webhook) =>
 		act(endpoint.id, async () => {
 			const sent = await testWebhook(endpoint.id);
@@ -90,7 +104,9 @@
 			else
 				toast.error(
 					m.webhook_test_failed({
-						reason: sent.error ?? String(sent.response_status ?? m.webhook_no_response())
+						reason: sent.error
+							? reason(sent.error)
+							: String(sent.response_status ?? m.webhook_no_response())
 					})
 				);
 		});
@@ -115,7 +131,7 @@
 			toast.success(m.webhook_redelivered({ event: delivery.event }));
 		});
 	const response = (delivery: WebhookDelivery) =>
-		delivery.response_status ?? delivery.error ?? m.webhook_no_response();
+		delivery.response_status ?? (delivery.error ? reason(delivery.error) : m.webhook_no_response());
 
 	// --- signing key
 	let rotateOpen = $state(false);
@@ -126,7 +142,9 @@
 	}
 </script>
 
-{#if webhooks.isPending}
+{#if !developer}
+	<EmptyState title={m.webhook_needs_developer()} icon={WebhookIcon} />
+{:else if webhooks.isPending}
 	<div class="grid gap-5" aria-busy="true">
 		<Skeleton class="h-32 rounded-xl" />
 		<Skeleton class="h-48 rounded-xl" />
@@ -198,18 +216,18 @@
 									{/if}
 								</span>
 							</div>
-							{#if mayEdit}
-								<div class="flex items-center gap-1">
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={m.webhook_test_named({ url: endpoint.url })}
-										data-tooltip={m.webhook_test()}
-										disabled={busy !== undefined}
-										onclick={() => test(endpoint)}
-									>
-										<SendIcon aria-hidden="true" />
-									</Button>
+							<div class="flex items-center gap-1">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={m.webhook_test_named({ url: endpoint.url })}
+									data-tooltip={m.webhook_test()}
+									disabled={busy !== undefined}
+									onclick={() => test(endpoint)}
+								>
+									<SendIcon aria-hidden="true" />
+								</Button>
+								{#if mayEdit}
 									<Button
 										variant="ghost"
 										size="icon-sm"
@@ -232,8 +250,8 @@
 									>
 										<Trash2Icon aria-hidden="true" />
 									</Button>
-								</div>
-							{/if}
+								{/if}
+							</div>
 							<Switch
 								checked={endpoint.enabled}
 								label={m.webhook_enabled_named({ url: endpoint.url })}
@@ -317,7 +335,7 @@
 										<Table.Head class="hidden text-right sm:table-cell">
 											{m.field_created()}
 										</Table.Head>
-										{#if mayEdit}
+										{#if developer}
 											<Table.Head class="w-12">
 												<span class="sr-only">{m.field_actions()}</span>
 											</Table.Head>
@@ -362,14 +380,16 @@
 											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 												<RelativeTime iso={delivery.created_at} />
 											</Table.Cell>
-											{#if mayEdit}
+											{#if developer}
 												<Table.Cell class="text-right">
 													<Button
 														variant="ghost"
 														size="icon-sm"
 														aria-label={m.webhook_redeliver_named({ event: delivery.event })}
-														data-tooltip={m.webhook_redeliver()}
-														disabled={busy !== undefined}
+														data-tooltip={selected?.enabled
+															? m.webhook_redeliver()
+															: m.webhook_endpoint_off()}
+														disabled={busy !== undefined || !selected?.enabled}
 														onclick={() => again(delivery)}
 													>
 														<RotateCwIcon aria-hidden="true" />

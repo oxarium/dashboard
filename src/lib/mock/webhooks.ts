@@ -165,21 +165,25 @@ export function seedDemoWebhooks(db: MockDb): void {
 	}
 }
 
-/** Changing what a production backend is told is an admin's; a preview's, a developer's. */
-function environment(ctx: Ctx, id: string, write: boolean) {
+/**
+ * Like the server: reading endpoints and deliveries, a test and a redelivery are a developer's
+ * everywhere; changing what a production backend is told is an admin's, a preview's a developer's.
+ */
+type Access = 'read' | 'deliver' | 'write';
+function environment(ctx: Ctx, id: string, access: Access) {
 	const { env, project } = environmentById(ctx, id);
 	requireRole(
 		ctx,
 		project.workspace_id,
-		!write ? 'viewer' : env.kind === 'production' ? 'admin' : 'developer'
+		access === 'write' && env.kind === 'production' ? 'admin' : 'developer'
 	);
 	return { env, project, state: stateOf(ctx.db, env.id) };
 }
 
-function endpoint(ctx: Ctx, write: boolean) {
+function endpoint(ctx: Ctx, access: Access) {
 	for (const [environmentId, state] of Object.entries(ctx.db.webhooks ?? {})) {
 		const item = state.endpoints.find((e) => e.id === ctx.params.webhook);
-		if (item) return { item, ...environment(ctx, environmentId, write) };
+		if (item) return { item, ...environment(ctx, environmentId, access) };
 	}
 	return fail(404, 'not_found');
 }
@@ -218,7 +222,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'GET',
 		'/v1/environments/:environment/webhooks',
 		(ctx) => {
-			const { state, project } = environment(ctx, ctx.params.environment ?? '', false);
+			const { state, project } = environment(ctx, ctx.params.environment ?? '', 'read');
 			return json(200, {
 				data: state.endpoints,
 				signing_keys: keysOf(ctx.db, project.id),
@@ -230,7 +234,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'POST',
 		'/v1/environments/:environment/webhooks',
 		(ctx) => {
-			const { state, env } = environment(ctx, ctx.params.environment ?? '', true);
+			const { state, env } = environment(ctx, ctx.params.environment ?? '', 'write');
 			const events = ctx.body.events ?? ['*'];
 			validate([...urlRules(ctx.body.url), ...eventRules(events)]);
 			if (state.endpoints.length >= LIMIT) fail(409, 'webhook_limit_reached');
@@ -252,7 +256,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'PATCH',
 		'/v1/webhooks/:webhook',
 		(ctx) => {
-			const { item } = endpoint(ctx, true);
+			const { item } = endpoint(ctx, 'write');
 			validate([
 				...(ctx.body.url === undefined ? [] : urlRules(ctx.body.url)),
 				...(ctx.body.events === undefined ? [] : eventRules(ctx.body.events))
@@ -270,7 +274,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'DELETE',
 		'/v1/webhooks/:webhook',
 		(ctx) => {
-			const { item, state } = endpoint(ctx, true);
+			const { item, state } = endpoint(ctx, 'write');
 			state.endpoints = state.endpoints.filter((e) => e.id !== item.id);
 			state.deliveries = state.deliveries.filter((d) => d.webhook_id !== item.id);
 			return empty();
@@ -280,7 +284,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'POST',
 		'/v1/webhooks/:webhook/test',
 		(ctx) => {
-			const { item, state } = endpoint(ctx, true);
+			const { item, state } = endpoint(ctx, 'deliver');
 			// The demo's failing address keeps failing, so both outcomes can be seen.
 			const down = item.url.includes('hooks.example.net');
 			const sent = delivery(
@@ -306,7 +310,7 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'GET',
 		'/v1/webhooks/:webhook/deliveries',
 		(ctx) => {
-			const { item, state } = endpoint(ctx, false);
+			const { item, state } = endpoint(ctx, 'read');
 			const status = ctx.url.searchParams.get('status');
 			const event = ctx.url.searchParams.get('event');
 			const limit = Math.min(Number(ctx.url.searchParams.get('limit')) || 25, 100);
@@ -330,8 +334,9 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 			for (const [environmentId, state] of Object.entries(ctx.db.webhooks ?? {})) {
 				const item = state.deliveries.find((d) => d.id === ctx.params.delivery);
 				if (!item) continue;
-				environment(ctx, environmentId, true);
+				environment(ctx, environmentId, 'deliver');
 				const target = state.endpoints.find((e) => e.id === item.webhook_id);
+				if (target && !target.enabled) return fail(409, 'conflict');
 				const down = target?.url.includes('hooks.example.net') ?? false;
 				item.attempts += 1;
 				item.last_attempt_at = new Date().toISOString();
