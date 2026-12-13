@@ -266,6 +266,8 @@ export type MockDatabase = {
 	next: MockDbInstance | null;
 	/** When deleting expired backups last failed, and why (#33); absent after a success. */
 	retention_failed?: { at: string; error: string };
+	/** Restore into a new database (#30): the source and the point. */
+	restored_from?: { database_id: string; ref: string; target: RestoreTarget };
 	created_at: string;
 };
 export type MockDbSession = {

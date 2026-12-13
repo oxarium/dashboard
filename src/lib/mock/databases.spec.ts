@@ -438,7 +438,7 @@ describe('mock databases: API', () => {
 		const db = demoDb();
 		const database = byRef(db, STOREFRONT);
 		const time = new Date(Date.now() - 3_600_000).toISOString();
-		const held = await call(db, 'POST', `/v1/databases/${database.id}/restore`, {
+		const held = await call(db, 'POST', `/v1/databases/${database.id}/restore/in-place`, {
 			token: AGENT,
 			body: { target: { time }, confirm_name: STOREFRONT }
 		});
@@ -446,7 +446,7 @@ describe('mock databases: API', () => {
 		expect(held.body.resource).toMatchObject({ detail: `restore to ${time}` });
 		await call(db, 'POST', `/v1/approvals/${String(held.body.id)}/approve`);
 		expect(database.status).toBe('restoring');
-		const busy = await call(db, 'POST', `/v1/databases/${database.id}/restore`, {
+		const busy = await call(db, 'POST', `/v1/databases/${database.id}/restore/in-place`, {
 			body: { target: { time }, confirm_name: STOREFRONT }
 		});
 		expect([busy.status, busy.body.code]).toEqual([409, 'database_busy']);
@@ -483,7 +483,7 @@ describe('mock databases: API', () => {
 		const db = demoDb();
 		const preview = byRef(db, PREVIEW);
 		const restore = (body: unknown) =>
-			call(db, 'POST', `/v1/databases/${preview.id}/restore`, { body });
+			call(db, 'POST', `/v1/databases/${preview.id}/restore/in-place`, { body });
 		expect(
 			(await restore({ target: { backup: preview.backups[0].name }, confirm_name: 'x' })).body.code
 		).toBe('confirmation_mismatch');
@@ -513,6 +513,30 @@ describe('mock databases: API', () => {
 		expect(checkout.status).toBe('deleting');
 		const prodVars = db.variables.filter((v) => v.environment_id === checkout.environment_id);
 		expect(prodVars.some((v) => v.key === 'DATABASE_URL')).toBe(false);
+	});
+
+	it('restores into a new database in a new preview environment, leaving the source alone', async () => {
+		const db = demoDb();
+		const source = byRef(db, STOREFRONT);
+		const environments = db.environments.length;
+		const target = { backup: source.backups[0].name };
+		const made = await call(db, 'POST', `/v1/databases/${source.id}/restore`, { body: { target } });
+		expect(made.status).toBe(201);
+		expect(made.body.restored_from).toEqual({ database_id: source.id, ref: source.ref, target });
+		expect(made.body.ref).not.toBe(source.ref);
+		const env = db.environments.find((e) => e.id === made.body.environment_id)!;
+		expect([env.name, env.kind]).toEqual([`restore-${made.body.ref.slice(0, 8)}`, 'preview']);
+		expect(db.environments.length).toBe(environments + 1);
+		expect(source.status).toBe('ready');
+
+		const named = await call(db, 'POST', `/v1/databases/${source.id}/restore`, {
+			body: { target, environment_name: env.name }
+		});
+		expect([named.status, named.body.code]).toEqual([409, 'name_taken']);
+		const outside = await call(db, 'POST', `/v1/databases/${source.id}/restore`, {
+			body: { target: { backup: 'base_x' } }
+		});
+		expect(outside.body.code).toBe('restore_target_out_of_range');
 	});
 
 	it('reports failing backup retention and the backup storage', async () => {

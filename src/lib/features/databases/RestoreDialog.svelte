@@ -9,16 +9,28 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { applyDatabase, refreshDatabase, restoreDatabase } from './api';
+	import {
+		applyDatabase,
+		defaultRestoreEnvironment,
+		refreshDatabase,
+		restoreInPlace,
+		restoreIntoNew
+	} from './api';
 	import { useDatabase } from './context.svelte';
 	import { checkRestoreTime, inputBounds, timeZoneLabel, type TimeError } from './restore';
 
 	/**
 	 * Restore to a point in time (inside the window, in the viewer's time zone) or to a backup.
-	 * Replaces the current data, so the ref must be typed. Input survives errors.
+	 * By default into a new database in a new preview environment (#30): this one keeps running
+	 * and nothing is lost. Replacing this database's data is the other choice, behind a typed ref,
+	 * because writes after the point are lost. The Workspace DB can only be replaced. Input
+	 * survives errors.
 	 */
 	let {
 		open = $bindable(false),
@@ -38,6 +50,10 @@
 		[...backups.data].sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at))
 	);
 
+	/** A project database can be restored next to itself; the Workspace DB only in place. */
+	const canCopy = $derived(Boolean(db.project_id));
+	let how = $state<'new' | 'in_place'>('new');
+	let environmentName = $state('');
 	let mode = $state<'time' | 'backup'>('time');
 	let time = $state('');
 	let backup = $state('');
@@ -56,6 +72,8 @@
 			time = bounds?.max ?? '';
 			backup = preselect?.name ?? newestFirst[0]?.name ?? '';
 			typed = '';
+			how = canCopy ? 'new' : 'in_place';
+			environmentName = '';
 			timeError = undefined;
 			formError = undefined;
 		});
@@ -78,7 +96,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (pending || typed !== db.ref) return;
+		if (pending || (how === 'in_place' && typed !== db.ref)) return;
 		timeError = undefined;
 		formError = undefined;
 		let target: { time: string } | { backup: string };
@@ -98,7 +116,23 @@
 		}
 		pending = true;
 		try {
-			const result = await restoreDatabase(db.id, target, typed);
+			if (how === 'new') {
+				const name = environmentName.trim();
+				const result = await restoreIntoNew(db.id, target, name || undefined);
+				open = false;
+				if (result.kind === 'pending') {
+					toast.info(m.db_change_pending());
+					return;
+				}
+				const copy = result.value;
+				const environment = name || defaultRestoreEnvironment(copy.ref);
+				toast.success(m.db_restore_new_started({ environment }));
+				if (copy.project_id && page.params.ws) {
+					await goto(to.database(page.params.ws, copy.project_id, environment));
+				}
+				return;
+			}
+			const result = await restoreInPlace(db.id, target, typed);
 			if (result.kind === 'pending') {
 				toast.info(m.db_change_pending());
 			} else {
@@ -185,26 +219,83 @@
 				</div>
 			{/if}
 
-			<p
-				class="flex items-start gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
-			>
-				<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				{m.db_restore_hint()}
-			</p>
+			{#if canCopy}
+				<fieldset class="grid gap-2">
+					<legend class="mb-1.5 text-sm font-medium">{m.db_restore_where()}</legend>
+					{#each [{ value: 'new' as const, label: m.db_restore_new(), note: m.db_restore_new_note() }, { value: 'in_place' as const, label: m.db_restore_in_place(), note: m.db_restore_in_place_note( { ref: db.ref } ) }] as option (option.value)}
+						<label
+							class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm has-checked:border-accent-line has-checked:bg-accent-subtle has-focus-visible:ring-2 has-focus-visible:ring-ring"
+						>
+							<input
+								type="radio"
+								name="restore-how"
+								value={option.value}
+								checked={how === option.value}
+								onchange={() => (how = option.value)}
+								class="mt-1"
+							/>
+							<span class="grid gap-0.5">
+								<span class="flex items-center gap-2 font-medium">
+									{option.label}
+									{#if option.value === 'new'}
+										<span
+											class="rounded-full bg-gray-3 px-2 py-px text-xs font-normal text-gray-11"
+										>
+											{m.db_restore_recommended()}
+										</span>
+									{/if}
+								</span>
+								<span class="text-gray-11">{option.note}</span>
+							</span>
+						</label>
+					{/each}
+				</fieldset>
+			{/if}
 
-			<div class="grid gap-1.5">
-				<Label for="restore-confirm" class="wrap-anywhere">
-					{m.confirm_type_name({ name: db.ref })}
-				</Label>
-				<Input
-					id="restore-confirm"
-					bind:value={typed}
-					autocomplete="off"
-					spellcheck={false}
-					autocapitalize="off"
-					class="font-mono"
-				/>
-			</div>
+			{#if how === 'new'}
+				<Field
+					id="restore-environment"
+					label={m.db_restore_environment()}
+					hint={m.db_restore_environment_hint()}
+				>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							bind:value={environmentName}
+							placeholder="restore-…"
+							autocomplete="off"
+							spellcheck={false}
+							autocapitalize="off"
+							class="font-mono"
+						/>
+					{/snippet}
+				</Field>
+			{:else}
+				<div
+					class="grid gap-1 rounded-lg border border-danger/30 bg-danger-subtle px-3 py-2.5 text-sm text-danger-text"
+					role="alert"
+				>
+					<p class="flex items-start gap-2 font-medium">
+						<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+						{m.db_restore_in_place_warning({ ref: db.ref })}
+					</p>
+					<p class="pl-6">{m.db_restore_in_place_no_undo()}</p>
+				</div>
+
+				<div class="grid gap-1.5">
+					<Label for="restore-confirm" class="wrap-anywhere">
+						{m.confirm_type_name({ name: db.ref })}
+					</Label>
+					<Input
+						id="restore-confirm"
+						bind:value={typed}
+						autocomplete="off"
+						spellcheck={false}
+						autocapitalize="off"
+						class="font-mono"
+					/>
+				</div>
+			{/if}
 
 			<FormError message={formError} />
 			<Dialog.Footer>
@@ -213,9 +304,15 @@
 						<Button variant="outline" {...props}>{m.action_cancel()}</Button>
 					{/snippet}
 				</Dialog.Close>
-				<Button type="submit" variant="destructive-solid" disabled={typed !== db.ref || pending}>
-					{pending ? m.state_working() : m.db_restore()}
-				</Button>
+				{#if how === 'new'}
+					<Button type="submit" disabled={pending}>
+						{pending ? m.state_working() : m.db_restore_new_action()}
+					</Button>
+				{:else}
+					<Button type="submit" variant="destructive-solid" disabled={typed !== db.ref || pending}>
+						{pending ? m.state_working() : m.db_restore_in_place_action({ ref: db.ref })}
+					</Button>
+				{/if}
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

@@ -61,6 +61,7 @@ import {
 	changeExtension,
 	checkRestoreTarget,
 	createDatabase,
+	newRef,
 	databaseView,
 	environmentOf,
 	extensionDependents,
@@ -562,6 +563,51 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 	[
 		'POST',
 		'/v1/databases/:database/restore',
+		(ctx) => {
+			// Into a new database in a new preview environment (#30): the source is untouched.
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'write', false);
+			const target = restoreTarget(ctx.body);
+			if (!target) fail(422, 'validation_failed', [{ field: 'target', code: 'required' }]);
+			if (database.kind !== 'project' || !database.project_id) fail(409, 'conflict');
+			const problem = checkRestoreTarget(database, target!);
+			if (problem === 'daily_mode' || problem === 'out_of_range')
+				fail(422, 'restore_target_out_of_range');
+			const project = ctx.db.projects.find((p) => p.id === database.project_id)!;
+			const ref = newRef(ctx.db);
+			const name = str(ctx.body, 'environment_name') || `restore-${ref.slice(0, 8)}`;
+			if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name))
+				fail(422, 'validation_failed', [{ field: 'environment_name', code: 'invalid_format' }]);
+			if (ctx.db.environments.some((e) => e.project_id === project.id && e.name === name))
+				fail(409, 'name_taken');
+			const env = {
+				id: uuid(),
+				project_id: project.id,
+				name,
+				kind: 'preview' as const,
+				created_at: new Date().toISOString()
+			};
+			ctx.db.environments.push(env);
+			const copy = createDatabase(ctx.db, {
+				kind: 'project',
+				workspace_id: project.workspace_id,
+				project_id: project.id,
+				environment_id: env.id,
+				catalog: database.catalog,
+				tier: database.tier,
+				ref
+			});
+			copy.restored_from = { database_id: database.id, ref: database.ref, target: target! };
+			auditDatabase(ctx, copy, 'database.created', {
+				tier: copy.tier,
+				restored_from: database.ref
+			});
+			return json(201, databaseView(ctx.db, copy));
+		}
+	],
+	[
+		'POST',
+		'/v1/databases/:database/restore/in-place',
 		(ctx) => {
 			const database = databaseOr404(ctx);
 			const decision = authorize(ctx, database, 'write', isProduction(ctx.db, database));

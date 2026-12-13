@@ -83,6 +83,20 @@
 			</div>
 		</div>
 
+		{#if db.restored_from}
+			<p class="text-sm text-gray-11" data-testid="restored-from">
+				{'time' in db.restored_from.target
+					? m.db_restored_from_time({
+							ref: db.restored_from.ref,
+							time: dateTime(db.restored_from.target.time)
+						})
+					: m.db_restored_from_backup({
+							ref: db.restored_from.ref,
+							backup: db.restored_from.target.backup
+						})}
+			</p>
+		{/if}
+
 		{#if db.backup.retention_failed_at}
 			<div
 				class="grid gap-1 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"

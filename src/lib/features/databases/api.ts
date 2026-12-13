@@ -1,7 +1,7 @@
 // Databases (iteration 3): project and Workspace DBs, console, backups, logins; operators' view
 // under /v1/admin/databases. Writes by people never need approval, but every write still handles
 // `202` (held for approval) because the same endpoints serve tokens.
-import { ApiError, api, unwrap, unwrapWithStatus } from '#lib/api/client.js';
+import { ApiError, api, draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import { addErrorCopy, hasCode } from '#lib/api/errors.js';
 import { m } from '#lib/paraglide/messages.js';
 import { dbKeys, type DatabaseFilters } from './keys';
@@ -253,17 +253,37 @@ export async function deleteDatabase(databaseId: string, confirmName: string): P
 export const backupNow = (databaseId: string): Promise<Change<undefined>> =>
 	change<undefined>(api.POST('/v1/databases/{database_id}/backups', dbPath(databaseId)));
 
-export const restoreDatabase = (
+/**
+ * Restores into a new database in a new preview environment of the same project (#30): the
+ * source keeps running, nothing is lost. Answers the new database (201) or an approval.
+ */
+export const restoreIntoNew = (
+	databaseId: string,
+	target: RestoreTarget,
+	environmentName?: string
+): Promise<Change<Database>> =>
+	change<Database>(
+		draftApi.POST('/v1/databases/{database_id}/restore', {
+			...dbPath(databaseId),
+			body: { target, ...(environmentName ? { environment_name: environmentName } : {}) }
+		})
+	);
+
+/** Replaces this database's data with its data at `target`: later writes are lost. */
+export const restoreInPlace = (
 	databaseId: string,
 	target: RestoreTarget,
 	confirmName: string
 ): Promise<Change<Database>> =>
 	change<Database>(
-		api.POST('/v1/databases/{database_id}/restore', {
+		draftApi.POST('/v1/databases/{database_id}/restore/in-place', {
 			...dbPath(databaseId),
 			body: { target, confirm_name: confirmName }
 		})
 	);
+
+/** The environment a restore into a new database creates when it is not named. */
+export const defaultRestoreEnvironment = (ref: string) => `restore-${ref.slice(0, 8)}`;
 
 export const rotateCredentials = (
 	databaseId: string,
