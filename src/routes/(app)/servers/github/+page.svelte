@@ -49,6 +49,9 @@
 		if (!code || !state) return;
 		finishing = true;
 		try {
+			// The read that started with the page may answer from before the registration and
+			// land on top of it: drop it, the registration's answer is the app.
+			await queryClient.cancelQueries({ queryKey: githubAppKey });
 			queryClient.setQueryData(githubAppKey, await registerGithubApp(code, state));
 			toast.success(m.github_app_registered());
 		} catch {
