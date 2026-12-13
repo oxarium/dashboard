@@ -15,8 +15,8 @@ export const dbKeys = {
 	schema: (databaseId: string) => ['database', databaseId, 'schema'] as const,
 	migrations: (databaseId: string) => ['database', databaseId, 'migrations'] as const,
 	sessions: (databaseId: string) => ['database', databaseId, 'sessions'] as const,
-	annotations: (databaseId: string, range: MetricsRange) =>
-		['database', databaseId, 'annotations', range] as const,
+	metrics: (databaseId: string, range: MetricsRange) =>
+		['database', databaseId, 'metrics', range] as const,
 	rows: (databaseId: string, sql: string) => ['database', databaseId, 'rows', sql] as const,
 	workspaceDatabase: (workspaceId: string) => ['workspace', workspaceId, 'database'] as const,
 	workspaceDatabaseAccess: (workspaceId: string) =>

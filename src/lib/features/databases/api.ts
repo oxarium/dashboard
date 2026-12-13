@@ -10,7 +10,7 @@ import type {
 	AdminUpdateDatabaseRequest,
 	Approval,
 	Database,
-	DatabaseAnnotation,
+	DatabaseMetrics,
 	DbRole,
 	DbSessionCreated,
 	Extension,
@@ -115,17 +115,18 @@ export const backupsQuery = (databaseId: string) =>
 	});
 
 /** What changed the database's behaviour in a range (#34), oldest first, at most 500. */
-export const annotationsQuery = (databaseId: string, range: MetricsRange) =>
+/** CPU, memory, connections, transactions, wakes and size with states and annotations (OB-01). */
+export const metricsQuery = (databaseId: string, range: MetricsRange) =>
 	queryOptions({
-		queryKey: dbKeys.annotations(databaseId, range),
-		queryFn: async (): Promise<DatabaseAnnotation[]> =>
-			(
-				await unwrap(
-					draftApi.GET('/v1/databases/{database_id}/annotations', {
-						params: { path: { database_id: databaseId }, query: { range } }
-					})
-				)
-			).data
+		queryKey: dbKeys.metrics(databaseId, range),
+		queryFn: (): Promise<DatabaseMetrics> =>
+			unwrap(
+				draftApi.GET('/v1/databases/{database_id}/metrics', {
+					params: { path: { database_id: databaseId }, query: { range } }
+				})
+			),
+		staleTime: 30_000,
+		refetchInterval: range === '1h' ? 60_000 : false
 	});
 
 export const extensionsQuery = (databaseId: string) =>

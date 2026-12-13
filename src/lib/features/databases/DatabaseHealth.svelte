@@ -1,0 +1,204 @@
+<script lang="ts">
+	import type { Database, MetricsRange } from '#lib/api/types.js';
+	import AreaChart from '#lib/components/charts/AreaChart.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { bytes } from '#lib/features/fleet/units.js';
+	import { compactNumber, formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { createQuery } from '@tanstack/svelte-query';
+	import type { Component } from 'svelte';
+	import { metricsQuery } from './api';
+	import ChangesTimeline from './ChangesTimeline.svelte';
+	import {
+		annotationMarkers,
+		healthNotes,
+		METRICS_RANGES,
+		perMinute,
+		pointsOf,
+		stateBands,
+		timeLabels,
+		type HealthNote
+	} from './metrics';
+
+	/**
+	 * How a database is doing (OB-01): a sentence or two first, then small graphs over one time
+	 * axis (one crosshair moves them all), each against its limit where it has one, with asleep
+	 * and down stretches shaded and what changed marked; the same changes listed below.
+	 */
+	let { db }: { db: Pick<Database, 'id'> } = $props();
+
+	const RANGE_LABEL: Record<MetricsRange, () => string> = {
+		'1h': m.db_graph_range_1h,
+		'24h': m.analytics_range_24h,
+		'7d': m.analytics_range_7d,
+		'30d': m.analytics_range_30d
+	};
+	const NOTE: Record<HealthNote['tone'], { icon: Component; class: string }> = {
+		ok: { icon: CircleCheckIcon, class: 'text-success-text' },
+		muted: { icon: MoonIcon, class: 'text-gray-11' },
+		warning: { icon: TriangleAlertIcon, class: 'text-warning-text' },
+		danger: { icon: CircleAlertIcon, class: 'text-danger-text' }
+	};
+
+	let range = $state<MetricsRange>('24h');
+	let active = $state<number>();
+	const metrics = createQuery(() => ({ ...metricsQuery(db.id, range), placeholderData: (p) => p }));
+
+	const view = $derived.by(() => {
+		const data = metrics.data;
+		if (!data) return undefined;
+		const { limits, at } = data;
+		const percent = (value: number) => `${formatNumber(Math.round(value))}%`;
+		const wakes = data.wake_p95_ms.some((v) => v !== null);
+		return {
+			data,
+			notes: healthNotes(data),
+			bands: stateBands(data),
+			markers: annotationMarkers(data),
+			...timeLabels(data.range),
+			charts: [
+				{
+					key: 'cpu',
+					name: m.db_graph_cpu(),
+					hint: m.db_graph_cpu_hint({ cpu: formatNumber(limits.cpu_millis / 1000) }),
+					points: pointsOf(at, data.cpu_millis, (v) => (100 * v) / limits.cpu_millis),
+					format: percent,
+					ceiling: { value: 100, label: m.db_graph_limit() }
+				},
+				{
+					key: 'memory',
+					name: m.db_graph_memory(),
+					hint: m.db_graph_memory_hint({ limit: bytes(limits.memory_bytes) }),
+					points: pointsOf(at, data.memory_bytes),
+					format: (v: number) => bytes(v),
+					ceiling: { value: limits.memory_bytes, label: m.db_graph_limit() }
+				},
+				{
+					key: 'connections',
+					name: m.db_graph_connections(),
+					hint: m.db_graph_connections_hint(),
+					points: pointsOf(at, data.connections),
+					format: formatNumber,
+					tick: compactNumber,
+					integer: true
+				},
+				{
+					key: 'transactions',
+					name: m.db_graph_transactions(),
+					hint: m.db_graph_transactions_hint(),
+					points: pointsOf(at, data.transactions, perMinute(data)),
+					format: (v: number) => formatNumber(Math.round(v * 10) / 10),
+					tick: compactNumber
+				},
+				...(wakes
+					? [
+							{
+								key: 'wake',
+								name: m.db_graph_wake(),
+								hint: m.db_graph_wake_hint(),
+								points: pointsOf(at, data.wake_p95_ms),
+								format: (v: number) => `${formatNumber(Math.round(v / 100) / 10)} s`
+							}
+						]
+					: []),
+				{
+					key: 'storage',
+					name: m.db_graph_storage(),
+					hint: m.db_graph_storage_hint({ quota: bytes(limits.quota_bytes) }),
+					points: pointsOf(at, data.size_bytes),
+					format: (v: number) => bytes(v),
+					ceiling: { value: limits.quota_bytes, label: m.db_graph_quota() }
+				}
+			]
+		};
+	});
+</script>
+
+<section aria-labelledby="db-health" class="grid gap-4" data-testid="db-health">
+	<div class="flex flex-wrap items-end gap-3">
+		<div class="grid min-w-0 flex-1 gap-0.5">
+			<h2 id="db-health" class="text-sm font-semibold">{m.db_health()}</h2>
+			<p class="text-xs text-gray-11">{m.db_health_body()}</p>
+		</div>
+		<fieldset>
+			<legend class="sr-only">{m.analytics_range()}</legend>
+			<div class="inline-flex gap-0.5 rounded-[11px] well p-[3px]">
+				{#each METRICS_RANGES as option (option)}
+					<label
+						class={cn(
+							'inline-flex h-7 cursor-pointer items-center rounded-lg border border-transparent px-3 text-[13px] text-gray-11 transition-colors hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring',
+							range === option &&
+								'border-line bg-card font-medium text-foreground shadow-[var(--elev-xs),var(--edge)]'
+						)}
+					>
+						<input
+							type="radio"
+							name="db-health-range-{db.id}"
+							value={option}
+							checked={range === option}
+							class="sr-only"
+							onchange={() => {
+								range = option;
+								active = undefined;
+							}}
+						/>
+						{RANGE_LABEL[option]()}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+	</div>
+
+	{#if metrics.isPending}
+		<RowsSkeleton rows={4} columns={2} />
+	{:else if metrics.isError}
+		<QueryError error={metrics.error} retry={() => metrics.refetch()} />
+	{:else if view}
+		<ul class="grid gap-1.5" data-testid="db-health-notes">
+			{#each view.notes as note (note.text)}
+				{@const Icon = NOTE[note.tone].icon}
+				<li class="flex items-start gap-2 text-sm">
+					<Icon class={cn('mt-0.5 size-4 shrink-0', NOTE[note.tone].class)} aria-hidden="true" />
+					<span>{note.text}</span>
+				</li>
+			{/each}
+		</ul>
+
+		<div class="grid gap-3 md:grid-cols-2" class:opacity-60={metrics.isPlaceholderData}>
+			{#each view.charts as chart (chart.key)}
+				<div class="card px-4 pt-3 pb-2" data-testid="db-graph-{chart.key}">
+					<AreaChart
+						points={chart.points}
+						name={chart.name}
+						format={chart.format}
+						tick={chart.tick ?? chart.format}
+						integer={chart.integer ?? false}
+						when={view.when}
+						whenLong={view.whenLong}
+						whenHeading={m.chart_time()}
+						height={150}
+						bands={view.bands}
+						markers={view.markers}
+						ceiling={chart.ceiling}
+						bind:active
+					>
+						{#snippet header()}
+							<h3 class="text-[13px] font-medium">{chart.name}</h3>
+							<p class="text-xs text-gray-11">{chart.hint}</p>
+						{/snippet}
+					</AreaChart>
+				</div>
+			{/each}
+		</div>
+
+		{#key range}
+			<ChangesTimeline annotations={view.data.annotations ?? []} />
+		{/key}
+	{/if}
+</section>

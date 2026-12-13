@@ -18,8 +18,8 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { revokeSession, sessionsQuery } from './api';
-	import ChangesTimeline from './ChangesTimeline.svelte';
 	import { useDatabase } from './context.svelte';
+	import DatabaseHealth from './DatabaseHealth.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import LoginDialog from './LoginDialog.svelte';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
@@ -92,6 +92,10 @@
 			<dd class="text-[13px] tabular-nums">{db.postgres_version}</dd>
 		</div>
 	</dl>
+
+	{#if database.gate('view').allowed}
+		<DatabaseHealth {db} />
+	{/if}
 
 	<section aria-labelledby="db-connection" class="grid gap-3">
 		<h2 id="db-connection" class="text-sm font-semibold">{m.db_connection_details()}</h2>
@@ -209,7 +213,6 @@
 		{#await import('./MigrationsSection.svelte') then { default: MigrationsSection }}
 			<MigrationsSection databaseId={db.id} />
 		{/await}
-		<ChangesTimeline databaseId={db.id} />
 	{/if}
 </div>
 
