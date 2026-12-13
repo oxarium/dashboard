@@ -19,10 +19,11 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 	'service.run': m.approvals_action_service_run
 };
 
-/** Actions of the contract draft (iteration 5), not yet in the released schema. */
+/** Actions of the contract drafts (iterations 5 and 8), not yet in the released schema. */
 const DRAFT_ACTION_LABEL: Record<string, () => string> = {
 	'user.ban': m.approvals_action_user_ban,
-	'user.unban': m.approvals_action_user_unban
+	'user.unban': m.approvals_action_user_unban,
+	'migration.cutover': m.approvals_action_migration_cutover
 };
 
 /** Label for an action; one newer than this dashboard shows its code. */

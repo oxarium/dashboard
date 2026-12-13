@@ -11,10 +11,13 @@
 	const r = $derived(approval.resource);
 	const production = $derived(r.environment_kind === 'production');
 	const isDatabase = $derived(approval.action.startsWith('database.'));
+	const isCutover = $derived((approval.action as string) === 'migration.cutover');
 	const href = $derived(
-		isDatabase
-			? to.database(workspace, r.project_id, r.environment_name)
-			: to.variables(workspace, r.project_id, r.environment_name)
+		isCutover
+			? to.projectImports(workspace, r.project_id)
+			: isDatabase
+				? to.database(workspace, r.project_id, r.environment_name)
+				: to.variables(workspace, r.project_id, r.environment_name)
 	);
 </script>
 
@@ -32,7 +35,7 @@
 			</span>
 		{/if}
 	</p>
-	{#if isDatabase && r.detail}
+	{#if (isDatabase || isCutover) && r.detail}
 		<!-- What will happen, from the server (a time, a login, or the start of a query): plain text. -->
 		<p
 			class="line-clamp-3 max-w-prose rounded-md bg-gray-2 px-2 py-1 font-mono text-[12.5px] break-words whitespace-pre-wrap"
