@@ -913,6 +913,208 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The workspace's plan, its tier, price and included usage (WS-05) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Change the plan (owner): an upgrade at once, a downgrade at the start of next month */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        plan: "free" | "pro" | "team";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Usage of a month per meter and project, with what it costs on the plan */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description YYYY-MM in WIB; default the current month */
+                    month?: string;
+                };
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceUsage"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The platform's invoices to this workspace, newest first (admin+) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["PlatformInvoice"][];
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform-invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        /** One invoice with its lines (admin+ of its workspace) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoice_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformInvoice"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/members": {
         parameters: {
             query?: never;
@@ -1412,6 +1614,203 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** List the project's imports, newest first (migration.md) */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Import from Supabase and/or Vercel into a new preview environment (MG-02–MG-04)
+         * @description Creates the preview environment (and, with `supabase`, its database) and queues the import job. Production is not written before an approved cutover. Secrets in the body are write-only. Rate limit: 10 per workspace per hour.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description Queued */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Import"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        /** An import with its report */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    import_id: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Import"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/{import_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an open import (the preview environment stays) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    import_id: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Canceled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Import"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/{import_id}/cutover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the cutover into production (always held for approval, AG-04) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    import_id: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Held for approval (action migration.cutover) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -2181,6 +2580,96 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Node"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/databases/{database_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the latest backup now (restore into a throwaway copy; database.md "Restore verification") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Started */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupVerification"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/nodes/{node_id}/restore-elsewhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore every database of a lost node elsewhere, paid first, one restore at a time per target node (database.md, */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    node_id: components["parameters"]["NodeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queued: the databases in restore order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                database_id: string;
+                                ref: string;
+                                tier: components["schemas"]["DatabaseTier"];
+                            }[];
+                        };
                     };
                 };
                 409: components["responses"]["Problem"];
@@ -3035,6 +3524,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/databases/{database_id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived database from its latest backup (database.md, */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restoring */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/databases/{database_id}/credentials/rotate": {
         parameters: {
             query?: never;
@@ -3628,6 +4158,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The platform's plans (operators) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["PlatformPlan"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/plans/{plan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan: components["schemas"]["PlatformPlanName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a plan's price, included usage, overage prices and fee rate (audited) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    plan: components["schemas"]["PlatformPlanName"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlatformPlanUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformPlan"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a workspace's plan at once, enterprise included (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        plan: "free" | "pro" | "team" | "enterprise";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-invoices/{invoice_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void an open invoice (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoice_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformInvoice"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/databases": {
         parameters: {
             query?: never;
@@ -3777,6 +4486,75 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/databases/{database_id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule an image update or restart in the database's window (database.md, */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MaintenanceRequest"];
+                };
+            };
+            responses: {
+                /** @description Scheduled (urgent: started) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabase"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        /** Cancel maintenance that has not started */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Canceled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminDatabase"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8451,6 +9229,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/databases/{database_id}/annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** What changed a database's behaviour, as graph markers (insights.md, */
+        get: {
+            parameters: {
+                query?: {
+                    range?: components["schemas"]["MetricsRange"];
+                };
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["DatabaseAnnotation"][];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/alerts": {
         parameters: {
             query?: never;
@@ -9055,6 +9878,148 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        PlatformPlanName: "free" | "pro" | "team" | "enterprise" | "self_host";
+        /** @enum {string} */
+        PlatformMeter: "compute" | "database_compute" | "database_storage" | "egress" | "projects" | "analytics_events" | "build_minutes" | "payment_volume";
+        PlatformPlan: {
+            plan: components["schemas"]["PlatformPlanName"];
+            /**
+             * @description The highest resource tier the plan allows; the limits are that tier's (database.md, compute.md)
+             * @enum {string}
+             */
+            tier: "free" | "paid";
+            price_idr: number;
+            /** @enum {string} */
+            price_per: "workspace" | "project";
+            /** @description Usage included per month, by meter (absent: none) */
+            included: {
+                [key: string]: number;
+            };
+            /** @description Rupiah per unit above the included amount, by meter (absent: not billed) */
+            unit_prices: {
+                [key: string]: number;
+            };
+            /** @description Share of live payment volume, e.g. 0.007 */
+            fee_rate: number;
+        };
+        PlatformPlanUpdate: {
+            price_idr: number;
+            /** @enum {string} */
+            price_per: "workspace" | "project";
+            included: {
+                [key: string]: number;
+            };
+            unit_prices: {
+                [key: string]: number;
+            };
+            fee_rate: number;
+        };
+        /** @description The configured limits of one resource tier */
+        TierLimits: {
+            database: {
+                cpu_millis: number;
+                memory_bytes: number;
+                quota_bytes: number;
+                sleep_after_s: number | null;
+                /** @enum {string} */
+                backup: "daily" | "pitr";
+            };
+            compute: {
+                max_cpu_millis: number;
+                max_memory_bytes: number;
+                max_replicas: number;
+                /** @description Idle sleep forced by the tier; null = may run always */
+                sleep_after_s: number | null;
+                max_concurrent_requests: number | null;
+            };
+        };
+        WorkspacePlan: {
+            /** Format: uuid */
+            workspace_id: string;
+            /** @description PLATFORM_BILLING is on (false: plan is self_host) */
+            enabled: boolean;
+            plan: components["schemas"]["PlatformPlan"];
+            /** @description The plans an owner may choose (free, pro, team) with their prices; empty when platform billing is off */
+            choices: components["schemas"]["PlatformPlan"][];
+            /** Format: date-time */
+            since: string;
+            limits: components["schemas"]["TierLimits"];
+            /** @description A downgrade that applies at the start of next month */
+            pending: null | {
+                plan: components["schemas"]["PlatformPlanName"];
+                /** Format: date-time */
+                at: string;
+            };
+        };
+        WorkspaceUsage: {
+            /** Format: uuid */
+            workspace_id: string;
+            /** @example 2026-12 */
+            month: string;
+            /** @description The month is not over */
+            estimate: boolean;
+            /**
+             * Format: date-time
+             * @description Last hourly sample
+             */
+            as_of: string | null;
+            meters: {
+                meter: components["schemas"]["PlatformMeter"];
+                /** @enum {string} */
+                unit: "gib_hours" | "gib_days" | "gib" | "project_days" | "events" | "minutes" | "idr";
+                quantity: number;
+                included: number;
+                /** @description Quantity above the included amount */
+                billable: number;
+                /** @description null = not billed on this plan */
+                unit_price: number | null;
+                charge_idr: number;
+            }[];
+            /** @description Per project, the meters with a quantity */
+            projects: {
+                /** Format: uuid */
+                project_id: string;
+                name: string;
+                quantities: {
+                    [key: string]: number;
+                };
+            }[];
+            lines: components["schemas"]["PlatformInvoiceLine"][];
+            /** @description What the invoice for this month comes (or came) to; 0 when platform billing is off */
+            total_idr: number;
+        };
+        PlatformInvoiceLine: {
+            /** @enum {string} */
+            kind: "plan" | "usage" | "fee";
+            meter?: components["schemas"]["PlatformMeter"];
+            plan?: components["schemas"]["PlatformPlanName"];
+            description: string;
+            quantity: number;
+            unit_price: number;
+            amount_idr: number;
+        };
+        PlatformInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            /** @example OXA-2026-11-000042 */
+            number: string;
+            /** @example 2026-11 */
+            month: string;
+            /** @enum {string} */
+            status: "open" | "paid" | "void";
+            total_idr: number;
+            lines: components["schemas"]["PlatformInvoiceLine"][];
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            voided_at: string | null;
+            void_reason: string | null;
+        };
         Problem: {
             /** @example about:blank */
             type: string;
@@ -9070,7 +10035,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -9090,7 +10055,7 @@ export interface components {
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
             /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered. An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics")[];
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -9482,7 +10447,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover";
             resource: {
                 /** Format: uuid */
                 project_id: string;
@@ -9522,6 +10487,173 @@ export interface components {
             /** @description The requester's X-Change-Reason, if any */
             reason?: string | null;
         };
+        /** @description At least one of supabase and vercel. Secrets are write-only. */
+        ImportRequest: {
+            supabase?: {
+                /** @description postgres[ql]://user:password@host[:port][/db][?sslmode=require|verify-ca|verify-full] */
+                database_url: string;
+                /** @description PEM of the CA that signed the source's certificate (Supabase's own CA) */
+                ca_certificate?: string;
+            };
+            vercel?: {
+                /** @description Used during the import only, never stored */
+                token: string;
+                project: string;
+                team_id?: string;
+            };
+            /**
+             * @description Agent mode (MG-04): ask for the cutover approval when the verification passes
+             * @default false
+             */
+            request_cutover: boolean;
+        };
+        /** @enum {string} */
+        ImportState: "queued" | "importing" | "verifying" | "ready" | "awaiting_approval" | "cutover_queued" | "cutting_over" | "completed" | "failed" | "canceled" | "expired";
+        Import: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /**
+             * Format: uuid
+             * @description null once the preview environment was deleted
+             */
+            preview_environment_id?: string | null;
+            sources: ("supabase" | "vercel")[];
+            state: components["schemas"]["ImportState"];
+            request_cutover: boolean;
+            /**
+             * Format: uuid
+             * @description The pending or last migration.cutover approval
+             */
+            approval_id?: string | null;
+            error?: null | {
+                /** @enum {string} */
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "auth_disabled" | "restore_failed" | "interrupted" | "internal";
+                message: string;
+            };
+            report: components["schemas"]["ImportReport"];
+            created_by: components["schemas"]["Actor"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /**
+             * Format: date-time
+             * @description ready and awaiting_approval: when the import expires
+             */
+            expires_at?: string | null;
+        };
+        ImportPage: {
+            data: components["schemas"]["Import"][];
+            next_cursor: string | null;
+        };
+        /** @description Filled while the import runs (migration.md). Lists are capped and carry truncated. */
+        ImportReport: {
+            database?: {
+                schemas?: string[];
+                tables?: {
+                    schema: string;
+                    name: string;
+                    /** @enum {string} */
+                    status: "imported" | "failed" | "skipped";
+                    rows_read?: number | null;
+                    rows_written?: number | null;
+                    error?: string | null;
+                }[];
+                /** @description Restored counts per kind: enums, sequences, functions, views, constraints, indexes, triggers, defaults */
+                objects?: {
+                    [key: string]: number;
+                };
+                extensions?: {
+                    name: string;
+                    version?: string | null;
+                    /** @enum {string} */
+                    status: "requested" | "installed" | "pending" | "not_allowed" | "builtin";
+                    supabase?: boolean;
+                }[];
+                rls?: {
+                    /** @description schema.table with row level security enabled at the source */
+                    tables?: string[];
+                    policies?: {
+                        schema?: string;
+                        table?: string;
+                        name?: string;
+                        command?: string;
+                        permissive?: boolean;
+                        roles?: string[];
+                        using?: string | null;
+                        with_check?: string | null;
+                    }[];
+                };
+                roles?: {
+                    source?: string;
+                    /** @enum {string} */
+                    mapped_to?: "migration" | "app" | "readonly";
+                    grants?: number;
+                }[];
+                skipped?: {
+                    kind?: string;
+                    name?: string;
+                    reason?: string;
+                }[];
+                failed?: {
+                    kind?: string;
+                    name?: string;
+                    error?: string;
+                }[];
+                truncated?: boolean;
+            };
+            auth?: {
+                /** @description Users at the source */
+                users?: number;
+                importable?: number;
+                with_password?: number;
+                /** @description Users per provider at the source */
+                providers?: {
+                    [key: string]: number;
+                };
+                unsupported_providers?: {
+                    [key: string]: number;
+                };
+                /** @description no_email, invalid_email, duplicate_email, deleted, anonymous */
+                skipped?: {
+                    [key: string]: number;
+                };
+                unsupported_hash?: number;
+            };
+            vercel?: {
+                /** @description id, name, framework, build_command, output_directory, root_directory, install_command */
+                project?: Record<string, never>;
+                /** @description status (created | exists | failed), id, skipped keys */
+                service?: Record<string, never>;
+                variables?: {
+                    key?: string;
+                    targets?: string[];
+                    status?: ("preview" | "staged" | "development_only" | "branch_specific" | "platform" | "managed" | "invalid_key" | "too_large" | "unreadable")[];
+                }[];
+                domains?: {
+                    name?: string;
+                    redirect?: string | null;
+                    /** @enum {string} */
+                    status?: "staged" | "added" | "taken" | "invalid" | "limit";
+                }[];
+            };
+            verification?: {
+                passed?: boolean;
+                checks?: {
+                    /** @enum {string} */
+                    name?: "rows" | "objects" | "extensions" | "rls" | "users" | "variables" | "domains";
+                    /** @enum {string} */
+                    status?: "passed" | "warning" | "failed";
+                    detail?: string;
+                }[];
+            };
+            /** @description Steps done: database, users (inserted, existing), variables, domains; each skipped when a job is retried */
+            cutover?: Record<string, never>;
+        };
         ApprovalPage: {
             data: components["schemas"]["Approval"][];
             next_cursor: string | null;
@@ -9535,7 +10667,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, database.crash_loop, database.disk_high, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -9586,6 +10718,8 @@ export interface components {
             /** @description Sum of resources requested by instances placed here */
             allocated: components["schemas"]["Capacity"];
             usage?: components["schemas"]["Usage"] | null;
+            /** @description Disk at 85 % (until under 80 %); no database placement from 80 % (blog #10) */
+            disk_high?: boolean;
             advertise_address?: string | null;
             overlay_address: string;
             instance_subnet: string;
@@ -9655,6 +10789,12 @@ export interface components {
                 capacity: components["schemas"]["Capacity"];
                 allocated: components["schemas"]["Capacity"];
                 instances: number;
+                /** @description Nodes at 80 % disk or more: no new database placement (blog #10) */
+                disk_full_nodes?: number;
+                /** @description New work may no longer fit (fleet-protocol.md "Add a node") */
+                add_node?: boolean;
+                /** @enum {string|null} */
+                add_node_reason?: "disk" | "memory" | null;
             }[];
             workloads: {
                 total: number;
@@ -9797,7 +10937,7 @@ export interface components {
         /** @enum {string} */
         DatabaseTier: "free" | "paid";
         /** @enum {string} */
-        DatabaseStatus: "provisioning" | "ready" | "sleeping" | "restoring" | "moving" | "failed" | "deleting";
+        DatabaseStatus: "provisioning" | "ready" | "sleeping" | "restoring" | "moving" | "failed" | "deleting" | "archived";
         /** @enum {string} */
         DbRole: "app" | "migration" | "readonly";
         /** @enum {string} */
@@ -9824,6 +10964,18 @@ export interface components {
             connections: number | null;
             /** Format: date-time */
             last_active_at: string | null;
+            /**
+             * Format: date-time
+             * @description A free database nobody uses is archived at this time unless a client connects before (database.md, #44)
+             */
+            reap_at?: string | null;
+            /** Format: date-time */
+            archived_at?: string | null;
+            maintenance_window?: null | components["schemas"]["MaintenanceWindow"];
+            /** @description Traffic-control rules, deny entries as hashes (#37) */
+            traffic?: null | components["schemas"]["TrafficRules"];
+            /** @description Planned maintenance not finished yet (database.md, */
+            maintenance?: null | components["schemas"]["ScheduledMaintenance"];
             /** @description null = never sleeps */
             sleep_after_s: number | null;
             statement_timeout_ms: number;
@@ -9883,6 +11035,63 @@ export interface components {
         };
         UpdateDatabaseRequest: {
             statement_timeout_ms?: number;
+            /** @description null clears it */
+            maintenance_window?: null | components["schemas"]["MaintenanceWindow"];
+            /** @description Traffic-control rules (database.md "Traffic control"); null removes them */
+            traffic?: null | components["schemas"]["TrafficRules"];
+        };
+        TrafficRules: {
+            /**
+             * @default warn
+             * @enum {string}
+             */
+            mode: "warn" | "enforce";
+            classes?: {
+                name: string;
+                application_name?: string;
+                tag?: {
+                    key: string;
+                    value: string;
+                };
+                max_active: number;
+            }[];
+            default?: {
+                max_active: number;
+            } | null;
+            deny?: {
+                hash?: string;
+                sql?: string;
+            }[];
+        };
+        /** @description One hour a week (or every day), UTC */
+        MaintenanceWindow: {
+            /**
+             * @description null = every day
+             * @enum {string|null}
+             */
+            weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun" | null;
+            hour: number;
+        };
+        ScheduledMaintenance: {
+            /** @enum {string} */
+            kind: "image_update" | "restart" | "move";
+            /** @description drain, or the operator's reason */
+            reason: string;
+            /** Format: date-time */
+            starts_at: string;
+            urgent: boolean;
+            started: boolean;
+        };
+        MaintenanceRequest: {
+            /** @enum {string} */
+            kind: "image_update" | "restart";
+            /**
+             * @description At once, without notice and outside the window
+             * @default false
+             */
+            urgent: boolean;
+            /** @description Required when urgent */
+            reason?: string;
         };
         Backup: {
             name: string;
@@ -9900,6 +11109,25 @@ export interface components {
             earliest_restore_at: string | null;
             /** Format: date-time */
             latest_restore_at: string | null;
+            /** @description The last restore verification (paid databases, database.md); absent or null when none */
+            verification?: null | components["schemas"]["BackupVerification"];
+        };
+        BackupVerification: {
+            /** @enum {string} */
+            result: "running" | "passed" | "failed" | "skipped";
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            restore_ms?: number | null;
+            check_ms?: number | null;
+            size_bytes?: number | null;
+            tables?: number | null;
+            rows?: {
+                table: string;
+                rows: number;
+            }[];
+            error?: string | null;
         };
         RestoreTarget: {
             /** Format: date-time */
@@ -10909,7 +12137,7 @@ export interface components {
          * @description `*` = every event
          * @enum {string}
          */
-        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected" | "payment.pending" | "payment.awaiting_review" | "payment.paid" | "payment.failed" | "payment.expired" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.ending" | "subscription.expired" | "subscription.canceled" | "ledger.credited" | "ledger.debited";
+        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected" | "payment.pending" | "payment.awaiting_review" | "payment.paid" | "payment.failed" | "payment.expired" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.ending" | "subscription.expired" | "subscription.canceled" | "ledger.credited" | "ledger.debited" | "database.maintenance_imminent" | "database.maintenance_done" | "database.backup_verification_failed";
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -11553,6 +12781,15 @@ export interface components {
             wake_p95_ms: components["schemas"]["MetricSeries"];
             size_bytes: components["schemas"]["MetricSeries"];
             states: components["schemas"]["ResourceStateSpan"][];
+            annotations?: components["schemas"]["DatabaseAnnotation"][];
+        };
+        DatabaseAnnotation: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "settings" | "restart" | "oom" | "wake" | "move" | "restore" | "backup" | "migration" | "failure" | "archive";
+            summary: string;
+            detail: Record<string, never>;
         };
         /** @enum {string} */
         AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed";
@@ -11692,6 +12929,7 @@ export interface components {
         ProjectId: string;
         EnvironmentId: string;
         AccountId: string;
+        ImportId: string;
         ApprovalId: string;
         SessionId: string;
         Limit: number;
