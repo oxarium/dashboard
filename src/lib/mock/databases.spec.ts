@@ -682,4 +682,39 @@ describe('mock databases: API', () => {
 		as(db, 'Sari');
 		expect((await call(db, 'GET', '/v1/admin/databases')).status).toBe(404);
 	});
+
+	it('keeps a maintenance window, plans work in it and lists what changed', async () => {
+		const db = demoDb();
+		const id = byRef(db, CHECKOUT).id;
+		const patch = (window: unknown) =>
+			call(db, 'PATCH', `/v1/databases/${id}`, { body: { maintenance_window: window } });
+		expect((await patch({ weekday: 'sunday', hour: 2 })).status).toBe(422);
+		expect((await patch({ weekday: 'sun', hour: 24 })).status).toBe(422);
+		expect((await patch({ weekday: 'sun', hour: 2, minute: 0 })).status).toBe(422);
+		const set = await patch({ weekday: 'sun', hour: 2 });
+		expect(set.body.maintenance_window).toEqual({ weekday: 'sun', hour: 2 });
+
+		const plan = (body: unknown) =>
+			call(db, 'POST', `/v1/admin/databases/${id}/maintenance`, { body });
+		expect((await plan({ kind: 'restart', urgent: true })).status).toBe(422);
+		const planned = await plan({ kind: 'restart' });
+		expect(planned.status).toBe(200);
+		const work = planned.body.maintenance as { starts_at: string; started: boolean };
+		const start = new Date(work.starts_at);
+		expect([start.getUTCDay(), start.getUTCHours(), start.getUTCMinutes()]).toEqual([0, 2, 0]);
+		expect(start.getTime() - Date.now()).toBeGreaterThan(9 * 60_000);
+		expect(work.started).toBe(false);
+		expect((await plan({ kind: 'restart' })).status).toBe(409);
+
+		const canceled = await call(db, 'DELETE', `/v1/admin/databases/${id}/maintenance`);
+		expect(canceled.body.maintenance).toBeNull();
+		expect((await call(db, 'DELETE', `/v1/admin/databases/${id}/maintenance`)).status).toBe(409);
+
+		const changes = await call(db, 'GET', `/v1/databases/${id}/annotations?range=24h`);
+		const settings = changes.body.data?.find((a) => a.kind === 'settings');
+		expect(settings?.detail).toMatchObject({
+			maintenance_window: { from: null, to: { weekday: 'sun', hour: 2 } }
+		});
+		expect((await call(db, 'GET', `/v1/databases/${id}/annotations?range=1y`)).status).toBe(422);
+	});
 });

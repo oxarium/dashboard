@@ -24,10 +24,12 @@ import type {
 	EnvironmentKind,
 	ExtensionName,
 	InstanceState,
+	MaintenanceWindow,
 	NodeStatus,
 	Pool,
 	RestoreTarget,
 	Role,
+	ScheduledMaintenance,
 	TokenScope,
 	UnschedulableReason,
 	WorkspaceDatabaseGrant
@@ -268,6 +270,10 @@ export type MockDatabase = {
 	retention_failed?: { at: string; error: string };
 	/** Restore into a new database (#30): the source and the point. */
 	restored_from?: { database_id: string; ref: string; target: RestoreTarget };
+	/** The hour a week planned work may start in (#35); absent or null: none. */
+	maintenance_window?: MaintenanceWindow | null;
+	/** Planned work not finished yet (#35). */
+	maintenance?: ScheduledMaintenance | null;
 	created_at: string;
 };
 export type MockDbSession = {

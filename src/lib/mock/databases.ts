@@ -715,6 +715,8 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 					: database.backups.reduce((sum, b) => sum + b.size_bytes, 0)
 		},
 		restored_from: database.restored_from ?? null,
+		maintenance_window: database.maintenance_window ?? null,
+		maintenance: database.maintenance ?? null,
 		created_at: database.created_at
 	};
 }

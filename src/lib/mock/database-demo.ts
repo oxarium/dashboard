@@ -86,6 +86,20 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 	} satisfies Partial<MockDatabase>);
 	storefront.instance = newInstance(db, node('db-paid-1'), now - 18 * DAY, 'running');
 	daily(storefront, 7, 22 * HOUR);
+	// A window on Sunday evening UTC (Monday 02:00 in Jakarta) and a Postgres update planned in it.
+	storefront.maintenance_window = { weekday: 'sun', hour: 19 };
+	const sunday = new Date(now + 10 * MIN);
+	sunday.setUTCHours(19, 0, 0, 0);
+	while (sunday.getTime() < now + 10 * MIN || sunday.getUTCDay() !== 0) {
+		sunday.setUTCDate(sunday.getUTCDate() + 1);
+	}
+	storefront.maintenance = {
+		kind: 'image_update',
+		reason: 'Postgres 18.2: security fix',
+		starts_at: iso(sunday.getTime()),
+		urgent: false,
+		started: false
+	};
 
 	// Storefront preview: asleep since the afternoon.
 	const preview = make('Storefront', 'preview', 'p7d2m9w4c6h1qa', 41 * DAY, 'storefront');
@@ -257,6 +271,16 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 			{ from: 'db-free-1', to: 'db-paid-1', force: false },
 			null
 		),
+		event(ago(5 * DAY), owner, 'database.settings_updated', storefront, {
+			environment: 'production',
+			statement_timeout_ms: { from: 30_000, to: 60_000 }
+		}),
+		event(ago(4 * DAY), SYSTEM_ACTOR, 'database.oom_killed', storefront, {
+			environment: 'production'
+		}),
+		event(ago(4 * DAY - 20_000), SYSTEM_ACTOR, 'database.crash_loop', storefront, {
+			environment: 'production'
+		}),
 		event(ago(6 * DAY), owner, 'database.credentials_rotated', storefront, {
 			environment: 'production',
 			role: 'app'

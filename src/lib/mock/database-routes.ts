@@ -7,7 +7,9 @@ import type {
 	DatabaseTier,
 	DbRole,
 	ExtensionName,
+	DatabaseAnnotation,
 	GrantPrivilege,
+	MaintenanceWindow,
 	RestoreTarget,
 	Role,
 	WorkspaceDatabaseGrant
@@ -87,6 +89,86 @@ const HOUR = 3_600_000;
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ------------------------------------------------------------------ lookups and permissions
+
+// ------------------------------------------------------------------ maintenance (#34, #35)
+
+const WEEKDAY_INDEX = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 } as const;
+const NOTICE_MS = 10 * 60_000;
+const RANGE_MS = { '1h': 3600_000, '24h': DAY, '7d': 7 * DAY, '30d': 30 * DAY } as const;
+
+/** A valid window, null (clears it) or undefined (not sent); anything else is a 422. */
+function parseWindow(value: unknown): MaintenanceWindow | null | undefined {
+	if (value === undefined || value === null) return value;
+	const ok =
+		typeof value === 'object' &&
+		Object.keys(value).every((key) => key === 'weekday' || key === 'hour') &&
+		'hour' in value &&
+		Number.isInteger(value.hour) &&
+		(value.hour as number) >= 0 &&
+		(value.hour as number) <= 23 &&
+		'weekday' in value &&
+		(value.weekday === null ||
+			(typeof value.weekday === 'string' && value.weekday in WEEKDAY_INDEX));
+	validate([['maintenance_window', ok, 'invalid_format']]);
+	return value as MaintenanceWindow;
+}
+
+/** The next start of the window at least the notice ahead; with no window, the notice itself. */
+function nextWindowStart(window: MaintenanceWindow | null | undefined, now: number): number {
+	const earliest = now + NOTICE_MS;
+	if (!window) return earliest;
+	const start = new Date(earliest);
+	start.setUTCMinutes(0, 0, 0);
+	start.setUTCHours(window.hour);
+	while (
+		start.getTime() < earliest ||
+		(window.weekday !== null && start.getUTCDay() !== WEEKDAY_INDEX[window.weekday])
+	) {
+		start.setUTCDate(start.getUTCDate() + 1);
+	}
+	return start.getTime();
+}
+
+/** An audit event as a graph marker, like the backend's `annotation_of`. */
+function annotationOf(
+	action: string,
+	meta: Record<string, unknown>
+): Pick<DatabaseAnnotation, 'kind' | 'summary'> | null {
+	const changed = Object.keys(meta).filter((key) => {
+		const value = meta[key];
+		return typeof value === 'object' && value !== null && 'to' in value;
+	});
+	switch (action) {
+		case 'database.updated':
+		case 'database.settings_updated':
+			return { kind: 'settings', summary: `Settings changed: ${changed.join(', ')}` };
+		case 'database.extension_added':
+			return { kind: 'settings', summary: `Extension ${String(meta.extension)} added` };
+		case 'database.extension_removed':
+			return { kind: 'settings', summary: `Extension ${String(meta.extension)} removed` };
+		case 'database.maintenance_done':
+			return {
+				kind: 'restart',
+				summary: `${meta.kind === 'image_update' ? 'Image update' : 'Restart'} (${String(meta.result)})`
+			};
+		case 'database.tier_changed':
+			return { kind: 'settings', summary: 'Tier changed' };
+		case 'database.crash_loop':
+			return { kind: 'restart', summary: 'Restarting after crashes' };
+		case 'database.oom_killed':
+			return { kind: 'oom', summary: 'Out of memory: Postgres was killed' };
+		case 'database.moved':
+			return { kind: 'move', summary: 'Moved to another server' };
+		case 'database.restored':
+			return { kind: 'restore', summary: 'Restored' };
+		case 'database.migrations_applied':
+			return { kind: 'migration', summary: 'Migrations applied' };
+		case 'database.failed':
+			return { kind: 'failure', summary: 'Failed' };
+		default:
+			return null;
+	}
+}
 
 const resourceOf = (database: MockDatabase) => ({
 	type: 'database',
@@ -480,6 +562,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			const database = databaseOr404(ctx);
 			authorize(ctx, database, 'admin', true);
 			const timeout = ctx.body.statement_timeout_ms;
+			const window = parseWindow(ctx.body.maintenance_window);
 			validate([
 				[
 					'statement_timeout_ms',
@@ -496,6 +579,13 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				database.statement_timeout_ms = timeout;
 				auditDatabase(ctx, database, 'database.settings_updated', {
 					statement_timeout_ms: { from, to: timeout }
+				});
+			}
+			const current = database.maintenance_window ?? null;
+			if (window !== undefined && JSON.stringify(window) !== JSON.stringify(current)) {
+				database.maintenance_window = window;
+				auditDatabase(ctx, database, 'database.settings_updated', {
+					maintenance_window: { from: current, to: window }
 				});
 			}
 			return json(200, databaseView(ctx.db, database));
@@ -522,6 +612,37 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			ctx.db.db_sessions = ctx.db.db_sessions.filter((s) => s.database_id !== database.id);
 			auditDatabase(ctx, database, 'database.deleted');
 			return empty();
+		}
+	],
+
+	[
+		'GET',
+		'/v1/databases/:database/annotations',
+		(ctx) => {
+			requireAccount(ctx);
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'read', false);
+			const range = (ctx.url.searchParams.get('range') ?? '24h') as keyof typeof RANGE_MS;
+			validate([['range', range in RANGE_MS, 'invalid_format']]);
+			const since = Date.now() - RANGE_MS[range];
+			const marks: DatabaseAnnotation[] = [];
+			for (const event of ctx.db.audit) {
+				if (event.resource?.type !== 'database' || event.resource.id !== database.id) continue;
+				if (Date.parse(event.occurred_at) < since) continue;
+				const mark = annotationOf(event.action, event.metadata);
+				if (mark) marks.push({ at: event.occurred_at, ...mark, detail: event.metadata as never });
+			}
+			for (const backup of database.backups) {
+				if (Date.parse(backup.finished_at) < since) continue;
+				marks.push({
+					at: backup.finished_at,
+					kind: 'backup',
+					summary: `Backup ${backup.name}`,
+					detail: { name: backup.name, size_bytes: backup.size_bytes } as never
+				});
+			}
+			marks.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+			return json(200, { data: marks.slice(-500) });
 		}
 	],
 
@@ -1102,6 +1223,58 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 					metadata: { sleep_after_s: { from, to: sleep } }
 				});
 			}
+			return json(200, adminDatabaseView(ctx.db, database));
+		}
+	],
+	[
+		'POST',
+		'/v1/admin/databases/:database/maintenance',
+		(ctx) => {
+			requireOperator(ctx);
+			const database = ctx.db.databases.find((d) => d.id === ctx.params.database);
+			if (!database) return fail(404, 'not_found');
+			const kind = ctx.body.kind;
+			const urgent = ctx.body.urgent ?? false;
+			const reason = typeof ctx.body.reason === 'string' ? ctx.body.reason.trim() : '';
+			validate([
+				['kind', kind === 'image_update' || kind === 'restart', 'invalid_format'],
+				['urgent', typeof urgent === 'boolean', 'invalid_format'],
+				['reason', !urgent || reason.length > 0, 'required']
+			]);
+			if (database.maintenance || (BUSY as readonly string[]).includes(database.status)) {
+				fail(409, 'database_busy');
+			}
+			const now = Date.now();
+			database.maintenance = {
+				kind: kind as 'image_update' | 'restart',
+				reason,
+				starts_at: new Date(
+					urgent ? now : nextWindowStart(database.maintenance_window, now)
+				).toISOString(),
+				urgent: urgent as boolean,
+				started: urgent as boolean
+			};
+			auditDatabase(
+				ctx,
+				database,
+				urgent ? 'database.maintenance_urgent' : 'database.maintenance_scheduled',
+				{ ...database.maintenance }
+			);
+			return json(200, adminDatabaseView(ctx.db, database));
+		}
+	],
+	[
+		'DELETE',
+		'/v1/admin/databases/:database/maintenance',
+		(ctx) => {
+			requireOperator(ctx);
+			const database = ctx.db.databases.find((d) => d.id === ctx.params.database);
+			if (!database) return fail(404, 'not_found');
+			if (!database.maintenance || database.maintenance.started) fail(409, 'conflict');
+			auditDatabase(ctx, database, 'database.maintenance_canceled', {
+				kind: database.maintenance?.kind
+			});
+			database.maintenance = null;
 			return json(200, adminDatabaseView(ctx.db, database));
 		}
 	],
