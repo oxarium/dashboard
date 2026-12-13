@@ -8,6 +8,14 @@ import ts from 'typescript-eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+// Type-aware rules in components are the expensive part of linting: the parser hands
+// TypeScript a generated version of each `.svelte` file, so the type program is rebuilt once
+// per component (about a second each, and 3 GB for the whole tree). `npm run lint` therefore
+// runs them on TypeScript files only (`.ts` and `.svelte.ts`, where the logic lives), and
+// `npm run lint:deep` (LINT_DEEP=1) runs them in components too, once per finished piece.
+// Components are still type-checked on every run by svelte-check (`npm run check`).
+const deep = process.env.LINT_DEEP === '1';
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	{
@@ -27,7 +35,13 @@ export default defineConfig(
 	svelte.configs.prettier,
 	{
 		languageOptions: {
-			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+			// One set of options for every typed file: typescript-eslint keeps one type program
+			// per distinct set.
+			parserOptions: {
+				projectService: true,
+				tsconfigRootDir: import.meta.dirname,
+				...(deep ? { extraFileExtensions: ['.svelte'] } : {})
+			},
 			globals: { ...globals.browser, ...globals.node }
 		},
 		rules: {
@@ -54,14 +68,23 @@ export default defineConfig(
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
-		languageOptions: {
-			parserOptions: {
-				projectService: true,
-				extraFileExtensions: ['.svelte'],
-				parser: ts.parser
-			}
-		}
+		languageOptions: { parserOptions: { parser: ts.parser } }
 	},
+	...(deep
+		? []
+		: [
+				{ files: ['**/*.svelte'], ...ts.configs.disableTypeChecked },
+				{
+					files: ['**/*.svelte'],
+					rules: {
+						// The typed version of this rule is off with the others; keep the plain one.
+						'no-implied-eval': 'error',
+						// Knows that `to.*()` and `withQuery()` return resolved paths only from their
+						// types; without them every link is reported. Checked by lint:deep.
+						'svelte/no-navigation-without-resolve': 'off'
+					}
+				}
+			]),
 	{
 		// typescript-eslint cannot resolve types exported by .svelte files (components, snippets,
 		// module exports), so these report false positives there. svelte-check, which understands
