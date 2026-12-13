@@ -19,6 +19,7 @@ export const to = {
 	workspaceSettings: (ws: string) => resolve('/(app)/w/[ws]/settings', { ws }),
 	workspaceAuth: (ws: string) => resolve('/(app)/w/[ws]/sign-in', { ws }),
 	workspaceBilling: (ws: string) => resolve('/(app)/w/[ws]/billing', { ws }),
+	workspacePlan: (ws: string) => resolve('/(app)/w/[ws]/plan', { ws }),
 	ledgers: (ws: string) => resolve('/(app)/w/[ws]/ledgers', { ws }),
 	ledger: (ws: string, ledger: string) => resolve('/(app)/w/[ws]/ledgers/[ledger]', { ws, ledger }),
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),

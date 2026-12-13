@@ -94,6 +94,12 @@ const WORKSPACE_NAV: Definition[] = [
 		feature: 'tokens',
 		role: 'admin'
 	},
+	{
+		id: 'workspace-plan',
+		label: m.nav_plan,
+		href: to.workspacePlan,
+		icon: 'chart-no-axes-column'
+	},
 	{ id: 'settings', label: m.nav_settings, href: to.workspaceSettings, icon: 'settings' }
 ];
 
