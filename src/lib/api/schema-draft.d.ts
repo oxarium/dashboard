@@ -10605,6 +10605,10 @@ export interface components {
                     error?: string;
                 }[];
                 truncated?: boolean;
+                /** @description The preview restore committed */
+                restored?: boolean;
+                /** @description Present (true) only between storing the counts and the commit; see migration.md "Resource and lifecycle" */
+                committing?: boolean;
             };
             auth?: {
                 /** @description Users at the source */
@@ -10667,7 +10671,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -12769,6 +12773,14 @@ export interface components {
         DatabaseMetrics: {
             /** Format: uuid */
             database_id: string;
+            /** @description What the database may use now, to draw each series against its ceiling */
+            limits: {
+                cpu_millis: number;
+                /** Format: int64 */
+                memory_bytes: number;
+                /** Format: int64 */
+                quota_bytes: number;
+            };
             range: components["schemas"]["MetricsRange"];
             /** @enum {integer} */
             step_s: 60 | 600 | 3600;

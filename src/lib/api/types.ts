@@ -93,6 +93,7 @@ export type ScheduledMaintenance = DraftComponents['schemas']['ScheduledMaintena
 export type DatabaseAnnotation = DraftComponents['schemas']['DatabaseAnnotation'];
 export type AnnotationKind = DatabaseAnnotation['kind'];
 export type MetricsRange = DraftComponents['schemas']['MetricsRange'];
+export type DatabaseMetrics = DraftComponents['schemas']['DatabaseMetrics'];
 export type DatabaseList = S['DatabaseList'];
 export type Backup = S['Backup'];
 export type BackupList = S['BackupList'];
