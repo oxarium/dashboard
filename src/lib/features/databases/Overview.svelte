@@ -18,6 +18,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { revokeSession, sessionsQuery } from './api';
+	import ChangesTimeline from './ChangesTimeline.svelte';
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import LoginDialog from './LoginDialog.svelte';
@@ -208,6 +209,7 @@
 		{#await import('./MigrationsSection.svelte') then { default: MigrationsSection }}
 			<MigrationsSection databaseId={db.id} />
 		{/await}
+		<ChangesTimeline databaseId={db.id} />
 	{/if}
 </div>
 
