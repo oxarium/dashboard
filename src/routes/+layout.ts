@@ -1,4 +1,4 @@
-import { toApiError } from '#lib/api/errors.js';
+import { loadErrorCopy, toApiError } from '#lib/api/errors.js';
 import { queryClient } from '#lib/api/query-client.js';
 import { metaQuery } from '#lib/features/workspace/api.js';
 import { redirect } from '@sveltejs/kit';
@@ -15,6 +15,7 @@ export const load: LayoutLoad = async ({ url }) => {
 	try {
 		meta = await queryClient.ensureQueryData(metaQuery());
 	} catch (error) {
+		await loadErrorCopy();
 		return { apiError: toApiError(error).code };
 	}
 

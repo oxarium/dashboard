@@ -1,5 +1,5 @@
 import { PUBLIC_API_URL } from '$app/env/public';
-import { toApiError } from '#lib/api/errors.js';
+import { loadErrorCopy, toApiError } from '#lib/api/errors.js';
 
 /** What the customer may upload as proof of a transfer (the contract's `content_type`). */
 export type ProofKind = 'image/jpeg' | 'image/png' | 'application/pdf';
@@ -54,6 +54,7 @@ export async function fetchProof(
 	);
 	if (!response.ok) {
 		const problem: unknown = await response.json().catch(() => undefined);
+		await loadErrorCopy();
 		throw toApiError(problem, response);
 	}
 	if (Number(response.headers.get('content-length') ?? 0) > PROOF_MAX_BYTES) {

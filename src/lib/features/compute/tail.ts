@@ -1,5 +1,5 @@
 import { PUBLIC_API_URL } from '$app/env/public';
-import { toApiError } from '#lib/api/errors.js';
+import { loadErrorCopy, toApiError } from '#lib/api/errors.js';
 import type { LogLine } from './api';
 
 export interface SseEvent {
@@ -90,6 +90,7 @@ export function openTail(
 				} catch {
 					problem = undefined;
 				}
+				await loadErrorCopy();
 				handlers.refused(toApiError(problem, response));
 				return;
 			}

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { TOKEN_SCOPES } from '#lib/api/types.js';
+import '#lib/api/error-copy.js';
 import { errorMessage } from '#lib/api/errors.js';
 import { withLocale } from '#lib/i18n/test-locale.js';
 import { locales } from '#lib/paraglide/runtime.js';

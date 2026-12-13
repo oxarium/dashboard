@@ -31,8 +31,11 @@ export class ApiError extends Error {
 		requestId?: string;
 		postgres?: PostgresError;
 	}) {
-		super(errorMessage(init.code));
+		super();
 		this.name = 'ApiError';
+		// Read when shown, not when built: the sentences may load a moment after the error was
+		// made, and the language may change while it is on screen.
+		Object.defineProperty(this, 'message', { get: () => errorMessage(this.code) });
 		this.status = init.status;
 		this.code = init.code;
 		this.problem = init.problem ?? init.code;
@@ -56,50 +59,72 @@ export type PostgresError = {
 };
 
 /**
- * Copy for the codes any screen can meet. A code only one area answers with (the SQL console,
- * the Servers area, first-time setup) is added by that area's API module with `addErrorCopy`,
- * so its sentences load with the area instead of with every page.
+ * The codes any screen can meet. Their sentences are in `./error-copy`, which loads when the
+ * first request fails (`loadErrorCopy`): every page needs the names to tell errors apart, only
+ * a failure needs the words. A code only one area answers with (the SQL console, the Servers
+ * area, first-time setup) is added by that area's API module with `addErrorCopy`, so its
+ * sentences load with the area.
  */
+export const CORE_CODES = [
+	'bad_request',
+	'validation_failed',
+	'unauthenticated',
+	'invalid_credentials',
+	'mfa_invalid',
+	'session_expired',
+	'csrf_rejected',
+	'forbidden',
+	'not_found',
+	'overloaded',
+	'conflict',
+	'name_taken',
+	'email_taken',
+	'sign_in_required',
+	'last_owner',
+	'confirmation_mismatch',
+	'production_protected',
+	'approval_not_pending',
+	'mfa_setup_required',
+	'variable_managed',
+	'database_busy',
+	'database_not_ready',
+	'approval_invalid',
+	'rate_limited',
+	'payload_too_large',
+	'internal'
+] as const satisfies readonly ErrorCode[];
+
+// Always here: what to say when nothing could be loaded at all.
 const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
-	bad_request: m.error_bad_request,
-	validation_failed: m.error_validation_failed,
-	unauthenticated: m.error_unauthenticated,
-	invalid_credentials: m.error_invalid_credentials,
-	mfa_invalid: m.error_mfa_invalid,
-	session_expired: m.error_session_expired,
-	csrf_rejected: m.error_csrf_rejected,
-	forbidden: m.error_forbidden,
-	not_found: m.error_not_found,
-	overloaded: m.error_overloaded,
-	conflict: m.error_conflict,
-	name_taken: m.error_name_taken,
-	email_taken: m.error_email_taken,
-	sign_in_required: m.error_sign_in_required,
-	last_owner: m.error_last_owner,
-	confirmation_mismatch: m.error_confirmation_mismatch,
-	production_protected: m.error_production_protected,
-	approval_not_pending: m.error_approval_not_pending,
-	mfa_setup_required: m.error_mfa_setup_required,
-	variable_managed: m.error_variable_managed,
-	database_busy: m.error_database_busy,
-	database_not_ready: m.error_database_not_ready,
-	approval_invalid: m.error_approval_invalid,
-	rate_limited: m.error_rate_limited,
-	payload_too_large: m.error_payload_too_large,
-	internal: m.error_internal,
 	network: m.error_network,
 	unknown: m.error_unknown
 };
+const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown']);
+const FIELD_COPY: Record<string, (field: string) => string> = {};
 
-export function addErrorCopy(copy: Partial<Record<ErrorCode, () => string>>): void {
+export function addErrorCopy(
+	copy: Partial<Record<ErrorCode, () => string>>,
+	fields: Record<string, (field: string) => string> = {}
+): void {
 	Object.assign(CODE_COPY, copy);
+	Object.assign(FIELD_COPY, fields);
+	for (const code of Object.keys(copy)) KNOWN.add(code);
 }
 
-/** Every code that has copy right now (what is loaded decides). */
-export const errorCodes = () => Object.keys(CODE_COPY) as ErrorCode[];
+let copy: Promise<unknown> | undefined;
+/**
+ * Loads the sentences for the core codes; await it before building an error from a response.
+ * Offline it cannot load: the error then reads as the network failure it is.
+ */
+export function loadErrorCopy(): Promise<unknown> {
+	return (copy ??= import('./error-copy.js').catch(() => (copy = undefined)));
+}
+
+/** Every code known right now (what is loaded decides for the areas' own codes). */
+export const errorCodes = () => [...KNOWN] as ErrorCode[];
 
 export function isKnownCode(code: unknown): code is ErrorCode {
-	return typeof code === 'string' && Object.hasOwn(CODE_COPY, code);
+	return typeof code === 'string' && KNOWN.has(code);
 }
 
 /** One short sentence: what happened and what to do. */
@@ -107,21 +132,9 @@ export function errorMessage(code: ErrorCode): string {
 	return (CODE_COPY[code] ?? m.error_unknown)();
 }
 
-const FIELD_COPY: Record<string, (field: string) => string> = {
-	required: () => m.field_required(),
-	too_short: (field) =>
-		field.includes('password') ? m.field_password_too_short() : m.field_too_short(),
-	too_long: () => m.field_too_long(),
-	invalid_format: (field) =>
-		field.includes('email') ? m.field_email_invalid() : m.field_invalid_format(),
-	taken: () => m.field_taken(),
-	private_address: () => m.field_private_address(),
-	tier_limit: () => m.compute_scale_tier_limit()
-};
-
 /** Copy for a field-level error code from `Problem.errors[]`. Unknown codes get a generic message. */
 export function fieldMessage(field: string, code: string): string {
-	return (FIELD_COPY[code] ?? (() => m.field_invalid_format()))(field);
+	return (FIELD_COPY[code] ?? FIELD_COPY.invalid_format ?? m.error_unknown)(field);
 }
 
 function isProblem(value: unknown): value is Problem {

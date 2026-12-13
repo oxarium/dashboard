@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 // The areas that add their own codes (see `addErrorCopy`): with them loaded, the contract is covered.
+import './error-copy';
 import '#lib/features/auth/setup-errors.js';
 import '#lib/features/compute/errors.js';
 import '#lib/features/databases/api.js';
@@ -15,6 +16,7 @@ import {
 	fieldMessage,
 	hasCode,
 	isKnownCode,
+	loadErrorCopy,
 	notOnServer,
 	statusFallback,
 	toApiError
@@ -224,5 +226,34 @@ describe('query_failed', () => {
 			position: undefined,
 			message: undefined
 		});
+	});
+});
+
+describe('sentences that load on the first failure', () => {
+	it('knows the core codes by name before their sentences are loaded', async () => {
+		vi.resetModules();
+		const fresh = await import('./errors');
+		// The code is kept (screens branch on it); only the words are the generic ones so far.
+		const early = fresh.toApiError({ status: 409, code: 'name_taken', title: 'x' });
+		expect(early.code).toBe('name_taken');
+		expect(early.message).toBe(fresh.errorMessage('unknown'));
+		expect(fresh.toApiError(new TypeError('Failed to fetch')).message).toBe(
+			fresh.errorMessage('network')
+		);
+
+		// Once loaded, the same error object reads as its own sentence.
+		await fresh.loadErrorCopy();
+		expect(early.message).not.toBe(fresh.errorMessage('unknown'));
+		expect(early.message).toBe(fresh.errorMessage('name_taken'));
+	});
+
+	it('loads once', () => {
+		expect(loadErrorCopy()).toBe(loadErrorCopy());
+	});
+
+	it('an error follows the language it is read in', () => {
+		const error = toApiError({ status: 403, code: 'forbidden', title: 'x' });
+		const read = locales.map((locale) => withLocale(locale, () => error.message));
+		expect(new Set(read).size).toBe(locales.length);
 	});
 });

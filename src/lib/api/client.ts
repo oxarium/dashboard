@@ -1,6 +1,6 @@
 import { PUBLIC_API_URL } from '$app/env/public';
 import type { Client } from 'openapi-fetch';
-import { ApiError, toApiError } from './errors';
+import { ApiError, loadErrorCopy, toApiError } from './errors';
 import type { paths } from './schema';
 import type { paths as draftPaths } from './schema-draft';
 
@@ -124,16 +124,22 @@ export const draftApi = api as unknown as Methods<draftPaths>;
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
+/** The ApiError of a failed call, with its sentences loaded. */
+async function failure(error: unknown, response?: Response): Promise<ApiError> {
+	await loadErrorCopy();
+	return toApiError(error, response);
+}
+
 /** Awaits an API call and returns its data, or throws an ApiError. */
 export async function unwrap<T>(call: Promise<Result<T>>): Promise<T> {
 	let result: Result<T>;
 	try {
 		result = await call;
 	} catch (error) {
-		throw toApiError(error);
+		throw await failure(error);
 	}
 	if (result.error !== undefined || !result.response.ok) {
-		throw toApiError(result.error, result.response);
+		throw await failure(result.error, result.response);
 	}
 	return result.data as T;
 }
@@ -146,10 +152,10 @@ export async function unwrapWithStatus<T>(
 	try {
 		result = await call;
 	} catch (error) {
-		throw toApiError(error);
+		throw await failure(error);
 	}
 	if (result.error !== undefined || !result.response.ok) {
-		throw toApiError(result.error, result.response);
+		throw await failure(result.error, result.response);
 	}
 	return { status: result.response.status, data: result.data as T };
 }
