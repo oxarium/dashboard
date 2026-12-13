@@ -23,7 +23,7 @@
 	import type { StatusView, Tone } from '#lib/features/fleet/status.js';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { projectSummaryQuery } from '#lib/features/projects/api.js';
+	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { rememberEnvironment } from '#lib/features/shell/current-env.svelte.js';
 	import { compactMoney, compactNumber, change, formatNumber } from '#lib/i18n/format.js';

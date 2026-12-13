@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectSummary } from '#lib/api/types.js';
-import { summaryMoving } from './api';
+import { summaryMoving } from './summary';
 
 vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' }));
 
