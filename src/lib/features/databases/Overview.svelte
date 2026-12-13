@@ -96,13 +96,16 @@
 			{#each [{ label: m.db_host(), value: db.connection.host }, { label: m.field_port(), value: String(db.connection.port) }, { label: m.db_database_name(), value: db.connection.database }] as row (row.label)}
 				<div class="flex items-center gap-3 px-4 py-2">
 					<dt class="w-28 shrink-0 text-gray-11">{row.label}</dt>
-					<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</dd>
-					<CopyButton
-						value={row.value}
-						label={m.db_copy_named({ name: row.label })}
-						variant="ghost"
-						size="icon-sm"
-					/>
+					<!-- The copy button sits inside the value: a list group takes only terms and values. -->
+					<dd class="flex min-w-0 flex-1 items-center gap-3">
+						<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</span>
+						<CopyButton
+							value={row.value}
+							label={m.db_copy_named({ name: row.label })}
+							variant="ghost"
+							size="icon-sm"
+						/>
+					</dd>
 				</div>
 			{/each}
 			{#each users as [role, user] (role)}
@@ -110,13 +113,15 @@
 					<dt class="w-28 shrink-0 text-gray-11">
 						{m.field_user()} <span class="font-mono text-[12.5px]">{role}</span>
 					</dt>
-					<dd class="min-w-0 flex-1 truncate font-mono text-[13px]" title={user}>{user}</dd>
-					<CopyButton
-						value={user}
-						label={m.db_copy_named({ name: user })}
-						variant="ghost"
-						size="icon-sm"
-					/>
+					<dd class="flex min-w-0 flex-1 items-center gap-3">
+						<span class="min-w-0 flex-1 truncate font-mono text-[13px]" title={user}>{user}</span>
+						<CopyButton
+							value={user}
+							label={m.db_copy_named({ name: user })}
+							variant="ghost"
+							size="icon-sm"
+						/>
+					</dd>
 				</div>
 			{/each}
 		</dl>
