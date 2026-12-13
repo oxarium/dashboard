@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto, replaceState } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Meta } from '#lib/api/types.js';
@@ -16,6 +16,16 @@
 	import { to, withQuery } from '#lib/routes.js';
 
 	const values = $state({ setup_token: '', name: '', email: '', password: '', workspace_name: '' });
+
+	// The installer prints a link with the token in the fragment (`/setup#token=…`), which browsers
+	// never send to a server. Take it into the form and out of the address bar and history.
+	afterNavigate(({ to }) => {
+		const url = to?.url;
+		const token = url && new URLSearchParams(url.hash.slice(1)).get('token');
+		if (!url || !token) return;
+		values.setup_token = token;
+		replaceState(url.pathname + url.search, {});
+	});
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
