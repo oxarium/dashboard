@@ -840,7 +840,10 @@ export const billingRoutes: [method: string, pattern: string, handler: Handler][
 			if (!['paid', 'partially_refunded'].includes(item.status)) fail(409, 'conflict');
 			const amount = Number(ctx.body.amount);
 			const reason = str(ctx.body, 'reason').trim();
+			// Like the server (not yet in the contract): a refund needs an Idempotency-Key.
+			const key = ctx.req.headers.get('idempotency-key') ?? '';
 			validate([
+				['Idempotency-Key', key.length >= 8 && key.length <= 100, 'required'],
 				[
 					'amount',
 					Number.isInteger(amount) && amount >= 1 && amount <= item.amount - item.refunded_amount,

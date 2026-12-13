@@ -274,16 +274,24 @@ export const reviewPayment = (
 		})
 	);
 
-/** Records a refund made outside the platform (at the provider, or by bank transfer). */
+/**
+ * Records a refund made outside the platform (at the provider, or by bank transfer). `key`
+ * makes a repeat of the same refund harmless: the server requires an `Idempotency-Key` here,
+ * which the contract does not list yet (reported to the lead), hence the cast.
+ */
 export const markRefunded = (
 	projectId: string,
 	paymentId: string,
+	key: string,
 	amount: number,
 	reason: string
 ) =>
 	unwrap(
 		draftApi.POST('/v1/projects/{project_id}/payments/{payment_id}/mark-refunded', {
-			params: { path: { project_id: projectId, payment_id: paymentId } },
+			params: {
+				path: { project_id: projectId, payment_id: paymentId },
+				header: { 'Idempotency-Key': key } as never
+			},
 			body: { amount, reason }
 		})
 	);

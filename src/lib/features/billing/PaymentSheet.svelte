@@ -70,6 +70,8 @@
 	let reason = $state('');
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
+	// One key per distinct refund: a retry of the same one (a lost answer) cannot count twice.
+	let attempt = { fingerprint: '', key: '' };
 	$effect(() => {
 		if (open) return;
 		refunding = false;
@@ -83,8 +85,11 @@
 			errors.amount = m.billing_refund_amount_invalid({ max: money(left, shown.currency) });
 		if (!reason.trim()) errors.reason = m.field_required();
 		if (!form.setFields(errors) || value === null) return;
+		const fingerprint = JSON.stringify([payment.id, value, reason.trim()]);
+		if (attempt.fingerprint !== fingerprint) attempt = { fingerprint, key: crypto.randomUUID() };
 		await form.run(async () => {
-			await markRefunded(projectId, payment.id, value, reason.trim());
+			await markRefunded(projectId, payment.id, attempt.key, value, reason.trim());
+			attempt = { fingerprint: '', key: '' };
 			await queryClient.invalidateQueries({ queryKey: billingKeys.all(projectId) });
 			toast.success(m.billing_refund_recorded({ reference: payment.reference }));
 			refunding = false;
