@@ -83,6 +83,8 @@
 	"analytics_pages": "Halaman teratas",
 	"analytics_pageviews": "Tayangan halaman",
 	"analytics_purchase_rate": "Rasio pembelian",
+	"analytics_quiet_note": "Kunjungan ke halaman environment ini terhitung setelah halamannya memuat skrip di bawah.",
+	"analytics_quiet_title": "Belum ada yang terhitung di sini pada periode ini",
 	"analytics_range": "Periode",
 	"analytics_range_24h": "24 jam",
 	"analytics_range_30d": "30 hari",

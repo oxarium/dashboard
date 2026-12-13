@@ -135,6 +135,17 @@
 	});
 
 	const cells = $derived(tiles.length + (tiles.some((item) => item.wide) ? 1 : 0));
+	const columns = $derived(
+		cells % 4 === 0 ? 'sm:grid-cols-4' : cells === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+	);
+	// `receiving` is project-wide and stays true once anything arrived; an environment or period
+	// with nothing in it (a preview, the days after an erase) still gets the setup note.
+	const quiet = $derived.by(() => {
+		const data = analytics.data;
+		if (!data) return false;
+		const { totals } = data;
+		return totals.visitors === 0 && totals.pageviews === 0 && data.events.length === 0;
+	});
 
 	const share = (value: number) =>
 		m.analytics_share({
@@ -205,40 +216,42 @@
 		class={cn('grid gap-4 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
 		aria-busy={analytics.isPlaceholderData}
 	>
-		<dl class={cn('grid grid-cols-2 gap-3', cells % 4 === 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
-			{#each tiles as tile (tile.label)}
-				<div
-					class={cn(
-						'flex min-w-0 flex-col-reverse gap-1 card px-4 py-3',
-						tile.wide && 'col-span-2'
-					)}
-				>
-					<dt class="truncate text-[13px] text-gray-11">{tile.label}</dt>
-					<dd class="grid gap-0.5">
-						<span class="truncate text-2xl font-semibold tracking-tight">{tile.value}</span>
-						<span
-							class={cn(
-								'flex h-4 items-center gap-1 text-xs font-medium',
-								tile.up ? 'text-success-text' : 'text-danger-text'
-							)}
-							data-tooltip={tile.delta ? m.analytics_vs_previous() : undefined}
-						>
-							{#if tile.delta}
-								{#if tile.up}
-									<TrendingUpIcon class="size-3.5" aria-hidden="true" />
-								{:else}
-									<TrendingDownIcon class="size-3.5" aria-hidden="true" />
+		{#if tiles.length > 0 && !quiet}
+			<dl class={cn('grid grid-cols-2 gap-3', columns)}>
+				{#each tiles as tile (tile.label)}
+					<div
+						class={cn(
+							'flex min-w-0 flex-col-reverse gap-1 card px-4 py-3',
+							tile.wide && 'col-span-2'
+						)}
+					>
+						<dt class="truncate text-[13px] text-gray-11">{tile.label}</dt>
+						<dd class="grid gap-0.5">
+							<span class="truncate text-2xl font-semibold tracking-tight">{tile.value}</span>
+							<span
+								class={cn(
+									'flex h-4 items-center gap-1 text-xs font-medium',
+									tile.up ? 'text-success-text' : 'text-danger-text'
+								)}
+								data-tooltip={tile.delta ? m.analytics_vs_previous() : undefined}
+							>
+								{#if tile.delta}
+									{#if tile.up}
+										<TrendingUpIcon class="size-3.5" aria-hidden="true" />
+									{:else}
+										<TrendingDownIcon class="size-3.5" aria-hidden="true" />
+									{/if}
+									{tile.delta}
+									<span class="sr-only">{m.analytics_vs_previous()}</span>
 								{/if}
-								{tile.delta}
-								<span class="sr-only">{m.analytics_vs_previous()}</span>
-							{/if}
-						</span>
-					</dd>
-				</div>
-			{/each}
-		</dl>
+							</span>
+						</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
 
-		{#if !data.receiving}
+		{#if !data.receiving || quiet}
 			<section class="grid gap-3 hollow px-5 py-6" aria-labelledby="analytics-setup">
 				<div class="flex items-center gap-3">
 					<span
@@ -248,8 +261,12 @@
 						<RadioIcon class="size-5" />
 					</span>
 					<div class="grid gap-0.5">
-						<h2 id="analytics-setup" class="font-medium">{m.analytics_setup_title()}</h2>
-						<p class="text-sm text-gray-11">{m.analytics_setup_note()}</p>
+						<h2 id="analytics-setup" class="font-medium">
+							{data.receiving ? m.analytics_quiet_title() : m.analytics_setup_title()}
+						</h2>
+						<p class="text-sm text-gray-11">
+							{data.receiving ? m.analytics_quiet_note() : m.analytics_setup_note()}
+						</p>
 					</div>
 				</div>
 				<div class="flex items-center gap-2 card rounded-lg py-1.5 pr-1.5 pl-3">

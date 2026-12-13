@@ -70,6 +70,7 @@
 		...analyticsQuery(data.projectId, '7d'),
 		enabled: shell.has('analytics')
 	}));
+	const counting = $derived(analytics.data?.enabled === true && analytics.data.receiving);
 	const approvals = createInfiniteQuery(() => ({
 		...approvalsQuery(ws.id, 'pending', data.projectId),
 		enabled: shell.has('approvals') && admin
@@ -196,17 +197,16 @@
 				href: to.projectAnalytics(slug, project.id),
 				available: shell.has('analytics'),
 				loading: analytics.isPending,
-				figure: analytics.data?.receiving && totals ? compactNumber(totals.visitors) : undefined,
+				// Old numbers of a project that turned counting off are not "now".
+				figure: counting && totals ? compactNumber(totals.visitors) : undefined,
 				unit: m.overview_analytics_visitors(),
 				empty: m.overview_analytics_empty(),
 				note: m.overview_analytics_period(),
 				delta:
-					analytics.data?.receiving && totals
-						? change(totals.visitors, analytics.data.previous.visitors)
+					counting && totals
+						? change(totals.visitors, analytics.data!.previous.visitors)
 						: undefined,
-				trend: analytics.data?.receiving
-					? analytics.data.series.map((point) => point.visitors)
-					: undefined
+				trend: counting ? analytics.data!.series.map((point) => point.visitors) : undefined
 			}
 		];
 	});

@@ -83,6 +83,8 @@
 	"analytics_pages": "Top pages",
 	"analytics_pageviews": "Page views",
 	"analytics_purchase_rate": "Purchase rate",
+	"analytics_quiet_note": "Visits to this environment's pages are counted once its pages load the script below.",
+	"analytics_quiet_title": "Nothing counted here in this period",
 	"analytics_range": "Period",
 	"analytics_range_24h": "24 hours",
 	"analytics_range_30d": "30 days",
