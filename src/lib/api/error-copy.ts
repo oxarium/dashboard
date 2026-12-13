@@ -40,6 +40,10 @@ addErrorCopy(copy, {
 	invalid_format: (field) =>
 		field.includes('email') ? m.field_email_invalid() : m.field_invalid_format(),
 	taken: () => m.field_taken(),
+	invalid_value: () => m.field_invalid_value(),
+	too_many: () => m.field_too_many(),
+	out_of_range: () => m.field_out_of_range(),
+	not_found: () => m.field_not_found(),
 	private_address: () => m.field_private_address(),
 	tier_limit: () => m.compute_scale_tier_limit()
 });

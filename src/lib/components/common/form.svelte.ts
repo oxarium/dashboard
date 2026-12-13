@@ -47,8 +47,17 @@ export class FormController {
 			return false;
 		} finally {
 			this.pending = false;
-			if (failed) await this.focusFirstInvalid();
+			if (failed && !(await this.focusFirstInvalid())) this.#surfaceUnshownFields();
 		}
+	}
+
+	/**
+	 * The server named a field this form does not render (a header, a nested key): say it at the
+	 * top instead of failing silently.
+	 */
+	#surfaceUnshownFields(): void {
+		const first = Object.values(this.fields)[0];
+		if (first && !this.error) this.error = first;
 	}
 
 	/** "Turn on two-step verification first" is stale once it is on; drop it then. */
@@ -74,10 +83,12 @@ export class FormController {
 		}
 	}
 
-	async focusFirstInvalid(): Promise<void> {
+	/** Focuses the first field marked invalid; false when the form shows none. */
+	async focusFirstInvalid(): Promise<boolean> {
 		await tick();
 		const form = this.#form();
 		const target = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
 		target?.focus();
+		return target != null;
 	}
 }

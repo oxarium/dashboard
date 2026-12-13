@@ -159,6 +159,9 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		const limits: Record<string, number | null> = {};
 		for (const item of error.errors ?? []) {
 			fields[item.field] ??= fieldMessage(item.field, item.code);
+			// `excluded_paths[2]`, `events[0]`: the form shows the list as one field.
+			const list = item.field.replace(/\[\d+\]$/, '');
+			if (list !== item.field) fields[list] ??= fields[item.field];
 			if (item.code === 'tier_limit') {
 				const limit = (item as { limit?: unknown }).limit;
 				limits[item.field] = typeof limit === 'number' ? limit : null;
@@ -207,6 +210,8 @@ export function statusFallback(status: number): ErrorCode {
 	if (status === 413) return 'payload_too_large';
 	if (status === 422) return 'validation_failed';
 	if (status === 429) return 'rate_limited';
+	// 503 always means "not now" (load shedding, a part still starting): retrying is the advice.
+	if (status === 503) return 'overloaded';
 	if (status >= 500) return 'internal';
 	if (status >= 400) return 'bad_request';
 	return 'unknown';
