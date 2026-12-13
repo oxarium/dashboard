@@ -37,6 +37,10 @@ export const to = {
 		}),
 	projectAnalytics: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/analytics', { ws, project }),
+	projectImports: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/imports', { ws, project }),
+	projectImport: (ws: string, project: string, id: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/imports/[import]', { ws, project, import: id }),
 	compute: (ws: string, project: string, env: string, tab?: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/[[tab=tab]]', {
 			ws,
