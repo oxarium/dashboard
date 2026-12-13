@@ -32,7 +32,8 @@ export const importsQuery = (projectId: string) =>
 					params: { path: { project_id: projectId }, query: { limit: 20 } }
 				})
 			),
-		staleTime: 5_000,
+		// Short: coming back from an import's page shows where it ended up.
+		staleTime: 1_000,
 		// The open one moves on its own; the list follows it slowly, the detail page fast.
 		refetchInterval: (query) => {
 			const open = query.state.data?.data.some((i) => pollInterval(i.state) !== false);
