@@ -1840,6 +1840,8 @@
 	"wsauth_sender": "Email sender",
 	"wsauth_sender_from": "From",
 	"wsauth_sender_instance": "This server's sender",
+	"wsauth_sender_needed_note": "Sign-in sends codes and password resets by email. Enter your mail server and sign-in turns on with it.",
+	"wsauth_sender_needed_title": "This server can't send email yet",
 	"wsauth_sender_own": "Your SMTP server",
 	"wsauth_signup": "Who may sign up",
 	"wsauth_signup_invite_only": "Invited people only",

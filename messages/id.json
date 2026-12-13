@@ -1840,6 +1840,8 @@
 	"wsauth_sender": "Pengirim email",
 	"wsauth_sender_from": "Dari",
 	"wsauth_sender_instance": "Pengirim server ini",
+	"wsauth_sender_needed_note": "Login mengirim kode dan reset kata sandi lewat email. Isi server email Anda, lalu login aktif bersamanya.",
+	"wsauth_sender_needed_title": "Server ini belum bisa mengirim email",
 	"wsauth_sender_own": "Server SMTP sendiri",
 	"wsauth_signup": "Siapa yang boleh mendaftar",
 	"wsauth_signup_invite_only": "Hanya yang diundang",

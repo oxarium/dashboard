@@ -82,13 +82,20 @@
 	// --- on and off
 	let turning = $state(false);
 	let offOpen = $state(false);
+	/** The server has no mail of its own: sign-in turns on together with the workspace's sender. */
+	let needsSender = $state(false);
 	async function turnOn() {
 		turning = true;
 		try {
 			await change({ enabled: true });
 			toast.success(m.wsauth_turned_on());
 		} catch (error) {
-			toast.error(describeError(error));
+			if (toApiError(error).fields.sender) {
+				needsSender = true;
+				own = true;
+			} else {
+				toast.error(describeError(error));
+			}
 		} finally {
 			turning = false;
 		}
@@ -155,21 +162,28 @@
 		}
 		const errors: Record<string, string> = {};
 		if (!from.trim()) errors.from = m.field_required();
-		if (!/^[a-z0-9.-]+$/i.test(host.trim())) errors.smtp_host = m.field_invalid_format();
+		if (!/^([a-z0-9-]+\.)+[a-z0-9-]+$/i.test(host.trim()))
+			errors.smtp_host = m.field_invalid_format();
 		if (!sender.setFields(errors)) return;
-		await sender.run(async () => {
-			await change({
-				sender: {
-					from: from.trim(),
-					smtp_host: host.trim(),
-					smtp_port: port,
-					...(username.trim() ? { smtp_username: username.trim() } : {}),
-					...(password ? { smtp_password: password } : {})
-				}
-			});
-			password = '';
-			toast.success(m.enduser_saved());
-		});
+		const turningOn = !auth.data?.enabled;
+		await sender.run(
+			async () => {
+				await change({
+					...(turningOn ? { enabled: true } : {}),
+					sender: {
+						from: from.trim(),
+						smtp_host: host.trim(),
+						smtp_port: port,
+						...(username.trim() ? { smtp_username: username.trim() } : {}),
+						...(password ? { smtp_password: password } : {})
+					}
+				});
+				password = '';
+				needsSender = false;
+				toast.success(turningOn ? m.wsauth_turned_on() : m.enduser_saved());
+			},
+			{ fieldPrefix: 'sender.' }
+		);
 	}
 
 	// --- the sign-in address may move to a domain of the workspace's own, until people sign up:
@@ -222,6 +236,81 @@
 	const failure = $derived(auth.isError ? toApiError(auth.error) : undefined);
 </script>
 
+{#snippet ownSender(hasPassword: boolean)}
+	<Field id="sender-from" label={m.wsauth_sender_from()} error={sender.fields.from}>
+		{#snippet children(props)}
+			<Input
+				{...props}
+				bind:value={from}
+				readonly={!admin}
+				placeholder="Acme <login@example.com>"
+				maxlength={200}
+				autocomplete="off"
+				oninput={() => sender.clear('from')}
+			/>
+		{/snippet}
+	</Field>
+	<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
+		<Field id="sender-host" label={m.wsauth_smtp_host()} error={sender.fields.smtp_host}>
+			{#snippet children(props)}
+				<Input
+					{...props}
+					bind:value={host}
+					readonly={!admin}
+					placeholder="smtp.example.com"
+					maxlength={253}
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck={false}
+					class="font-mono text-[13px]"
+					oninput={() => sender.clear('smtp_host')}
+				/>
+			{/snippet}
+		</Field>
+		<div class="grid gap-1.5">
+			<Label id="sender-port-label">{m.wsauth_smtp_port()}</Label>
+			<Select.Root
+				type="single"
+				value={String(port)}
+				disabled={!admin}
+				onValueChange={(next) => (port = PORTS.find((p) => String(p) === next) ?? 587)}
+			>
+				<Select.Trigger class="w-full tabular-nums" aria-labelledby="sender-port-label">
+					{port}
+				</Select.Trigger>
+				<Select.Content>
+					{#each PORTS as option (option)}
+						<Select.Item value={String(option)} label={String(option)}>
+							{option}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		</div>
+	</div>
+	{#if admin}
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Field id="sender-username" label={m.wsauth_smtp_username()}>
+				{#snippet children(props)}
+					<Input {...props} bind:value={username} maxlength={200} autocomplete="off" />
+				{/snippet}
+			</Field>
+			<Field id="sender-password" label={m.wsauth_smtp_password()}>
+				{#snippet children(props)}
+					<Input
+						{...props}
+						type="password"
+						bind:value={password}
+						placeholder={hasPassword ? m.wsauth_secret_kept() : ''}
+						maxlength={500}
+						autocomplete="new-password"
+					/>
+				{/snippet}
+			</Field>
+		</div>
+	{/if}
+{/snippet}
+
 {#if auth.isPending}
 	<div class="grid max-w-2xl gap-5" aria-busy="true">
 		<Skeleton class="h-24 rounded-xl" />
@@ -243,12 +332,27 @@
 			<h2 id="signin-off" class="text-base font-semibold">{m.wsauth_off_title()}</h2>
 			<p class="text-sm text-gray-11">{m.wsauth_off_note()}</p>
 		</div>
-		{#if admin}
+		{#if admin && !needsSender}
 			<Button disabled={turning} onclick={turnOn}>{m.wsauth_turn_on()}</Button>
-		{:else}
+		{:else if !admin}
 			<p class="text-sm text-gray-11">{m.enduser_off_note()}</p>
 		{/if}
 	</section>
+	{#if admin && needsSender}
+		<section class="mt-5 max-w-2xl card px-5 py-4" aria-labelledby="signin-sender">
+			<h2 id="signin-sender" class="text-base font-semibold">{m.wsauth_sender_needed_title()}</h2>
+			<p class="mb-4 text-sm text-gray-11">{m.wsauth_sender_needed_note()}</p>
+			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
+				<FormError message={sender.error} />
+				{@render ownSender(auth.data.sender.has_smtp_password)}
+				<div>
+					<Button type="submit" disabled={sender.pending}>
+						{sender.pending ? m.state_saving() : m.wsauth_turn_on()}
+					</Button>
+				</div>
+			</form>
+		</section>
+	{/if}
 {:else if auth.data}
 	{@const data = auth.data}
 	<div class="grid max-w-2xl gap-6">
@@ -493,80 +597,7 @@
 						</label>
 					{/each}
 				</div>
-				{#if own}
-					<Field id="sender-from" label={m.wsauth_sender_from()} error={sender.fields.from}>
-						{#snippet children(props)}
-							<Input
-								{...props}
-								bind:value={from}
-								readonly={!admin}
-								placeholder="Acme <login@example.com>"
-								maxlength={200}
-								autocomplete="off"
-								oninput={() => sender.clear('from')}
-							/>
-						{/snippet}
-					</Field>
-					<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
-						<Field id="sender-host" label={m.wsauth_smtp_host()} error={sender.fields.smtp_host}>
-							{#snippet children(props)}
-								<Input
-									{...props}
-									bind:value={host}
-									readonly={!admin}
-									placeholder="smtp.example.com"
-									maxlength={253}
-									autocomplete="off"
-									autocapitalize="none"
-									spellcheck={false}
-									class="font-mono text-[13px]"
-									oninput={() => sender.clear('smtp_host')}
-								/>
-							{/snippet}
-						</Field>
-						<div class="grid gap-1.5">
-							<Label id="sender-port-label">{m.wsauth_smtp_port()}</Label>
-							<Select.Root
-								type="single"
-								value={String(port)}
-								disabled={!admin}
-								onValueChange={(next) => (port = PORTS.find((p) => String(p) === next) ?? 587)}
-							>
-								<Select.Trigger class="w-full tabular-nums" aria-labelledby="sender-port-label">
-									{port}
-								</Select.Trigger>
-								<Select.Content>
-									{#each PORTS as option (option)}
-										<Select.Item value={String(option)} label={String(option)}>
-											{option}
-										</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</div>
-					</div>
-					{#if admin}
-						<div class="grid gap-4 sm:grid-cols-2">
-							<Field id="sender-username" label={m.wsauth_smtp_username()}>
-								{#snippet children(props)}
-									<Input {...props} bind:value={username} maxlength={200} autocomplete="off" />
-								{/snippet}
-							</Field>
-							<Field id="sender-password" label={m.wsauth_smtp_password()}>
-								{#snippet children(props)}
-									<Input
-										{...props}
-										type="password"
-										bind:value={password}
-										placeholder={data.sender.has_smtp_password ? m.wsauth_secret_kept() : ''}
-										maxlength={500}
-										autocomplete="new-password"
-									/>
-								{/snippet}
-							</Field>
-						</div>
-					{/if}
-				{/if}
+				{#if own}{@render ownSender(data.sender.has_smtp_password)}{/if}
 				{#if admin}
 					<div>
 						<Button
