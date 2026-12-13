@@ -12,6 +12,8 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import MoveDialog from '#lib/features/databases/MoveDialog.svelte';
+	import PlannedMaintenance from '#lib/features/databases/PlannedMaintenance.svelte';
+	import { windowLabel } from '#lib/features/databases/maintenance.js';
 	import { adminDatabaseQuery, adminUpdateDatabase } from '#lib/features/databases/api.js';
 	import {
 		backupModeLabel,
@@ -133,6 +135,8 @@
 		</p>
 	{/if}
 
+	<PlannedMaintenance {db} class="mb-6" />
+
 	<div class="grid gap-6 md:grid-cols-2">
 		<section aria-labelledby="placement" class="card p-4">
 			<h2 id="placement" class="mb-3 text-sm font-semibold">{m.node_details()}</h2>
@@ -169,6 +173,8 @@
 				</dd>
 				<dt class="text-gray-11">{m.db_version()}</dt>
 				<dd class="tabular-nums">{db.postgres_version}</dd>
+				<dt class="text-gray-11">{m.db_window()}</dt>
+				<dd>{windowLabel(db.maintenance_window)}</dd>
 			</dl>
 		</section>
 

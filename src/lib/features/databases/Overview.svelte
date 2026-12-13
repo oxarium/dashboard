@@ -21,6 +21,7 @@
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import LoginDialog from './LoginDialog.svelte';
+	import PlannedMaintenance from './PlannedMaintenance.svelte';
 	import { isQueryable } from './status';
 
 	const database = useDatabase();
@@ -57,6 +58,7 @@
 </script>
 
 <div class="grid gap-6">
+	<PlannedMaintenance {db} />
 	<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<div class={stat}>
 			<dt class={term}>{m.field_size()}</dt>

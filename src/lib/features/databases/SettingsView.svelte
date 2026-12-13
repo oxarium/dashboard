@@ -4,7 +4,7 @@
 	import { keys } from '#lib/api/keys.js';
 	import { dbKeys } from './keys';
 	import { queryClient } from '#lib/api/query-client.js';
-	import type { Extension, ExtensionName } from '#lib/api/types.js';
+	import type { Extension, ExtensionName, MaintenanceWindow, Weekday } from '#lib/api/types.js';
 	import { EXTENSIONS } from './constants';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import Field from '#lib/components/common/Field.svelte';
@@ -12,6 +12,7 @@
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
 	import { documentVisible } from '#lib/features/fleet/live.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
@@ -25,10 +26,13 @@
 		installExtension,
 		refreshDatabase,
 		rotateCredentials,
+		setMaintenanceWindow,
 		updateDatabase
 	} from './api';
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
+	import { localWindow, utcHour, weekdayName, WEEKDAYS } from './maintenance';
+	import PlannedMaintenance from './PlannedMaintenance.svelte';
 
 	const database = useDatabase();
 	const db = $derived(database.db);
@@ -56,6 +60,37 @@
 			timeoutError = describeError(error);
 		} finally {
 			saving = false;
+		}
+	}
+
+	// ---------------------------------------------------------------- maintenance window
+	type DayChoice = 'none' | 'daily' | Weekday;
+	const initialWindow = database.db.maintenance_window ?? null;
+	let day = $state<DayChoice>(initialWindow ? (initialWindow.weekday ?? 'daily') : 'none');
+	let hour = $state(initialWindow?.hour ?? 2);
+	let windowError = $state<string>();
+	let savingWindow = $state(false);
+	const chosenWindow = $derived<MaintenanceWindow | null>(
+		day === 'none' ? null : { weekday: day === 'daily' ? null : day, hour }
+	);
+	const windowHint = $derived.by(() => {
+		if (!chosenWindow) return m.db_window_none_hint();
+		const time = localWindow(chosenWindow);
+		return time ? m.db_window_local({ time }) : undefined;
+	});
+
+	async function saveWindow(event: SubmitEvent) {
+		event.preventDefault();
+		if (!settingsGate.allowed || savingWindow) return;
+		windowError = undefined;
+		savingWindow = true;
+		try {
+			applyDatabase(await setMaintenanceWindow(db.id, chosenWindow));
+			toast.success(m.settings_saved());
+		} catch (error) {
+			windowError = describeError(error);
+		} finally {
+			savingWindow = false;
 		}
 	}
 
@@ -187,6 +222,53 @@
 					{saving ? m.state_saving() : m.action_save()}
 				</GatedButton>
 			</div>
+		</form>
+	</section>
+
+	<section aria-labelledby="db-window" class={section}>
+		<h2 id="db-window" class="text-sm font-semibold">{m.db_window()}</h2>
+		<PlannedMaintenance {db} />
+		<form class="{panel} grid gap-3 px-4 py-4" onsubmit={saveWindow} novalidate>
+			<p class="text-sm text-gray-11">{m.db_window_body()}</p>
+			<div class="flex flex-wrap items-end gap-3">
+				<div class="grid gap-1.5">
+					<Label for="db-window-day">{m.db_window_day()}</Label>
+					<select
+						id="db-window-day"
+						bind:value={day}
+						disabled={!settingsGate.allowed}
+						class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:opacity-60"
+					>
+						<option value="none">{m.db_window_none()}</option>
+						<option value="daily">{m.db_window_every_day()}</option>
+						{#each WEEKDAYS as weekday (weekday)}
+							<option value={weekday}>{weekdayName(weekday)}</option>
+						{/each}
+					</select>
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="db-window-hour">{m.db_window_hour()}</Label>
+					<select
+						id="db-window-hour"
+						bind:value={hour}
+						disabled={!settingsGate.allowed || day === 'none'}
+						class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums disabled:opacity-60"
+					>
+						{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}
+							<option value={h}>{utcHour(h)}–{utcHour((h + 1) % 24)}</option>
+						{/each}
+					</select>
+				</div>
+				<GatedButton gate={settingsGate} type="submit" disabled={savingWindow}>
+					{savingWindow ? m.state_saving() : m.action_save()}
+				</GatedButton>
+			</div>
+			{#if windowHint}
+				<p class="text-xs text-gray-11" aria-live="polite">{windowHint}</p>
+			{/if}
+			{#if windowError}
+				<p class="text-sm text-danger-text" role="alert">{windowError}</p>
+			{/if}
 		</form>
 	</section>
 
