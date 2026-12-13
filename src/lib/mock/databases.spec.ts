@@ -1,4 +1,4 @@
-import type { Database } from '#lib/api/types.js';
+import type { Database, DatabaseMetrics } from '#lib/api/types.js';
 import { describe, expect, it } from 'vitest';
 import { demoDb, uuid, type MockDatabase, type MockDb } from './db';
 import {
@@ -681,6 +681,34 @@ describe('mock databases: API', () => {
 
 		as(db, 'Sari');
 		expect((await call(db, 'GET', '/v1/admin/databases')).status).toBe(404);
+	});
+
+	it('serves metrics aligned with their times, with limits, states and annotations', async () => {
+		const db = demoDb();
+		const storefront = byRef(db, STOREFRONT);
+		expect((await call(db, 'GET', `/v1/databases/${storefront.id}/metrics?range=2h`)).status).toBe(
+			422
+		);
+		const week = (await call(db, 'GET', `/v1/databases/${storefront.id}/metrics?range=7d`))
+			.body as Body & DatabaseMetrics;
+		expect(week.step_s).toBe(3600);
+		expect(week.at).toHaveLength(168);
+		for (const series of [week.cpu_millis, week.memory_bytes, week.size_bytes])
+			expect(series).toHaveLength(168);
+		expect(week.limits.memory_bytes).toBe(storefront.memory_bytes);
+		expect(week.annotations?.some((a) => a.kind === 'oom')).toBe(true);
+		// Memory runs up against the limit just before the recorded OOM kill.
+		expect(Math.max(...week.memory_bytes.map((v) => v ?? 0))).toBeGreaterThan(
+			0.9 * storefront.memory_bytes
+		);
+
+		const sleeper = db.databases.find((d) => d.sleep_after_s !== null && d.status === 'ready')!;
+		const day = (await call(db, 'GET', `/v1/databases/${sleeper.id}/metrics?range=24h`))
+			.body as Body & DatabaseMetrics;
+		expect(day.at).toHaveLength(144);
+		expect(day.states.some((s) => s.state === 'asleep')).toBe(true);
+		expect(day.cpu_millis.some((v) => v === null)).toBe(true);
+		expect(day.wake_p95_ms.some((v) => v !== null)).toBe(true);
 	});
 
 	it('keeps a maintenance window, plans work in it and lists what changed', async () => {

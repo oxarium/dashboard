@@ -23,6 +23,7 @@ import {
 	GRANT_PRIVILEGES
 } from '#lib/features/databases/constants.js';
 import { catalogFor } from './catalog';
+import { metricsOf } from './database-metrics';
 import {
 	DAY,
 	Problem,
@@ -480,6 +481,28 @@ function checkGrants(value: unknown, database: MockDatabase): WorkspaceDatabaseG
 
 // ------------------------------------------------------------------ routes
 
+/** The annotations of a database since `since`, oldest first, at most 500 (insights.md #34). */
+function annotationsSince(ctx: Ctx, database: MockDatabase, since: number): DatabaseAnnotation[] {
+	const marks: DatabaseAnnotation[] = [];
+	for (const event of ctx.db.audit) {
+		if (event.resource?.type !== 'database' || event.resource.id !== database.id) continue;
+		if (Date.parse(event.occurred_at) < since) continue;
+		const mark = annotationOf(event.action, event.metadata);
+		if (mark) marks.push({ at: event.occurred_at, ...mark, detail: event.metadata as never });
+	}
+	for (const backup of database.backups) {
+		if (Date.parse(backup.finished_at) < since) continue;
+		marks.push({
+			at: backup.finished_at,
+			kind: 'backup',
+			summary: `Backup ${backup.name}`,
+			detail: { name: backup.name, size_bytes: backup.size_bytes } as never
+		});
+	}
+	marks.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+	return marks.slice(-500);
+}
+
 export const databaseRoutes: [method: string, pattern: string, handler: Handler][] = [
 	[
 		'GET',
@@ -624,25 +647,20 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			authorize(ctx, database, 'read', false);
 			const range = (ctx.url.searchParams.get('range') ?? '24h') as keyof typeof RANGE_MS;
 			validate([['range', range in RANGE_MS, 'invalid_format']]);
+			return json(200, { data: annotationsSince(ctx, database, Date.now() - RANGE_MS[range]) });
+		}
+	],
+	[
+		'GET',
+		'/v1/databases/:database/metrics',
+		(ctx) => {
+			requireAccount(ctx);
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'read', false);
+			const range = (ctx.url.searchParams.get('range') ?? '24h') as keyof typeof RANGE_MS;
+			validate([['range', range in RANGE_MS, 'invalid']]);
 			const since = Date.now() - RANGE_MS[range];
-			const marks: DatabaseAnnotation[] = [];
-			for (const event of ctx.db.audit) {
-				if (event.resource?.type !== 'database' || event.resource.id !== database.id) continue;
-				if (Date.parse(event.occurred_at) < since) continue;
-				const mark = annotationOf(event.action, event.metadata);
-				if (mark) marks.push({ at: event.occurred_at, ...mark, detail: event.metadata as never });
-			}
-			for (const backup of database.backups) {
-				if (Date.parse(backup.finished_at) < since) continue;
-				marks.push({
-					at: backup.finished_at,
-					kind: 'backup',
-					summary: `Backup ${backup.name}`,
-					detail: { name: backup.name, size_bytes: backup.size_bytes } as never
-				});
-			}
-			marks.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-			return json(200, { data: marks.slice(-500) });
+			return json(200, metricsOf(database, range, annotationsSince(ctx, database, since)));
 		}
 	],
 
