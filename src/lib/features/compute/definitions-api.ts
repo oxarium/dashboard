@@ -9,6 +9,12 @@ import './errors';
 type Schemas = components['schemas'];
 export type ServiceDefinition = Schemas['Service'];
 export type ServiceConfig = Schemas['ServiceConfig'];
+/**
+ * What a request may send. The generated types make every field with a default required, which
+ * is true of answers only: "every field is optional; detection fills what is missing".
+ */
+export type ServiceConfigInput = Partial<ServiceConfig>;
+export type DefinitionInput = { root?: string; config?: ServiceConfigInput };
 export type ServiceBuilder = Schemas['ServiceBuilder'];
 export type DefinitionKind = Schemas['ServiceKind'];
 export type CreatedDeployment = Schemas['DeploymentCreated'];
@@ -54,12 +60,12 @@ export const definitionsQuery = (projectId: string) =>
 
 export function createDefinition(
 	projectId: string,
-	body: Schemas['CreateServiceRequest']
+	body: DefinitionInput & { name: string; kind: DefinitionKind }
 ): Promise<ServiceDefinition> {
 	return unwrap(
 		api.POST('/v1/projects/{project_id}/services', {
 			params: { path: { project_id: projectId } },
-			body
+			body: body as Schemas['CreateServiceRequest']
 		})
 	);
 }
@@ -67,12 +73,12 @@ export function createDefinition(
 /** Applies from the next deployment. Keys the repository's oxarium.toml sets cannot be sent. */
 export function updateDefinition(
 	serviceId: string,
-	body: Schemas['UpdateServiceRequest']
+	body: DefinitionInput
 ): Promise<ServiceDefinition> {
 	return unwrap(
 		api.PATCH('/v1/services/{service_id}', {
 			params: { path: { service_id: serviceId } },
-			body
+			body: body as Schemas['UpdateServiceRequest']
 		})
 	);
 }

@@ -1,0 +1,95 @@
+import {
+	SERVICE_NAME,
+	type DefinitionKind,
+	type ServiceBuilder,
+	type ServiceConfigInput,
+	type ServiceDefinition
+} from './definitions-api';
+
+/** What the form holds: text as typed. Empty text means "let detection decide". */
+export type DefinitionValues = {
+	name: string;
+	kind: DefinitionKind;
+	root: string;
+	builder: ServiceBuilder;
+	dockerfile: string;
+	build: string;
+	start: string;
+	output: string;
+	port: string;
+	schedule: string;
+};
+
+export type DefinitionError = 'required' | 'name_invalid' | 'port_invalid' | 'schedule_invalid';
+
+export function definitionValues(definition?: ServiceDefinition): DefinitionValues {
+	const config: ServiceConfigInput = definition?.config ?? {};
+	return {
+		name: definition?.name ?? '',
+		kind: definition?.kind ?? 'web',
+		root: definition?.root ?? '.',
+		builder: config.builder ?? 'auto',
+		dockerfile: config.dockerfile ?? '',
+		build: config.build ?? '',
+		start: config.start ?? '',
+		output: config.output ?? '',
+		port: String(config.port ?? 8080),
+		schedule: config.schedule ?? ''
+	};
+}
+
+/** Which optional fields a kind and builder have at all. */
+export function definitionFields(values: Pick<DefinitionValues, 'kind' | 'builder'>) {
+	return {
+		dockerfile: values.builder === 'dockerfile',
+		// A Dockerfile says how to build and start; a static site has nothing to start.
+		build: values.builder !== 'dockerfile',
+		start: values.builder !== 'dockerfile' && values.builder !== 'static',
+		output: values.builder === 'static' || values.builder === 'vite',
+		port: values.kind === 'web' || values.kind === 'api',
+		schedule: values.kind === 'cron'
+	};
+}
+
+export function validateDefinition(
+	values: DefinitionValues,
+	creating: boolean
+): Partial<Record<keyof DefinitionValues, DefinitionError>> {
+	const errors: Partial<Record<keyof DefinitionValues, DefinitionError>> = {};
+	const shown = definitionFields(values);
+	if (creating) {
+		if (!values.name) errors.name = 'required';
+		else if (!SERVICE_NAME.test(values.name)) errors.name = 'name_invalid';
+	}
+	if (shown.port) {
+		const port = Number(values.port);
+		if (!/^\d{4,5}$/.test(values.port.trim()) || port < 1024 || port > 65535)
+			errors.port = 'port_invalid';
+	}
+	if (shown.schedule) {
+		if (!values.schedule.trim()) errors.schedule = 'required';
+		else if (values.schedule.trim().split(/\s+/).length !== 5) errors.schedule = 'schedule_invalid';
+	}
+	return errors;
+}
+
+/**
+ * The config to send. Keys the repository's file sets are left out (the API refuses them), and
+ * so are fields the kind or builder does not have. Cleared text is sent as null.
+ */
+export function definitionConfig(
+	values: DefinitionValues,
+	fromFile: readonly string[] = []
+): ServiceConfigInput {
+	const shown = definitionFields(values);
+	const text = (value: string) => value.trim() || null;
+	const config: ServiceConfigInput = { builder: values.builder };
+	if (shown.dockerfile) config.dockerfile = text(values.dockerfile);
+	if (shown.build) config.build = text(values.build);
+	if (shown.start) config.start = text(values.start);
+	if (shown.output) config.output = text(values.output);
+	if (shown.port) config.port = Number(values.port);
+	if (shown.schedule) config.schedule = text(values.schedule);
+	for (const key of fromFile) delete config[key as keyof ServiceConfigInput];
+	return config;
+}
