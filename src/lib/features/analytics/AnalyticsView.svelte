@@ -63,11 +63,20 @@
 	// Hours for a day, days otherwise (the range the data was fetched for, not the one clicked).
 	const hourly = $derived(analytics.data?.range === '24h');
 
+	// `receiving` is project-wide and stays true once anything arrived; an environment or period
+	// with nothing in it (a preview, the days after an erase) still gets the setup note.
+	const quiet = $derived.by(() => {
+		const data = analytics.data;
+		if (!data) return false;
+		const { totals } = data;
+		return totals.visitors === 0 && totals.pageviews === 0 && data.events.length === 0;
+	});
 	const tiles = $derived.by(() => {
 		const data = analytics.data;
 		if (!data) return [];
 		const { totals: now, previous: before, currency } = data;
-		const counted = data.receiving;
+		// Traffic figures only where something was counted; the rest (users, revenue) stays.
+		const counted = data.receiving && !quiet;
 		type Tile = { label: string; value: string; delta: string | null; up: boolean; wide?: boolean };
 		// A figure the server does not have (the feature is off, or no visitors to divide by) is
 		// left out instead of shown as zero.
@@ -138,14 +147,6 @@
 	const columns = $derived(
 		cells % 4 === 0 ? 'sm:grid-cols-4' : cells === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
 	);
-	// `receiving` is project-wide and stays true once anything arrived; an environment or period
-	// with nothing in it (a preview, the days after an erase) still gets the setup note.
-	const quiet = $derived.by(() => {
-		const data = analytics.data;
-		if (!data) return false;
-		const { totals } = data;
-		return totals.visitors === 0 && totals.pageviews === 0 && data.events.length === 0;
-	});
 
 	const share = (value: number) =>
 		m.analytics_share({
@@ -216,7 +217,7 @@
 		class={cn('grid gap-4 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
 		aria-busy={analytics.isPlaceholderData}
 	>
-		{#if tiles.length > 0 && !quiet}
+		{#if tiles.length > 0}
 			<dl class={cn('grid grid-cols-2 gap-3', columns)}>
 				{#each tiles as tile (tile.label)}
 					<div
