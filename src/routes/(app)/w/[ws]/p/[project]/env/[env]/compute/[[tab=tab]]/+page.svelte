@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { notOnServer } from '#lib/api/errors.js';
 	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
@@ -42,6 +43,11 @@
 				]
 			: []
 	);
+	// The dialog loads on first use: most visits only look.
+	let deploying = $state(false);
+	let deployWanted = $state(false);
+	const loadDeploy = () => import('#lib/features/compute/DeployDialog.svelte');
+	const canDeploy = $derived((tab === '' || tab === 'deployments') && shell.can('developer'));
 	let addingDomain = $state(false);
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
 	const domains = createQuery(() => ({
@@ -59,6 +65,18 @@
 			<EnvBadge kind={env.kind} />
 		{/snippet}
 		{#snippet actions()}
+			{#if canDeploy}
+				<Button
+					onpointerenter={loadDeploy}
+					onfocus={loadDeploy}
+					onclick={() => {
+						deployWanted = true;
+						deploying = true;
+					}}
+				>
+					{m.compute_new_action()}
+				</Button>
+			{/if}
 			{#if tab === 'domains' && shell.can('admin') && shell.has('domains') && !notOnServer(domains.error)}
 				<Button onclick={() => (addingDomain = true)}>{m.compute_domain_add()}</Button>
 			{/if}
@@ -77,4 +95,16 @@
 			<ServicesView environmentId={env.id} environmentName={env.name} {production} />
 		{/if}
 	{/key}
+	{#if deployWanted}
+		{#await loadDeploy() then { default: DeployDialog }}
+			<DeployDialog
+				bind:open={deploying}
+				environmentId={env.id}
+				environmentName={env.name}
+				projectId={project.id}
+				{production}
+				ondeployed={() => goto(to.compute(ws.slug, project.id, env.name, 'deployments'))}
+			/>
+		{/await}
+	{/if}
 {/if}
