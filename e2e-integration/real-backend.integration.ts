@@ -474,16 +474,35 @@ test('compute: a service and a deployment made through the API show on every scr
 	await expect(page.getByText('Created service').first()).toBeVisible();
 	await expect(page.getByText('Started deployment').first()).toBeVisible();
 
-	// This backend (Compute slice 1) has no domains, logs, deploy settings or registry logins
-	// yet, and no feature name tells the dashboard so: those lists answer 404, and the screens
-	// say "isn't on this server yet". A workspace without a database is a 404 by contract.
-	const expected404 =
-		/\/(domains|logs|deploy-settings|registry-credentials) 404 not_found$|\/workspaces\/[^/]+\/database 404 not_found$/;
+	// The Overview's compute tile is the summary's count, from one request.
+	const counted = (made.summary.body?.compute as { services: number } | null)?.services;
+	expect(counted).toBe(2);
+	await page.goto(projectPath);
+	await expect(
+		page.locator('section[aria-labelledby="overview-pillars"] a[href$="/compute"]')
+	).toContainText('2');
+
+	// A part the server does not list in `Meta.features` is not asked for at all, and its screen
+	// says "isn't on this server yet"; a listed part shows its list. Either way no request
+	// fails. A workspace without a database is a 404 by contract.
+	const features = await page.evaluate(
+		async () => ((await (await fetch('/v1/meta')).json()) as { features: string[] }).features
+	);
+	console.info('FEATURES', features.join(' '));
+	const expected404 = /\/workspaces\/[^/]+\/database 404 not_found$/;
 	await page.goto(`${compute}/domains`);
-	await expect(page.getByText("Domains isn't on this server yet")).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Add domain' })).toHaveCount(0);
+	if (features.includes('domains')) {
+		await expect(page.getByRole('button', { name: 'Add domain' })).toBeVisible();
+	} else {
+		await expect(page.getByText("Domains isn't on this server yet")).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Add domain' })).toHaveCount(0);
+	}
 	await page.goto(`${compute}/logs`);
-	await expect(page.getByText("Logs isn't on this server yet")).toBeVisible();
+	if (features.includes('logs')) {
+		await expect(page.getByRole('button', { name: 'Live' })).toBeVisible();
+	} else {
+		await expect(page.getByText("Logs isn't on this server yet")).toBeVisible();
+	}
 	await page.goto(`${projectPath}/settings`);
 	await expect(page.getByRole('heading', { name: 'Environments' })).toBeVisible();
 	await expect(page.locator('main [role="alert"]')).toHaveCount(0);
