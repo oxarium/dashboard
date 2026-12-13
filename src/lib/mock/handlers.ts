@@ -78,6 +78,7 @@ import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
 import { platformRoutes } from './platform';
 import { webhookRoutes } from './webhooks';
+import { importRoutes } from './imports';
 
 // ------------------------------------------------------------------ routes
 
@@ -1608,7 +1609,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...webhookRoutes,
 	...ledgerRoutes,
 	...billingRoutes,
-	...platformRoutes
+	...platformRoutes,
+
+	// ------------------------------------------- imports from Supabase and Vercel (./imports)
+	...importRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
