@@ -75,13 +75,24 @@ export type DbRole = S['DbRole'];
 export type ExtensionName = S['ExtensionName'];
 type DraftDatabase = DraftComponents['schemas']['Database'];
 /**
- * Backup retention and storage (#33) and the source of a restore into a new database (#30) are
- * on contract main and in the draft types; the released schema does not have them yet.
+ * Backup retention and storage (#33), the source of a restore into a new database (#30) and the
+ * maintenance window with planned work (#35) are on contract main and in the draft types; the
+ * released schema does not have them yet.
  */
+type DraftDatabaseFields = Pick<
+	DraftDatabase,
+	'restored_from' | 'maintenance_window' | 'maintenance'
+>;
 export type Database = Omit<S['Database'], 'backup'> & {
 	backup: S['Database']['backup'] &
 		Pick<DraftDatabase['backup'], 'retention_failed_at' | 'retention_error' | 'storage_bytes'>;
-} & Pick<DraftDatabase, 'restored_from'>;
+} & DraftDatabaseFields;
+export type MaintenanceWindow = DraftComponents['schemas']['MaintenanceWindow'];
+export type Weekday = NonNullable<MaintenanceWindow['weekday']>;
+export type ScheduledMaintenance = DraftComponents['schemas']['ScheduledMaintenance'];
+export type DatabaseAnnotation = DraftComponents['schemas']['DatabaseAnnotation'];
+export type AnnotationKind = DatabaseAnnotation['kind'];
+export type MetricsRange = DraftComponents['schemas']['MetricsRange'];
 export type DatabaseList = S['DatabaseList'];
 export type Backup = S['Backup'];
 export type BackupList = S['BackupList'];
@@ -100,7 +111,7 @@ export type DbSessionCreated = S['DbSessionCreated'];
 export type WorkspaceDatabaseGrant = S['WorkspaceDatabaseGrant'];
 export type GrantPrivilege = WorkspaceDatabaseGrant['privileges'][number];
 export type WorkspaceDatabaseAccess = S['WorkspaceDatabaseAccess'];
-export type AdminDatabase = S['AdminDatabase'];
+export type AdminDatabase = S['AdminDatabase'] & DraftDatabaseFields;
 export type AdminDatabasePage = S['AdminDatabasePage'];
 export type AdminUpdateDatabaseRequest = S['AdminUpdateDatabaseRequest'];
 export type MoveDatabaseRequest = S['MoveDatabaseRequest'];

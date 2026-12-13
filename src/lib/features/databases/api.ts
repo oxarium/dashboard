@@ -10,10 +10,13 @@ import type {
 	AdminUpdateDatabaseRequest,
 	Approval,
 	Database,
+	DatabaseAnnotation,
 	DbRole,
 	DbSessionCreated,
 	Extension,
 	ExtensionName,
+	MaintenanceWindow,
+	MetricsRange,
 	MoveDatabaseRequest,
 	QueryRequest,
 	QueryResult,
@@ -111,6 +114,20 @@ export const backupsQuery = (databaseId: string) =>
 		queryFn: () => unwrap(api.GET('/v1/databases/{database_id}/backups', dbPath(databaseId)))
 	});
 
+/** What changed the database's behaviour in a range (#34), oldest first, at most 500. */
+export const annotationsQuery = (databaseId: string, range: MetricsRange) =>
+	queryOptions({
+		queryKey: dbKeys.annotations(databaseId, range),
+		queryFn: async (): Promise<DatabaseAnnotation[]> =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/databases/{database_id}/annotations', {
+						params: { path: { database_id: databaseId }, query: { range } }
+					})
+				)
+			).data
+	});
+
 export const extensionsQuery = (databaseId: string) =>
 	queryOptions({
 		queryKey: dbKeys.extensions(databaseId),
@@ -198,7 +215,8 @@ export const adminDatabasesQuery = (filters: DatabaseFilters = {}) =>
 export const adminDatabaseQuery = (databaseId: string) =>
 	queryOptions({
 		queryKey: dbKeys.adminDatabase(databaseId),
-		queryFn: () => unwrap(api.GET('/v1/admin/databases/{database_id}', dbPath(databaseId))),
+		queryFn: (): Promise<AdminDatabase> =>
+			unwrap(api.GET('/v1/admin/databases/{database_id}', dbPath(databaseId))),
 		...pollWhileTransitional()
 	});
 
@@ -240,6 +258,21 @@ export const updateDatabase = (databaseId: string, statementTimeoutMs: number): 
 			body: { statement_timeout_ms: statementTimeoutMs }
 		})
 	);
+
+/**
+ * The hour a week planned restarts and image updates may start in (#35); null clears it. The
+ * draft's status also has `archived` (#44), which the released types do not know yet: cast.
+ */
+export const setMaintenanceWindow = (
+	databaseId: string,
+	window: MaintenanceWindow | null
+): Promise<Database> =>
+	unwrap(
+		draftApi.PATCH('/v1/databases/{database_id}', {
+			...dbPath(databaseId),
+			body: { maintenance_window: window }
+		})
+	) as Promise<Database>;
 
 export async function deleteDatabase(databaseId: string, confirmName: string): Promise<void> {
 	await unwrap(
@@ -374,6 +407,12 @@ export const moveDatabase = (
 	body: MoveDatabaseRequest
 ): Promise<AdminDatabase> =>
 	unwrap(api.POST('/v1/admin/databases/{database_id}/move', { ...dbPath(databaseId), body }));
+
+/** Cancels planned maintenance that has not started (operators, #35). */
+export const cancelMaintenance = (databaseId: string): Promise<AdminDatabase> =>
+	unwrap(
+		draftApi.DELETE('/v1/admin/databases/{database_id}/maintenance', dbPath(databaseId))
+	) as Promise<AdminDatabase>;
 
 /** Puts a database the API just returned into every cache that shows it. */
 export function applyDatabase(db: Database): void {

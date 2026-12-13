@@ -1,4 +1,4 @@
-import type { DatabaseStatus, DatabaseTier } from '#lib/api/types.js';
+import type { DatabaseStatus, DatabaseTier, MetricsRange } from '#lib/api/types.js';
 
 export type DatabaseFilters = { nodeId?: string; tier?: DatabaseTier; status?: DatabaseStatus };
 
@@ -15,6 +15,8 @@ export const dbKeys = {
 	schema: (databaseId: string) => ['database', databaseId, 'schema'] as const,
 	migrations: (databaseId: string) => ['database', databaseId, 'migrations'] as const,
 	sessions: (databaseId: string) => ['database', databaseId, 'sessions'] as const,
+	annotations: (databaseId: string, range: MetricsRange) =>
+		['database', databaseId, 'annotations', range] as const,
 	rows: (databaseId: string, sql: string) => ['database', databaseId, 'rows', sql] as const,
 	workspaceDatabase: (workspaceId: string) => ['workspace', workspaceId, 'database'] as const,
 	workspaceDatabaseAccess: (workspaceId: string) =>
