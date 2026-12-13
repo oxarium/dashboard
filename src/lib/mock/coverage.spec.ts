@@ -29,20 +29,11 @@ function contractOperations(): string[] {
 const OUT_OF_SCOPE: readonly string[] = [
 	// The CLI's WebSocket byte tunnel (`oxa db tunnel`); the dashboard never opens it.
 	'GET /v1/databases/{database_id}/tunnel',
-	// Service definitions come from `oxarium.toml` through the CLI; the dashboard shows and
-	// changes what an environment runs (`/v1/environments/{id}/services`), not the definition.
-	'GET /v1/projects/{project_id}/services',
-	'POST /v1/projects/{project_id}/services',
-	'GET /v1/services/{service_id}',
-	'PATCH /v1/services/{service_id}',
-	'DELETE /v1/services/{service_id}',
-	// New deployments are made by `oxa deploy` and the GitHub App (they upload source or name an
-	// image); the dashboard only redeploys, promotes, rolls back and cancels.
-	'POST /v1/environments/{environment_id}/deployments',
+	// Sending source as an archive is the CLI's way in (`oxa deploy`): the dashboard deploys a
+	// commit of the linked repository or images, which need no upload and no `start`.
 	'POST /v1/deployments/{deployment_id}/start',
-	// Migrations are planned and applied by the CLI and by deployments; the dashboard has no
-	// migrations screen (the applied ones are rows of the `_platform` schema in the table viewer).
-	'GET /v1/databases/{database_id}/migrations',
+	// Migration files live in the repository: the CLI and deployments plan and apply them. The
+	// dashboard only lists the applied ones.
 	'POST /v1/databases/{database_id}/migrations',
 	'POST /v1/databases/{database_id}/migrations/plan',
 	// Called by container clients and by the registry itself.

@@ -77,7 +77,8 @@ import {
 	startMove,
 	startRestore,
 	touch,
-	writeManagedVariables
+	writeManagedVariables,
+	migrationsView
 } from './databases';
 import { SqlError, executeSql } from './sql';
 
@@ -666,6 +667,15 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 	],
 
 	// ---------------------------------------------------------------- schema and SQL
+	[
+		'GET',
+		'/v1/databases/:database/migrations',
+		(ctx) => {
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'read', false);
+			return json(200, { data: migrationsView(database) });
+		}
+	],
 	[
 		'GET',
 		'/v1/databases/:database/schema',

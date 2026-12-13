@@ -759,6 +759,34 @@ export function extensionsView(database: MockDatabase) {
 	});
 }
 
+/** A stable stand-in for a file digest: 64 hex characters from the name. */
+function fakeSha256(text: string): string {
+	let out = '';
+	let h = 2166136261;
+	for (let round = 0; out.length < 64; round++) {
+		for (const char of text + String(round)) h = Math.imul(h ^ char.charCodeAt(0), 16777619);
+		out += (h >>> 0).toString(16).padStart(8, '0');
+	}
+	return out.slice(0, 64);
+}
+
+/** The applied migrations: the rows of `_platform.migrations`, oldest first. */
+export function migrationsView(database: MockDatabase) {
+	const table = catalogFor(database.catalog)
+		.find((schema) => schema.name === '_platform')
+		?.tables.find((candidate) => candidate.name === 'migrations');
+	return Array.from({ length: table?.rows ?? 0 }, (_, i) => {
+		const [name, appliedAt] = table!.row(i);
+		const at = new Date(String(appliedAt).replace(' ', 'T').replace(/\+00$/, 'Z'));
+		return {
+			name: String(name),
+			sha256: fakeSha256(String(name)),
+			applied_at: (Number.isNaN(at.getTime()) ? new Date(database.created_at) : at).toISOString(),
+			deployment_id: null
+		};
+	});
+}
+
 export function schemaView(database: MockDatabase) {
 	return {
 		schemas: catalogFor(database.catalog).map((schema) => ({

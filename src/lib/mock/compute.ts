@@ -48,7 +48,18 @@ const MIB = 1024 * 1024;
 const APPS_DOMAIN = 'oxarium.app';
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
-type Definition = { id: string; name: string; kind: ServiceKind; builder: string; static: boolean };
+type Definition = {
+	id: string;
+	name: string;
+	kind: ServiceKind;
+	builder: string;
+	static: boolean;
+	/** Set when the definition was made or changed through the API; the seed leaves them out. */
+	root?: string;
+	config?: Record<string, unknown>;
+	created_at?: string;
+	updated_at?: string;
+};
 
 export type MockCompute = {
 	/** Immutable project ref: names hostnames and registry repositories. */
@@ -881,7 +892,256 @@ function redeploy(
 
 const HOSTNAME = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
+const SERVICE_NAME = /^[a-z][a-z0-9-]{0,19}$/;
+const KINDS = ['web', 'api', 'worker', 'cron'];
+const BUILDERS = [
+	'auto',
+	'dockerfile',
+	'nextjs',
+	'vite',
+	'static',
+	'node',
+	'bun',
+	'go',
+	'rust',
+	'python'
+];
+const IMAGE_DIGEST = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
+
+/** A service definition as the API answers it. Seeded ones say their builder came from the file. */
+function definitionView(project: MockProject, definition: Definition) {
+	return {
+		id: definition.id,
+		project_id: project.id,
+		name: definition.name,
+		kind: definition.kind,
+		root: definition.root ?? '.',
+		config: { builder: definition.builder, port: 8080, ...definition.config },
+		config_keys_from_file: definition.created_at ? [] : ['builder'],
+		created_at: definition.created_at ?? project.created_at,
+		updated_at: definition.updated_at ?? project.created_at
+	};
+}
+
+/** Finds a definition by id in any project the caller may see. */
+function definitionOf(ctx: Ctx, min: 'viewer' | 'developer' | 'admin') {
+	for (const [projectId, state] of Object.entries(ctx.db.compute ?? {})) {
+		const definition = state.services.find((s) => s.id === ctx.params.service);
+		const project = ctx.db.projects.find((p) => p.id === projectId);
+		if (definition && project) {
+			requireRole(ctx, project.workspace_id, min);
+			return { definition, state, project };
+		}
+	}
+	return fail(404, 'not_found');
+}
+
+/** The checks shared by creating and changing a definition. */
+function definitionRules(body: Record<string, unknown>): [string, boolean, string][] {
+	const config = (body.config ?? {}) as Record<string, unknown>;
+	const port = config.port;
+	return [
+		[
+			'root',
+			body.root === undefined || (typeof body.root === 'string' && body.root.length <= 256),
+			'too_long'
+		],
+		[
+			'config.builder',
+			config.builder === undefined || BUILDERS.includes(config.builder as string),
+			'invalid_format'
+		],
+		[
+			'config.port',
+			port === undefined ||
+				(Number.isInteger(port) && Number(port) >= 1024 && Number(port) <= 65535),
+			'invalid_format'
+		]
+	];
+}
+
 export const computeRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/projects/:project/services',
+		(ctx) => {
+			const { project, state } = projectScope(ctx);
+			return json(200, { data: state.services.map((d) => definitionView(project, d)) });
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/services',
+		(ctx) => {
+			const { project, state } = projectScope(ctx, 'developer');
+			const name = str(ctx.body, 'name');
+			const kind = str(ctx.body, 'kind');
+			validate([
+				['name', SERVICE_NAME.test(name), name ? 'invalid_format' : 'required'],
+				['kind', KINDS.includes(kind), 'invalid_format'],
+				...definitionRules(ctx.body)
+			]);
+			if (state.services.some((d) => d.name === name))
+				fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
+			const config = { ...((ctx.body.config ?? {}) as Record<string, unknown>) };
+			const builder = typeof config.builder === 'string' ? config.builder : 'auto';
+			const definition: Definition = {
+				id: uuid(),
+				name,
+				kind: kind as ServiceKind,
+				builder,
+				static: builder === 'static',
+				root: typeof ctx.body.root === 'string' ? ctx.body.root : '.',
+				config,
+				created_at: now(),
+				updated_at: now()
+			};
+			state.services.push(definition);
+			return json(201, definitionView(project, definition));
+		}
+	],
+	[
+		'GET',
+		'/v1/services/:service',
+		(ctx) => {
+			const { definition, project } = definitionOf(ctx, 'viewer');
+			return json(200, definitionView(project, definition));
+		}
+	],
+	[
+		// Applies from the next deployment; what runs now is not touched.
+		'PATCH',
+		'/v1/services/:service',
+		(ctx) => {
+			const { definition, project } = definitionOf(ctx, 'developer');
+			validate(definitionRules(ctx.body));
+			if (typeof ctx.body.root === 'string') definition.root = ctx.body.root;
+			const config = (ctx.body.config ?? {}) as Record<string, unknown>;
+			definition.config = { ...definition.config, ...config };
+			if (typeof config.builder === 'string') {
+				definition.builder = config.builder;
+				definition.static = config.builder === 'static';
+			}
+			// Keep "from the file" for seeded definitions: only the timestamp moves.
+			definition.updated_at = now();
+			return json(200, {
+				...definitionView(project, definition),
+				created_at: definition.created_at ?? project.created_at,
+				config_keys_from_file: definition.created_at ? [] : ['builder']
+			});
+		}
+	],
+	[
+		'DELETE',
+		'/v1/services/:service',
+		(ctx) => {
+			const { definition, state } = definitionOf(ctx, 'admin');
+			if (ctx.principal?.kind === 'token') fail(403, 'forbidden');
+			if (str(ctx.body, 'confirm_name') !== definition.name) fail(422, 'confirmation_mismatch');
+			// Refused while any environment still runs it.
+			if (state.runtimes.some((r) => r.service_id === definition.id)) fail(409, 'conflict');
+			state.services = state.services.filter((d) => d !== definition);
+			return empty();
+		}
+	],
+	[
+		// From a commit of the linked repository (built here) or from images pushed elsewhere.
+		// An upload is the CLI's way in: the mock does not take one.
+		'POST',
+		'/v1/environments/:environment/deployments',
+		(ctx) => {
+			const { env, project, state } = scope(ctx, 'developer');
+			const source = (ctx.body.source ?? {}) as Record<string, unknown>;
+			const actor = actorOf(ctx.principal!);
+			const rand = random(Date.now() % 100_000);
+			let definitions: Definition[];
+			let extra: Partial<Deployment>;
+			if (source.type === 'git') {
+				if (!state.repository) return fail(409, 'repository_not_linked');
+				const sha = typeof source.sha === 'string' ? source.sha : '';
+				const branch = typeof source.branch === 'string' ? source.branch.trim() : '';
+				validate([
+					['source.branch', Boolean(sha || branch), 'required'],
+					['source.sha', !sha || /^[0-9a-f]{40}$/.test(sha), 'invalid_format'],
+					['source.branch', branch.length <= 255, 'too_long']
+				]);
+				definitions = state.services;
+				extra = {
+					source: { type: 'git' },
+					git: {
+						repository: state.repository.repository,
+						sha: sha || hex(rand, 40),
+						branch: branch || null,
+						message: COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update',
+						author: actor.name,
+						pull_request: null
+					},
+					builds: state.services.map((d) =>
+						build(state, d, rand, {
+							state: 'pending',
+							location: 'builder',
+							image: null,
+							image_bytes: null,
+							duration_ms: null,
+							strategy: null
+						})
+					),
+					started_at: now(),
+					finished_at: null
+				};
+			} else if (source.type === 'images') {
+				const images = (source.images ?? {}) as Record<string, unknown>;
+				const names = Object.keys(images);
+				validate([
+					['source.images', names.length > 0, 'required'],
+					['source.images', names.length <= 10, 'too_long'],
+					...names.map((name): [string, boolean, string] => [
+						`source.images.${name}`,
+						state.services.some((d) => d.name === name) &&
+							typeof images[name] === 'string' &&
+							IMAGE_DIGEST.test(images[name]),
+						'invalid_format'
+					])
+				]);
+				definitions = state.services.filter((d) => names.includes(d.name));
+				extra = {
+					source: { type: 'images' },
+					git: null,
+					builds: definitions.map((d) =>
+						build(state, d, rand, {
+							image: images[d.name] as string,
+							duration_ms: null,
+							reused: false,
+							strategy: null
+						})
+					),
+					// Nothing to build: the clock starts where migrations would.
+					started_at: new Date(Date.now() - 15 * SEC).toISOString(),
+					finished_at: null
+				};
+			} else {
+				return fail(422, 'validation_failed', [{ field: 'source.type', code: 'invalid_format' }]);
+			}
+			if (definitions.length === 0)
+				return fail(422, 'validation_failed', [{ field: 'source', code: 'required' }]);
+			for (const definition of definitions) {
+				const exists = state.runtimes.some(
+					(r) => r.environment_id === env.id && r.service_id === definition.id
+				);
+				if (!exists) runtimeFor(state, env, definition);
+			}
+			const item = deploy(state, rand, {
+				env,
+				project,
+				definitions,
+				ago: 0,
+				status: source.type === 'git' ? 'queued' : 'migrating',
+				actor,
+				extra
+			});
+			return json(201, item);
+		}
+	],
 	[
 		'GET',
 		'/v1/environments/:environment/services',
