@@ -1,3 +1,4 @@
+import '#lib/features/enduser/errors.js';
 import { draftApi, unwrap } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';

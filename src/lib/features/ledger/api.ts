@@ -1,6 +1,7 @@
 // Ledger (PRD: LG-01…LG-07): balances the workspace keeps for its users, in a unit of its own
 // choosing (credits, points, IDR). Closed loop: nothing here moves real money.
 // Typed by the iteration 6 contract draft.
+import '#lib/features/billing/errors.js';
 import { draftApi, unwrap } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';

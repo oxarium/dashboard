@@ -1,6 +1,7 @@
 // Billing pillar: payments the project's own customers make (PRD: BL-01…BL-11). The platform
 // orchestrates; money goes to the customer's Midtrans, Xendit or Stripe account, or their bank.
 // Typed by the iteration 6 contract draft (`draftApi`).
+import './errors.js';
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
