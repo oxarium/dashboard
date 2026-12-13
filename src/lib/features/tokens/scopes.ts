@@ -48,5 +48,7 @@ export function scopeBlocker(role: Role | undefined, scope: TokenScope): string 
 	return SCOPE_ROLE[scope] === 'admin' ? m.role_needs_admin() : m.role_needs_developer();
 }
 
-export const EXPIRY_OPTIONS = [30, 90, 365, 0] as const;
+/** Every token expires (contract #41): 1–365 days, 30 by default. There is no "never". */
+export const EXPIRY_OPTIONS = [7, 30, 90, 365] as const;
+export const DEFAULT_EXPIRY = 30;
 export type Expiry = (typeof EXPIRY_OPTIONS)[number];

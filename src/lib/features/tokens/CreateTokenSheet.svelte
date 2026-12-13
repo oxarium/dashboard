@@ -19,6 +19,7 @@
 	import { createToken } from './api';
 	import {
 		DEFAULT_SCOPES,
+		DEFAULT_EXPIRY,
 		EXPIRY_OPTIONS,
 		SCOPE_LABEL,
 		scopeAllowed,
@@ -41,7 +42,7 @@
 	let name = $state('');
 	let scopes = $state<TokenScope[]>([...DEFAULT_SCOPES]);
 	let projectId = $state<string>('');
-	let expiry = $state<Expiry>(90);
+	let expiry = $state<Expiry>(DEFAULT_EXPIRY);
 	/** The secret is shown once and dropped from memory when the sheet closes. */
 	let created = $state<ApiTokenCreated | null>(null);
 	let formEl = $state<HTMLFormElement | null>(null);
@@ -52,7 +53,7 @@
 		name = '';
 		scopes = [...DEFAULT_SCOPES];
 		projectId = '';
-		expiry = 90;
+		expiry = DEFAULT_EXPIRY;
 	}
 	$effect(() => {
 		if (!open) reset();
@@ -60,8 +61,7 @@
 	onDestroy(reset);
 	onDestroy(onClientReset(reset));
 
-	const expiryLabel = (days: Expiry) =>
-		days === 0 ? m.tokens_expiry_never() : m.tokens_expiry_days({ days });
+	const expiryLabel = (days: Expiry) => m.tokens_expiry_days({ days });
 	const projectLabel = $derived(
 		projects.find((p) => p.id === projectId)?.name ?? m.tokens_all_projects()
 	);
@@ -82,7 +82,7 @@
 				name: name.trim(),
 				scopes: TOKEN_SCOPES.filter((s) => scopes.includes(s) && scopeAllowed(role, s)),
 				project_id: projectId || null,
-				expires_in_days: expiry === 0 ? null : expiry
+				expires_in_days: expiry
 			});
 			void queryClient.invalidateQueries({ queryKey: keys.tokens(workspaceId) });
 			void queryClient.invalidateQueries({ queryKey: keys.summary(workspaceId) });

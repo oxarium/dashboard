@@ -86,6 +86,13 @@
 		{/snippet}
 	</EmptyState>
 {:else}
+	{#if (tokens.data ?? []).some((token) => !token.expires_at)}
+		<p
+			class="mb-4 max-w-3xl rounded-xl border border-warning-line bg-warning-subtle p-3 text-sm text-warning-text"
+		>
+			{m.tokens_no_expiry_note()}
+		</p>
+	{/if}
 	<div class="overflow-hidden card">
 		<Table.Root>
 			<Table.Header>
@@ -103,7 +110,13 @@
 					<Table.Row>
 						<Table.Cell>
 							<div class="grid leading-tight">
-								<span class="font-medium">{token.name}</span>
+								<span class="flex items-center gap-2 font-medium">
+									{token.name}{#if !token.expires_at}<span
+											class="rounded-md bg-warning-subtle px-1.5 py-0.5 text-[11px] font-medium text-warning-text ring-1 ring-warning-line"
+										>
+											{m.tokens_no_expiry()}
+										</span>{/if}
+								</span>
 								<span class="text-sm text-gray-11">
 									<span class="font-mono text-[12px]">{token.prefix}…</span> · <ActorLabel
 										actor={token.created_by}
@@ -129,9 +142,11 @@
 								/>{:else}{m.tokens_never_used()}{/if}
 						</Table.Cell>
 						<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-							{#if token.expires_at}<RelativeTime
-									iso={token.expires_at}
-								/>{:else}{m.tokens_expiry_never()}{/if}
+							{#if token.expires_at}<RelativeTime iso={token.expires_at} />{:else}<span
+									class="text-warning-text"
+								>
+									{m.tokens_no_expiry()}
+								</span>{/if}
 						</Table.Cell>
 						<Table.Cell class="text-right">
 							<Button

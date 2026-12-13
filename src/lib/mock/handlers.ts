@@ -1070,7 +1070,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const name = str(ctx.body, 'name');
 			const scopes = Array.isArray(ctx.body.scopes) ? (ctx.body.scopes as TokenScope[]) : [];
 			const projectId = typeof ctx.body.project_id === 'string' ? ctx.body.project_id : null;
-			const days = typeof ctx.body.expires_in_days === 'number' ? ctx.body.expires_in_days : null;
+			// #41: missing or null means 30 days; there is no "never".
+			const days = typeof ctx.body.expires_in_days === 'number' ? ctx.body.expires_in_days : 30;
 			validate([
 				...nameRules('name', name, 64),
 				['scopes', scopes.length > 0, 'required'],
@@ -1084,7 +1085,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					!projectId || ctx.db.projects.some((p) => p.id === projectId && p.workspace_id === ws.id),
 					'invalid_format'
 				],
-				['expires_in_days', days === null || (days >= 1 && days <= 365), 'invalid_format']
+				['expires_in_days', Number.isInteger(days) && days >= 1 && days <= 365, 'out_of_range']
 			]);
 			const secret = `oxt_${randomToken(32)}`;
 			const token: MockToken = {
@@ -1095,7 +1096,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				secret,
 				scopes: [...new Set(scopes)],
 				project_id: projectId,
-				expires_at: days ? new Date(Date.now() + days * DAY).toISOString() : null,
+				expires_at: new Date(Date.now() + days * DAY).toISOString(),
 				last_used_at: null,
 				created_by: { type: 'account', id: account.id, name: account.name },
 				creator_id: account.id,
