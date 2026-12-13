@@ -1,9 +1,11 @@
 import type { components } from './schema';
+import type { components as DraftComponents } from './schema-draft';
 
 type S = components['schemas'];
 
 export type Problem = S['Problem'];
-export type ProblemCode = Problem['code'];
+/** Released codes and those of the contract drafts the dashboard already has screens for. */
+export type ProblemCode = Problem['code'] | DraftComponents['schemas']['Problem']['code'];
 export type Meta = S['Meta'];
 export type Role = S['Role'];
 export type ActorType = S['ActorType'];

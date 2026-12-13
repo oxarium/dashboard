@@ -1,6 +1,7 @@
 // Auth pillar: the people who sign in to the apps of a workspace (PRD: AU-01…AU-08, AT-01…AT-05).
 // Not the dashboard's own accounts. Follows the contract's iteration-5 draft (`auth.md`,
 // `openapi.yaml` tags enduser-auth, users, attributes): typed by `schema-draft.d.ts`.
+import './errors.js';
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
