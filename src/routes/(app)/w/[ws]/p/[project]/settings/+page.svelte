@@ -102,6 +102,9 @@
 	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
 
 	{#if shell.has('compute')}
+		{#await import('#lib/features/compute/DefinitionsCard.svelte') then { default: DefinitionsCard }}
+			<DefinitionsCard projectId={project.id} />
+		{/await}
 		{#await import('#lib/features/compute/DeploysCard.svelte') then { default: DeploysCard }}
 			<DeploysCard projectId={project.id} workspaceId={ws.id} />
 		{/await}
