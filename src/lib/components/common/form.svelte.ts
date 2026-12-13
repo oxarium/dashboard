@@ -24,7 +24,11 @@ export class FormController {
 	 */
 	async run(
 		action: () => Promise<void>,
-		options: { onError?: (error: ApiError) => boolean | void } = {}
+		options: {
+			onError?: (error: ApiError) => boolean | void;
+			/** The server nests this form's fields under a key (`sender.` for `sender.smtp_host`). */
+			fieldPrefix?: string;
+		} = {}
 	): Promise<boolean> {
 		if (this.pending) return false;
 		this.pending = true;
@@ -40,7 +44,8 @@ export class FormController {
 			const error = toApiError(thrown);
 			const handled = options.onError?.(error) === true;
 			if (!handled) {
-				if (Object.keys(error.fields).length > 0) this.fields = error.fields;
+				if (Object.keys(error.fields).length > 0)
+					this.fields = unprefixed(error.fields, options.fieldPrefix);
 				else this.error = error.message;
 				if (error.code === 'mfa_setup_required') this.#clearWhenMfaEnabled(error.message);
 			}
@@ -91,4 +96,17 @@ export class FormController {
 		target?.focus();
 		return target != null;
 	}
+}
+
+function unprefixed(
+	fields: Record<string, string>,
+	prefix: string | undefined
+): Record<string, string> {
+	if (!prefix) return fields;
+	return Object.fromEntries(
+		Object.entries(fields).map(([key, message]) => [
+			key.startsWith(prefix) ? key.slice(prefix.length) : key,
+			message
+		])
+	);
 }
