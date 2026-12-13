@@ -40,7 +40,14 @@ export const WEBHOOK_EVENT_GROUPS = [
 	{
 		group: 'payments',
 		feature: 'billing',
-		events: ['payment.paid', 'payment.failed', 'payment.expired', 'payment.refunded']
+		events: [
+			'payment.pending',
+			'payment.awaiting_review',
+			'payment.paid',
+			'payment.failed',
+			'payment.expired',
+			'payment.refunded'
+		]
 	},
 	{
 		group: 'subscriptions',
@@ -53,7 +60,16 @@ export const WEBHOOK_EVENT_GROUPS = [
 			'subscription.canceled'
 		]
 	},
-	{ group: 'balances', feature: 'ledger', events: ['ledger.credited', 'ledger.debited'] }
+	{ group: 'balances', feature: 'ledger', events: ['ledger.credited', 'ledger.debited'] },
+	{
+		group: 'databases',
+		feature: 'databases',
+		events: [
+			'database.maintenance_imminent',
+			'database.maintenance_done',
+			'database.backup_verification_failed'
+		]
+	}
 ] as const satisfies readonly { group: string; feature: string; events: readonly WebhookEvent[] }[];
 
 export const WEBHOOK_EVENTS: readonly WebhookEvent[] = WEBHOOK_EVENT_GROUPS.flatMap(

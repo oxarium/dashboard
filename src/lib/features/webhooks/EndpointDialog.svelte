@@ -34,7 +34,8 @@
 		users: m.webhook_group_users,
 		payments: m.webhook_group_payments,
 		subscriptions: m.webhook_group_subscriptions,
-		balances: m.webhook_group_balances
+		balances: m.webhook_group_balances,
+		databases: m.webhook_group_databases
 	};
 	// Only the pillars this server runs; an event of another one the endpoint already has stays.
 	const groups = $derived(WEBHOOK_EVENT_GROUPS.filter((group) => shell.has(group.feature)));

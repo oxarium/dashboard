@@ -1779,6 +1779,7 @@
 	"webhook_events_some": "Choose at least one event.",
 	"webhook_failing": "Turned off after 3 days of failures",
 	"webhook_group_balances": "Balances",
+	"webhook_group_databases": "Databases",
 	"webhook_group_payments": "Payments",
 	"webhook_group_subscriptions": "Subscriptions",
 	"webhook_group_users": "Users",

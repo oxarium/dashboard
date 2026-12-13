@@ -1779,6 +1779,7 @@
 	"webhook_events_some": "Pilih minimal satu event.",
 	"webhook_failing": "Dinonaktifkan setelah 3 hari gagal",
 	"webhook_group_balances": "Saldo",
+	"webhook_group_databases": "Database",
 	"webhook_group_payments": "Pembayaran",
 	"webhook_group_subscriptions": "Langganan",
 	"webhook_group_users": "Pengguna",
