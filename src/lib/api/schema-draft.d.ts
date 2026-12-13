@@ -2933,7 +2933,65 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore in place to a point in time or a backup (make-before-break) */
+        /**
+         * Restore a point in time or a backup into a new database (the source is untouched)
+         * @description Creates a preview environment in the source's project and a new database in it, with a new ref and credentials, restored from the source's backups. A Workspace DB answers 409 database_exists (restore it in place).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RestoreNewRequest"];
+                };
+            };
+            responses: {
+                /** @description The new database, restoring */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/restore/in-place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore in place to a point in time or a backup (make-before-break); writes after it are lost */
         post: {
             parameters: {
                 query?: never;
@@ -8278,6 +8336,7 @@ export interface paths {
                         enabled?: boolean;
                         /** @example Asia/Jakarta */
                         time_zone?: string;
+                        /** @description Each starts with `/`, no control characters, `*` only as the last character (prefix rule) */
                         excluded_paths?: string[];
                     };
                 };
@@ -8292,7 +8351,15 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsSettings"];
                     };
                 };
-                422: components["responses"]["Problem"];
+                /** @description Field errors: `excluded_paths` too_many, `excluded_paths[i]` invalid_format, `time_zone` invalid_value */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
             };
         };
         trace?: never;
@@ -9003,7 +9070,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -9376,7 +9443,10 @@ export interface components {
              * @description Restrict to one project
              */
             project_id?: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description null only on tokens created before expiry became mandatory: they keep working, and clients flag them ("never expires, replace it").
+             */
             expires_at?: string | null;
             /** Format: date-time */
             last_used_at?: string | null;
@@ -9397,7 +9467,11 @@ export interface components {
             scopes: components["schemas"]["TokenScope"][];
             /** Format: uuid */
             project_id?: string | null;
-            expires_in_days?: number | null;
+            /**
+             * @description Every new token expires: missing or null means 30 days. There is no "never".
+             * @default 30
+             */
+            expires_in_days: number | null;
         };
         /** @enum {string} */
         ApprovalStatus: "pending" | "approved" | "rejected" | "expired";
@@ -9461,7 +9535,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, database.crash_loop, database.disk_high, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -9741,7 +9815,7 @@ export interface components {
             environment_id: string | null;
             tier: components["schemas"]["DatabaseTier"];
             status: components["schemas"]["DatabaseStatus"];
-            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing");
+            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing" | "crash_loop" | "disk_high");
             /** @example 18 */
             postgres_version: string;
             size_bytes: number | null;
@@ -9778,8 +9852,28 @@ export interface components {
                 latest_restore_at: string | null;
                 /** Format: date-time */
                 last_backup_at: string | null;
-                /** @description false while WAL archiving fails or no backup in 36 h */
+                /** @description false while WAL archiving fails, retention failed twice in a row, or no backup in 36 h */
                 healthy: boolean;
+                /**
+                 * Format: date-time
+                 * @description When deleting backups older than the retention last failed; null after a success
+                 */
+                retention_failed_at?: string | null;
+                retention_error?: string | null;
+                /** @description Bytes under the database's backup prefix at the last daily count */
+                storage_bytes?: number | null;
+            };
+            /**
+             * Format: date-time
+             * @description In a crash loop, when the agent starts the server next (its backoff); else null
+             */
+            restart_at?: string | null;
+            /** @description The database this one was restored from (restore into a new database), else null */
+            restored_from?: null | {
+                /** Format: uuid */
+                database_id: string;
+                ref: string;
+                target: components["schemas"]["RestoreTarget"];
             };
             /** Format: date-time */
             created_at: string;
@@ -9807,15 +9901,24 @@ export interface components {
             /** Format: date-time */
             latest_restore_at: string | null;
         };
+        RestoreTarget: {
+            /** Format: date-time */
+            time: string;
+        } | {
+            backup: string;
+        };
         RestoreRequest: {
-            target: {
-                /** Format: date-time */
-                time: string;
-            } | {
-                backup: string;
-            };
+            target: components["schemas"]["RestoreTarget"];
             /** @description The database ref */
             confirm_name: string;
+        };
+        RestoreNewRequest: {
+            target: components["schemas"]["RestoreTarget"];
+            /** @description The new preview environment; default restore-<first 8 of the new ref> */
+            environment_name?: string;
+            tier?: components["schemas"]["DatabaseTier"];
+            /** @description Accepted and ignored (nothing is lost) */
+            confirm_name?: string;
         };
         RotateCredentialsRequest: {
             /** @enum {string} */
@@ -10215,12 +10318,23 @@ export interface components {
             /** @description Start of the statement */
             statement: string;
         };
+        /** @description A statement that may block reads or writes of a live table (a lock hazard). Shown with the plan; never needs an approval. Tables created earlier in the same plan are new and not warned about. */
+        MigrationWarning: {
+            line: number;
+            /** @enum {string} */
+            kind: "index_without_concurrently" | "constraint_without_not_valid" | "set_not_null" | "volatile_default" | "table_rewrite" | "lock_table";
+            /** @description Start of the statement */
+            statement: string;
+            /** @description The online form to use instead */
+            suggestion: string;
+        };
         PlannedMigration: {
             name: string;
             sha256: string;
             destructive: boolean;
             transactional: boolean;
             findings: components["schemas"]["MigrationFinding"][];
+            warnings: components["schemas"]["MigrationWarning"][];
         };
         MigrationPlan: {
             /**
@@ -10232,6 +10346,15 @@ export interface components {
             applied_count: number;
             /** @description Any pending file has a destructive finding */
             destructive: boolean;
+            /** @description Pending files that run only after the route switch (compute.md "Expand before, contract after the switch"): the first file with a destructive finding and every later one; empty when nothing serves yet */
+            after_switch?: string[];
+            /**
+             * @description null until the release serves
+             * @enum {string|null}
+             */
+            after_switch_state?: "pending" | "done" | "failed" | null;
+            /** @description file:line: SQLSTATE of the failed contract file */
+            after_switch_error?: string | null;
         };
         MigrationFile: {
             name: string;
@@ -10578,8 +10701,11 @@ export interface components {
                 redirect_uri: string | null;
             };
             sender: {
-                /** @enum {string} */
-                source: "instance" | "workspace";
+                /**
+                 * @description Where mail comes from. `none`: the instance has no default sender (`MAIL_SMTP_URL` unset) and the workspace set none, so no mail can be sent; turning on sign-in, `email_code` or `password` then fails with `422 validation_failed` until a sender is set.
+                 * @enum {string}
+                 */
+                source: "instance" | "workspace" | "none";
                 /** @example Biome <login@biome.id> */
                 from: string | null;
                 smtp_host: string | null;
@@ -10783,7 +10909,7 @@ export interface components {
          * @description `*` = every event
          * @enum {string}
          */
-        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected" | "payment.paid" | "payment.failed" | "payment.expired" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.ending" | "subscription.expired" | "subscription.canceled" | "ledger.credited" | "ledger.debited";
+        WebhookEvent: "*" | "user.created" | "user.updated" | "user.deleted" | "user.banned" | "user.unbanned" | "user.disconnected" | "payment.pending" | "payment.awaiting_review" | "payment.paid" | "payment.failed" | "payment.expired" | "payment.refunded" | "subscription.started" | "subscription.renewed" | "subscription.ending" | "subscription.expired" | "subscription.canceled" | "ledger.credited" | "ledger.debited";
         Webhook: {
             /** Format: uuid */
             id: string;
@@ -11358,6 +11484,7 @@ export interface components {
             series: {
                 /** Format: date-time */
                 at: string;
+                /** @description Days: daily visitors. Hours (24h): visitors seen in that hour (`active_visitors`), so hours do not add up to totals.visitors */
                 visitors: number;
                 pageviews: number;
             }[];
@@ -11374,6 +11501,7 @@ export interface components {
             project_id: string;
             enabled: boolean;
             time_zone: string;
+            /** @description Page views not counted: an exact path, or a prefix when the rule ends in `*` */
             excluded_paths: string[];
             script_tag: string;
         };
