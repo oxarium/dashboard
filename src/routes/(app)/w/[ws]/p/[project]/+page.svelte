@@ -182,10 +182,13 @@
 					revenue && revenue.last_30d > 0
 						? compactMoney(revenue.last_30d, billing.data!.currency)
 						: undefined,
+				// Payments that were all refunded leave no revenue; "no payments" would be untrue.
 				empty:
 					billing.data && billing.data.connections.length === 0
 						? m.overview_billing_no_connection()
-						: m.overview_billing_empty(),
+						: billing.data && billing.data.payments.paid_30d > 0
+							? m.overview_billing_no_revenue()
+							: m.overview_billing_empty(),
 				note: m.overview_billing_period(),
 				delta: revenue ? change(revenue.last_30d, revenue.previous_30d) : undefined,
 				trend: revenue && revenue.last_30d > 0 ? billing.data!.daily : undefined
