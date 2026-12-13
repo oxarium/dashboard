@@ -10,14 +10,11 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import {
 		change,
-		clock,
 		compactMoney,
 		compactNumber,
-		dateTime,
-		dayMonth,
 		formatNumber,
-		percentOf,
-		shortDate
+		inTimeZone,
+		percentOf
 	} from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
@@ -62,6 +59,21 @@
 	);
 	// Hours for a day, days otherwise (the range the data was fetched for, not the one clicked).
 	const hourly = $derived(analytics.data?.range === '24h');
+	// Buckets start at the project's midnight and hours: label them in its time zone.
+	const zone = $derived(analytics.data?.time_zone);
+	const when = $derived(
+		hourly
+			? inTimeZone({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, zone)
+			: inTimeZone({ day: 'numeric', month: 'short' }, zone)
+	);
+	const whenLong = $derived(
+		hourly
+			? inTimeZone(
+					{ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
+					zone
+				)
+			: inTimeZone({ dateStyle: 'medium' }, zone)
+	);
 
 	// `receiving` is project-wide and stays true once anything arrived; an environment or period
 	// with nothing in it (a preview, the days after an erase) still gets the setup note.
@@ -284,8 +296,8 @@
 					name={METRIC[metric]()}
 					format={formatNumber}
 					tick={compactNumber}
-					when={hourly ? clock : dayMonth}
-					whenLong={hourly ? dateTime : shortDate}
+					{when}
+					{whenLong}
 					whenHeading={hourly ? m.chart_time() : m.chart_date()}
 					integer
 				>
@@ -320,8 +332,9 @@
 			</section>
 
 			<p class="-mt-1 text-[13px] text-gray-11">
-				{m.analytics_days_in({ zone: data.time_zone })}{#if data.estimated}
-					· {m.analytics_estimated()}{/if}
+				{m.analytics_days_in({
+					zone: data.time_zone
+				})}{#if data.estimated}{` · ${m.analytics_estimated()}`}{/if}
 			</p>
 
 			<div class="grid gap-4 md:grid-cols-2">

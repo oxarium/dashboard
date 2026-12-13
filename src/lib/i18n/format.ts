@@ -114,6 +114,24 @@ export function clock(iso: string, locale = tag()): string {
 }
 
 /** "11 Dec": a day under a chart axis. */
+/**
+ * A formatter for times bucketed in a time zone of their own (a project's analytics days start at
+ * its midnight, not the browser's). An unknown zone falls back to the browser's.
+ */
+export function inTimeZone(
+	options: Intl.DateTimeFormatOptions,
+	timeZone: string | undefined,
+	locale = tag()
+): (iso: string) => string {
+	let format: Intl.DateTimeFormat;
+	try {
+		format = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+	} catch {
+		format = new Intl.DateTimeFormat(locale, options);
+	}
+	return (iso) => format.format(new Date(iso));
+}
+
 export function dayMonth(iso: string, locale = tag()): string {
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 }

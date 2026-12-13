@@ -6,6 +6,7 @@ import {
 	dateTime,
 	duration,
 	formatNumber,
+	inTimeZone,
 	money,
 	relativeTime,
 	shortDate
@@ -74,5 +75,21 @@ describe('money and change', () => {
 	it('abbreviates large counts', () => {
 		expect(compactNumber(3_340, 'en-US')).toBe('3.3K');
 		expect(compactNumber(12_400, 'id-ID').replace(/\s/g, ' ')).toBe('12,4 rb');
+	});
+});
+
+describe('inTimeZone', () => {
+	it('labels a day by its own midnight, not the browser zone', () => {
+		// 00:00 in Jakarta is 17:00 UTC the day before.
+		const day = inTimeZone({ day: 'numeric', month: 'short' }, 'Asia/Jakarta', 'en-GB');
+		expect(day('2026-12-12T17:00:00Z')).toBe('13 Dec');
+		expect(
+			inTimeZone({ day: 'numeric', month: 'short' }, 'UTC', 'en-GB')('2026-12-12T17:00:00Z')
+		).toBe('12 Dec');
+	});
+	it('falls back to the browser zone for a zone it does not know', () => {
+		expect(() =>
+			inTimeZone({ day: 'numeric' }, 'Mars/Olympus', 'en-GB')('2026-12-12T17:00:00Z')
+		).not.toThrow();
 	});
 });
