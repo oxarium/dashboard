@@ -97,7 +97,52 @@ const LABELS: Record<string, () => string> = {
 	'deploy_settings.updated': m.audit_deploy_settings_updated,
 	'log.tail_opened': m.audit_log_tail_opened,
 	'environment.auto_created': m.audit_environment_auto_created,
-	'environment.auto_deleted': m.audit_environment_auto_deleted
+	'environment.auto_deleted': m.audit_environment_auto_deleted,
+	// The names the server writes for GitHub and certificates (the ones above are older drafts).
+	'github.app_registered': m.audit_github_app_registered,
+	'github.app_removed': m.audit_github_app_removed,
+	'github.installation_linked': m.audit_github_installation_linked,
+	'github.installation_unlinked': m.audit_github_installation_unlinked,
+	'domain.certificate_issued': m.audit_domain_certificate_issued,
+	'certificate.stored': m.audit_certificate_stored,
+	'database.purged': m.audit_database_purged,
+	// Postgres OOM kills, reported by the node agent (PlanetScale action #31)
+	'database.oom_killed': m.audit_database_oom_killed,
+	// End-user sign-in and webhooks (iteration 5)
+	'auth.settings_updated': m.audit_auth_settings_updated,
+	'auth.secret_key_rotated': m.audit_auth_secret_key_rotated,
+	'auth.signing_key_rotated': m.audit_auth_signing_key_rotated,
+	'webhook.created': m.audit_webhook_created,
+	'webhook.updated': m.audit_webhook_updated,
+	'webhook.deleted': m.audit_webhook_deleted,
+	'webhook.disabled': m.audit_webhook_disabled,
+	'webhook.redelivered': m.audit_webhook_redelivered,
+	'webhook.signing_key_rotated': m.audit_webhook_signing_key_rotated,
+	// Billing and Ledger (iteration 6)
+	'billing.connection_created': m.audit_billing_connection_created,
+	'billing.connection_updated': m.audit_billing_connection_updated,
+	'billing.connection_deleted': m.audit_billing_connection_deleted,
+	'billing.product_created': m.audit_billing_product_created,
+	'billing.product_updated': m.audit_billing_product_updated,
+	'billing.product_repriced': m.audit_billing_product_repriced,
+	'billing.product_archived': m.audit_billing_product_archived,
+	'billing.product_deleted': m.audit_billing_product_deleted,
+	'billing.payment_approved': m.audit_billing_payment_approved,
+	'billing.payment_rejected': m.audit_billing_payment_rejected,
+	'billing.payment_marked_refunded': m.audit_billing_payment_marked_refunded,
+	'billing.proof_viewed': m.audit_billing_proof_viewed,
+	'billing.subscription_canceled': m.audit_billing_subscription_canceled,
+	'billing.entitlement_granted': m.audit_billing_entitlement_granted,
+	'billing.entitlement_revoked': m.audit_billing_entitlement_revoked,
+	'billing.settings_updated': m.audit_billing_settings_updated,
+	'ledger.created': m.audit_ledger_created,
+	'ledger.updated': m.audit_ledger_updated,
+	'ledger.deleted': m.audit_ledger_deleted,
+	'ledger.adjusted': m.audit_ledger_adjusted,
+	'ledger.integrity_failed': m.audit_ledger_integrity_failed,
+	// Analytics (iteration 7)
+	'analytics.settings_updated': m.audit_analytics_settings_updated,
+	'analytics.erased': m.audit_analytics_erased
 };
 
 /** Every action this dashboard has words for (copy parity tests). */
@@ -117,6 +162,10 @@ export const ACTION_FILTERS = [
 	{ value: 'approval.', label: m.nav_approvals },
 	{ value: 'database.', label: m.nav_databases },
 	{ value: 'workspace_database.', label: m.wsdb_title },
+	{ value: 'billing.', label: m.nav_billing },
+	{ value: 'ledger.', label: m.nav_ledgers },
+	{ value: 'webhook.', label: m.webhook_tab },
+	{ value: 'analytics.', label: m.nav_analytics },
 	{ value: 'workspace.', label: m.audit_filter_workspace },
 	{ value: 'account.', label: m.nav_account }
 ] as const;
@@ -147,6 +196,9 @@ export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
 		const value = text(meta[key]);
 		if (value) parts.push(value);
 	}
+	// `database.oom_killed`: how many kills this report saw (never query text, only ids).
+	const kills = text(meta.kills);
+	if (kills !== null && meta.activity !== undefined) parts.push(m.audit_oom_detail({ kills }));
 	const from = text(meta.from);
 	const to = text(meta.to);
 	if (from !== null && to !== null) parts.push(`${from} → ${to}`);
