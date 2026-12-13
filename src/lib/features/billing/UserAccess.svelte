@@ -1,9 +1,9 @@
 <script lang="ts">
+	import BillingError from './BillingError.svelte';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
-	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -98,7 +98,7 @@
 		</div>
 	{:else if access.isError}
 		<div class="border-t border-line p-5">
-			<QueryError error={access.error} retry={() => access.refetch()} />
+			<BillingError error={access.error} retry={() => access.refetch()} />
 		</div>
 	{:else if access.data.length === 0}
 		<p class="border-t border-line px-5 py-4 text-sm text-gray-11">{m.access_empty()}</p>

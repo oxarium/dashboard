@@ -1,6 +1,6 @@
 <script lang="ts">
+	import BillingError from './BillingError.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -55,7 +55,7 @@
 {#if subscriptions.isPending}
 	<RowsSkeleton rows={6} columns={4} />
 {:else if subscriptions.isError}
-	<QueryError error={subscriptions.error} retry={() => subscriptions.refetch()} />
+	<BillingError error={subscriptions.error} retry={() => subscriptions.refetch()} />
 {:else if list.length === 0 && !status}
 	<EmptyState title={m.billing_sub_empty()} icon={RepeatIcon} />
 {:else}

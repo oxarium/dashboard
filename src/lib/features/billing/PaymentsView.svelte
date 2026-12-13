@@ -1,6 +1,6 @@
 <script lang="ts">
+	import BillingError from './BillingError.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -59,7 +59,7 @@
 {#if payments.isPending}
 	<RowsSkeleton rows={6} columns={4} />
 {:else if payments.isError}
-	<QueryError error={payments.error} retry={() => payments.refetch()} />
+	<BillingError error={payments.error} retry={() => payments.refetch()} />
 {:else if list.length === 0 && !status && !search}
 	<EmptyState title={m.billing_no_payments()} icon={ReceiptIcon} />
 {:else}

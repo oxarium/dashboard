@@ -1,8 +1,8 @@
 <script lang="ts">
+	import BillingError from './BillingError.svelte';
 	import type { ResolvedPathname } from '$app/types';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import QueryError from '#lib/components/common/QueryError.svelte';
 	import StatStrip from '#lib/components/common/StatStrip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
@@ -62,7 +62,7 @@
 		<Skeleton class="h-[4.5rem] rounded-xl" />
 	</div>
 {:else if summary.isError}
-	<QueryError error={summary.error} retry={() => summary.refetch()} />
+	<BillingError error={summary.error} retry={() => summary.refetch()} />
 {:else}
 	{@const data = summary.data}
 	{@const empty = data.revenue.last_30d === 0 && data.payments.paid_30d === 0}

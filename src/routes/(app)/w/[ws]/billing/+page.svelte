@@ -1,8 +1,8 @@
 <script lang="ts">
+	import BillingError from '#lib/features/billing/BillingError.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
-	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { workspaceBillingQuery } from '#lib/features/billing/api.js';
@@ -45,7 +45,7 @@
 						<Skeleton class="h-40 rounded-xl" />
 					</div>
 				{:else if summary.isError}
-					<QueryError error={summary.error} retry={() => summary.refetch()} />
+					<BillingError error={summary.error} retry={() => summary.refetch()} />
 				{:else if projects.length === 0}
 					<EmptyState title={m.billing_ws_empty()} icon={Icon} />
 				{:else}
