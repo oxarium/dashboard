@@ -15,6 +15,7 @@ import {
 	fieldMessage,
 	hasCode,
 	isKnownCode,
+	notOnServer,
 	statusFallback,
 	toApiError
 } from './errors';
@@ -180,6 +181,13 @@ describe('helpers', () => {
 		expect(hasCode(error, 'conflict', 'last_owner')).toBe(true);
 		expect(hasCode(error, 'conflict')).toBe(false);
 		expect(hasCode(new Error('last_owner'), 'last_owner')).toBe(false);
+	});
+
+	it('notOnServer: 501 from a part the server lacks, 404 from an older server', () => {
+		expect(notOnServer(toApiError({ status: 501, code: 'not_supported', title: 'x' }))).toBe(true);
+		expect(notOnServer(new ApiError({ status: 404, code: 'not_found' }))).toBe(true);
+		expect(notOnServer(new ApiError({ status: 409, code: 'conflict' }))).toBe(false);
+		expect(notOnServer(new Error('501'))).toBe(false);
 	});
 });
 

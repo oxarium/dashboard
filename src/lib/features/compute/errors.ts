@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 // Sentences for the problem codes only compute endpoints answer. Imported by the compute API
 // modules, so they load with those screens instead of with every page.
 addErrorCopy({
+	not_supported: m.error_not_supported,
 	compute_not_ready: m.error_compute_not_ready,
 	builds_unavailable: m.error_builds_unavailable,
 	deployment_in_progress: m.error_deployment_in_progress,

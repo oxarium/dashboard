@@ -70,7 +70,6 @@ const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 	csrf_rejected: m.error_csrf_rejected,
 	forbidden: m.error_forbidden,
 	not_found: m.error_not_found,
-	not_supported: m.error_not_supported,
 	overloaded: m.error_overloaded,
 	conflict: m.error_conflict,
 	name_taken: m.error_name_taken,
@@ -137,7 +136,7 @@ function isProblem(value: unknown): value is Problem {
  * rendered).
  */
 export function notOnServer(error: unknown): boolean {
-	return error instanceof ApiError && (error.code === 'not_supported' || error.status === 404);
+	return error instanceof ApiError && (error.status === 501 || error.status === 404);
 }
 
 export function toApiError(error: unknown, response?: Response): ApiError {
