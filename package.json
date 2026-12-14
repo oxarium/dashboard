@@ -30,6 +30,7 @@
 		"gen:api": "openapi-typescript ../contract/openapi.yaml -o src/lib/api/schema.d.ts",
 		"gen:api:draft": "git -C ../contract show main:openapi.yaml > .svelte-kit/openapi-draft.yaml && openapi-typescript .svelte-kit/openapi-draft.yaml -o src/lib/api/schema-draft.d.ts",
 		"size": "node scripts/bundle-report.mjs",
+		"speed": "node scripts/speed.mjs",
 		"fonts": "sh scripts/subset-fonts.sh"
 	},
 	"dependencies": {
