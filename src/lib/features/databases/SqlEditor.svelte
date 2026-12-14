@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
 	import { indent, markRange, newline, outdent, type Edit } from './editor';
 
 	/**
@@ -13,7 +14,8 @@
 		onrun,
 		disabled = false,
 		element = $bindable(null),
-		describedby
+		describedby,
+		flat = false
 	}: {
 		value?: string;
 		/** String offset of the error, or null. */
@@ -22,6 +24,8 @@
 		disabled?: boolean;
 		element?: HTMLTextAreaElement | null;
 		describedby?: string;
+		/** No frame of its own: the editor runs to the edges of what holds it. */
+		flat?: boolean;
 	} = $props();
 
 	let mirror = $state<HTMLPreElement | null>(null);
@@ -105,8 +109,12 @@
 	}
 
 	// Same box for both layers, so the mark sits exactly under the text.
-	const box =
-		'col-start-1 row-start-1 min-h-40 w-full resize-y overflow-auto rounded-xl border px-3 py-2.5 font-mono text-[13px] leading-5 whitespace-pre [tab-size:2]';
+	const box = $derived(
+		cn(
+			'col-start-1 row-start-1 min-h-40 w-full resize-y overflow-auto font-mono text-[13px] leading-5 whitespace-pre [tab-size:2]',
+			flat ? 'px-4 py-3 focus-visible:ring-inset' : 'rounded-xl border px-3 py-2.5'
+		)
+	);
 </script>
 
 <div class="grid">
