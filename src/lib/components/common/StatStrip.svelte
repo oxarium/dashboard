@@ -17,14 +17,14 @@
 	{#each stats as stat, index (stat.label)}
 		<div
 			class={cn(
-				'flex min-w-0 flex-col-reverse gap-0.5 px-4 py-3',
+				'grid min-w-0 content-start gap-1.5 px-4 py-3',
 				index % 2 === 1 && 'border-l border-line',
 				index >= 2 && 'border-t border-line sm:border-t-0',
 				index === 2 && 'sm:border-l'
 			)}
 		>
-			<dt class="truncate text-[13px] text-gray-11">{stat.label}</dt>
-			<dd class="truncate text-xl font-semibold tracking-tight">{stat.value}</dd>
+			<dt class="truncate text-xs text-gray-11">{stat.label}</dt>
+			<dd class="truncate text-xl leading-6 font-medium tabular-nums">{stat.value}</dd>
 		</div>
 	{/each}
 </dl>
