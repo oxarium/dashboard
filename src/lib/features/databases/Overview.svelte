@@ -210,7 +210,8 @@
 		{/if}
 	</section>
 
-	{#if database.gate('view').allowed}
+	<!-- A database that is still being made has no migrations to list (the API answers 409). -->
+	{#if database.gate('view').allowed && isQueryable(db.status)}
 		{#await import('./MigrationsSection.svelte') then { default: MigrationsSection }}
 			<MigrationsSection databaseId={db.id} />
 		{/await}
