@@ -22,7 +22,7 @@
 <span
 	aria-hidden="true"
 	class={cn(
-		'inline-flex shrink-0 items-center justify-center rounded-lg sheen font-semibold text-white shadow-[var(--elev-xs),var(--edge-accent)] select-none',
+		'inline-flex shrink-0 items-center justify-center rounded-lg font-semibold text-white select-none',
 		className
 	)}
 	style:background-color="oklch(0.5 0.105 {hue})"

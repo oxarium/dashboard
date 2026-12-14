@@ -71,9 +71,7 @@
 	{:else}
 		<ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 			{#each ledgers.data as ledger (ledger.name)}
-				<li
-					class="relative grid gap-4 card p-4 transition-shadow hover:shadow-[var(--elev-md),var(--edge)]"
-				>
+				<li class="relative grid gap-4 card card-lift p-4">
 					<div class="flex items-baseline gap-2">
 						<a
 							href={to.ledger(ws.slug, ledger.name)}

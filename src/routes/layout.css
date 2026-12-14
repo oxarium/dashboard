@@ -40,10 +40,12 @@
 }
 
 /* ------------------------------------------------------------------ tokens
-   Three layers, back to front: canvas (app chrome, sidebar), surface (the page sheet and cards),
-   overlay (menus, dialogs). Each layer is lighter than the one behind it and casts a shadow on
-   it, in both themes. One accent (verdigris, the patina of oxidised copper) for primary actions,
-   links and focus; semantic colours only for state.
+   Flat, in two planes: the canvas (header, rail, second column) and the surface (the page). Lines
+   separate things; only what floats over the page (menus, dialogs, drawers) casts a shadow. One
+   accent (verdigris, the patina of oxidised copper) for the primary action, links and focus;
+   semantic colours only for state. Quiet greys for everything else.
+   Spacing is the 4 px scale: 4 and 8 inside a control, 12 and 16 inside a card, 24 and 32 between
+   sections.
    Contrast checked against WCAG 2.1 AA with scripts/contrast.mjs (text >= 4.5:1, input borders
    and focus rings >= 3:1). */
 :root {
@@ -64,7 +66,6 @@
 
 	--canvas: #f3f3f6;
 	--surface: #fcfcfd;
-	--chrome: var(--canvas);
 	--line: #e3e4e9;
 	--line-strong: #d5d6dd;
 	--placeholder: #6b6e77;
@@ -89,19 +90,13 @@
 	/* Charts: one series, drawn in the accent. */
 	--chart-1: #0a8f88;
 
-	/* Elevation. Two shadows each: a tight contact shadow and a soft ambient one. */
+	/* Shadows, for what floats: a tight contact shadow and a soft ambient one. */
 	--shade: 24 27 36;
 	--elev-xs: 0 1px 2px rgb(var(--shade) / 0.05);
 	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.06), 0 2px 6px -1px rgb(var(--shade) / 0.05);
 	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.07), 0 8px 18px -6px rgb(var(--shade) / 0.12);
 	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.08), 0 18px 40px -10px rgb(var(--shade) / 0.2);
 	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.12), 0 36px 72px -18px rgb(var(--shade) / 0.3);
-	/* Light catches the top edge of raised things (dark theme) / sits inside wells. */
-	--edge: inset 0 1px 0 rgb(255 255 255 / 0.7);
-	--edge-accent: inset 0 1px 0 rgb(255 255 255 / 0.22);
-	--well: inset 0 1px 2px rgb(var(--shade) / 0.06);
-	--sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 60%);
-	--glow: color-mix(in oklab, var(--accent-9) 9%, transparent);
 
 	/* shadcn-svelte token mapping */
 	--background: var(--surface);
@@ -171,11 +166,6 @@
 	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.5), 0 10px 22px -6px rgb(var(--shade) / 0.55);
 	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.5), 0 20px 44px -10px rgb(var(--shade) / 0.7);
 	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.55), 0 40px 80px -18px rgb(var(--shade) / 0.8);
-	--edge: inset 0 1px 0 rgb(255 255 255 / 0.045);
-	--edge-accent: inset 0 1px 0 rgb(255 255 255 / 0.16);
-	--well: inset 0 1px 2px rgb(var(--shade) / 0.5);
-	--sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%);
-	--glow: color-mix(in oklab, var(--accent-9) 16%, transparent);
 
 	--popover: #1a1c1f;
 	--card: #17181b;
@@ -205,11 +195,11 @@
 	--text-3xl--line-height: 34px;
 	--text-3xl--letter-spacing: -0.025em;
 
-	--radius-sm: 5px;
-	--radius-md: 7px;
-	--radius-lg: 9px;
-	--radius-xl: 12px;
-	--radius-2xl: 16px;
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--radius-xl: 10px;
+	--radius-2xl: 14px;
 
 	--shadow-xs: var(--elev-xs);
 	--shadow-sm: var(--elev-sm);
@@ -236,7 +226,6 @@
 	--color-gray-12: var(--gray-12);
 	--color-canvas: var(--canvas);
 	--color-surface: var(--surface);
-	--color-chrome: var(--chrome);
 	--color-line: var(--line);
 	--color-line-strong: var(--line-strong);
 	--color-placeholder: var(--placeholder);
@@ -299,49 +288,37 @@
 }
 
 /* ------------------------------------------------------------------ surfaces
-   The building blocks of depth. Pages compose these instead of restating borders and shadows. */
+   Pages compose these instead of restating borders and backgrounds. */
 
-/* Raised panel on the page sheet: tables, forms, tiles. */
+/* A panel on the page: tables, forms, tiles. */
 @utility card {
 	border: 1px solid var(--line);
 	border-radius: var(--radius-xl);
 	background-color: var(--card);
-	box-shadow: var(--elev-sm), var(--edge);
 }
-/* A card that is a link or button: it lifts towards the pointer. */
+/* A card that is a link or button: its line answers the pointer. */
 @utility card-lift {
-	transition:
-		box-shadow 0.18s var(--ease-out),
-		border-color 0.18s var(--ease-out),
-		transform 0.18s var(--ease-out);
+	transition: border-color 0.15s var(--ease-out);
 	&:hover,
 	&:has(a:focus-visible) {
-		border-color: var(--line-strong);
-		box-shadow: var(--elev-md), var(--edge);
-		transform: translateY(-1px);
-	}
-	&:active {
-		transform: translateY(0);
-		box-shadow: var(--elev-xs), var(--edge);
+		border-color: var(--gray-8);
 	}
 }
-/* Sunken area: ids, code, empty states, table headers. */
+/* Set-back area: ids, code, table headers. */
 @utility well {
 	border: 1px solid var(--line);
 	background-color: var(--gray-2);
-	box-shadow: var(--well);
 }
 /* Quiet placeholder where content will be: empty lists, notes. */
 @utility hollow {
 	border: 1px dashed var(--line-strong);
 	border-radius: var(--radius-xl);
-	background-color: color-mix(in oklab, var(--gray-2) 70%, transparent);
 }
 /* Floating layer: menus, popovers, dialogs. */
 @utility overlay {
 	border: 1px solid var(--line-strong);
 	background-color: var(--popover);
-	box-shadow: var(--elev-lg), var(--edge);
+	box-shadow: var(--elev-lg);
 }
 /* Names a group or a metric: small uppercase monospace. Regular text everywhere else. */
 @utility eyebrow {
@@ -373,11 +350,6 @@
 	background-color: var(--warning-subtle);
 	color: var(--warning-text);
 }
-/* Solid accent control with a soft top light. */
-@utility sheen {
-	background-image: var(--sheen);
-}
-
 /* ------------------------------------------------------------------ shell */
 @layer components {
 	/* The rail keeps 3.5rem of the layout. Its panel opens to 14rem over the page when the mode

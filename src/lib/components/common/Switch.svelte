@@ -30,7 +30,7 @@
 	aria-describedby={describedby}
 	{disabled}
 	class={cn(
-		'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full shadow-[var(--well)] transition-colors outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none',
+		'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none',
 		// Off is still a visible control: 3:1 against the card in both themes.
 		checked ? 'bg-primary' : 'bg-gray-9',
 		className

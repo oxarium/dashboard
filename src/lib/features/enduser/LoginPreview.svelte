@@ -57,13 +57,13 @@
 			{/if}
 			{#if byEmail}
 				<span
-					class="flex h-9 items-center rounded-lg border border-input bg-card px-3 text-left text-[13px] text-placeholder shadow-[var(--well)]"
+					class="flex h-9 items-center rounded-lg border border-input bg-card px-3 text-left text-[13px] text-placeholder"
 				>
 					{m.field_email()}
 				</span>
 				{#if methods.password}
 					<span
-						class="flex h-9 items-center rounded-lg border border-input bg-card px-3 text-left text-[13px] text-placeholder shadow-[var(--well)]"
+						class="flex h-9 items-center rounded-lg border border-input bg-card px-3 text-left text-[13px] text-placeholder"
 					>
 						{m.enduser_method_password()}
 					</span>

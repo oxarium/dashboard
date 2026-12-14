@@ -15,7 +15,7 @@ const CLASSES = `
 	text-accent-text text-right text-center font-medium font-semibold font-mono leading-tight tabular-nums
 	truncate underline underline-offset-4 uppercase tracking-wide
 	bg-card bg-gray-3 bg-transparent bg-accent/10 border border-t border-line border-danger/40 border-0
-	rounded rounded-md rounded-lg rounded-xl rounded-full shadow-xs shadow-[var(--elev-xs),var(--edge)] shadow-none
+	rounded rounded-md rounded-lg rounded-xl rounded-full shadow-xs shadow-[var(--elev-md)] shadow-none
 	ring-2 ring-ring outline-none opacity-60 opacity-100 transition-opacity transition-colors
 	relative absolute sticky top-1/2 left-2.5 inset-0 z-10 overflow-y-auto overflow-hidden
 	cursor-pointer pointer-events-none select-all sr-only

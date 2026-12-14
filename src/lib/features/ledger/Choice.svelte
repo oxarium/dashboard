@@ -24,8 +24,7 @@
 			<label
 				class={cn(
 					'inline-flex h-7 cursor-pointer items-center rounded-lg border border-transparent px-3 text-[13px] text-gray-11 has-focus-visible:ring-2 has-focus-visible:ring-ring',
-					value === option.value &&
-						'border-line bg-card font-medium text-foreground shadow-[var(--elev-xs),var(--edge)]'
+					value === option.value && 'border-line bg-card font-medium text-foreground'
 				)}
 			>
 				<input

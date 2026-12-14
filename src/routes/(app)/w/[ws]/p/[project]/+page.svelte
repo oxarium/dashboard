@@ -334,7 +334,7 @@
 					href={tile.href}
 					class={cn(
 						'flex h-full min-h-[8.25rem] flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-						tile.available ? 'card-lift card' : 'hollow'
+						tile.available ? 'card card-lift' : 'hollow'
 					)}
 				>
 					<span class="flex items-center gap-2">

@@ -228,7 +228,7 @@
 									class={cn(
 										'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] has-focus-visible:ring-2 has-focus-visible:ring-ring',
 										selected === repository.full_name
-											? 'bg-card font-medium shadow-[var(--elev-xs),var(--edge)]'
+											? 'bg-card font-medium'
 											: 'text-gray-11 hover:text-foreground'
 									)}
 								>

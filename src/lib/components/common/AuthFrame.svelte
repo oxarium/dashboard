@@ -11,7 +11,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-<main class="flex min-h-dvh flex-col items-center justify-center bg-chrome px-4 py-12">
+<main class="flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-12">
 	<div class="w-full max-w-[360px]">
 		<div class="mb-6 flex justify-center"><Logo size={28} /></div>
 		<section class="card p-6">

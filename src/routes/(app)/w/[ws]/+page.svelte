@@ -124,7 +124,7 @@
 						<li>
 							<a
 								href={to.project(ws.slug, project.id)}
-								class="flex card-lift items-center gap-3.5 card p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								class="flex items-center gap-3.5 card card-lift p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							>
 								<Monogram name={project.name} seed={project.id} class="size-10 text-base" />
 								<span class="grid min-w-0 flex-1 gap-0.5">

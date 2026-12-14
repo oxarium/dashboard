@@ -147,7 +147,7 @@
 			{#if data.connections.length > 0}
 				<a
 					href={connectionHref}
-					class="grid card-lift card outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					class="grid card card-lift outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					{#each data.connections as connection (connection.id)}
 						<span
