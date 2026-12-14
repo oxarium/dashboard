@@ -111,27 +111,25 @@
 		{:else if plan.isError}
 			<QueryError error={plan.error} retry={() => plan.refetch()} />
 		{:else if plan.data && !plan.data.enabled}
-			<div class="grid gap-1 card px-4 py-3 text-sm" data-testid="platform-off">
+			<div class="grid gap-1 text-sm" data-testid="platform-off">
 				<p class="font-medium">{m.platform_off_title()}</p>
 				<p class="text-gray-11">{m.platform_off_body()}</p>
 			</div>
 		{:else if plan.data}
 			{@const data = plan.data}
-			<div class="grid gap-2 card px-4 py-3" data-testid="platform-current">
+			<div class="grid gap-2" data-testid="platform-current">
 				<p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 					<span class="text-base font-semibold">
 						{m.platform_plan_named({ plan: planName(data.plan.plan) })}
 					</span>
 					<span class="text-sm text-gray-11">{priceText(data.plan)}</span>
 				</p>
-				<p class="text-xs text-gray-11">
-					{m.platform_since({ date: shortDate(data.since) })} · {TIER_TEXT[data.plan.tier]()}
+				<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+					<span>{m.platform_since({ date: shortDate(data.since) })}</span>
+					<span>{TIER_TEXT[data.plan.tier]()}</span>
 				</p>
 				{#if data.pending}
-					<div
-						class="flex flex-wrap items-center gap-3 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
-						role="status"
-					>
+					<div class="notice flex flex-wrap items-center gap-3 text-sm" role="status">
 						<span class="min-w-0 flex-1">
 							{m.platform_pending({
 								plan: planName(data.pending.plan),
@@ -154,12 +152,7 @@
 					{#each data.choices as choice (choice.plan)}
 						{@const isCurrent = choice.plan === current}
 						{@const isPending = data.pending?.plan === choice.plan}
-						<li
-							class={cn(
-								'grid content-start gap-2 card px-4 py-3',
-								isCurrent && 'border-foreground'
-							)}
-						>
+						<li class={cn('grid content-start gap-2', isCurrent && 'border-foreground')}>
 							<p class="font-semibold">{planName(choice.plan)}</p>
 							<p class="text-sm">{priceText(choice)}</p>
 							<p class="text-xs text-gray-11">{TIER_TEXT[choice.tier]()}</p>
@@ -203,7 +196,7 @@
 			<h2 id="platform-limits" class="text-sm font-medium">{m.platform_limits()}</h2>
 			<div class="grid gap-3 md:grid-cols-2">
 				{#each limitsRows(plan.data.limits) as group (group.title)}
-					<div class="card px-4 py-3">
+					<div>
 						<h3 class="mb-2 text-xs font-medium text-gray-11">{group.title}</h3>
 						<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm">
 							{#each group.rows as row (row.label)}
@@ -250,33 +243,33 @@
 		{:else if usage.data}
 			{@const data = usage.data}
 			{@const priced = plan.data?.enabled === true}
-			<div class="overflow-x-auto card">
+			<div>
 				<table class="w-full text-sm" data-testid="platform-meters">
 					<thead class="text-left text-xs text-gray-11">
 						<tr>
-							<th class="px-4 py-2 font-medium">{m.platform_col_meter()}</th>
-							<th class="px-4 py-2 text-right font-medium">{m.platform_col_used()}</th>
+							<th class="py-2 font-medium">{m.platform_col_meter()}</th>
+							<th class="py-2 text-right font-medium">{m.platform_col_used()}</th>
 							{#if priced}
-								<th class="px-4 py-2 text-right font-medium">{m.platform_col_included()}</th>
-								<th class="px-4 py-2 text-right font-medium">{m.platform_col_charge()}</th>
+								<th class="py-2 text-right font-medium">{m.platform_col_included()}</th>
+								<th class="py-2 text-right font-medium">{m.platform_col_charge()}</th>
 							{/if}
 						</tr>
 					</thead>
-					<tbody class="divide-y">
+					<tbody class="rows">
 						{#each data.meters as row (row.meter)}
 							<tr>
-								<td class="px-4 py-2">
+								<td class="py-2">
 									<span class="block">{meterLabel(row.meter)}</span>
 									<span class="block text-xs text-gray-11">{meterHint(row.meter)}</span>
 								</td>
-								<td class="px-4 py-2 text-right tabular-nums">
+								<td class="py-2 text-right tabular-nums">
 									{quantityText(row.unit, row.quantity)}
 								</td>
 								{#if priced}
-									<td class="px-4 py-2 text-right text-gray-11 tabular-nums">
+									<td class="py-2 text-right text-gray-11 tabular-nums">
 										{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
 									</td>
-									<td class="px-4 py-2 text-right tabular-nums">
+									<td class="py-2 text-right tabular-nums">
 										{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
 									</td>
 								{/if}
@@ -287,7 +280,7 @@
 			</div>
 
 			{#if priced}
-				<div class="grid gap-1 card px-4 py-3 text-sm" data-testid="platform-lines">
+				<div class="grid gap-1 text-sm" data-testid="platform-lines">
 					{#each data.lines as line, index (index)}
 						<p class="flex gap-3">
 							<span class="min-w-0 flex-1">{lineText(line)}</span>
@@ -307,23 +300,23 @@
 
 			{#if data.projects.length > 0}
 				<h3 class="mt-2 text-xs font-medium text-gray-11">{m.platform_by_project()}</h3>
-				<div class="overflow-x-auto card">
+				<div>
 					<table class="w-full text-sm" data-testid="platform-projects">
 						<thead class="text-left text-xs text-gray-11">
 							<tr>
-								<th class="px-4 py-2 font-medium">{m.field_project()}</th>
+								<th class="py-2 font-medium">{m.field_project()}</th>
 								{#each projectMeters as meter (meter)}
-									<th class="px-4 py-2 text-right font-medium">{meterLabel(meter)}</th>
+									<th class="py-2 text-right font-medium">{meterLabel(meter)}</th>
 								{/each}
 							</tr>
 						</thead>
-						<tbody class="divide-y">
+						<tbody class="rows">
 							{#each data.projects as project (project.project_id)}
 								<tr>
-									<td class="px-4 py-2">{project.name}</td>
+									<td class="py-2">{project.name}</td>
 									{#each projectMeters as meter (meter)}
 										{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
-										<td class="px-4 py-2 text-right tabular-nums">
+										<td class="py-2 text-right tabular-nums">
 											{project.quantities[meter]
 												? quantityText(unit, project.quantities[meter])
 												: '—'}
@@ -347,23 +340,27 @@
 			{:else if invoices.isError}
 				<QueryError error={invoices.error} retry={() => invoices.refetch()} />
 			{:else if (invoices.data ?? []).length === 0}
-				<p class="card px-4 py-3 text-sm text-gray-11">{m.platform_no_invoices()}</p>
+				<p class="text-sm text-gray-11">{m.platform_no_invoices()}</p>
 			{:else}
-				<ul class="divide-y card" data-testid="platform-invoice-list">
+				<ul class="rows" data-testid="platform-invoice-list">
 					{#each invoices.data ?? [] as invoice (invoice.id)}
 						<li>
-							<details class="group px-4 py-2.5">
+							<details class="group py-2.5">
 								<summary class="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
 									<span class="font-mono text-[13px]">{invoice.number}</span>
 									<span class="text-gray-11">{invoice.month}</span>
 									<span
 										class={cn(
-											'rounded-md px-1.5 text-xs',
-											invoice.status === 'paid' && 'bg-success-subtle text-success-text',
-											invoice.status === 'open' && 'bg-warning-subtle text-warning-text',
-											invoice.status === 'void' && 'bg-gray-4 text-gray-11'
+											'flex items-center gap-1.5 text-[13px]',
+											invoice.status === 'void' && 'text-gray-11'
 										)}
 									>
+										{#if invoice.status !== 'void'}
+											<span
+												class={cn('dot', invoice.status === 'paid' ? 'text-moss' : 'text-amber')}
+												aria-hidden="true"
+											></span>
+										{/if}
 										{invoice.status === 'paid'
 											? m.platform_invoice_paid()
 											: invoice.status === 'void'
@@ -384,7 +381,7 @@
 									{/if}
 									<p class="text-xs text-gray-11">
 										{m.platform_invoice_issued({ date: shortDate(invoice.issued_at) })}
-										{#if invoice.void_reason}· {invoice.void_reason}{/if}
+										{#if invoice.void_reason}<span class="ml-2">{invoice.void_reason}</span>{/if}
 									</p>
 								</div>
 							</details>

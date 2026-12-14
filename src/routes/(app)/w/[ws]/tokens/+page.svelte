@@ -87,9 +87,8 @@
 	</EmptyState>
 {:else}
 	{#if (tokens.data ?? []).some((token) => !token.expires_at)}
-		<p
-			class="mb-4 max-w-3xl rounded-xl border border-warning-line bg-warning-subtle p-3 text-sm text-warning-text"
-		>
+		<p class="relative mb-4 max-w-3xl text-sm">
+			<span class="hang top-2.5 dot text-amber" aria-hidden="true"></span>
 			{m.tokens_no_expiry_note()}
 		</p>
 	{/if}
@@ -110,26 +109,17 @@
 					<Table.Row>
 						<Table.Cell>
 							<div class="grid leading-tight">
-								<span class="flex items-center gap-2 font-medium">
-									{token.name}{#if !token.expires_at}<span
-											class="rounded-md bg-warning-subtle px-1.5 py-0.5 text-[11px] font-medium text-warning-text ring-1 ring-warning-line"
-										>
-											{m.tokens_no_expiry()}
-										</span>{/if}
-								</span>
-								<span class="text-sm text-gray-11">
-									<span class="font-mono text-[12px]">{token.prefix}…</span> · <ActorLabel
-										actor={token.created_by}
-									/>
+								<span class="font-medium">{token.name}</span>
+								<span class="flex items-center gap-3 text-sm text-gray-11">
+									<span class="font-mono text-[13px]">{token.prefix}…</span>
+									<ActorLabel actor={token.created_by} />
 								</span>
 							</div>
 						</Table.Cell>
 						<Table.Cell class="hidden lg:table-cell">
-							<ul class="flex max-w-72 flex-wrap gap-1">
+							<ul class="flex max-w-80 flex-wrap gap-x-3">
 								{#each token.scopes as scope (scope)}
-									<li
-										class="rounded border bg-gray-2 px-1.5 font-mono text-[11.5px] leading-5 text-gray-11"
-									>
+									<li class="font-mono text-[13px] leading-5 text-gray-11">
 										{scope}
 									</li>
 								{/each}

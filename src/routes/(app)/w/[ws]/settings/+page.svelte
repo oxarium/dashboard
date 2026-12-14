@@ -63,9 +63,9 @@
 <PageHeader title={m.nav_settings()} />
 
 <div class="grid max-w-2xl gap-8">
-	<section class="card" aria-labelledby="workspace-general">
+	<section aria-labelledby="workspace-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
-			<div class="grid gap-4 p-5">
+			<div class="grid gap-4 py-5">
 				<h2 id="workspace-general" class="text-sm font-medium">{m.settings_general()}</h2>
 				<FormError message={form.error} />
 				<Field id="workspace-name" label={m.field_name()} error={form.fields.name}>
@@ -88,7 +88,7 @@
 				</div>
 			</div>
 			{#if isOwner}
-				<div class="flex justify-end border-t px-5 py-3">
+				<div class="pt-4">
 					<Button type="submit" disabled={!dirty || form.pending}>
 						{form.pending ? m.state_saving() : m.action_save()}
 					</Button>
@@ -102,8 +102,8 @@
 	{/if}
 
 	{#if isOwner}
-		<section class="card border-danger/40" aria-labelledby="workspace-danger">
-			<div class="flex flex-wrap items-center gap-4 p-5">
+		<section aria-labelledby="workspace-danger">
+			<div class="flex flex-wrap items-center gap-4 py-5">
 				<div class="grid flex-1 gap-1">
 					<h2 id="workspace-danger" class="text-sm font-medium">
 						{m.workspace_delete_title()}

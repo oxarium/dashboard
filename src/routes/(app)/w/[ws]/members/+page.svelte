@@ -219,7 +219,7 @@
 		{:else if invitations.isError}
 			<QueryError error={invitations.error} retry={() => invitations.refetch()} />
 		{:else if (invitations.data ?? []).length === 0}
-			<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
+			<p class="text-sm text-gray-11">
 				{m.members_invitations_empty()}
 			</p>
 		{:else}

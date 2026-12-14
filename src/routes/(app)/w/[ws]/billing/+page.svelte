@@ -61,7 +61,7 @@
 						{#each summary.data.by_currency as total (total.currency)}
 							{@const delta = change(total.revenue.last_30d, total.revenue.previous_30d)}
 							{@const up = total.revenue.last_30d >= total.revenue.previous_30d}
-							<div class="flex min-w-0 flex-col-reverse gap-1 card px-4 py-3">
+							<div class="flex min-w-0 flex-col-reverse gap-1">
 								<dt class="truncate text-[13px] text-gray-11">
 									{m.billing_ws_last_30d({ currency: total.currency })}
 								</dt>

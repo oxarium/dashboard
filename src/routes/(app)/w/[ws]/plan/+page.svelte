@@ -8,9 +8,7 @@
 	const ws = $derived(shell.workspace!);
 </script>
 
-<PageHeader title={m.nav_plan()}>
-	{#snippet meta()}{m.platform_page_description()}{/snippet}
-</PageHeader>
+<PageHeader title={m.nav_plan()} />
 
 {#key ws.id}
 	<PlanUsageView workspaceId={ws.id} />

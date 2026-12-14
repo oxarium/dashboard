@@ -49,8 +49,8 @@
 	let editOpen = $state(false);
 </script>
 
-<section class="card" aria-labelledby="workspace-database">
-	<div class="grid gap-4 p-5">
+<section aria-labelledby="workspace-database">
+	<div class="grid gap-4 py-5">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<h2 id="workspace-database" class="text-sm font-medium">{m.wsdb_title()}</h2>
 			{#if db}

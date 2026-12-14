@@ -132,10 +132,8 @@
 {:else if list.length === 0}
 	<EmptyState title={filtered ? m.audit_empty_filtered() : m.audit_empty()} />
 {:else}
-	<div class="overflow-hidden card" aria-busy={events.isPlaceholderData}>
-		<div
-			class="hidden h-9 items-center gap-4 border-b bg-gray-2 px-3 text-sm font-medium text-gray-11 md:flex"
-		>
+	<div aria-busy={events.isPlaceholderData}>
+		<div class="hidden h-9 items-center gap-4 border-b text-[13px] text-gray-11 md:flex">
 			<span class="w-32 shrink-0">{m.audit_col_time()}</span>
 			<span class="w-44 shrink-0">{m.audit_col_actor()}</span>
 			<span class="flex-1">{m.audit_col_action()}</span>
@@ -154,7 +152,7 @@
 			{#snippet row(event)}
 				{@const detail = auditDetail(event)}
 				{@const reason = auditReason(event)}
-				<div class="flex h-full items-center gap-4 border-b px-3 text-[13px]">
+				<div class="flex h-full items-center gap-4 border-b text-[13px]">
 					<span class="w-20 shrink-0 text-gray-11 md:w-32">
 						<RelativeTime iso={event.occurred_at} />
 					</span>
@@ -191,7 +189,7 @@
 				{#if events.isFetchingNextPage}
 					<p class="py-3 text-center text-sm text-gray-11">{m.state_loading()}</p>
 				{:else if events.isError}
-					<div class="p-3"><QueryError error={events.error} retry={loadMore} /></div>
+					<div class="py-3"><QueryError error={events.error} retry={loadMore} /></div>
 				{/if}
 			{/snippet}
 		</VirtualList>
