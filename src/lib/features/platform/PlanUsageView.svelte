@@ -243,7 +243,7 @@
 		{:else if usage.data}
 			{@const data = usage.data}
 			{@const priced = plan.data?.enabled === true}
-			<div>
+			<div class="overflow-x-auto">
 				<table class="w-full text-sm" data-testid="platform-meters">
 					<thead class="text-left text-xs text-gray-11">
 						<tr>
