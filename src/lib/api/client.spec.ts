@@ -36,6 +36,13 @@ afterEach(() => {
 });
 
 describe('request', () => {
+	it('passes a cache mode on, and none by default', async () => {
+		await draftApi.GET('/v1/status', { cache: 'no-store' });
+		await draftApi.GET('/v1/status');
+		expect(calls[0]?.init.cache).toBe('no-store');
+		expect(calls[1]?.init).not.toHaveProperty('cache');
+	});
+
 	it('fills in path parameters, encoded', async () => {
 		await api.GET('/v1/projects/{project_id}', {
 			params: { path: { project_id: 'a/b c?d' } }

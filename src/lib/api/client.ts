@@ -53,6 +53,8 @@ type Init = {
 		header?: Record<string, string>;
 	};
 	body?: unknown;
+	/** `no-store` for an answer the server lets the browser keep but this screen must see fresh. */
+	cache?: RequestCache;
 };
 
 /**
@@ -85,7 +87,8 @@ async function request(method: string, path: string, init: Init = {}): Promise<R
 			...(json ? { 'Content-Type': 'application/json' } : {}),
 			...init.params?.header
 		},
-		...(json ? { body: JSON.stringify(init.body) } : {})
+		...(json ? { body: JSON.stringify(init.body) } : {}),
+		...(init.cache ? { cache: init.cache } : {})
 	});
 	await notify(response);
 
