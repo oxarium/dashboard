@@ -1,0 +1,14 @@
+# The walk on a stack with nodes (WALK=1 scripts/int-stack-e2e.sh): the int stack's backend also
+# serves this dashboard's build, the ledger is on, and nothing goes to sleep while it is looked at.
+#
+#   DASHBOARD_BUILD=$PWD/build INT_COMPOSE_EXTRA=$PWD/e2e-int-stack/compose.dashboard.yaml \
+#     INT_APPS=1 INT_SIGNIN=1 INT_BILLING=1 ../node/dev/int-stack.sh up
+services:
+  backend:
+    environment:
+      DASHBOARD_DIR: /dashboard
+      LEDGER: 'on'
+      APP_FREE_SLEEP_AFTER_S: never
+      DB_FREE_SLEEP_AFTER_S: never
+    volumes:
+      - ${DASHBOARD_BUILD:?the dashboard's build directory}:/dashboard:ro
