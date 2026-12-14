@@ -55,7 +55,7 @@
 				{m.billing_review_title({ reference: payment.reference })}
 			</Dialog.Title>
 		</Dialog.Header>
-		<div class="rounded-xl well px-4 py-3">
+		<div class="border-y border-line py-3">
 			<!-- What arrives at the bank is the price plus the unique code: the figure to match. -->
 			<p class="text-2xl font-semibold tracking-tight tabular-nums">
 				{money(payment.amount + (payment.unique_code ?? 0), payment.currency)}

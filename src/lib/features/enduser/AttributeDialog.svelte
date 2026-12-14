@@ -305,7 +305,7 @@
 					(value) => (writableBy = value)
 				)}
 			</div>
-			<div class="flex items-center gap-3 rounded-xl well px-3.5 py-3">
+			<div class="flex items-center gap-3 border-y border-line py-3">
 				<div class="grid flex-1 gap-0.5">
 					<span id="attribute-session" class="text-sm font-medium">
 						{m.enduser_attr_session()}

@@ -55,7 +55,7 @@
 		`proof-${reference.replace(/[^A-Za-z0-9_-]+/g, '-')}.${EXTENSION[kind]}`;
 </script>
 
-<div {id} class="grid gap-2.5 rounded-xl well p-3">
+<div {id} class="grid gap-2.5 border-t border-line pt-4">
 	{#if view.status === 'loading'}
 		<div aria-busy="true">
 			<Skeleton class="h-56 w-full rounded-lg" />

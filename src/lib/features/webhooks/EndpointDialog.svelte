@@ -115,7 +115,7 @@
 			</Field>
 			<fieldset class="grid gap-3">
 				<legend class="sr-only">{m.webhook_events()}</legend>
-				<div class="flex items-center gap-3 rounded-xl well px-3.5 py-3">
+				<div class="flex items-center gap-3 border-y border-line py-3">
 					<span id="webhook-all" class="flex-1 text-sm font-medium">{m.webhook_events_all()}</span>
 					<Switch
 						checked={everything}

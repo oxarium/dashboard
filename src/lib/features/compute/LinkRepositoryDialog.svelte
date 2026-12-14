@@ -137,9 +137,7 @@
 			{:else if installations.isError}
 				<FormError message={installations.error.message} />
 			{:else if !installations.data.configured}
-				<p
-					class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg well px-3 py-2.5 text-sm text-gray-11"
-				>
+				<p class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
 					<span class="flex-1">{m.deploys_no_app()}</span>
 					{#if shell.operator}
 						<a
@@ -151,7 +149,7 @@
 					{/if}
 				</p>
 			{:else if accounts.length === 0 || !account}
-				<div class="flex justify-center hollow rounded-xl px-4 py-8">
+				<div>
 					<Button type="button" onclick={install}>{m.deploys_install()}</Button>
 				</div>
 			{:else}
