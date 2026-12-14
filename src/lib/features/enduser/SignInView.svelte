@@ -7,17 +7,15 @@
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import SecretValue from '#lib/components/common/SecretValue.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -138,32 +136,29 @@
 </script>
 
 {#if settings.isPending}
-	<div class="grid gap-4" aria-busy="true">
-		<Skeleton class="h-16 rounded-xl" />
-		<Skeleton class="h-44 rounded-xl" />
-		<Skeleton class="h-40 rounded-xl" />
-	</div>
+	<RowsSkeleton rows={4} columns={2} />
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else}
 	{@const data = settings.data}
-	<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-		<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+	<div
+		class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,44rem)_19rem]"
+	>
+		<div class="grid grid-cols-[minmax(0,1fr)] gap-9">
 			{#if data.login_url}
 				{@const url = data.login_url}
-				<section class="card px-4 py-3.5" aria-labelledby="signin-page-heading">
-					<h2 id="signin-page-heading" class="text-[13px] font-medium text-gray-11">
-						{m.enduser_signin_page()}
-					</h2>
-					<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-						<span class="w-full min-w-0 truncate font-mono text-[13px] sm:w-auto sm:flex-1">
-							{url}
-						</span>
-						<CopyButton value={url} />
+				<section class="grid gap-1" aria-labelledby="signin-page-heading">
+					<div class="flex items-center gap-4">
+						<h2 id="signin-page-heading" class="text-sm font-medium">
+							{m.enduser_signin_page()}
+						</h2>
+					</div>
+					<div class="flex min-w-0 flex-wrap items-center gap-x-1">
+						<span class="min-w-0 truncate font-mono text-[13px]">{url}</span>
+						<CopyButton value={url} variant="ghost" size="icon-sm" />
 						<!-- The address comes from the API: it becomes a link only when it is plain https. -->
 						{#if url.startsWith('https://')}
-							<Button variant="outline" size="sm" href={url} target="_blank" rel="noreferrer">
-								<ExternalLinkIcon aria-hidden="true" />
+							<Button variant="ghost" size="sm" href={url} target="_blank" rel="noreferrer">
 								{m.enduser_open_page()}
 							</Button>
 						{/if}
@@ -171,16 +166,16 @@
 				</section>
 			{/if}
 
-			<section class="card" aria-labelledby="methods-heading">
-				<h2 id="methods-heading" class="px-4 pt-3.5 pb-2 text-sm font-medium">
+			<section class="grid gap-2" aria-labelledby="methods-heading">
+				<h2 id="methods-heading" class="text-sm font-medium">
 					{m.enduser_methods()}
 				</h2>
-				<ul class="divide-y divide-line">
+				<ul class="rows">
 					{#each SIGN_IN_METHODS as method (method)}
 						{@const on = data.methods[method]}
 						{@const last = on && shown === 1}
-						<li class="flex min-h-12 items-center gap-3 px-4 py-3">
-							<span id="method-{method}" class="flex-1 font-medium">{METHOD[method]()}</span>
+						<li class="row">
+							<span id="method-{method}" class="flex-1">{METHOD[method]()}</span>
 							{#if offForWorkspace(data, method)}
 								<span class="text-[13px] text-gray-11">{m.enduser_method_off_workspace()}</span>
 							{:else}
@@ -195,24 +190,21 @@
 						</li>
 					{/each}
 				</ul>
-				<div
-					class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-[13px] text-gray-11"
-				>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-gray-11">
 					{#if mayEdit && shown === 1}
 						<p id="method-last" class="flex-1">{m.enduser_method_last()}</p>
 					{/if}
 					<a
 						href={to.workspaceAuth(shell.workspace?.slug ?? '')}
-						class="ml-auto inline-flex items-center gap-1 rounded font-medium text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						class="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						{m.enduser_workspace_settings()}
-						<ArrowRightIcon class="size-3.5" aria-hidden="true" />
 					</a>
 				</div>
 			</section>
 
-			<section class="card px-4 py-3.5" aria-labelledby="branding-heading">
-				<h2 id="branding-heading" class="mb-3 text-sm font-medium">{m.enduser_branding()}</h2>
+			<section class="grid gap-3" aria-labelledby="branding-heading">
+				<h2 id="branding-heading" class="text-sm font-medium">{m.enduser_branding()}</h2>
 				<form bind:this={brandingEl} onsubmit={saveBranding} novalidate class="grid gap-4">
 					<FormError message={branding.error} />
 					<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
@@ -236,7 +228,7 @@
 										value={HEX_COLOUR.test(draft.accent) ? draft.accent : '#000000'}
 										aria-label={m.enduser_accent_pick()}
 										disabled={!mayEdit}
-										class="size-8 shrink-0 cursor-pointer rounded-lg border border-input bg-card p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
+										class="size-8 shrink-0 cursor-pointer rounded-md border border-input bg-sheet p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
 										oninput={(event) => {
 											draft.accent = event.currentTarget.value;
 											branding.clear('accent');
@@ -285,14 +277,14 @@
 				</form>
 			</section>
 
-			<section class="card" aria-labelledby="app-heading">
-				<h2 id="app-heading" class="px-4 pt-3.5 pb-2 text-sm font-medium">
+			<section class="grid gap-2" aria-labelledby="app-heading">
+				<h2 id="app-heading" class="text-sm font-medium">
 					{m.enduser_app()}
 				</h2>
-				<dl class="divide-y divide-line">
+				<dl class="rows">
 					{#each [{ label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
 						{#if row.value}
-							<div class="flex items-center gap-3 px-4 py-2">
+							<div class="row">
 								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
 								<dd class="flex min-w-0 flex-1 items-center gap-3">
 									<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</span>
@@ -307,7 +299,7 @@
 						{/if}
 					{/each}
 					{#if env}
-						<div class="flex items-center gap-3 px-4 py-2">
+						<div class="row">
 							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
 							<dd class="flex min-w-0 flex-1 items-center gap-3 text-[13px] text-gray-11">
 								<span class="min-w-0 flex-1 truncate">
@@ -322,7 +314,7 @@
 						</div>
 					{/if}
 				</dl>
-				<div class="grid gap-5 border-t border-line px-4 py-3.5">
+				<div class="grid gap-5 pt-3">
 					<UriList
 						id="redirects"
 						label={m.enduser_redirects()}

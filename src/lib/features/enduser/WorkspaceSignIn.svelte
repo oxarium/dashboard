@@ -7,17 +7,16 @@
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import FingerprintIcon from '@lucide/svelte/icons/fingerprint-pattern';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -317,22 +316,14 @@
 {/snippet}
 
 {#if auth.isPending}
-	<div class="grid max-w-2xl gap-5" aria-busy="true">
-		<Skeleton class="h-24 rounded-xl" />
-		<Skeleton class="h-44 rounded-xl" />
-	</div>
+	<div class="max-w-2xl"><RowsSkeleton rows={4} columns={2} /></div>
 {:else if failure}
 	<QueryError error={failure} retry={() => auth.refetch()} />
 {:else if auth.data && !auth.data.enabled}
 	<section
-		class="flex max-w-2xl flex-wrap items-center gap-4 card p-5"
+		class="flex max-w-2xl flex-wrap items-center gap-x-5 gap-y-3"
 		aria-labelledby="signin-off"
 	>
-		<span
-			class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gray-3 text-gray-11"
-		>
-			<FingerprintIcon class="size-5" aria-hidden="true" />
-		</span>
 		<div class="grid min-w-48 flex-1 gap-0.5">
 			<h2 id="signin-off" class="text-sm font-medium">{m.wsauth_off_title()}</h2>
 			<p class="text-sm text-gray-11">{m.wsauth_off_note()}</p>
@@ -344,7 +335,7 @@
 		{/if}
 	</section>
 	{#if admin && needsSender}
-		<section class="mt-5 max-w-2xl card px-5 py-4" aria-labelledby="signin-sender">
+		<section class="mt-8 max-w-2xl" aria-labelledby="signin-sender">
 			<h2 id="signin-sender" class="text-sm font-medium">{m.wsauth_sender_needed_title()}</h2>
 			<p class="mb-4 text-sm text-gray-11">{m.wsauth_sender_needed_note()}</p>
 			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
@@ -360,22 +351,24 @@
 	{/if}
 {:else if auth.data}
 	{@const data = auth.data}
-	<div class="grid max-w-2xl gap-6">
-		<section class="card" aria-labelledby="signin-address">
-			<div class="px-5 pt-4 pb-3.5">
-				<h2 id="signin-address" class="text-[13px] font-medium text-gray-11">
-					{m.wsauth_address()}
-				</h2>
-				<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-					<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{data.login_url}</span>
-					{#if data.login_url}<CopyButton value={data.login_url} />{/if}
-					<span class="w-full text-[13px] text-gray-11 tabular-nums">
+	<div class="grid max-w-2xl gap-9">
+		<section class="grid gap-3" aria-labelledby="signin-address">
+			<div class="grid gap-1">
+				<div class="flex items-center gap-4">
+					<h2 id="signin-address" class="text-sm font-medium">{m.wsauth_address()}</h2>
+				</div>
+				<div class="flex flex-wrap items-center gap-x-1">
+					<span class="min-w-0 truncate font-mono text-[13px]">{data.login_url}</span>
+					{#if data.login_url}
+						<CopyButton value={data.login_url} variant="ghost" size="icon-sm" />
+					{/if}
+					<span class="w-full text-[13px] text-gray-11">
 						{m.wsauth_users({ count: formatNumber(data.users.total) })}
 					</span>
 				</div>
 			</div>
 			{#if locked}
-				<div class="grid gap-1.5 border-t border-line px-5 py-3.5 text-[13px] text-gray-11">
+				<div class="grid gap-1.5 text-[13px] text-gray-11">
 					{#if data.custom_domain}
 						<p class="font-mono text-foreground">{data.custom_domain.hostname}</p>
 					{/if}
@@ -385,7 +378,7 @@
 				<form
 					bind:this={domainEl}
 					novalidate
-					class="grid gap-2 border-t border-line px-5 py-4"
+					class="grid gap-2"
 					onsubmit={(event) => {
 						event.preventDefault();
 						void saveDomain(domain.trim().toLowerCase());
@@ -438,14 +431,12 @@
 				</form>
 			{/if}
 			{#if data.custom_domain}
-				<div class="grid gap-2 border-t border-line px-5 py-3.5">
-					<p class="text-[13px] font-medium">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
+				<div class="grid gap-2">
+					<p class="text-[13px]">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
 					{#if data.custom_domain.status !== 'active'}
 						<ul class="grid gap-1.5">
 							{#each data.custom_domain.dns_records ?? [] as record, i (i)}
-								<li
-									class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg well px-3 py-1.5 font-mono text-[13px]"
-								>
+								<li class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
 									<span class="font-medium">{record.type}</span>
 									<span class="min-w-0 truncate">{record.name}</span>
 									<span class="min-w-0 flex-1 truncate text-gray-11">{record.value}</span>
@@ -458,17 +449,17 @@
 			{/if}
 		</section>
 
-		<section class="card" aria-labelledby="signin-methods">
-			<h2 id="signin-methods" class="px-5 pt-4 pb-2 text-sm font-medium">
+		<section class="grid gap-2" aria-labelledby="signin-methods">
+			<h2 id="signin-methods" class="text-sm font-medium">
 				{m.enduser_methods()}
 			</h2>
-			<ul class="divide-y divide-line">
+			<ul class="rows">
 				{#each SIGN_IN_METHODS as method (method)}
 					{@const checked = data.methods[method]}
 					{@const last = checked && on === 1}
 					{@const blocked = method === 'google' && !googleReady && !checked}
-					<li class="flex min-h-12 items-center gap-3 px-5 py-3">
-						<span id="ws-method-{method}" class="flex-1 font-medium">{METHOD[method]()}</span>
+					<li class="row">
+						<span id="ws-method-{method}" class="flex-1">{METHOD[method]()}</span>
 						{#if blocked}
 							<span id="ws-method-google-note" class="text-[13px] text-gray-11">
 								{m.wsauth_google_first()}
@@ -485,12 +476,12 @@
 				{/each}
 			</ul>
 			{#if admin && on === 1}
-				<p id="ws-method-last" class="border-t border-line px-5 py-2.5 text-[13px] text-gray-11">
+				<p id="ws-method-last" class="text-[13px] text-gray-11">
 					{m.enduser_method_last()}
 				</p>
 			{/if}
-			<div class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
-				<Label id="signin-signup-label" class="flex-1">{m.wsauth_signup()}</Label>
+			<div class="flex flex-wrap items-center gap-3 pt-1">
+				<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
 				<Select.Root
 					type="single"
 					value={data.signup}
@@ -509,8 +500,8 @@
 			</div>
 		</section>
 
-		<section class="card px-5 py-4" aria-labelledby="signin-google">
-			<h2 id="signin-google" class="mb-3 text-sm font-medium">{m.wsauth_google()}</h2>
+		<section class="grid gap-3" aria-labelledby="signin-google">
+			<h2 id="signin-google" class="text-sm font-medium">{m.wsauth_google()}</h2>
 			<form bind:this={googleEl} onsubmit={saveGoogle} novalidate class="grid gap-4">
 				<FormError message={google.error} />
 				<Field id="google-client-id" label={m.enduser_client_id()} error={google.fields.client_id}>
@@ -552,9 +543,7 @@
 					<div class="grid gap-1.5">
 						<span class="text-sm font-medium">{m.wsauth_google_redirect()}</span>
 						<div class="flex items-center gap-2">
-							<span
-								class="min-w-0 flex-1 truncate rounded-lg well px-3 py-1.5 font-mono text-[13px]"
-							>
+							<span class="min-w-0 truncate font-mono text-[13px]">
 								{data.google.redirect_uri}
 							</span>
 							<CopyButton value={data.google.redirect_uri} />
@@ -575,8 +564,8 @@
 			</form>
 		</section>
 
-		<section class="card px-5 py-4" aria-labelledby="signin-sender">
-			<h2 id="signin-sender" class="mb-3 text-sm font-medium">{m.wsauth_sender()}</h2>
+		<section class="grid gap-3" aria-labelledby="signin-sender">
+			<h2 id="signin-sender" class="text-sm font-medium">{m.wsauth_sender()}</h2>
 			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
 				<FormError message={sender.error} />
 				<div role="radiogroup" aria-labelledby="signin-sender" class="grid gap-2 sm:grid-cols-2">
@@ -620,8 +609,8 @@
 		</section>
 
 		{#if admin}
-			<section class="card border-danger/40" aria-labelledby="signin-danger">
-				<div class="flex flex-wrap items-center gap-4 p-5">
+			<section aria-labelledby="signin-danger">
+				<div class="flex flex-wrap items-center gap-4">
 					<div class="grid flex-1 gap-1">
 						<h2 id="signin-danger" class="text-sm font-medium">
 							{m.wsauth_turn_off_title()}
