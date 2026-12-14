@@ -30,7 +30,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
-	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -100,13 +99,6 @@
 {#if !shell.has('ledger')}
 	<PillarUnavailable name={m.nav_ledgers()} />
 {:else}
-	<a
-		href={to.ledgers(ws.slug)}
-		class="mb-3 inline-flex items-center gap-1 rounded text-sm text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-	>
-		<ChevronLeftIcon class="size-4" aria-hidden="true" />
-		{m.ledger_back()}
-	</a>
 	{#if ledgers.isPending}
 		<RowsSkeleton rows={5} columns={3} />
 	{:else if ledgers.isError}
@@ -114,7 +106,7 @@
 	{:else if !ledger}
 		<EmptyState title={m.error_not_found()} />
 	{:else}
-		<PageHeader title={ledger.name}>
+		<PageHeader title={ledger.name} back={{ href: to.ledgers(ws.slug), label: m.ledger_back() }}>
 			{#snippet actions()}
 				{#if admin}
 					<Button variant="outline" onclick={() => (editOpen = true)}>{m.action_edit()}</Button>

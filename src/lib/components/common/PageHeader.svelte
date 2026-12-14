@@ -3,19 +3,28 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { activeItem, activePage, placeNav } from '#lib/features/shell/nav.js';
 	import { navCounts } from '#lib/features/shell/nav-counts.svelte.js';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import type { Snippet } from 'svelte';
 
 	/**
 	 * The row on top of a page. In an area with sections it is the area's name and its sections
 	 * as tabs (links: each has its own address); elsewhere it is the page's name. Then a state,
-	 * a few quiet facts and the page's action. `title` is always the document's title.
+	 * a few quiet facts and the page's action. `title` is always the document's title. `back`
+	 * is the list this page is one item of.
 	 */
 	let {
 		title,
+		back,
 		badge,
 		actions,
 		meta
-	}: { title: string; badge?: Snippet; actions?: Snippet; meta?: Snippet } = $props();
+	}: {
+		title: string;
+		back?: { href: string; label: string };
+		badge?: Snippet;
+		actions?: Snippet;
+		meta?: Snippet;
+	} = $props();
 
 	const shell = useShell();
 	const pathname = $derived(page.url.pathname);
@@ -33,6 +42,15 @@
 </svelte:head>
 
 <header class="bar">
+	{#if back}
+		<a
+			href={back.href}
+			class="-ml-1 inline-flex h-11 items-center gap-1 rounded-sm text-sm text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+		>
+			<ChevronLeftIcon class="size-4" aria-hidden="true" />
+			{back.label}
+		</a>
+	{/if}
 	{#if area && tabs}
 		<h1 class="flex h-11 items-center text-sm font-semibold">
 			{#if own}
