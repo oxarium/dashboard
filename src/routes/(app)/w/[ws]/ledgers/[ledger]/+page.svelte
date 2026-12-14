@@ -104,7 +104,11 @@
 	{:else if ledgers.isError}
 		<QueryError error={ledgers.error} retry={() => ledgers.refetch()} />
 	{:else if !ledger}
-		<EmptyState title={m.error_not_found()} />
+		<EmptyState title={m.error_not_found()}>
+			{#snippet action()}
+				<Button href={to.ledgers(ws.slug)} variant="outline">{m.ledger_back()}</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<PageHeader title={ledger.name} back={{ href: to.ledgers(ws.slug), label: m.ledger_back() }}>
 			{#snippet actions()}
