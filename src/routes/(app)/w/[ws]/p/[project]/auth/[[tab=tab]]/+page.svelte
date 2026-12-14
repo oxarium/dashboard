@@ -1,4 +1,18 @@
+<script lang="ts" module>
+	import { tabIntent } from '#lib/components/common/Lazy.svelte';
+
+	// The sections after Users load when they are opened, or when the pointer or the focus
+	// reaches their tab.
+	const VIEWS = {
+		'sign-in': () => import('#lib/features/enduser/SignInView.svelte'),
+		attributes: () => import('#lib/features/enduser/AttributesView.svelte'),
+		webhooks: () => import('#lib/features/webhooks/WebhooksView.svelte')
+	};
+	const onintent = tabIntent(VIEWS);
+</script>
+
 <script lang="ts">
+	import Lazy from '#lib/components/common/Lazy.svelte';
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -6,11 +20,8 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { projectAuthQuery, workspaceAuthQuery } from '#lib/features/enduser/api.js';
-	import AttributesView from '#lib/features/enduser/AttributesView.svelte';
 	import SignInState from '#lib/features/enduser/SignInState.svelte';
-	import SignInView from '#lib/features/enduser/SignInView.svelte';
 	import UsersView from '#lib/features/enduser/UsersView.svelte';
-	import WebhooksView from '#lib/features/webhooks/WebhooksView.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -47,6 +58,8 @@
 	);
 </script>
 
+<svelte:document onpointerover={onintent} onfocusin={onintent} ontouchstart={onintent} />
+
 {#if !shell.has('auth')}
 	<PillarUnavailable name={m.nav_auth()} />
 {:else}
@@ -78,19 +91,29 @@
 		<!-- Not before the answer: with sign-in off the API refuses every question below (409). -->
 		{#key project.id}
 			{#if tab === 'sign-in'}
-				<SignInView projectId={project.id} />
+				<Lazy load={VIEWS['sign-in']}>
+					{#snippet children(SignInView)}<SignInView projectId={project.id} />{/snippet}
+				</Lazy>
 			{:else if tab === 'attributes'}
-				<AttributesView projectId={project.id} bind:adding={addingAttribute} />
+				<Lazy load={VIEWS.attributes}>
+					{#snippet children(AttributesView)}
+						<AttributesView projectId={project.id} bind:adding={addingAttribute} />
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'webhooks'}
 				{#if env}
 					{#key env.id}
-						<WebhooksView
-							environmentId={env.id}
-							environmentName={env.name}
-							production={env.kind === 'production'}
-							projectId={project.id}
-							projectName={project.name}
-						/>
+						<Lazy load={VIEWS.webhooks}>
+							{#snippet children(WebhooksView)}
+								<WebhooksView
+									environmentId={env.id}
+									environmentName={env.name}
+									production={env.kind === 'production'}
+									projectId={project.id}
+									projectName={project.name}
+								/>
+							{/snippet}
+						</Lazy>
 					{/key}
 				{/if}
 			{:else if !shell.can('developer')}
