@@ -13,8 +13,9 @@
 	import { workspaceAuthQuery, type SignInState, type SignInStateReason } from './api';
 
 	/**
-	 * Whether the workspace's sign-in pages serve: a dot and one word. Selecting it shows why
-	 * beside the page (`?open=sign-in-state`). Nothing while sign-in is off or the server does not say.
+	 * Whether the workspace's sign-in pages serve: a dot and one word. While they do not, selecting
+	 * it shows the reason beside the page (`?open=sign-in-state`). Nothing while sign-in is off or
+	 * the server does not say.
 	 */
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -54,36 +55,36 @@
 
 {#if state}
 	{@const view = VIEW[state]()}
-	<a
-		href={withQuery(here, { open: OPEN })}
-		data-sveltekit-noscroll
-		data-sveltekit-keepfocus
-		aria-current={open ? 'true' : undefined}
-		aria-label={m.signin_state_label({ state: view.label })}
-		data-testid="sign-in-state"
-		class="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-	>
-		<StatusBadge {view} />
-	</a>
-	{#if open}
-		<Inspector
-			title={m.enduser_signin_page()}
-			onclose={close}
-			footer={state !== 'ready' && shell.has('databases') ? actions : undefined}
+	{#if state === 'ready'}
+		<!-- Serving needs no explaining: the word is not a way in to anything. -->
+		<span data-testid="sign-in-state"><StatusBadge {view} /></span>
+	{:else}
+		<a
+			href={withQuery(here, { open: OPEN })}
+			data-sveltekit-noscroll
+			data-sveltekit-keepfocus
+			aria-current={open ? 'true' : undefined}
+			aria-label={m.signin_state_label({ state: view.label })}
+			data-testid="sign-in-state"
+			class="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 		>
-			<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 text-sm">
-				<dt class={TERM}>{m.field_status()}</dt>
-				<dd><StatusBadge {view} class="text-sm" /></dd>
-				<dt class={TERM}>{m.signin_state_why()}</dt>
-				<dd class="grid gap-2">
-					{#if state === 'ready'}
-						<p>{m.signin_state_ready_body()}</p>
-					{:else}
-						{#if reason && REASON[reason]}<p>{REASON[reason]()}</p>{/if}
-						<p class="text-gray-11">{m.signin_state_wait()}</p>
+			<StatusBadge {view} />
+		</a>
+		{#if open}
+			<Inspector
+				title={m.enduser_signin_page()}
+				onclose={close}
+				footer={shell.has('databases') ? actions : undefined}
+			>
+				<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 text-sm">
+					<dt class={TERM}>{m.field_status()}</dt>
+					<dd><StatusBadge {view} class="text-sm" /></dd>
+					{#if reason && REASON[reason]}
+						<dt class={TERM}>{m.field_reason()}</dt>
+						<dd>{REASON[reason]()}</dd>
 					{/if}
-				</dd>
-			</dl>
-		</Inspector>
+				</dl>
+			</Inspector>
+		{/if}
 	{/if}
 {/if}

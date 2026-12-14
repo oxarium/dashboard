@@ -1305,6 +1305,7 @@
 	"field_private_address": "This address is private. Use one the platform can reach.",
 	"field_project": "Project",
 	"field_project_id": "Project ID",
+	"field_reason": "Reason",
 	"field_ref": "Ref",
 	"field_replicas": "Replicas",
 	"field_required": "Required.",

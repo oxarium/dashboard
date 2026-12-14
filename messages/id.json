@@ -1305,6 +1305,7 @@
 	"field_private_address": "Alamat ini privat. Gunakan alamat yang bisa dijangkau platform.",
 	"field_project": "Project",
 	"field_project_id": "ID project",
+	"field_reason": "Alasan",
 	"field_ref": "Ref",
 	"field_replicas": "Replika",
 	"field_required": "Wajib diisi.",
