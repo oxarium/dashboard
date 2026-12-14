@@ -260,7 +260,7 @@
 					style:height="{ROW}px"
 				>
 					<div
-						class="sticky left-0 z-10 flex items-center justify-end border-r bg-gray-1 px-2 text-xs text-gray-10 tabular-nums"
+						class="sticky left-0 z-10 flex items-center justify-end border-r bg-gray-1 px-2 text-xs text-gray-11 tabular-nums"
 						aria-hidden="true"
 					>
 						{firstRowNumber + r}
