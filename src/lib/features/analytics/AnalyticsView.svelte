@@ -18,9 +18,6 @@
 	} from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import RadioIcon from '@lucide/svelte/icons/radio';
-	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
-	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -89,7 +86,7 @@
 		const { totals: now, previous: before, currency } = data;
 		// Traffic figures only where something was counted; the rest (users, revenue) stays.
 		const counted = data.receiving && !quiet;
-		type Tile = { label: string; value: string; delta: string | null; up: boolean; wide?: boolean };
+		type Tile = { label: string; value: string; delta: string | null };
 		// A figure the server does not have (the feature is off, or no visitors to divide by) is
 		// left out instead of shown as zero.
 		const tile = (
@@ -104,8 +101,7 @@
 						{
 							label,
 							value: show(current),
-							delta: earlier === null ? null : change(current, earlier),
-							up: current >= (earlier ?? 0)
+							delta: earlier === null ? null : change(current, earlier)
 						}
 					];
 		const list: Tile[] = [
@@ -114,14 +110,12 @@
 						{
 							label: m.analytics_visitors(),
 							value: compactNumber(now.visitors),
-							delta: change(now.visitors, before.visitors),
-							up: now.visitors >= before.visitors
+							delta: change(now.visitors, before.visitors)
 						},
 						{
 							label: m.analytics_pageviews(),
 							value: compactNumber(now.pageviews),
-							delta: change(now.pageviews, before.pageviews),
-							up: now.pageviews >= before.pageviews
+							delta: change(now.pageviews, before.pageviews)
 						}
 					]
 				: []),
@@ -149,16 +143,8 @@
 					]
 				: [])
 		];
-		// An odd number of tiles leaves a hole in the grid: revenue, the one money figure, takes it.
-		const revenue = list.find((item) => item.label === m.analytics_revenue());
-		if (revenue && list.length > 3 && list.length % 2 === 1) revenue.wide = true;
 		return list;
 	});
-
-	const cells = $derived(tiles.length + (tiles.some((item) => item.wide) ? 1 : 0));
-	const columns = $derived(
-		cells % 4 === 0 ? 'sm:grid-cols-4' : cells === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
-	);
 
 	const share = (value: number) =>
 		m.analytics_share({
@@ -182,16 +168,11 @@
 </script>
 
 <!-- One row of filters above everything they scope. -->
-<fieldset class="mb-5" disabled={analytics.data?.enabled === false}>
+<fieldset class="mb-6" disabled={analytics.data?.enabled === false}>
 	<legend class="sr-only">{m.analytics_range()}</legend>
-	<div class="inline-flex gap-0.5 rounded-[11px] well p-[3px]">
+	<div class="picks">
 		{#each ANALYTICS_RANGES as option (option)}
-			<label
-				class={cn(
-					'inline-flex h-7 cursor-pointer items-center rounded-lg border border-transparent px-3 text-[13px] text-gray-11 transition-colors hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring',
-					range === option && 'border-line bg-card font-medium text-foreground'
-				)}
-			>
+			<label class="pick">
 				<input
 					type="radio"
 					name="analytics-range"
@@ -207,9 +188,9 @@
 </fieldset>
 
 {#if analytics.isPending}
-	<div class="grid gap-4" aria-busy="true">
-		<Skeleton class="h-20 rounded-xl" />
-		<Skeleton class="h-72 rounded-xl" />
+	<div class="grid gap-8" aria-busy="true">
+		<Skeleton class="h-12 w-[32rem] max-w-full" />
+		<Skeleton class="h-72" />
 	</div>
 {:else if analytics.isError}
 	<QueryError error={analytics.error} retry={() => analytics.refetch()} />
@@ -225,38 +206,22 @@
 	{@const data = analytics.data}
 	<!-- While another period loads, the previous one stays in place, dimmed. -->
 	<div
-		class={cn('grid gap-4 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
+		class={cn('grid gap-8 transition-opacity', analytics.isPlaceholderData && 'opacity-60')}
 		aria-busy={analytics.isPlaceholderData}
 	>
 		{#if tiles.length > 0}
-			<dl class={cn('grid grid-cols-2 gap-3', columns)}>
+			<dl class="flex flex-wrap gap-x-10 gap-y-5">
 				{#each tiles as tile (tile.label)}
-					<div
-						class={cn(
-							'flex min-w-0 flex-col-reverse gap-1 card px-4 py-3',
-							tile.wide && 'col-span-2'
-						)}
-					>
-						<dt class="truncate text-[13px] text-gray-11">{tile.label}</dt>
-						<dd class="grid gap-0.5">
-							<span class="truncate text-2xl font-semibold tracking-tight">{tile.value}</span>
-							<span
-								class={cn(
-									'flex h-4 items-center gap-1 text-xs font-medium',
-									tile.up ? 'text-success-text' : 'text-danger-text'
-								)}
-								data-tooltip={tile.delta ? m.analytics_vs_previous() : undefined}
-							>
-								{#if tile.delta}
-									{#if tile.up}
-										<TrendingUpIcon class="size-3.5" aria-hidden="true" />
-									{:else}
-										<TrendingDownIcon class="size-3.5" aria-hidden="true" />
-									{/if}
+					<div class="flex flex-col-reverse gap-0.5">
+						<dt class="text-[13px] whitespace-nowrap text-gray-11">{tile.label}</dt>
+						<dd class="flex items-baseline gap-2 whitespace-nowrap">
+							<span class="text-xl font-semibold">{tile.value}</span>
+							{#if tile.delta}
+								<span class="text-[13px] text-gray-11" data-tooltip={m.analytics_vs_previous()}>
 									{tile.delta}
 									<span class="sr-only">{m.analytics_vs_previous()}</span>
-								{/if}
-							</span>
+								</span>
+							{/if}
 						</dd>
 					</div>
 				{/each}
@@ -264,32 +229,22 @@
 		{/if}
 
 		{#if !data.receiving || quiet}
-			<section class="grid gap-3 hollow px-5 py-6" aria-labelledby="analytics-setup">
-				<div class="flex items-center gap-3">
-					<span
-						class="flex size-10 shrink-0 items-center justify-center card rounded-xl text-gray-11"
-						aria-hidden="true"
-					>
-						<RadioIcon class="size-5" />
-					</span>
-					<div class="grid gap-0.5">
-						<h2 id="analytics-setup" class="font-medium">
-							{data.receiving ? m.analytics_quiet_title() : m.analytics_setup_title()}
-						</h2>
-						<p class="text-sm text-gray-11">
-							{data.receiving ? m.analytics_quiet_note() : m.analytics_setup_note()}
-						</p>
-					</div>
-				</div>
-				<div class="flex items-center gap-2 card rounded-lg py-1.5 pr-1.5 pl-3">
-					<code class="min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] whitespace-nowrap">
+			<section class="grid max-w-2xl gap-2 text-sm" aria-labelledby="analytics-setup">
+				<h2 id="analytics-setup" class="font-medium">
+					{data.receiving ? m.analytics_quiet_title() : m.analytics_setup_title()}
+				</h2>
+				<p class="text-gray-11">
+					{data.receiving ? m.analytics_quiet_note() : m.analytics_setup_note()}
+				</p>
+				<div class="flex items-center gap-1">
+					<code class="min-w-0 overflow-x-auto font-mono text-[13px] whitespace-nowrap">
 						{tag}
 					</code>
 					<CopyButton value={tag} variant="ghost" size="icon-sm" />
 				</div>
 			</section>
 		{:else}
-			<section class="card p-5" aria-label={METRIC[metric]()}>
+			<section aria-label={METRIC[metric]()}>
 				<AreaChart
 					{points}
 					name={METRIC[metric]()}
@@ -303,16 +258,9 @@
 					{#snippet header()}
 						<fieldset>
 							<legend class="sr-only">{m.analytics_metric()}</legend>
-							<div class="flex gap-4">
+							<div class="picks">
 								{#each ['visitors', 'pageviews'] as const as option (option)}
-									<label
-										class={cn(
-											'cursor-pointer rounded border-b-2 pb-1 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring',
-											metric === option
-												? 'border-[var(--chart-1)] font-medium text-foreground'
-												: 'border-transparent text-gray-11 hover:text-foreground'
-										)}
-									>
+									<label class="pick">
 										<input
 											type="radio"
 											name="analytics-metric"
@@ -330,21 +278,20 @@
 				</AreaChart>
 			</section>
 
-			<p class="-mt-1 text-[13px] text-gray-11">
-				{m.analytics_days_in({
-					zone: data.time_zone
-				})}{#if data.estimated}{` · ${m.analytics_estimated()}`}{/if}
+			<p class="-mt-4 flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+				<span>{m.analytics_days_in({ zone: data.time_zone })}</span>
+				{#if data.estimated}<span>{m.analytics_estimated()}</span>{/if}
 			</p>
 
-			<div class="grid gap-4 md:grid-cols-2">
+			<div class="grid gap-x-12 gap-y-8 md:grid-cols-2">
 				{#each [{ id: 'pages', title: m.analytics_pages(), mono: true, rows: data.pages }, { id: 'referrers', title: m.analytics_referrers(), mono: false, rows: data.referrers }, { id: 'campaigns', title: m.analytics_campaigns(), mono: false, rows: data.campaigns }, { id: 'events', title: m.analytics_events(), mono: true, rows: data.events }].map( (list) => ({ ...list, rows: list.rows.map( (row) => ({ name: row.key, value: row.visitors }) ) }) ) as list (list.id)}
-					<section class="card p-4" aria-labelledby="analytics-{list.id}">
+					<section aria-labelledby="analytics-{list.id}">
 						<h2 id="analytics-{list.id}" class="mb-3 flex items-baseline text-sm font-medium">
 							<span class="flex-1">{list.title}</span>
-							<span class="text-xs font-normal text-gray-11">{m.analytics_visitors()}</span>
+							<span class="text-[13px] font-normal text-gray-11">{m.analytics_visitors()}</span>
 						</h2>
 						{#if list.rows.length === 0}
-							<p class="py-4 text-center text-sm text-gray-11">{m.analytics_list_empty()}</p>
+							<p class="text-sm text-gray-11">{m.analytics_list_empty()}</p>
 						{:else}
 							<RankedBars
 								rows={list.rows.toSorted((a, b) => b.value - a.value)}
