@@ -222,9 +222,7 @@
 	{#if list.length === 0}
 		<EmptyState title={m.enduser_empty_filtered()} />
 	{:else}
-		<div
-			class={cn('overflow-hidden card transition-opacity', users.isPlaceholderData && 'opacity-60')}
-		>
+		<div class={cn('transition-opacity', users.isPlaceholderData && 'opacity-60')}>
 			<Table.Root>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
@@ -259,7 +257,7 @@
 											</a>
 											{#if user.status === 'banned'}
 												<span
-													class="shrink-0 rounded-md bg-danger-subtle px-1.5 py-0.5 text-[11px] font-medium text-danger-text"
+													class="shrink-0 text-[13px] text-danger-text"
 													data-tooltip={user.banned_reason ?? undefined}
 												>
 													{m.enduser_status_banned()}
@@ -280,7 +278,7 @@
 							</Table.Cell>
 							<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 								{#if user.last_seen_at}
-									<RelativeTime iso={user.last_seen_at} />
+									<RelativeTime short iso={user.last_seen_at} />
 								{:else}
 									{m.enduser_never_seen()}
 								{/if}
