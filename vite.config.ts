@@ -89,6 +89,10 @@ export default defineConfig(({ mode }) => {
 					pages: mock ? 'build-mock' : 'build',
 					assets: mock ? 'build-mock' : 'build',
 					fallback: 'index.html',
+					// Writes `<file>.br` and `<file>.gz` next to every text file. The backend sends
+					// those when the browser accepts them and never compresses by itself, so
+					// without them a self-hosted dashboard goes over the wire at full size.
+					precompress: true,
 					strict: true
 				}),
 				csp: { mode: 'hash', directives: cspDirectives({ apiUrl }) },
