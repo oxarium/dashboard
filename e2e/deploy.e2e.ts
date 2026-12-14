@@ -3,6 +3,16 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** WCAG 2.2 AA violations of what is on screen now, one line per element. */
 async function axe(page: Page): Promise<string[]> {
+	// A toast half-way through its fade reads as low contrast: measure once things stand still.
+	await page.evaluate(() =>
+		Promise.allSettled(
+			document
+				.getAnimations()
+				// A pulsing dot never ends; only what is on its way somewhere is waited for.
+				.filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+				.map((animation) => animation.finished)
+		)
+	);
 	const result = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.analyze();
