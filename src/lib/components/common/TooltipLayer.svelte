@@ -3,6 +3,7 @@
 	 * One tooltip for the whole app. Any element with `data-tooltip="text"` shows it on hover
 	 * (after a short delay) or keyboard focus. No per-instance components, no positioning library,
 	 * and it is never clipped by scrolling containers (fixed position at the root).
+	 * `data-tooltip-side="right"` puts it beside the element (the rail's icons).
 	 */
 	let text = $state('');
 	let visible = $state(false);
@@ -32,6 +33,12 @@
 		if (!target || !el) return;
 		const anchor = target.getBoundingClientRect();
 		const tip = el.getBoundingClientRect();
+		if (target.dataset.tooltipSide === 'right') {
+			below = false;
+			top = anchor.top + anchor.height / 2 - tip.height / 2;
+			left = anchor.right + GAP;
+			return;
+		}
 		below = anchor.top - tip.height - GAP < 4;
 		top = below ? anchor.bottom + GAP : anchor.top - tip.height - GAP;
 		const centered = anchor.left + anchor.width / 2 - tip.width / 2;
