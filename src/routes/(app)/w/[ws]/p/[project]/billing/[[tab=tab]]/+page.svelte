@@ -1,4 +1,21 @@
+<script lang="ts" module>
+	import { tabIntent } from '#lib/components/common/Lazy.svelte';
+
+	// The sections after the overview load when they are opened, or when the pointer or the
+	// focus reaches their tab.
+	const VIEWS = {
+		payments: () => import('#lib/features/billing/PaymentsView.svelte'),
+		subscriptions: () => import('#lib/features/billing/SubscriptionsView.svelte'),
+		products: () => import('#lib/features/billing/ProductsView.svelte'),
+		webhooks: () => import('#lib/features/webhooks/WebhooksView.svelte'),
+		provider: () => import('#lib/features/billing/ConnectionView.svelte'),
+		settings: () => import('#lib/features/billing/SettingsView.svelte')
+	};
+	const onintent = tabIntent(VIEWS);
+</script>
+
 <script lang="ts">
+	import Lazy from '#lib/components/common/Lazy.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -8,13 +25,7 @@
 	import { billingSummaryQuery, type PaymentStatus } from '#lib/features/billing/api.js';
 	import SignInFirst from '#lib/features/billing/SignInFirst.svelte';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
-	import ConnectionView from '#lib/features/billing/ConnectionView.svelte';
 	import OverviewView from '#lib/features/billing/OverviewView.svelte';
-	import PaymentsView from '#lib/features/billing/PaymentsView.svelte';
-	import ProductsView from '#lib/features/billing/ProductsView.svelte';
-	import SubscriptionsView from '#lib/features/billing/SubscriptionsView.svelte';
-	import SettingsView from '#lib/features/billing/SettingsView.svelte';
-	import WebhooksView from '#lib/features/webhooks/WebhooksView.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { navCounts } from '#lib/features/shell/nav-counts.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -62,6 +73,8 @@
 	let addingProduct = $state(false);
 </script>
 
+<svelte:document onpointerover={onintent} onfocusin={onintent} ontouchstart={onintent} />
+
 {#if !shell.has('billing')}
 	<PillarUnavailable name={m.nav_billing()} />
 {:else}
@@ -82,30 +95,56 @@
 			{:else if (tab === 'payments' || tab === 'subscriptions') && !developer}
 				<EmptyState title={m.billing_needs_developer()} />
 			{:else if tab === 'payments'}
-				<PaymentsView projectId={project.id} environmentId={env.id} bind:status={paymentStatus} />
+				<Lazy load={VIEWS.payments}>
+					{#snippet children(PaymentsView)}
+						<PaymentsView
+							projectId={project.id}
+							environmentId={env.id}
+							bind:status={paymentStatus}
+						/>
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'subscriptions'}
-				<SubscriptionsView projectId={project.id} environmentId={env.id} />
+				<Lazy load={VIEWS.subscriptions}>
+					{#snippet children(SubscriptionsView)}
+						<SubscriptionsView projectId={project.id} environmentId={env.id} />
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'products'}
-				<ProductsView
-					projectId={project.id}
-					currency={summary.data?.currency ?? 'IDR'}
-					bind:adding={addingProduct}
-				/>
+				<Lazy load={VIEWS.products}>
+					{#snippet children(ProductsView)}
+						<ProductsView
+							projectId={project.id}
+							currency={summary.data?.currency ?? 'IDR'}
+							bind:adding={addingProduct}
+						/>
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'webhooks'}
-				<WebhooksView
-					environmentId={env.id}
-					environmentName={env.name}
-					production={env.kind === 'production'}
-					projectId={project.id}
-					projectName={project.name}
-				/>
+				<Lazy load={VIEWS.webhooks}>
+					{#snippet children(WebhooksView)}
+						<WebhooksView
+							environmentId={env.id}
+							environmentName={env.name}
+							production={env.kind === 'production'}
+							projectId={project.id}
+							projectName={project.name}
+						/>
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'provider'}
-				<ConnectionView
-					owner={{ kind: 'project', id: project.id, name: project.name }}
-					mode={summary.data?.mode ?? (env.kind === 'production' ? 'live' : 'test')}
-				/>
+				<Lazy load={VIEWS.provider}>
+					{#snippet children(ConnectionView)}
+						<ConnectionView
+							owner={{ kind: 'project', id: project.id, name: project.name }}
+							mode={summary.data?.mode ?? (env.kind === 'production' ? 'live' : 'test')}
+						/>
+					{/snippet}
+				</Lazy>
 			{:else if tab === 'settings'}
-				<SettingsView projectId={project.id} />
+				<Lazy load={VIEWS.settings}>
+					{#snippet children(SettingsView)}<SettingsView projectId={project.id} />{/snippet}
+				</Lazy>
 			{:else}
 				<OverviewView
 					projectId={project.id}
