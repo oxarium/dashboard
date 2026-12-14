@@ -13,11 +13,19 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 	['second', 1]
 ];
 
-/** "5 menit yang lalu" / "dalam 3 hari". Seconds under 45 collapse to "now". */
-export function relativeTime(iso: string, now: number = Date.now(), locale = tag()): string {
+/**
+ * "5 menit yang lalu" / "dalam 3 hari". Seconds under 45 collapse to "now". `narrow` is the
+ * short form for a column of times ("5 mnt lalu", "3 hr ago").
+ */
+export function relativeTime(
+	iso: string,
+	now: number = Date.now(),
+	locale = tag(),
+	style: 'long' | 'narrow' = 'long'
+): string {
 	const diffSeconds = Math.round((new Date(iso).getTime() - now) / 1000);
 	const abs = Math.abs(diffSeconds);
-	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style });
 	if (abs < 45) return rtf.format(0, 'second');
 	for (const [unit, seconds] of UNITS) {
 		if (abs >= seconds || unit === 'second') {
