@@ -17,8 +17,10 @@ export async function open(page: Page, theme: 'light' | 'dark', locale: 'en' | '
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
+	// The project with the most in it: services in two environments, users, payments.
 	const project = await page
 		.locator('main ul[aria-labelledby="overview-projects"] a')
+		.filter({ hasText: 'Storefront' })
 		.first()
 		.getAttribute('href');
 	expect(project).toBeTruthy();
@@ -32,6 +34,10 @@ export const WORKSPACE = (workspace: string) => [
 	`${workspace}/tokens`,
 	`${workspace}/approvals`,
 	`${workspace}/audit`,
+	`${workspace}/alerts`,
+	`${workspace}/alerts/rules`,
+	`${workspace}/alerts/channels`,
+	`${workspace}/plan`,
 	`${workspace}/settings`,
 	`${workspace}/sign-in`,
 	`${workspace}/billing`,
@@ -50,6 +56,8 @@ export const PROJECT = (project: string) => [
 	`${project}/env/production/compute/deployments`,
 	`${project}/env/production/compute/domains`,
 	`${project}/env/production/compute/logs`,
+	// A free environment: its services sleep when idle, and their rows say so.
+	`${project}/env/preview/compute`,
 	`${project}/auth`,
 	`${project}/auth/sign-in`,
 	`${project}/auth/attributes`,
@@ -58,6 +66,7 @@ export const PROJECT = (project: string) => [
 	`${project}/billing/payments`,
 	`${project}/billing/subscriptions`,
 	`${project}/billing/products`,
+	`${project}/billing/webhooks`,
 	`${project}/billing/provider`,
 	`${project}/billing/settings`,
 	`${project}/analytics`,
@@ -76,7 +85,8 @@ export const SERVERS = [
 	'/servers/operators',
 	'/servers/github',
 	'/servers/audit',
-	'/servers/databases'
+	'/servers/databases',
+	'/servers/status'
 ];
 
 export const AREAS: [string, (at: { workspace: string; project: string }) => string[]][] = [
