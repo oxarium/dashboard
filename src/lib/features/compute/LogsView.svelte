@@ -86,7 +86,6 @@
 				)
 			: found
 	);
-	const incomplete = $derived(logs.data?.pages.at(-1)?.complete === false);
 	const filtered = $derived(Boolean(serviceId || stream || query.trim()));
 
 	const RANGE_LABEL: Record<LogRange, () => string> = {
@@ -278,7 +277,6 @@
 				<span class="tabular-nums">
 					{m.compute_logs_count({ count: formatNumber(lines.length) })}
 				</span>
-				{#if incomplete}<span>{m.compute_logs_incomplete()}</span>{/if}
 				{#if logs.hasNextPage}
 					<Button
 						variant="ghost"
