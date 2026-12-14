@@ -23,6 +23,14 @@
 	const ws = $derived(shell.workspace!);
 	const project = $derived(shell.project!);
 	const tab = $derived(page.params.tab ?? '');
+	const TITLE: Record<string, () => string> = {
+		payments: m.billing_tab_payments,
+		subscriptions: m.billing_tab_subscriptions,
+		products: m.billing_tab_products,
+		webhooks: m.billing_tab_webhooks,
+		provider: m.billing_tab_connection,
+		settings: m.billing_tab_settings
+	};
 	const href = (section?: string) => to.projectBilling(ws.slug, project.id, section);
 
 	const env = $derived(shell.environment);
@@ -47,7 +55,7 @@
 {#if !shell.has('billing')}
 	<PillarUnavailable name={m.nav_billing()} />
 {:else}
-	<PageHeader title={m.nav_billing()}>
+	<PageHeader title={(TITLE[tab] ?? m.nav_billing)()}>
 		{#snippet actions()}
 			{#if tab === 'products' && developer}
 				<Button onclick={() => (addingProduct = true)}>{m.billing_product_add()}</Button>

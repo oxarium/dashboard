@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { notOnServer } from '#lib/api/errors.js';
-	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -23,6 +22,11 @@
 	const project = $derived(shell.project!);
 	const env = $derived(shell.environments.find((e) => e.id === data.environmentId));
 	const tab = $derived(page.params.tab ?? '');
+	const TITLE: Record<string, () => string> = {
+		deployments: m.compute_tab_deployments,
+		domains: m.compute_tab_domains,
+		logs: m.compute_tab_logs
+	};
 	const production = $derived(env?.kind === 'production');
 
 	// The dialog loads on first use: most visits only look.
@@ -41,11 +45,7 @@
 {#if !shell.has('compute')}
 	<PillarUnavailable name={m.nav_compute()} />
 {:else if env}
-	<PageHeader title={m.nav_compute()}>
-		{#snippet meta()}
-			<span class="font-mono text-[12.5px]">{env.name}</span>
-			<EnvBadge kind={env.kind} />
-		{/snippet}
+	<PageHeader title={(TITLE[tab] ?? m.compute_tab_services)()}>
 		{#snippet actions()}
 			{#if canDeploy}
 				<Button

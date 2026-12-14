@@ -18,6 +18,11 @@
 	const ws = $derived(shell.workspace!);
 	const project = $derived(shell.project!);
 	const tab = $derived(page.params.tab ?? '');
+	const TITLE: Record<string, () => string> = {
+		'sign-in': m.enduser_tab_signin,
+		attributes: m.enduser_tab_attributes,
+		webhooks: m.webhook_tab
+	};
 	const env = $derived(shell.environment);
 	let addingAttribute = $state(false);
 
@@ -32,7 +37,7 @@
 {#if !shell.has('auth')}
 	<PillarUnavailable name={m.nav_auth()} />
 {:else}
-	<PageHeader title={m.nav_auth()}>
+	<PageHeader title={(TITLE[tab] ?? m.enduser_tab_users)()}>
 		{#snippet actions()}
 			{#if !off && tab === 'attributes' && shell.can('developer')}
 				<Button onclick={() => (addingAttribute = true)}>{m.enduser_attr_add()}</Button>
