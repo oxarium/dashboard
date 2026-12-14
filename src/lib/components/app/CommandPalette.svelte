@@ -5,7 +5,13 @@
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { signOut } from '#lib/features/auth/session.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { projectNav, serversNav, workspaceNav } from '#lib/features/shell/nav.js';
+	import {
+		accountNav,
+		projectNav,
+		serversNav,
+		workspaceNav,
+		type NavItem
+	} from '#lib/features/shell/nav.js';
 	import { changeLanguage, getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
@@ -19,10 +25,8 @@
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import ServerIcon from '@lucide/svelte/icons/server';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SunIcon from '@lucide/svelte/icons/sun';
-	import UserIcon from '@lucide/svelte/icons/user';
 	import { createInfiniteQuery } from '@tanstack/svelte-query';
 
 	/** Jump anywhere, or start a common action. Opened with ⌘K / Ctrl+K (see AppShell). */
@@ -48,6 +52,33 @@
 	const go = (href: ResolvedPathname) => run(() => goto(href));
 </script>
 
+<!-- An area, then each of its pages: every page of the app is one line here. -->
+{#snippet places(items: NavItem[], prefix: string, context: string)}
+	{#each items as item (item.id)}
+		<Command.Item
+			value="{prefix}-{item.id}"
+			keywords={[item.label, context]}
+			onSelect={() => go(item.href)}
+		>
+			<NavIcon name={item.icon} />
+			{item.label}
+			{#if item.key}<Command.Shortcut class="uppercase">G {item.key}</Command.Shortcut>{/if}
+		</Command.Item>
+		{#each (item.pages ?? []).flatMap((group) => group.pages).slice(1) as sub (sub.id)}
+			<Command.Item
+				value="{prefix}-{sub.id}"
+				keywords={[item.label, sub.label, context]}
+				onSelect={() => go(sub.href)}
+			>
+				<NavIcon name={item.icon} />
+				<span class="text-gray-11">{item.label}</span>
+				<span class="text-gray-8" aria-hidden="true">/</span>
+				{sub.label}
+			</Command.Item>
+		{/each}
+	{/each}
+{/snippet}
+
 <Dialog.Root bind:open onOpenChange={(value) => !value && (search = '')}>
 	<Dialog.Content
 		class="top-[20%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
@@ -71,46 +102,19 @@
 
 					{#if ws && shell.project}
 						<Command.Group heading={shell.project.name}>
-							{#each projectNav(shell) as item (item.id)}
-								<Command.Item
-									value="project-nav-{item.id}"
-									keywords={[item.label, shell.project.name]}
-									onSelect={() => go(item.href)}
-								>
-									<NavIcon name={item.icon} />
-									{item.label}
-								</Command.Item>
-							{/each}
+							{@render places(projectNav(shell), 'project', shell.project.name)}
 						</Command.Group>
 					{/if}
 
 					{#if ws}
-						<Command.Group heading={m.palette_go_to()}>
-							{#each nav as item (item.id)}
-								<Command.Item
-									value="nav-{item.id}"
-									keywords={[item.label]}
-									onSelect={() => go(item.href)}
-								>
-									<NavIcon name={item.icon} />
-									{item.label}
-								</Command.Item>
-							{/each}
+						<Command.Group heading={ws.name}>
+							{@render places(nav, 'workspace', ws.name)}
 						</Command.Group>
 					{/if}
 
 					{#if shell.operator}
 						<Command.Group heading={m.nav_servers()}>
-							{#each serversNav(shell) as item (item.id)}
-								<Command.Item
-									value={item.id}
-									keywords={[m.nav_servers(), item.label]}
-									onSelect={() => go(item.href)}
-								>
-									<ServerIcon aria-hidden="true" />
-									{item.label}
-								</Command.Item>
-							{/each}
+							{@render places(serversNav(shell), 'servers', m.nav_servers())}
 						</Command.Group>
 					{/if}
 
@@ -128,6 +132,10 @@
 							{/each}
 						</Command.Group>
 					{/if}
+
+					<Command.Group heading={m.nav_account()}>
+						{@render places(accountNav(), 'account', m.nav_account())}
+					</Command.Group>
 
 					<Command.Group heading={m.palette_actions()}>
 						{#if ws && shell.has('projects') && shell.can('developer')}
@@ -201,14 +209,6 @@
 						>
 							<LanguagesIcon aria-hidden="true" />
 							{getLocale() === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
-						</Command.Item>
-						<Command.Item
-							value="account"
-							keywords={[m.nav_account()]}
-							onSelect={() => go(to.account())}
-						>
-							<UserIcon aria-hidden="true" />
-							{m.nav_account()}
 						</Command.Item>
 						<Command.Item value="sign-out" onSelect={() => run(signOut)}>
 							<LogOutIcon aria-hidden="true" />
