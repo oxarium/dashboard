@@ -156,7 +156,7 @@
 					'flex h-full items-center whitespace-nowrap',
 					lead
 						? 'flex-wrap gap-x-5 gap-y-1 sm:gap-x-7'
-						: '[scrollbar-width:none] gap-x-5 overflow-x-auto'
+						: '[scrollbar-width:none] gap-x-5 overflow-x-auto max-sm:mask-r-from-[calc(100%-2rem)]'
 				)}
 			>
 				<span class={cn('font-semibold', state === 'broken' && 'text-danger-text')}>
