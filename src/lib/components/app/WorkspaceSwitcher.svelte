@@ -20,7 +20,7 @@
 		class={SWITCHER_TRIGGER}
 		aria-label={named(m.switcher_workspace(), shell.workspace?.name)}
 	>
-		{@render switcherContent(shell.workspace?.name ?? m.switcher_workspace(), false)}
+		{@render switcherContent(shell.workspace ? undefined : m.switcher_workspace())}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-64">
 		<DropdownMenu.Group>

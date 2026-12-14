@@ -9,10 +9,10 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import {
+		ENVIRONMENT_TRIGGER,
 		environmentContent,
-		environmentDot,
-		environmentLabel,
-		environmentTrigger
+		environmentKind,
+		environmentLabel
 	} from './triggers.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -32,7 +32,7 @@
 
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger
-		class={environmentTrigger(production)}
+		class={ENVIRONMENT_TRIGGER}
 		aria-label={environmentLabel(env?.name, production)}
 	>
 		{@render environmentContent(env?.name ?? m.switcher_environment(), production)}
@@ -42,11 +42,8 @@
 			<DropdownMenu.GroupHeading>{m.nav_environments()}</DropdownMenu.GroupHeading>
 			{#each shell.environments as item (item.id)}
 				<DropdownMenu.Item onSelect={() => select(item.name)}>
-					{@render environmentDot(item.kind === 'production')}
 					<span class="truncate font-mono text-[12.5px]">{item.name}</span>
-					{#if item.kind === 'production'}
-						<span class="text-xs text-warning-text">{m.env_kind_production()}</span>
-					{/if}
+					{@render environmentKind(item.kind === 'production')}
 					{#if item.id === env?.id}
 						<CheckIcon class="ml-auto" aria-label={m.switcher_current()} />
 					{/if}

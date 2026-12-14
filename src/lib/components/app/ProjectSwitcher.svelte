@@ -23,7 +23,7 @@
 		class={SWITCHER_TRIGGER}
 		aria-label={named(m.switcher_project(), shell.project?.name)}
 	>
-		{@render switcherContent(shell.project?.name ?? m.switcher_project(), !shell.project)}
+		{@render switcherContent(undefined)}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="max-h-96 w-64">
 		<DropdownMenu.Group>

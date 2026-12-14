@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMfaSetupRequired } from '#lib/api/client.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { activeItem, railNav, shortcutTarget } from '#lib/features/shell/nav.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Snippet } from 'svelte';
 	import AppHeader from './AppHeader.svelte';
-	import Sidebar from './Sidebar.svelte';
+	import Rail from './Rail.svelte';
+	import Subnav from './Subnav.svelte';
 
 	let { children }: { children: Snippet } = $props();
 	const shell = useShell();
@@ -31,11 +34,28 @@
 		paletteOpen = true;
 	}
 
+	/** Typing, or inside something that has its own keys: single letters are not shortcuts there. */
+	const BUSY =
+		'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [role="listbox"], [role="textbox"]';
+	// `G` then a letter goes to an area of the rail (the letter shows beside its name).
+	let leaderAt = 0;
+
 	function onkeydown(event: KeyboardEvent) {
-		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+		const key = event.key.toLowerCase();
+		if (event.metaKey || event.ctrlKey) {
+			if (key !== 'k') return;
 			event.preventDefault();
 			paletteWanted = true;
 			paletteOpen = !paletteOpen;
+			return;
+		}
+		if (event.altKey || (event.target instanceof Element && event.target.closest(BUSY))) return;
+		const armed = event.timeStamp - leaderAt < 1500;
+		leaderAt = !armed && key === 'g' ? event.timeStamp : 0;
+		const target = armed ? shortcutTarget(nav, key) : undefined;
+		if (target) {
+			event.preventDefault();
+			void goto(target);
 		}
 	}
 
@@ -56,11 +76,10 @@
 		enabled: showApprovals
 	}));
 	const pending = $derived(showApprovals ? (summary.data?.pending_approvals ?? 0) : 0);
-	const hasSidebar = $derived(
-		Boolean(shell.workspace) ||
-			page.url.pathname.startsWith(to.account()) ||
-			(shell.operator && page.url.pathname.startsWith(to.servers()))
-	);
+	// Two levels at most: the rail for the areas of this place, a column for the area's pages.
+	const nav = $derived(railNav(shell, page.url.pathname));
+	const area = $derived(activeItem(nav, page.url.pathname));
+	const paged = $derived(area?.pages ? area : undefined);
 
 	// Two-step verification required (WS-04): a short notice while browsing, and the setup right
 	// on top of the page when a change was refused, so nothing typed is lost.
@@ -89,18 +108,11 @@
 			main?.focus({ preventScroll: true });
 			main?.scrollTo({ top: 0 });
 		}
-		// A different screen arrives with a short rise; tabs of the same screen do not move.
+		// A different screen fades in; pages of the same screen do not move.
 		if (route !== lastRoute) {
 			lastRoute = route;
-			if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-				content?.animate(
-					[
-						{ opacity: 0, transform: 'translateY(6px)' },
-						{ opacity: 1, transform: 'none' }
-					],
-					{ duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
-				);
-			}
+			if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+				content?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' });
 		}
 	});
 </script>
@@ -111,13 +123,9 @@
 >
 	{m.skip_to_content()}
 </a>
-<div class="relative isolate flex h-dvh flex-col bg-canvas">
-	<!-- A trace of the accent behind the top-left corner: the chrome is a lit surface, not a flat fill. -->
-	<div
-		class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(48rem_18rem_at_8%_-20%,var(--glow),transparent_70%)]"
-		aria-hidden="true"
-	></div>
+<div class="flex h-dvh flex-col bg-canvas">
 	<AppHeader
+		{nav}
 		{pending}
 		onpalette={openPalette}
 		onpaletteintent={() => void loadPalette()}
@@ -134,20 +142,16 @@
 		{/await}
 	{/if}
 	<div class="flex min-h-0 flex-1">
-		{#if hasSidebar}
-			<Sidebar {pending} class="hidden lg:flex" />
-		{/if}
-		<!-- The page is a sheet lying on the chrome: one step up, lit from above. -->
+		{#if nav}<Rail {nav} {pending} class="hidden lg:block" />{/if}
+		{#if paged}<Subnav area={paged} as="column" />{/if}
 		<main
 			id="main"
 			bind:this={main}
 			tabindex="-1"
-			class={[
-				'min-w-0 flex-1 overflow-y-auto border-t border-line bg-surface shadow-[var(--elev-sm)] outline-none',
-				hasSidebar && 'lg:rounded-tl-2xl lg:border-l'
-			]}
+			class="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface outline-none"
 		>
-			<div bind:this={content} class="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+			{#if paged}<Subnav area={paged} as="strip" />{/if}
+			<div bind:this={content} class="page">
 				{@render children()}
 			</div>
 		</main>
@@ -161,7 +165,7 @@
 {/if}
 {#if menuWanted}
 	{#await loadMobileNav() then { default: MobileNav }}
-		<MobileNav bind:open={menuOpen} {pending} />
+		{#if nav}<MobileNav bind:open={menuOpen} {nav} {pending} />{/if}
 	{/await}
 {/if}
 {#if mfaWanted}

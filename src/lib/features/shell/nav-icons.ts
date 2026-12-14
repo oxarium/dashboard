@@ -44,7 +44,6 @@ export const NAV_ICONS = {
 		['path', { d: 'M12 21V3' }],
 		['path', { d: 'M19 21V9' }]
 	],
-	'chevron-left': [['path', { d: 'm15 18-6-6 6-6' }]],
 	'chevrons-up-down': [
 		['path', { d: 'm7 15 5 5 5-5' }],
 		['path', { d: 'm7 9 5-5 5 5' }]
@@ -131,6 +130,16 @@ export const NAV_ICONS = {
 		['path', { d: 'M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7' }],
 		['path', { d: 'M7 18h4' }],
 		['rect', { x: '15', y: '9', width: '7', height: '12', rx: '2' }]
+	],
+	'panel-left': [
+		['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+		['path', { d: 'M9 3v18' }]
+	],
+	plug: [
+		['path', { d: 'M12 22v-5' }],
+		['path', { d: 'M15 8V2' }],
+		['path', { d: 'M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z' }],
+		['path', { d: 'M9 8V2' }]
 	],
 	search: [
 		['path', { d: 'm21 21-4.34-4.34' }],
