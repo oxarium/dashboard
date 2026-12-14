@@ -301,14 +301,9 @@
 
 					<fieldset class="grid gap-1.5">
 						<legend class="mb-1.5 text-sm font-medium">{m.billing_connection_mode()}</legend>
-						<div class="inline-flex w-fit gap-0.5 rounded-[11px] well p-[3px]">
+						<div class="picks">
 							{#each ['live', 'test'] as const as option (option)}
-								<label
-									class={cn(
-										'inline-flex h-7 cursor-pointer items-center rounded-lg border border-transparent px-3 text-[13px] text-gray-11 has-focus-visible:ring-2 has-focus-visible:ring-ring',
-										mode === option && 'border-line bg-card font-medium text-foreground'
-									)}
-								>
+								<label class="pick">
 									<input
 										type="radio"
 										name="mode"
