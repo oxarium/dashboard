@@ -4,6 +4,7 @@
 	import ChartAreaIcon from '@lucide/svelte/icons/chart-area';
 	import TableIcon from '@lucide/svelte/icons/table-2';
 	import type { Snippet } from 'svelte';
+	import { pointNotes, type PointNote } from './notes';
 	import { labelIndexes, niceScale } from './scale';
 	import type { ChartBand, ChartMarker, ChartPoint } from './types';
 
@@ -142,23 +143,9 @@
 	const current = $derived(active === undefined ? undefined : points[active]);
 
 	/** What explains the point at `index`: the bands over it and the markers inside its step. */
-	function notes(index: number): { text: string; danger: boolean }[] {
+	function notes(index: number): PointNote[] {
 		const point = points[index];
-		if (!point) return [];
-		const from = Date.parse(point.at);
-		const to = from + step;
-		const out: { text: string; danger: boolean }[] = [];
-		for (const band of bands) {
-			const bandFrom = Date.parse(band.from);
-			const bandTo = band.to === null ? Infinity : Date.parse(band.to);
-			if (bandFrom < to && bandTo > from)
-				out.push({ text: band.label, danger: band.tone === 'danger' });
-		}
-		for (const marker of markers) {
-			const at = Date.parse(marker.at);
-			if (at >= from && at < to) out.push({ text: marker.label, danger: marker.tone === 'danger' });
-		}
-		return out;
+		return point ? pointNotes(Date.parse(point.at), step, bands, markers) : [];
 	}
 	const valueText = (point: ChartPoint, index: number) =>
 		point.value === null ? (notes(index)[0]?.text ?? gap) : format(point.value);
@@ -223,12 +210,12 @@
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
-					{#each points as point, index (point.at)}
+					{#each points as point, index (index)}
 						{@const extra = notes(index)}
 						<tr>
 							<td class="px-3 py-1.5">
 								{whenLong(point.at)}
-								{#each extra as note (note.text)}
+								{#each extra as note, n (n)}
 									<span class="block text-xs" class:text-danger-text={note.danger}>
 										{note.text}
 									</span>
@@ -400,7 +387,7 @@
 						{valueText(current, active)}
 					</span>
 					<span class="text-[11px] whitespace-nowrap text-gray-11">{whenLong(current.at)}</span>
-					{#each extra as note (note.text)}
+					{#each extra as note, n (n)}
 						<span class="text-[11px]" class:text-danger-text={note.danger}>{note.text}</span>
 					{/each}
 				</div>
