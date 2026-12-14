@@ -424,6 +424,9 @@
 	   included; the open one stays marked. */
 	.rows {
 		border-top: 1px solid var(--line);
+		& > * {
+			border-bottom: 1px solid var(--line);
+		}
 	}
 	.row {
 		position: relative;
