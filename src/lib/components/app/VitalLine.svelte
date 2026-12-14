@@ -40,9 +40,10 @@
 		...projectAuthQuery(project.id),
 		enabled: shell.has('auth')
 	}));
+	// Billing follows sign-in: while that is off the API refuses the question (409), so do not ask.
 	const billing = createQuery(() => ({
 		...billingSummaryQuery(project.id, env?.id),
-		enabled: shell.has('billing')
+		enabled: shell.has('billing') && auth.data?.enabled === true
 	}));
 	const approvals = createInfiniteQuery(() => ({
 		...approvalsQuery(ws.id, 'pending', project.id),

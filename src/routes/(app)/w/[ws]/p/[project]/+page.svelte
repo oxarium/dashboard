@@ -60,7 +60,7 @@
 	}));
 	const billing = createQuery(() => ({
 		...billingSummaryQuery(data.projectId, env?.id),
-		enabled: shell.has('billing')
+		enabled: shell.has('billing') && auth.data?.enabled === true
 	}));
 	const approvals = createInfiniteQuery(() => ({
 		...approvalsQuery(ws.id, 'pending', data.projectId),
