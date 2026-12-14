@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
 
-	/** Four headline figures in one card: two by two on a phone, one row from `sm`. */
+	/** A few headline figures in one line, as the vital line writes them: the number, then its word. */
 	let {
 		stats,
 		class: className
@@ -13,18 +13,11 @@
 	type Stat = { label: string; value: string };
 </script>
 
-<dl class={cn('grid grid-cols-2 card sm:grid-cols-4', className)}>
-	{#each stats as stat, index (stat.label)}
-		<div
-			class={cn(
-				'grid min-w-0 content-start gap-1.5 px-4 py-3',
-				index % 2 === 1 && 'border-l border-line',
-				index >= 2 && 'border-t border-line sm:border-t-0',
-				index === 2 && 'sm:border-l'
-			)}
-		>
-			<dt class="truncate text-xs text-gray-11">{stat.label}</dt>
-			<dd class="truncate text-xl leading-6 font-medium tabular-nums">{stat.value}</dd>
+<dl class={cn('flex flex-wrap items-baseline gap-x-7 gap-y-1', className)}>
+	{#each stats as stat (stat.label)}
+		<div class="flex flex-row-reverse items-baseline gap-1.5">
+			<dt class="text-gray-11">{stat.label}</dt>
+			<dd class="text-lg font-medium whitespace-nowrap">{stat.value}</dd>
 		</div>
 	{/each}
 </dl>
