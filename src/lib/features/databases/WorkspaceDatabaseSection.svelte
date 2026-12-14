@@ -52,7 +52,7 @@
 <section class="card" aria-labelledby="workspace-database">
 	<div class="grid gap-4 p-5">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<h2 id="workspace-database" class="text-base font-semibold">{m.wsdb_title()}</h2>
+			<h2 id="workspace-database" class="text-sm font-medium">{m.wsdb_title()}</h2>
 			{#if db}
 				<StatusBadge view={databaseStatusView(db.status)} />
 				<code class="font-mono text-[12.5px] text-gray-11">{db.ref}</code>

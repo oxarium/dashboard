@@ -131,7 +131,7 @@
 	{/if}
 
 	<section aria-labelledby="pools-heading">
-		<h2 id="pools-heading" class="mb-3 text-base font-semibold">{m.servers_pools()}</h2>
+		<h2 id="pools-heading" class="mb-3 text-sm font-medium">{m.servers_pools()}</h2>
 		{#if overview.isPending}
 			<RowsSkeleton rows={3} columns={5} />
 		{:else}

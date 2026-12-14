@@ -164,7 +164,7 @@
 		{#if project}
 			<section class="card" aria-labelledby="in-effect-heading">
 				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-3.5 pb-2.5">
-					<h2 id="in-effect-heading" class="text-base font-semibold">
+					<h2 id="in-effect-heading" class="text-sm font-medium">
 						{m.billing_in_effect({ mode: modeLabel(current) })}
 					</h2>
 					{#if inherited}
@@ -190,7 +190,7 @@
 
 		{#if own.length > 0}
 			<section class="card" aria-labelledby="own-heading">
-				<h2 id="own-heading" class="px-4 pt-3.5 pb-2.5 text-base font-semibold">
+				<h2 id="own-heading" class="px-4 pt-3.5 pb-2.5 text-sm font-medium">
 					{project ? m.billing_own_connections() : m.billing_ws_connections()}
 				</h2>
 				<ul class="divide-y divide-line border-t border-line" aria-labelledby="own-heading">
@@ -268,7 +268,7 @@
 
 		{#if admin}
 			<section class="card px-4 py-4" aria-labelledby="connect-heading">
-				<h2 id="connect-heading" class="mb-3 text-base font-semibold">
+				<h2 id="connect-heading" class="mb-3 text-sm font-medium">
 					{existing ? m.billing_connection_change() : m.billing_connect()}
 				</h2>
 				<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">

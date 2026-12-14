@@ -247,7 +247,7 @@
 	<div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
 		<div class="grid gap-8">
 			<section class="card" aria-labelledby="user-attributes">
-				<h2 id="user-attributes" class="px-5 pt-5 pb-3 text-base font-semibold">
+				<h2 id="user-attributes" class="px-5 pt-5 pb-3 text-sm font-medium">
 					{m.enduser_tab_attributes()}
 				</h2>
 				{#if attributes.isPending}
@@ -343,7 +343,7 @@
 			<section class="card" aria-labelledby="user-sessions">
 				<div class="flex flex-wrap items-center gap-3 p-5">
 					<div class="grid flex-1 gap-0.5">
-						<h2 id="user-sessions" class="text-base font-semibold">{m.enduser_sessions()}</h2>
+						<h2 id="user-sessions" class="text-sm font-medium">{m.enduser_sessions()}</h2>
 						<p class="text-sm text-gray-11">{sessionsText(data.sessions)}</p>
 					</div>
 					{#if admin && data.sessions > 0}
@@ -355,7 +355,7 @@
 			</section>
 
 			<section class="card" aria-labelledby="user-projects">
-				<h2 id="user-projects" class="px-5 pt-5 pb-3 text-base font-semibold">
+				<h2 id="user-projects" class="px-5 pt-5 pb-3 text-sm font-medium">
 					{m.enduser_col_projects()}
 				</h2>
 				<ul aria-labelledby="user-projects">

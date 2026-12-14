@@ -75,7 +75,7 @@
 	aria-labelledby="import-start-title"
 >
 	<div class="grid gap-1">
-		<h2 id="import-start-title" class="text-base font-semibold">{m.import_start_title()}</h2>
+		<h2 id="import-start-title" class="text-sm font-medium">{m.import_start_title()}</h2>
 		<p class="max-w-prose text-sm text-gray-11">{m.import_start_lead()}</p>
 	</div>
 

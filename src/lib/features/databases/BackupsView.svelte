@@ -61,7 +61,7 @@
 <div class="grid gap-6">
 	<section aria-labelledby="restore-window" class="grid gap-3">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<h2 id="restore-window" class="text-sm font-semibold">{m.db_restore_window()}</h2>
+			<h2 id="restore-window" class="text-sm font-medium">{m.db_restore_window()}</h2>
 			<span class="text-xs text-gray-11">
 				{backupModeLabel(db.backup.mode)} · {m.db_window_retention({
 					days: db.backup.retention_days
@@ -152,7 +152,7 @@
 	</section>
 
 	<section aria-labelledby="backup-list" class="grid gap-3">
-		<h2 id="backup-list" class="text-sm font-semibold">{m.db_tab_backups()}</h2>
+		<h2 id="backup-list" class="text-sm font-medium">{m.db_tab_backups()}</h2>
 		{#if backups.isPending}
 			<RowsSkeleton rows={4} columns={4} />
 		{:else if backups.isError}

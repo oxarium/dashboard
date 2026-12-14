@@ -52,7 +52,7 @@
 		{#if open}
 			<section aria-labelledby="import-open" class="grid gap-3 card p-5">
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<h2 id="import-open" class="text-base font-semibold">{m.import_open_title()}</h2>
+					<h2 id="import-open" class="text-sm font-medium">{m.import_open_title()}</h2>
 					<StatusBadge view={stateView(open.state)} />
 				</div>
 				<p class="max-w-prose text-sm text-gray-11">
@@ -79,7 +79,7 @@
 
 		{#if earlier.length > 0}
 			<section aria-labelledby="import-earlier" class="grid gap-3">
-				<h2 id="import-earlier" class="text-base font-semibold">{m.import_earlier()}</h2>
+				<h2 id="import-earlier" class="text-sm font-medium">{m.import_earlier()}</h2>
 				<ul class="divide-y divide-line card" aria-labelledby="import-earlier">
 					{#each earlier as item (item.id)}
 						<li>

@@ -67,7 +67,7 @@
 	<section class="card" aria-labelledby="password-heading">
 		<form bind:this={formEl} onsubmit={submit} novalidate>
 			<div class="grid gap-4 p-5">
-				<h2 id="password-heading" class="text-base font-semibold">{m.password_title()}</h2>
+				<h2 id="password-heading" class="text-sm font-medium">{m.password_title()}</h2>
 				<!-- Lets password managers attach the new password to the right account. -->
 				<input
 					type="email"
@@ -121,7 +121,7 @@
 		aria-labelledby="mfa-heading"
 	>
 		<div class="mb-4 flex flex-wrap items-center gap-3">
-			<h2 id="mfa-heading" class="text-base font-semibold">{m.mfa_title()}</h2>
+			<h2 id="mfa-heading" class="text-sm font-medium">{m.mfa_title()}</h2>
 			{#if shell.account.mfa_enabled}
 				<span
 					class="inline-flex items-center gap-1 rounded-md border border-success-text/30 bg-success-subtle px-1.5 text-xs font-medium text-success-text"

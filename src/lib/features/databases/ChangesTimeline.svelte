@@ -20,7 +20,7 @@
 
 <section aria-labelledby="db-changes" class="grid gap-3">
 	<div class="grid gap-0.5">
-		<h3 id="db-changes" class="text-sm font-semibold">{m.db_changes()}</h3>
+		<h3 id="db-changes" class="text-sm font-medium">{m.db_changes()}</h3>
 		<p class="text-xs text-gray-11">{m.db_changes_body()}</p>
 	</div>
 

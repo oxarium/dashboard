@@ -29,7 +29,7 @@
 
 <section aria-labelledby="import-users" class="grid gap-3">
 	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-		<h2 id="import-users" class="text-base font-semibold">{m.import_users()}</h2>
+		<h2 id="import-users" class="text-sm font-medium">{m.import_users()}</h2>
 		<span class="text-sm text-gray-11 tabular-nums">
 			{m.import_users_summary({
 				importable: formatNumber(auth.importable ?? 0),

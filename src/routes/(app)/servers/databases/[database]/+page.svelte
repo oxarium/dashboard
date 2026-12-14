@@ -139,7 +139,7 @@
 
 	<div class="grid gap-6 md:grid-cols-2">
 		<section aria-labelledby="placement" class="card p-4">
-			<h2 id="placement" class="mb-3 text-sm font-semibold">{m.node_details()}</h2>
+			<h2 id="placement" class="mb-3 text-sm font-medium">{m.node_details()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_node()}</dt>
 				<dd class="flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@
 		</section>
 
 		<section aria-labelledby="usage" class="card p-4">
-			<h2 id="usage" class="mb-3 text-sm font-semibold">{m.field_workspace()}</h2>
+			<h2 id="usage" class="mb-3 text-sm font-medium">{m.field_workspace()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_workspace()}</dt>
 				<dd class="break-words">{db.workspace_name}</dd>

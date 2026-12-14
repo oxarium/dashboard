@@ -29,7 +29,7 @@
 
 <section aria-labelledby={headingId} class="min-w-0">
 	<div class="mb-3 flex min-h-7 items-center gap-2">
-		<h2 id={headingId} class="text-base font-semibold">{m.overview_waiting()}</h2>
+		<h2 id={headingId} class="text-sm font-medium">{m.overview_waiting()}</h2>
 		{#if approvals && approvals.length > 0}
 			<span
 				class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-subtle px-1.5 text-xs font-semibold text-warning-text tabular-nums ring-1 ring-warning-line"

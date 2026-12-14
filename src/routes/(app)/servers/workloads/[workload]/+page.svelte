@@ -140,7 +140,7 @@
 	</section>
 
 	<section aria-labelledby="instances-heading" class="mt-8">
-		<h2 id="instances-heading" class="mb-3 text-base font-semibold">
+		<h2 id="instances-heading" class="mb-3 text-sm font-medium">
 			{m.servers_col_instances()}
 			<span class="ml-1 font-normal text-gray-11 tabular-nums">
 				{formatNumber(data.instances.length)}

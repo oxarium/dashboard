@@ -14,7 +14,7 @@
 
 <section aria-labelledby="import-verification" class="grid gap-3 card p-4">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-		<h2 id="import-verification" class="text-base font-semibold">{m.import_verification()}</h2>
+		<h2 id="import-verification" class="text-sm font-medium">{m.import_verification()}</h2>
 		<span
 			class={cn(
 				'inline-flex items-center gap-1.5 text-sm font-medium',

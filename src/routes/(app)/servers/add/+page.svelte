@@ -148,7 +148,7 @@
 				id="command-heading"
 				bind:this={commandHeading}
 				tabindex="-1"
-				class="text-base font-semibold outline-none"
+				class="text-sm font-medium outline-none"
 			>
 				{m.join_run_title({ pool: created.pool })}
 			</h2>
@@ -238,7 +238,7 @@
 
 	{#if (tokens.data ?? []).length > 0}
 		<section aria-labelledby="unused-heading">
-			<h2 id="unused-heading" class="mb-3 text-base font-semibold">{m.join_unused()}</h2>
+			<h2 id="unused-heading" class="mb-3 text-sm font-medium">{m.join_unused()}</h2>
 			<div class="overflow-hidden card">
 				<Table.Root>
 					<Table.Header>

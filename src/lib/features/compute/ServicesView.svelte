@@ -109,7 +109,7 @@
 {:else}
 	{#if stale}
 		<div
-			class="mb-4 flex animate-rise flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
+			class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
 			role="status"
 		>
 			<p class="min-w-0 flex-1">{m.compute_stale()}</p>
@@ -135,7 +135,7 @@
 			{@const ready = service.instances.filter((one) => one.state === 'running').length}
 			<li class="flex min-w-0 flex-col gap-3 card p-4">
 				<div class="flex items-center gap-2">
-					<h3 class="truncate font-mono text-sm font-semibold">{service.service_name}</h3>
+					<h3 class="truncate font-mono text-sm font-medium">{service.service_name}</h3>
 					<span class="rounded-md bg-gray-3 px-1.5 py-0.5 text-[11px] font-medium text-gray-11">
 						{KIND[service.kind]()}
 					</span>

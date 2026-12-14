@@ -33,7 +33,7 @@
 
 {#if usable.length > 0}
 	<section class="card" aria-labelledby="user-balances">
-		<h2 id="user-balances" class="px-5 pt-5 pb-3 text-base font-semibold">{m.user_balances()}</h2>
+		<h2 id="user-balances" class="px-5 pt-5 pb-3 text-sm font-medium">{m.user_balances()}</h2>
 		{#if balances.isError}
 			<div class="border-t border-line p-5">
 				<QueryError error={balances.error} retry={() => balances.refetch()} />

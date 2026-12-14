@@ -122,7 +122,7 @@
 
 <section aria-labelledby="import-cutover" class="grid gap-4 card p-5">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-		<h2 id="import-cutover" class="text-base font-semibold">{m.import_cutover()}</h2>
+		<h2 id="import-cutover" class="text-sm font-medium">{m.import_cutover()}</h2>
 	</div>
 
 	{#if item.state === 'ready'}

@@ -172,7 +172,7 @@
 			{/if}
 
 			<section class="card" aria-labelledby="methods-heading">
-				<h2 id="methods-heading" class="px-4 pt-3.5 pb-2 text-base font-semibold">
+				<h2 id="methods-heading" class="px-4 pt-3.5 pb-2 text-sm font-medium">
 					{m.enduser_methods()}
 				</h2>
 				<ul class="divide-y divide-line">
@@ -212,7 +212,7 @@
 			</section>
 
 			<section class="card px-4 py-3.5" aria-labelledby="branding-heading">
-				<h2 id="branding-heading" class="mb-3 text-base font-semibold">{m.enduser_branding()}</h2>
+				<h2 id="branding-heading" class="mb-3 text-sm font-medium">{m.enduser_branding()}</h2>
 				<form bind:this={brandingEl} onsubmit={saveBranding} novalidate class="grid gap-4">
 					<FormError message={branding.error} />
 					<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
@@ -286,7 +286,7 @@
 			</section>
 
 			<section class="card" aria-labelledby="app-heading">
-				<h2 id="app-heading" class="px-4 pt-3.5 pb-2 text-base font-semibold">
+				<h2 id="app-heading" class="px-4 pt-3.5 pb-2 text-sm font-medium">
 					{m.enduser_app()}
 				</h2>
 				<dl class="divide-y divide-line">

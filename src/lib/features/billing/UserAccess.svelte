@@ -87,7 +87,7 @@
 
 <section class="card" aria-labelledby="user-access">
 	<div class="flex items-center gap-3 px-5 pt-5 pb-3">
-		<h2 id="user-access" class="flex-1 text-base font-semibold">{m.access_title()}</h2>
+		<h2 id="user-access" class="flex-1 text-sm font-medium">{m.access_title()}</h2>
 		{#if admin}
 			<Button variant="outline" size="sm" onclick={() => start()}>{m.access_grant()}</Button>
 		{/if}

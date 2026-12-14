@@ -39,7 +39,7 @@
 {/snippet}
 
 <section aria-labelledby="import-variables" class="grid gap-3">
-	<h2 id="import-variables" class="text-base font-semibold">{m.import_variables()}</h2>
+	<h2 id="import-variables" class="text-sm font-medium">{m.import_variables()}</h2>
 	{#if variables.length === 0}
 		<p class="text-sm text-gray-11">{m.import_variables_none()}</p>
 	{/if}
@@ -68,7 +68,7 @@
 </section>
 
 <section aria-labelledby="import-domains" class="grid gap-3">
-	<h2 id="import-domains" class="text-base font-semibold">{m.import_domains()}</h2>
+	<h2 id="import-domains" class="text-sm font-medium">{m.import_domains()}</h2>
 	{#if domains.length === 0}
 		<p class="text-sm text-gray-11">{m.import_domains_none()}</p>
 	{:else}
@@ -97,7 +97,7 @@
 
 {#if typeof service.status === 'string'}
 	<section aria-labelledby="import-service" class="grid gap-2">
-		<h2 id="import-service" class="text-base font-semibold">{m.import_service()}</h2>
+		<h2 id="import-service" class="text-sm font-medium">{m.import_service()}</h2>
 		<p class="max-w-prose text-sm">
 			{#if service.status === 'created'}
 				{builder ? m.import_service_created_builder({ builder }) : m.import_service_created()}

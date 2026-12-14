@@ -334,7 +334,7 @@
 			<FingerprintIcon class="size-5" aria-hidden="true" />
 		</span>
 		<div class="grid min-w-48 flex-1 gap-0.5">
-			<h2 id="signin-off" class="text-base font-semibold">{m.wsauth_off_title()}</h2>
+			<h2 id="signin-off" class="text-sm font-medium">{m.wsauth_off_title()}</h2>
 			<p class="text-sm text-gray-11">{m.wsauth_off_note()}</p>
 		</div>
 		{#if admin && !needsSender}
@@ -345,7 +345,7 @@
 	</section>
 	{#if admin && needsSender}
 		<section class="mt-5 max-w-2xl card px-5 py-4" aria-labelledby="signin-sender">
-			<h2 id="signin-sender" class="text-base font-semibold">{m.wsauth_sender_needed_title()}</h2>
+			<h2 id="signin-sender" class="text-sm font-medium">{m.wsauth_sender_needed_title()}</h2>
 			<p class="mb-4 text-sm text-gray-11">{m.wsauth_sender_needed_note()}</p>
 			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
 				<FormError message={sender.error} />
@@ -459,7 +459,7 @@
 		</section>
 
 		<section class="card" aria-labelledby="signin-methods">
-			<h2 id="signin-methods" class="px-5 pt-4 pb-2 text-base font-semibold">
+			<h2 id="signin-methods" class="px-5 pt-4 pb-2 text-sm font-medium">
 				{m.enduser_methods()}
 			</h2>
 			<ul class="divide-y divide-line">
@@ -510,7 +510,7 @@
 		</section>
 
 		<section class="card px-5 py-4" aria-labelledby="signin-google">
-			<h2 id="signin-google" class="mb-3 text-base font-semibold">{m.wsauth_google()}</h2>
+			<h2 id="signin-google" class="mb-3 text-sm font-medium">{m.wsauth_google()}</h2>
 			<form bind:this={googleEl} onsubmit={saveGoogle} novalidate class="grid gap-4">
 				<FormError message={google.error} />
 				<Field id="google-client-id" label={m.enduser_client_id()} error={google.fields.client_id}>
@@ -576,7 +576,7 @@
 		</section>
 
 		<section class="card px-5 py-4" aria-labelledby="signin-sender">
-			<h2 id="signin-sender" class="mb-3 text-base font-semibold">{m.wsauth_sender()}</h2>
+			<h2 id="signin-sender" class="mb-3 text-sm font-medium">{m.wsauth_sender()}</h2>
 			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
 				<FormError message={sender.error} />
 				<div role="radiogroup" aria-labelledby="signin-sender" class="grid gap-2 sm:grid-cols-2">
@@ -623,7 +623,7 @@
 			<section class="card border-danger/40" aria-labelledby="signin-danger">
 				<div class="flex flex-wrap items-center gap-4 p-5">
 					<div class="grid flex-1 gap-1">
-						<h2 id="signin-danger" class="text-base font-semibold">
+						<h2 id="signin-danger" class="text-sm font-medium">
 							{m.wsauth_turn_off_title()}
 						</h2>
 						<p class="text-sm text-gray-11">{m.wsauth_turn_off_body()}</p>

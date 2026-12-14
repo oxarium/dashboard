@@ -28,7 +28,7 @@
 
 <section aria-labelledby="import-tables" class="grid gap-3">
 	<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-		<h2 id="import-tables" class="text-base font-semibold">{m.import_tables()}</h2>
+		<h2 id="import-tables" class="text-sm font-medium">{m.import_tables()}</h2>
 		<span class="text-sm text-gray-11 tabular-nums">
 			{m.import_tables_summary({
 				imported: formatNumber(totals.imported),
@@ -162,7 +162,7 @@
 
 {#if (database.extensions ?? []).length > 0}
 	<section aria-labelledby="import-extensions" class="grid gap-3">
-		<h2 id="import-extensions" class="text-base font-semibold">{m.import_extensions()}</h2>
+		<h2 id="import-extensions" class="text-sm font-medium">{m.import_extensions()}</h2>
 		<div class="grid gap-3 md:grid-cols-2">
 			<div class="grid content-start gap-2 card p-4">
 				<h3 class="text-sm font-medium">{m.import_ext_carried()}</h3>
@@ -200,7 +200,7 @@
 {/if}
 
 <section aria-labelledby="import-rls" class="grid gap-3">
-	<h2 id="import-rls" class="text-base font-semibold">{m.import_rls()}</h2>
+	<h2 id="import-rls" class="text-sm font-medium">{m.import_rls()}</h2>
 	{#if policies.length === 0 && rlsTables.length === 0}
 		<p class="text-sm text-gray-11">{m.import_rls_none()}</p>
 	{:else}

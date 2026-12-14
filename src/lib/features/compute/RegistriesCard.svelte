@@ -51,7 +51,7 @@
 {#if offered && !notOnServer(registries.error)}
 	<section class="card" aria-labelledby="project-registries">
 		<div class="flex items-center gap-3 px-5 pt-4 pb-3">
-			<h2 id="project-registries" class="flex-1 text-base font-semibold">
+			<h2 id="project-registries" class="flex-1 text-sm font-medium">
 				{m.registries_title()}
 			</h2>
 			{#if admin}

@@ -127,7 +127,7 @@
 		<form bind:this={formEl} onsubmit={save} novalidate class="grid gap-5">
 			<FormError message={form.error} />
 			<section class="grid gap-4 card px-4 py-4" aria-labelledby="billing-receipts">
-				<h2 id="billing-receipts" class="text-base font-semibold">
+				<h2 id="billing-receipts" class="text-sm font-medium">
 					{m.billing_settings_receipts()}
 				</h2>
 				<Field id="legal-name" label={m.billing_settings_legal_name()}>
@@ -166,7 +166,7 @@
 			</section>
 
 			<section class="grid gap-4 card px-4 py-4" aria-labelledby="billing-references">
-				<h2 id="billing-references" class="text-base font-semibold">
+				<h2 id="billing-references" class="text-sm font-medium">
 					{m.billing_settings_reference()}
 				</h2>
 				<div class="grid gap-4 sm:grid-cols-2">

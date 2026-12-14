@@ -26,7 +26,7 @@
 {#if !notOnServer(migrations.error)}
 	<section aria-labelledby="db-migrations" class="grid gap-3">
 		<div class="flex flex-wrap items-baseline gap-3">
-			<h2 id="db-migrations" class="text-sm font-semibold">{m.db_migrations()}</h2>
+			<h2 id="db-migrations" class="text-sm font-medium">{m.db_migrations()}</h2>
 			{#if newestFirst.length > 0}
 				<span class="text-sm text-gray-11">
 					{m.db_migrations_count({ count: newestFirst.length })}

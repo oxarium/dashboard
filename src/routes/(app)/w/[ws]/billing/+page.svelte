@@ -46,7 +46,7 @@
 	{#key ws.id}
 		<div class="grid gap-8">
 			<section class="grid gap-4" aria-labelledby="billing-revenue">
-				<h2 id="billing-revenue" class="text-base font-semibold">{m.billing_ws_revenue()}</h2>
+				<h2 id="billing-revenue" class="text-sm font-medium">{m.billing_ws_revenue()}</h2>
 				{#if summary.isPending}
 					<div class="grid gap-4" aria-busy="true">
 						<Skeleton class="h-20 max-w-sm rounded-xl" />
@@ -152,7 +152,7 @@
 
 			<section class="grid gap-4" aria-labelledby="billing-defaults">
 				<div class="grid gap-1">
-					<h2 id="billing-defaults" class="text-base font-semibold">{m.billing_ws_providers()}</h2>
+					<h2 id="billing-defaults" class="text-sm font-medium">{m.billing_ws_providers()}</h2>
 					<p class="text-sm text-gray-11">{m.billing_ws_providers_note()}</p>
 				</div>
 				<ConnectionView owner={{ kind: 'workspace', id: ws.id, name: ws.name }} />

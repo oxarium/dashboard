@@ -213,7 +213,7 @@
 
 {#if isAdmin}
 	<section class="mt-8" aria-labelledby="invitations-heading">
-		<h2 id="invitations-heading" class="mb-3 text-base font-semibold">{m.members_invitations()}</h2>
+		<h2 id="invitations-heading" class="mb-3 text-sm font-medium">{m.members_invitations()}</h2>
 		{#if invitations.isPending}
 			<RowsSkeleton rows={2} columns={4} />
 		{:else if invitations.isError}

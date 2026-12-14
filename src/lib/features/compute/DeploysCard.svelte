@@ -97,7 +97,7 @@
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(settings.error)}
 	<section class="card" aria-labelledby="project-deploys">
-		<h2 id="project-deploys" class="px-5 pt-5 pb-3 text-base font-semibold">{m.deploys_title()}</h2>
+		<h2 id="project-deploys" class="px-5 pt-5 pb-3 text-sm font-medium">{m.deploys_title()}</h2>
 
 		{#if github}
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-3.5">

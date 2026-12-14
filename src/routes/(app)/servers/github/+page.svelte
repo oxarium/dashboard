@@ -105,7 +105,7 @@
 					<FolderGitIcon class="size-5" aria-hidden="true" />
 				</span>
 				<div class="grid min-w-48 flex-1 gap-0.5">
-					<h2 id="github-app-none" class="text-base font-semibold">{m.github_app_none()}</h2>
+					<h2 id="github-app-none" class="text-sm font-medium">{m.github_app_none()}</h2>
 					<p class="text-sm text-gray-11">{m.github_app_none_note()}</p>
 				</div>
 				<form method="post" action={MANIFEST_ACTION}>
@@ -155,7 +155,7 @@
 		<section class="card border-danger/40" aria-labelledby="github-app-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">
 				<div class="grid flex-1 gap-1">
-					<h2 id="github-app-danger" class="text-base font-semibold">
+					<h2 id="github-app-danger" class="text-sm font-medium">
 						{m.github_app_remove_title()}
 					</h2>
 					<p class="text-sm text-gray-11">{m.github_app_remove_body()}</p>

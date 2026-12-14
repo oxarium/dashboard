@@ -141,7 +141,7 @@
 				{/if}
 
 				<section aria-labelledby="deployment-builds" class="grid gap-2">
-					<h3 id="deployment-builds" class="text-sm font-semibold">{m.compute_deploy_builds()}</h3>
+					<h3 id="deployment-builds" class="text-sm font-medium">{m.compute_deploy_builds()}</h3>
 					<ul class="divide-y divide-line card">
 						{#each current.builds as build (build.service_id)}
 							<li class="grid gap-1 px-3.5 py-2.5 text-[13px]">
@@ -179,7 +179,7 @@
 
 				{#if current.release_command}
 					<section aria-labelledby="deployment-release" class="grid gap-2">
-						<h3 id="deployment-release" class="text-sm font-semibold">
+						<h3 id="deployment-release" class="text-sm font-medium">
 							{m.compute_deploy_release_command()}
 						</h3>
 						<code class="rounded-lg well px-3 py-2 font-mono text-[12.5px] break-words">
@@ -190,7 +190,7 @@
 
 				{#if developer}
 					<section aria-labelledby="deployment-output" class="grid gap-2">
-						<h3 id="deployment-output" class="text-sm font-semibold">
+						<h3 id="deployment-output" class="text-sm font-medium">
 							{m.compute_deploy_output()}
 						</h3>
 						{#if logs.isPending}

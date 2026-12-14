@@ -173,7 +173,7 @@
 		{:else}
 			<section class="card" aria-labelledby="webhook-endpoints">
 				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2.5">
-					<h2 id="webhook-endpoints" class="text-base font-semibold">{m.webhook_endpoints()}</h2>
+					<h2 id="webhook-endpoints" class="text-sm font-medium">{m.webhook_endpoints()}</h2>
 					<span class="flex-1 text-[13px] text-gray-11 tabular-nums">
 						{m.webhook_count({ count: list.length, max })}
 					</span>
@@ -266,7 +266,7 @@
 			{#if selected}
 				<section aria-labelledby="webhook-deliveries" class="grid gap-3">
 					<div class="flex flex-wrap items-center gap-2">
-						<h2 id="webhook-deliveries" class="flex-1 text-base font-semibold">
+						<h2 id="webhook-deliveries" class="flex-1 text-sm font-medium">
 							{m.webhook_deliveries()}
 						</h2>
 						{#if list.length > 1}
@@ -419,7 +419,7 @@
 		{#if current}
 			<section class="card" aria-labelledby="webhook-key">
 				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2">
-					<h2 id="webhook-key" class="flex-1 text-base font-semibold">{m.webhook_key()}</h2>
+					<h2 id="webhook-key" class="flex-1 text-sm font-medium">{m.webhook_key()}</h2>
 					{#if admin}
 						<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
 							{m.webhook_key_rotate()}

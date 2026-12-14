@@ -68,7 +68,7 @@
 	<section class="card" aria-labelledby="project-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4 p-5">
-				<h2 id="project-general" class="text-base font-semibold">{m.settings_general()}</h2>
+				<h2 id="project-general" class="text-sm font-medium">{m.settings_general()}</h2>
 				<FormError message={form.error} />
 				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
@@ -114,7 +114,7 @@
 		<section class="card border-danger/40" aria-labelledby="project-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">
 				<div class="grid flex-1 gap-1">
-					<h2 id="project-danger" class="text-base font-semibold">{m.projects_delete_title()}</h2>
+					<h2 id="project-danger" class="text-sm font-medium">{m.projects_delete_title()}</h2>
 					<p class="text-sm text-gray-11">{m.projects_delete_body()}</p>
 				</div>
 				<Button variant="destructive" onclick={() => (deleting = true)}>

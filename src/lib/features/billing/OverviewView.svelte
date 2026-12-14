@@ -77,7 +77,7 @@
 		<div class="grid gap-4">
 			{#if data.awaiting_review > 0}
 				<div
-					class="flex animate-rise flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
+					class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
 					role="status"
 				>
 					<p class="min-w-0 flex-1">

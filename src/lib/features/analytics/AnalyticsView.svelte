@@ -339,7 +339,7 @@
 			<div class="grid gap-4 md:grid-cols-2">
 				{#each [{ id: 'pages', title: m.analytics_pages(), mono: true, rows: data.pages }, { id: 'referrers', title: m.analytics_referrers(), mono: false, rows: data.referrers }, { id: 'campaigns', title: m.analytics_campaigns(), mono: false, rows: data.campaigns }, { id: 'events', title: m.analytics_events(), mono: true, rows: data.events }].map( (list) => ({ ...list, rows: list.rows.map( (row) => ({ name: row.key, value: row.visitors }) ) }) ) as list (list.id)}
 					<section class="card p-4" aria-labelledby="analytics-{list.id}">
-						<h2 id="analytics-{list.id}" class="mb-3 flex items-baseline text-sm font-semibold">
+						<h2 id="analytics-{list.id}" class="mb-3 flex items-baseline text-sm font-medium">
 							<span class="flex-1">{list.title}</span>
 							<span class="text-xs font-normal text-gray-11">{m.analytics_visitors()}</span>
 						</h2>

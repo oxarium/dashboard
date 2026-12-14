@@ -28,7 +28,7 @@
 </script>
 
 <section aria-labelledby="deployment-migrations" class="grid gap-2">
-	<h3 id="deployment-migrations" class="flex items-center gap-2 text-sm font-semibold">
+	<h3 id="deployment-migrations" class="flex items-center gap-2 text-sm font-medium">
 		{m.compute_deploy_migrations()}
 		<span class="text-[13px] font-normal text-gray-11">
 			{plan.pending.length === 0

@@ -105,7 +105,7 @@
 <div class="grid max-w-4xl gap-8">
 	<!-- The plan -->
 	<section aria-labelledby="platform-plan" class={section}>
-		<h2 id="platform-plan" class="text-sm font-semibold">{m.platform_plan()}</h2>
+		<h2 id="platform-plan" class="text-sm font-medium">{m.platform_plan()}</h2>
 		{#if plan.isPending}
 			<RowsSkeleton rows={2} columns={2} />
 		{:else if plan.isError}
@@ -200,7 +200,7 @@
 	<!-- What the plan allows: the tier's limits -->
 	{#if plan.data}
 		<section aria-labelledby="platform-limits" class={section}>
-			<h2 id="platform-limits" class="text-sm font-semibold">{m.platform_limits()}</h2>
+			<h2 id="platform-limits" class="text-sm font-medium">{m.platform_limits()}</h2>
 			<div class="grid gap-3 md:grid-cols-2">
 				{#each limitsRows(plan.data.limits) as group (group.title)}
 					<div class="card px-4 py-3">
@@ -221,7 +221,7 @@
 	<section aria-labelledby="platform-usage" class={section}>
 		<div class="flex flex-wrap items-end gap-3">
 			<div class="grid min-w-0 flex-1 gap-0.5">
-				<h2 id="platform-usage" class="text-sm font-semibold">{m.platform_usage()}</h2>
+				<h2 id="platform-usage" class="text-sm font-medium">{m.platform_usage()}</h2>
 				<p class="text-xs text-gray-11">
 					{#if usage.data?.as_of}
 						{m.platform_as_of()} <RelativeTime iso={usage.data.as_of} />.
@@ -341,7 +341,7 @@
 	<!-- The platform's invoices (admins and owners) -->
 	{#if admin && plan.data?.enabled}
 		<section aria-labelledby="platform-invoices" class={section}>
-			<h2 id="platform-invoices" class="text-sm font-semibold">{m.platform_invoices()}</h2>
+			<h2 id="platform-invoices" class="text-sm font-medium">{m.platform_invoices()}</h2>
 			{#if invoices.isPending}
 				<RowsSkeleton rows={2} columns={4} />
 			{:else if invoices.isError}

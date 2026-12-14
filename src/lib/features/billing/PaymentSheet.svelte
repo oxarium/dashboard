@@ -252,7 +252,7 @@
 				{#if detail.data.review}
 					{@const review = detail.data.review}
 					<section aria-labelledby="payment-review" class="grid gap-1 text-[13px]">
-						<h3 id="payment-review" class="text-sm font-semibold">{m.billing_review_heading()}</h3>
+						<h3 id="payment-review" class="text-sm font-medium">{m.billing_review_heading()}</h3>
 						<p>
 							{review.decision === 'approve'
 								? m.billing_review_by_approved({ name: review.by })
@@ -264,7 +264,7 @@
 				{/if}
 
 				<section aria-labelledby="payment-events" class="grid gap-2">
-					<h3 id="payment-events" class="text-sm font-semibold">{m.billing_events()}</h3>
+					<h3 id="payment-events" class="text-sm font-medium">{m.billing_events()}</h3>
 					<ol class="grid gap-2 border-l border-line pl-4" aria-labelledby="payment-events">
 						{#each detail.data.events as event, index (index)}
 							<li class="relative grid gap-0.5 text-[13px]">
@@ -284,7 +284,7 @@
 				</section>
 
 				<section aria-labelledby="payment-deliveries" class="grid gap-2">
-					<h3 id="payment-deliveries" class="text-sm font-semibold">
+					<h3 id="payment-deliveries" class="text-sm font-medium">
 						{m.billing_told_backend()}
 					</h3>
 					{#if detail.data.deliveries.length === 0}

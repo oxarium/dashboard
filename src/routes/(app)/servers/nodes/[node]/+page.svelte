@@ -202,7 +202,7 @@
 
 	<div class="grid gap-6 md:grid-cols-2">
 		<section aria-labelledby="resources-heading" class="card p-4">
-			<h2 id="resources-heading" class="mb-3 text-sm font-semibold">{m.node_resources()}</h2>
+			<h2 id="resources-heading" class="mb-3 text-sm font-medium">{m.node_resources()}</h2>
 			<dl class="grid gap-3 text-sm">
 				<div class="grid grid-cols-[6rem_1fr] items-start gap-3">
 					<dt class="text-gray-11">{m.servers_col_cpu()}</dt>
@@ -260,7 +260,7 @@
 		</section>
 
 		<section aria-labelledby="details-heading" class="card p-4">
-			<h2 id="details-heading" class="mb-3 text-sm font-semibold">{m.node_details()}</h2>
+			<h2 id="details-heading" class="mb-3 text-sm font-medium">{m.node_details()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_pool()}</dt>
 				<dd class="font-mono text-[13px]">{data.pool}</dd>
@@ -283,7 +283,7 @@
 				<dt class="text-gray-11">{m.field_joined()}</dt>
 				<dd><RelativeTime iso={data.joined_at} /></dd>
 			</dl>
-			<h3 class="mt-4 mb-2 text-sm font-semibold">{m.node_labels()}</h3>
+			<h3 class="mt-4 mb-2 text-sm font-medium">{m.node_labels()}</h3>
 			{#if labels.length === 0}
 				<p class="text-sm text-gray-11">–</p>
 			{:else}
@@ -301,7 +301,7 @@
 	</div>
 
 	<section aria-labelledby="instances-heading" class="mt-8">
-		<h2 id="instances-heading" class="mb-3 text-base font-semibold">
+		<h2 id="instances-heading" class="mb-3 text-sm font-medium">
 			{m.servers_col_instances()}
 			<span class="ml-1 font-normal text-gray-11 tabular-nums">
 				{formatNumber(data.instances.length)}
@@ -316,7 +316,7 @@
 
 	{#if shell.has('databases') && isDbNode}
 		<section aria-labelledby="databases-heading" class="mt-8">
-			<h2 id="databases-heading" class="mb-3 text-base font-semibold">
+			<h2 id="databases-heading" class="mb-3 text-sm font-medium">
 				{m.nav_databases()}
 				<span class="ml-1 font-normal text-gray-11 tabular-nums">
 					{formatNumber(databaseList.length)}
@@ -356,7 +356,7 @@
 			class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"
 		>
 			<div class="grid gap-0.5">
-				<h2 id="remove-heading" class="text-sm font-semibold">{m.node_remove()}</h2>
+				<h2 id="remove-heading" class="text-sm font-medium">{m.node_remove()}</h2>
 				<p class="text-sm text-gray-11" id="remove-reason">
 					{blocker ?? m.node_remove_ready()}
 				</p>

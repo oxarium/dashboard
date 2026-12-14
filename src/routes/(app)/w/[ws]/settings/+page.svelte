@@ -66,7 +66,7 @@
 	<section class="card" aria-labelledby="workspace-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4 p-5">
-				<h2 id="workspace-general" class="text-base font-semibold">{m.settings_general()}</h2>
+				<h2 id="workspace-general" class="text-sm font-medium">{m.settings_general()}</h2>
 				<FormError message={form.error} />
 				<Field id="workspace-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
@@ -105,7 +105,7 @@
 		<section class="card border-danger/40" aria-labelledby="workspace-danger">
 			<div class="flex flex-wrap items-center gap-4 p-5">
 				<div class="grid flex-1 gap-1">
-					<h2 id="workspace-danger" class="text-base font-semibold">
+					<h2 id="workspace-danger" class="text-sm font-medium">
 						{m.workspace_delete_title()}
 					</h2>
 					<p class="text-sm text-gray-11">{m.workspace_delete_body()}</p>

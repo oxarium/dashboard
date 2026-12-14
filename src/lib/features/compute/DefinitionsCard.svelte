@@ -74,7 +74,7 @@
 	<section class="card" aria-labelledby="project-definitions">
 		<div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
 			<div class="grid min-w-0 flex-1 gap-1">
-				<h2 id="project-definitions" class="text-base font-semibold">{m.definitions_title()}</h2>
+				<h2 id="project-definitions" class="text-sm font-medium">{m.definitions_title()}</h2>
 				<p class="text-sm text-gray-11">{m.definitions_intro()}</p>
 			</div>
 			{#if developer}
