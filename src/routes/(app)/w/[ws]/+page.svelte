@@ -75,6 +75,11 @@
 			</a>
 		{/each}
 	{/snippet}
+	{#snippet actions()}
+		{#if shell.has('projects') && shell.can('developer') && list.length > 0}
+			<Button onclick={() => (creating = true)}>{m.projects_create()}</Button>
+		{/if}
+	{/snippet}
 </PageHeader>
 
 {#if summary.isError}
@@ -90,18 +95,13 @@
 	{#if shell.has('projects')}
 		<section aria-labelledby="overview-projects" class="min-w-0">
 			<div class="mb-3 flex min-h-7 items-center gap-3">
-				<h2 id="overview-projects" class="text-base font-semibold">{m.nav_projects()}</h2>
-				<div class="ml-auto flex items-center gap-2">
-					{#if list.length > SHOWN}
-						<Button variant="ghost" size="sm" href={to.projects(ws.slug)}>
-							{m.overview_all_projects()}
-							<ArrowRightIcon aria-hidden="true" />
-						</Button>
-					{/if}
-					{#if shell.can('developer') && list.length > 0}
-						<Button size="sm" onclick={() => (creating = true)}>{m.projects_create()}</Button>
-					{/if}
-				</div>
+				<h2 id="overview-projects" class="text-sm font-medium">{m.nav_projects()}</h2>
+				{#if list.length > SHOWN}
+					<Button variant="ghost" size="sm" class="ml-auto" href={to.projects(ws.slug)}>
+						{m.overview_all_projects()}
+						<ArrowRightIcon aria-hidden="true" />
+					</Button>
+				{/if}
 			</div>
 			{#if projects.isPending}
 				<div class="grid gap-3 sm:grid-cols-2" aria-busy="true">
