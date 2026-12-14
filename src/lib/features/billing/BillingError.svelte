@@ -19,7 +19,7 @@
 {#if problem === 'auth_disabled' || problem === 'auth_not_ready'}
 	<SignInFirst />
 {:else if problem === 'billing_not_ready'}
-	<EmptyState title={m.billing_preparing_title()} note={m.billing_preparing_note()}>
+	<EmptyState title={m.billing_preparing_title()}>
 		{#snippet action()}
 			<Button variant="outline" onclick={() => retry()}>{m.action_retry()}</Button>
 		{/snippet}
