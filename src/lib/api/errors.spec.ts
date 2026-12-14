@@ -21,6 +21,7 @@ import {
 	isKnownCode,
 	loadErrorCopy,
 	notOnServer,
+	retryAfterSeconds,
 	statusFallback,
 	toApiError
 } from './errors';
@@ -184,6 +185,38 @@ describe('helpers', () => {
 		expect(describeError(new ApiError({ status: 429, code: 'rate_limited' }))).toBe(
 			errorMessage('rate_limited')
 		);
+	});
+
+	it('reads Retry-After as seconds or as a date', () => {
+		expect(retryAfterSeconds('180')).toBe(180);
+		expect(retryAfterSeconds(' 0 ')).toBe(0);
+		const now = Date.parse('2026-12-14T10:00:00Z');
+		expect(retryAfterSeconds('Mon, 14 Dec 2026 10:02:30 GMT', now)).toBe(150);
+		expect(retryAfterSeconds('Mon, 14 Dec 2026 09:00:00 GMT', now)).toBe(0);
+		expect(retryAfterSeconds(null)).toBeUndefined();
+		expect(retryAfterSeconds('soon')).toBeUndefined();
+	});
+
+	it('says how long to wait when a rate limit names it', async () => {
+		await loadErrorCopy();
+		const answer = (headers: Record<string, string>) =>
+			toApiError(
+				{ status: 429, code: 'rate_limited' },
+				new Response(null, { status: 429, headers })
+			);
+		expect(answer({ 'retry-after': '170' }).retryAfterS).toBe(170);
+		withLocale('en', () => {
+			expect(answer({ 'retry-after': '170' }).message).toBe(
+				'Too many attempts. Try again in 3 min.'
+			);
+			expect(answer({ 'retry-after': '45' }).message).toBe('Too many attempts. Try again in 45 s.');
+			expect(answer({}).message).toBe(errorMessage('rate_limited'));
+		});
+		withLocale('id', () => {
+			expect(answer({ 'retry-after': '170' }).message).toBe(
+				'Terlalu banyak percobaan. Coba lagi dalam 3 menit.'
+			);
+		});
 	});
 
 	it('hasCode matches only ApiErrors with one of the codes', () => {

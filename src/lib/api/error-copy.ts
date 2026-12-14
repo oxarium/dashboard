@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
-import { addErrorCopy, type CORE_CODES } from './errors';
+import { addErrorCopy, addWaitCopy, type CORE_CODES } from './errors';
+import { waitText } from './wait';
 
 // The sentences for the codes any screen can meet, and for field-level codes. Loaded by
 // `loadErrorCopy()` when the first request fails, so pages that work do not carry them.
@@ -47,3 +48,5 @@ addErrorCopy(copy, {
 	private_address: () => m.field_private_address(),
 	tier_limit: () => m.compute_scale_tier_limit()
 });
+
+addWaitCopy({ rateLimited: (seconds) => m.error_rate_limited_wait({ wait: waitText(seconds) }) });

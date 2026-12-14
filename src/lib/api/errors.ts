@@ -21,6 +21,8 @@ export class ApiError extends Error {
 	readonly requestId: string | undefined;
 	/** `query_failed` only: what Postgres said (see `postgresError`). */
 	readonly postgres: PostgresError | undefined;
+	/** `Retry-After` of the answer, in seconds: how long a `rate_limited` caller should wait. */
+	readonly retryAfterS: number | undefined;
 
 	constructor(init: {
 		status: number;
@@ -30,15 +32,22 @@ export class ApiError extends Error {
 		limits?: Record<string, number | null>;
 		requestId?: string;
 		postgres?: PostgresError;
+		retryAfterS?: number;
 	}) {
 		super();
 		this.name = 'ApiError';
 		// Read when shown, not when built: the sentences may load a moment after the error was
 		// made, and the language may change while it is on screen.
-		Object.defineProperty(this, 'message', { get: () => errorMessage(this.code) });
+		Object.defineProperty(this, 'message', {
+			get: () =>
+				(this.code === 'rate_limited' && this.retryAfterS !== undefined
+					? WAIT_COPY.rateLimited?.(this.retryAfterS)
+					: undefined) ?? errorMessage(this.code)
+		});
 		this.status = init.status;
 		this.code = init.code;
 		this.problem = init.problem ?? init.code;
+		this.retryAfterS = init.retryAfterS;
 		this.fields = init.fields ?? {};
 		this.limits = init.limits ?? {};
 		this.requestId = init.requestId;
@@ -101,6 +110,24 @@ const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 };
 const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown']);
 const FIELD_COPY: Record<string, (field: string) => string> = {};
+/** Sentences that name a wait; they load with the rest of the copy (`error-copy.ts`). */
+const WAIT_COPY: { rateLimited?: (seconds: number) => string } = {};
+
+export function addWaitCopy(copy: typeof WAIT_COPY): void {
+	Object.assign(WAIT_COPY, copy);
+}
+
+/** `Retry-After` as seconds from now: the header holds seconds or an HTTP date. */
+export function retryAfterSeconds(
+	value: string | null | undefined,
+	now = Date.now()
+): number | undefined {
+	const text = value?.trim();
+	if (!text) return undefined;
+	if (/^\d+$/.test(text)) return Number(text);
+	const at = Date.parse(text);
+	return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
+}
 
 export function addErrorCopy(
 	copy: Partial<Record<ErrorCode, () => string>>,
@@ -175,6 +202,7 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 			fields,
 			limits,
 			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined,
+			retryAfterS: retryAfterSeconds(response?.headers.get('retry-after')),
 			...(code === 'query_failed' ? { postgres: postgresError(error) } : {})
 		});
 	}
@@ -182,7 +210,8 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		return new ApiError({
 			status: response.status,
 			code: statusFallback(response.status),
-			requestId: response.headers.get('x-request-id') ?? undefined
+			requestId: response.headers.get('x-request-id') ?? undefined,
+			retryAfterS: retryAfterSeconds(response.headers.get('retry-after'))
 		});
 	}
 	// fetch() rejected: offline, DNS, CORS or the server is down.
