@@ -3,6 +3,7 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import AlertsView from '#lib/features/alerts/AlertsView.svelte';
 	import ChannelsView from '#lib/features/alerts/ChannelsView.svelte';
 	import RulesView from '#lib/features/alerts/RulesView.svelte';
@@ -28,24 +29,29 @@
 	let adding = $state(false);
 </script>
 
-<PageHeader title={(TITLE[tab] ?? m.nav_alerts)()}>
-	{#snippet actions()}
-		{#if tab === 'channels' && admin}
-			<Button onclick={() => (adding = true)}>{m.alert_channel_add()}</Button>
-		{/if}
-	{/snippet}
-</PageHeader>
+<!-- A server from before alerts existed does not list them (`Meta.features`). -->
+{#if !shell.has('alerts')}
+	<PillarUnavailable name={m.nav_alerts()} />
+{:else}
+	<PageHeader title={(TITLE[tab] ?? m.nav_alerts)()}>
+		{#snippet actions()}
+			{#if tab === 'channels' && admin}
+				<Button onclick={() => (adding = true)}>{m.alert_channel_add()}</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
-{#key ws.id}
-	{#if tab === 'rules'}
-		<RulesView workspaceId={ws.id} />
-	{:else if tab === 'channels'}
-		{#if admin}
-			<ChannelsView workspaceId={ws.id} projects={projectList} bind:adding />
+	{#key ws.id}
+		{#if tab === 'rules'}
+			<RulesView workspaceId={ws.id} />
+		{:else if tab === 'channels'}
+			{#if admin}
+				<ChannelsView workspaceId={ws.id} projects={projectList} bind:adding />
+			{:else}
+				<EmptyState title={m.alert_channels_admin_only()} />
+			{/if}
 		{:else}
-			<EmptyState title={m.alert_channels_admin_only()} />
+			<AlertsView workspaceId={ws.id} workspace={ws.slug} projects={projectList} />
 		{/if}
-	{:else}
-		<AlertsView workspaceId={ws.id} workspace={ws.slug} projects={projectList} />
-	{/if}
-{/key}
+	{/key}
+{/if}

@@ -41,7 +41,9 @@ export type AuditPage = S['AuditPage'];
  * yet. A server that does not send them gets the "not on this server" state, never made-up data.
  */
 export type PlannedFeature = 'auth' | 'billing' | 'ledger' | 'analytics';
-export type Feature = Meta['features'][number] | PlannedFeature;
+/** In the contract since OB-02 (a server from before it does not send it); newer than the generated types. */
+export type AlertsFeature = 'alerts';
+export type Feature = Meta['features'][number] | PlannedFeature | AlertsFeature;
 
 // Fleet (iteration 2, operators only). `Node` would clash with the DOM type, hence FleetNode.
 export type Pool = S['Pool'];

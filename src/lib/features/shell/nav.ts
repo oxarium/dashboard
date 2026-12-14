@@ -101,6 +101,7 @@ const WORKSPACE_NAV: Definition[] = [
 		key: 'e',
 		label: m.nav_alerts,
 		href: to.alerts,
+		feature: 'alerts',
 		badge: 'alerts'
 	},
 	{

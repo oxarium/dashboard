@@ -109,6 +109,11 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					sessionStorage.getItem('oxarium-mock-databases') === '0'
 						? []
 						: ['databases']),
+					// A server from before OB-02 has none: sessionStorage['oxarium-mock-alerts'] = '0'.
+					...(typeof sessionStorage !== 'undefined' &&
+					sessionStorage.getItem('oxarium-mock-alerts') === '0'
+						? []
+						: ['alerts']),
 					// Drafted or not in the contract yet (./compute, ./pillars); off with
 					// sessionStorage['oxarium-mock-pillars'] = '0' to see what a real server shows today.
 					...(typeof sessionStorage !== 'undefined' &&
