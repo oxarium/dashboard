@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { ApiError } from '#lib/api/errors.js';
 	import type { Component } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 
@@ -20,9 +21,14 @@
 		failures.delete(load);
 		load().then(
 			(module) => views.set(load, module.default),
-			(error: unknown) => {
+			() => {
+				// Code that does not arrive is a connection that is not there: said as such, and
+				// asked for again when the connection is back.
 				requested.delete(load);
-				failures.set(load, error);
+				failures.set(load, new ApiError({ status: 0, code: 'network' }));
+				window.addEventListener('online', () => failures.has(load) && preload(load), {
+					once: true
+				});
 			}
 		);
 	}
