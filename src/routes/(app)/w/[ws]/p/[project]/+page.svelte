@@ -280,7 +280,7 @@
 							<RelativeTime
 								short
 								iso={approval.requested_at}
-								class="hidden w-28 shrink-0 text-right text-[13px] whitespace-nowrap text-gray-11 md:block"
+								class="hidden w-24 shrink-0 text-right text-[13px] text-gray-11 md:block"
 							/>
 							<span class="flex shrink-0 items-center gap-1">
 								{#if leaving.has(approval.id)}
@@ -360,7 +360,7 @@
 						<RelativeTime
 							short
 							iso={event.occurred_at}
-							class="w-28 shrink-0 text-right text-[13px] whitespace-nowrap text-gray-11"
+							class="w-24 shrink-0 text-right text-[13px] text-gray-11"
 						/>
 					</li>
 				{/each}
@@ -372,11 +372,7 @@
 							<span class="hidden max-w-40 truncate text-[13px] sm:block">
 								<ActorLabel actor={last.actor} />
 							</span>
-							<RelativeTime
-								short
-								iso={last.at}
-								class="w-28 shrink-0 text-right text-[13px] whitespace-nowrap"
-							/>
+							<RelativeTime short iso={last.at} class="w-24 shrink-0 text-right text-[13px]" />
 						{:else}
 							{m.today_changed_none()}
 						{/if}
