@@ -109,7 +109,7 @@
 	{#if !ticket}
 		<form bind:this={formEl} class="grid gap-4" onsubmit={submitPassword} novalidate>
 			{#if notice}
-				<p role="status" class="rounded-lg border bg-gray-2 px-3 py-2 text-sm">{notice}</p>
+				<p role="status" class="text-sm text-gray-11">{notice}</p>
 			{/if}
 			<FormError message={form.error} />
 			<Field id="email" label={m.field_email()} error={form.fields.email}>
@@ -139,7 +139,7 @@
 					/>
 				{/snippet}
 			</Field>
-			<Button type="submit" class="w-full" disabled={form.pending}>
+			<Button type="submit" size="lg" class="mt-1 w-full" disabled={form.pending}>
 				{form.pending ? m.state_signing_in() : m.login_submit()}
 			</Button>
 		</form>

@@ -3,6 +3,7 @@
 	import { updated } from '$app/state';
 	import { queryClient } from '#lib/api/query-client.js';
 	import { errorMessage } from '#lib/api/errors.js';
+	import AuthFrame from '#lib/components/common/AuthFrame.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { installSessionGuard } from '#lib/features/auth/session.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -42,15 +43,12 @@
 
 <QueryClientProvider client={queryClient}>
 	{#if data.apiError}
-		<main class="grid min-h-dvh place-items-center p-6">
-			<div class="flex max-w-sm flex-col items-center gap-4 text-center">
-				<h1 class="text-xl font-semibold">{m.api_unreachable_title()}</h1>
-				<p class="text-muted-foreground">{errorMessage(data.apiError)}</p>
-				<Button onclick={retry} disabled={retrying}>
-					{retrying ? m.state_working() : m.action_retry()}
-				</Button>
-			</div>
-		</main>
+		<AuthFrame title={m.api_unreachable_title()} alive={false}>
+			<p class="mb-5 text-gray-11">{errorMessage(data.apiError)}</p>
+			<Button onclick={retry} disabled={retrying}>
+				{retrying ? m.state_working() : m.action_retry()}
+			</Button>
+		</AuthFrame>
 	{:else}
 		{@render children()}
 	{/if}
