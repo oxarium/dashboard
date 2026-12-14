@@ -356,6 +356,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -408,6 +409,7 @@ export interface paths {
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -510,6 +512,7 @@ export interface paths {
                 };
                 401: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -589,6 +592,7 @@ export interface paths {
                 };
                 401: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -628,6 +632,8 @@ export interface paths {
                     content?: never;
                 };
                 401: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -835,6 +841,7 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -1469,6 +1476,7 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -1688,6 +1696,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1947,6 +1956,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -1981,6 +1991,7 @@ export interface paths {
                     content?: never;
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -2221,6 +2232,8 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -3305,7 +3318,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -3698,6 +3710,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -3732,6 +3745,8 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -3770,6 +3785,8 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -3833,6 +3850,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4483,6 +4501,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5314,6 +5333,7 @@ export interface paths {
                         "application/json": components["schemas"]["LogPage"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5369,6 +5389,7 @@ export interface paths {
                     };
                 };
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5413,6 +5434,7 @@ export interface paths {
                     };
                 };
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5453,6 +5475,7 @@ export interface paths {
                         "application/json": components["schemas"]["DomainList"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5483,6 +5506,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5522,6 +5546,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5545,6 +5570,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                501: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -5585,6 +5611,7 @@ export interface paths {
                     };
                 };
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5623,6 +5650,9 @@ export interface paths {
                         "application/json": components["schemas"]["AppliedMigrationList"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5662,6 +5692,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5706,7 +5737,9 @@ export interface paths {
                         "application/json": components["schemas"]["MigrationPlan"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5745,6 +5778,7 @@ export interface paths {
                         "application/json": components["schemas"]["DeploySettings"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5778,6 +5812,7 @@ export interface paths {
                     };
                 };
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -5901,6 +5936,7 @@ export interface paths {
                         "application/json": components["schemas"]["RegistryCredentialList"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5946,7 +5982,9 @@ export interface paths {
                     };
                     content?: never;
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         post?: never;
@@ -5970,6 +6008,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                501: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -6140,6 +6179,7 @@ export interface paths {
                         "application/json": components["schemas"]["GithubRepositoryPage"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -6462,8 +6502,140 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["Problem"];
                 401: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The installation's Telegram bot's updates (OB-02)
+         * @description Registered by the control plane when `TELEGRAM_WEBHOOK_SECRET` is set; checked by `X-Telegram-Bot-Api-Secret-Token`. `/start <code>` links a pending channel to the chat; the bot leaving a chat makes its channel `failing`. 404 without a bot or secret.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alerts/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The page of the link in an alert confirmation email; changes nothing */
+        get: {
+            parameters: {
+                query: {
+                    token: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A page whose button posts the token to POST /alerts/confirm */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                /** @description Not a valid link (an HTML page) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Confirm an address listed on an email alert channel (the button of the link's page)
+         * @description A form post from the page; no cookie is read and the token is the only credential, so it needs no Origin check.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Confirmed (an HTML page) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                /** @description Not a valid link (an HTML page) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
             };
         };
         delete?: never;
@@ -6503,6 +6675,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         /**
@@ -6538,6 +6711,52 @@ export interface paths {
                 422: components["responses"]["Problem"];
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/auth/sender/dns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * SPF and DMARC records of the sender's domain (EM-02)
+         * @description Looked up live through the instance's DNS-over-HTTPS resolver (auth.md "Sender domain check"). `domain` is `null`, and both checks with it, when there is no sender.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SenderDns"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -6610,6 +6829,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -6656,6 +6876,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -6754,6 +6975,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -6800,6 +7022,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -6832,7 +7056,9 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -6890,6 +7116,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -6942,6 +7170,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -6983,6 +7213,8 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7026,6 +7258,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7083,7 +7317,9 @@ export interface paths {
                         "application/json": components["schemas"]["EndUserDetail"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -7118,6 +7354,8 @@ export interface paths {
                         "application/json": components["schemas"]["AttributeList"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7146,8 +7384,11 @@ export interface paths {
                         "application/json": components["schemas"]["Attribute"];
                     };
                 };
+                400: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7186,6 +7427,8 @@ export interface paths {
                         "application/json": components["schemas"]["AttributeList"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7214,8 +7457,11 @@ export interface paths {
                         "application/json": components["schemas"]["Attribute"];
                     };
                 };
+                400: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7262,6 +7508,8 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -7291,7 +7539,11 @@ export interface paths {
                         "application/json": components["schemas"]["Attribute"];
                     };
                 };
+                400: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -7362,6 +7614,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -7468,6 +7721,7 @@ export interface paths {
                         "application/json": components["schemas"]["WebhookDelivery"];
                     };
                 };
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7556,6 +7810,8 @@ export interface paths {
                         "application/json": components["schemas"]["WebhookDelivery"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7637,6 +7893,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7677,6 +7934,7 @@ export interface paths {
                         "application/json": components["schemas"]["PaymentConnectionList"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7739,6 +7997,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -7765,6 +8024,7 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -7806,6 +8066,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7846,6 +8107,7 @@ export interface paths {
                         "application/json": components["schemas"]["BillingSettings"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7914,6 +8176,7 @@ export interface paths {
                         "application/json": components["schemas"]["PaymentConnectionList"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7973,6 +8236,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -7999,6 +8263,7 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -8040,6 +8305,7 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8118,6 +8384,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8142,6 +8409,8 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -8180,6 +8449,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -8226,6 +8496,7 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -8270,6 +8541,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8324,6 +8597,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8375,6 +8649,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8421,6 +8696,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8470,6 +8747,8 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8515,6 +8794,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8559,6 +8840,8 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8612,6 +8895,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8653,6 +8938,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8684,6 +8970,7 @@ export interface paths {
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8726,6 +9013,7 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -8762,6 +9050,8 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -8811,6 +9101,8 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8860,6 +9152,8 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8910,6 +9204,8 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8956,6 +9252,8 @@ export interface paths {
                         direction: "credit" | "debit";
                         amount: components["schemas"]["Money"];
                         reason: string;
+                        /** @description Your own reference (an order id); stored on the entry */
+                        reference?: string | null;
                     };
                 };
             };
@@ -8981,6 +9279,7 @@ export interface paths {
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9024,6 +9323,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9054,6 +9354,8 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -9091,6 +9393,7 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsSettings"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9138,6 +9441,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
+                501: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -9484,7 +9788,7 @@ export interface paths {
         put?: never;
         /**
          * Add a channel (admin; human-only; at most 10)
-         * @description `email` with `addresses` sends each a confirmation link; without, it goes to owners and admins. `telegram` answers a `link_url` to open in the chat that should receive alerts; the channel is `pending` until the bot sees it (10 minutes).
+         * @description `email` with `addresses` sends each a confirmation link (rate-limited: insights.md "Alerts"); without, it goes to owners and admins. `telegram` answers a `link_url` to open in the chat that should receive alerts; the channel is `pending` until the bot sees it (10 minutes).
          */
         post: {
             parameters: {
@@ -9512,6 +9816,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9602,7 +9907,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a test message now */
+        /** Send a test message now (rate-limited with the confirmations, insights.md "Alerts") */
         post: {
             parameters: {
                 query?: never;
@@ -9626,6 +9931,7 @@ export interface paths {
                         };
                     };
                 };
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9667,6 +9973,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9866,6 +10174,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -10035,7 +10344,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -10054,8 +10363,8 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered. An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -10448,14 +10757,15 @@ export interface components {
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
             action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover";
+            /** @description A workspace-level `ledger.adjust` or `billing.connection` has no project: its project and environment fields are null. Every other approval names both (billing actions of a project: its production environment). */
             resource: {
                 /** Format: uuid */
-                project_id: string;
-                project_name: string;
+                project_id: string | null;
+                project_name: string | null;
                 /** Format: uuid */
-                environment_id: string;
-                environment_name: string;
-                environment_kind: components["schemas"]["EnvironmentKind"];
+                environment_id: string | null;
+                environment_name: string | null;
+                environment_kind: components["schemas"]["EnvironmentKind"] | null;
                 /** @description variable.* only */
                 key?: string | null;
                 replaces_existing?: boolean;
@@ -10472,7 +10782,7 @@ export interface components {
                  * @description service.* only
                  */
                 service_id?: string | null;
-                /** @description database.*, deployment.* and service.*: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", or the first 300 characters of a query */
+                /** @description database.*, deployment.*, service.*, billing.* and ledger.adjust: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", the first 300 characters of a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials". Never a credential. */
                 detail?: string | null;
             };
             requested_by: components["schemas"]["Actor"];
@@ -10487,8 +10797,21 @@ export interface components {
             /** @description The requester's X-Change-Reason, if any */
             reason?: string | null;
         };
-        /** @description At least one of supabase and vercel. Secrets are write-only. */
+        /** @description At least one of biome, supabase and vercel; biome and supabase not together. Secrets are write-only. */
         ImportRequest: {
+            /** @description MG-01 (migration.md "MG-01 Biome") */
+            biome?: {
+                /** @description Read-only connection to Biome's database (or a database an export was restored into); the supabase.database_url rules */
+                database_url: string;
+                ca_certificate?: string;
+                /** @description The Aplikasi's reference prefix (gateway_clients.ref_prefix) */
+                app: string;
+                /**
+                 * @description The workspace ledger that receives the balances
+                 * @default saldo
+                 */
+                ledger: string;
+            };
             supabase?: {
                 /** @description postgres[ql]://user:password@host[:port][/db][?sslmode=require|verify-ca|verify-full] */
                 database_url: string;
@@ -10519,7 +10842,7 @@ export interface components {
              * @description null once the preview environment was deleted
              */
             preview_environment_id?: string | null;
-            sources: ("supabase" | "vercel")[];
+            sources: ("biome" | "supabase" | "vercel")[];
             state: components["schemas"]["ImportState"];
             request_cutover: boolean;
             /**
@@ -10529,7 +10852,7 @@ export interface components {
             approval_id?: string | null;
             error?: null | {
                 /** @enum {string} */
-                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "auth_disabled" | "restore_failed" | "interrupted" | "internal";
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
                 message: string;
             };
             report: components["schemas"]["ImportReport"];
@@ -10649,14 +10972,65 @@ export interface components {
                 passed?: boolean;
                 checks?: {
                     /** @enum {string} */
-                    name?: "rows" | "objects" | "extensions" | "rls" | "users" | "variables" | "domains";
+                    name?: "rows" | "objects" | "extensions" | "rls" | "users" | "variables" | "domains" | "balances" | "history" | "app";
                     /** @enum {string} */
                     status?: "passed" | "warning" | "failed";
                     detail?: string;
                 }[];
             };
-            /** @description Steps done: database, users (inserted, existing), variables, domains; each skipped when a job is retried */
+            /** @description Steps done: database, users (inserted, existing), variables, domains; with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
             cutover?: Record<string, never>;
+            /** @description MG-01, counted at import time (migration.md "MG-01 Biome") */
+            biome?: {
+                app?: {
+                    name?: string;
+                    status?: string;
+                    plan_group?: string | null;
+                    logo_url?: string | null;
+                    redirect_uris?: string[];
+                    post_logout_redirect_uris?: string[];
+                };
+                users?: {
+                    total?: number;
+                    importable?: number;
+                    suspended?: number;
+                    google?: number;
+                    /** @description Per reason: deleted, invalid_email, duplicate_email */
+                    skipped?: {
+                        [key: string]: number;
+                    };
+                };
+                consents?: number;
+                wallet?: {
+                    entries?: number;
+                    /** @description Users with at least one entry */
+                    accounts?: number;
+                    /** @description Sum of every balance (IDR) */
+                    total?: number;
+                    /** @description Accounts below zero */
+                    negative?: number;
+                    /** @description Active wallet grants (not carried over) */
+                    grants?: number;
+                    /** @description Entries of accounts that are not imported (deleted */
+                    left_out_entries?: number;
+                    /** @description Their sum (IDR) */
+                    left_out_total?: number;
+                };
+                /** @description Running plan tiers of the Aplikasi's plan group */
+                plans?: number;
+                payments?: number;
+                plan_grants?: number;
+                /** @description The biome.* tables are in the preview database */
+                history_written?: boolean;
+                /** @description Balances are on (LEDGER=on); otherwise the balances check fails */
+                ledger_enabled?: boolean;
+                not_carried?: {
+                    item: string;
+                    /** @description The value to set up by hand */
+                    value?: string | null;
+                    reason: string;
+                }[];
+            };
         };
         ApprovalPage: {
             data: components["schemas"]["Approval"][];
@@ -10671,7 +11045,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, node.requested, node.request_failed, node.released, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -10681,7 +11055,7 @@ export interface components {
             /** Format: uuid */
             project_id?: string | null;
             ip?: string | null;
-            /** @description Non-secret details only. Never contains variable values or tokens. `reason` holds the X-Change-Reason of the request, when one was sent. */
+            /** @description Non-secret details only. Never contains variable values or tokens. `reason` holds the X-Change-Reason of the request, when one was sent; `agent` and `prompt` the X-Agent-Name and X-Agent-Prompt (AG-05, README "Change reason"). */
             metadata: {
                 [key: string]: unknown;
             };
@@ -11004,7 +11378,10 @@ export interface components {
                 retention_days: number;
                 /** Format: date-time */
                 earliest_restore_at: string | null;
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @description pitr: the later of the last archived WAL and the last WAL tail time (seconds behind); daily: the newest backup
+                 */
                 latest_restore_at: string | null;
                 /** Format: date-time */
                 last_backup_at: string | null;
@@ -11030,6 +11407,11 @@ export interface components {
                 database_id: string;
                 ref: string;
                 target: components["schemas"]["RestoreTarget"];
+                /**
+                 * Format: date-time
+                 * @description The time restored to when the target was after the last commit stored (database.md "A target after the last commit"); absent otherwise
+                 */
+                effective_time?: string;
             };
             /** Format: date-time */
             created_at: string;
@@ -11946,6 +12328,41 @@ export interface components {
                 has_smtp_password: boolean;
             };
             users: components["schemas"]["EndUserCounts"];
+            /**
+             * @description Whether the sign-in pages serve (auth.md "Readiness"): `preparing` until the Workspace DB exists and holds the sign-in schema, then `ready`; `failed` when it cannot get there. `null` while sign-in is off.
+             * @enum {string|null}
+             */
+            state: "preparing" | "ready" | "failed" | null;
+            /**
+             * @description Why `state` is `preparing` or `failed`; `null` when `ready` or off.
+             * @enum {string|null}
+             */
+            state_reason: "creating_database" | "unschedulable" | "database_busy" | "applying_schema" | "database_failed" | "schema_failed" | null;
+        };
+        SenderDns: {
+            /** @example biome.id */
+            domain: string | null;
+            spf: components["schemas"]["SenderDnsCheck"] | null;
+            dmarc: components["schemas"]["SenderDnsCheck"] | null;
+        };
+        SenderDnsCheck: {
+            /**
+             * @description The name looked up
+             * @example _dmarc.biome.id
+             */
+            name: string;
+            /**
+             * @description `invalid`: more than one record of this kind. `unknown`: the lookup failed.
+             * @enum {string}
+             */
+            status: "ok" | "missing" | "invalid" | "unknown";
+            /** @description The matching TXT records found (at most 5, each cut at 512 bytes); the domain owner's text: show as text only */
+            records: string[];
+            /**
+             * @description DMARC only, the `p=` tag of the one record
+             * @enum {string|null}
+             */
+            policy?: "none" | "quarantine" | "reject" | null;
         };
         /** @description The whole document: a field left out returns to its default. Only write-only secrets (Google client secret, SMTP password) are kept when left out. */
         WorkspaceAuthUpdate: {
@@ -11995,6 +12412,13 @@ export interface components {
             project_id: string;
             /** @description The workspace's switch */
             enabled: boolean;
+            /**
+             * @description The workspace's sign-in readiness (`WorkspaceAuth.state`, auth.md "Readiness"); null while sign-in is off. Until `ready`, the project's users, attributes and billing answer `409 database_not_ready`.
+             * @enum {string|null}
+             */
+            state: "preparing" | "ready" | "failed" | null;
+            /** @description As `WorkspaceAuth.state_reason` */
+            state_reason: string | null;
             /** Format: uri */
             login_url: string | null;
             /** @description What a person sees for this project (workspace methods minus `disabled_methods`) */
@@ -12678,17 +13102,18 @@ export interface components {
             visitors: number;
             pageviews: number;
             visits: number;
-            /** @description null without the `auth` feature */
+            /** @description Users whose first consent to the project falls in the window (insights.md AN-02); null without the `auth` feature or before the first count */
             new_users: number | null;
+            /** @description Users of the project last seen in the window; always null in `previous` (only the last activity is kept) */
             active_users: number | null;
             /**
              * Format: int64
-             * @description null without the `billing` feature
+             * @description Paid minus refunded, live mode, in `currency` (minor units); null without the `billing` feature or a billing connection
              */
             revenue: number | null;
-            /** @description New users ÷ visitors; null without visitors. A ratio of two counts, not a tracked funnel. */
+            /** @description New users ÷ visitors; null without visitors and outside the production environment. A ratio of two counts, not a tracked funnel. */
             signup_conversion: number | null;
-            /** @description Users with a paid payment ÷ visitors */
+            /** @description Users with a paid live payment in the window ÷ visitors; null without visitors */
             purchase_conversion: number | null;
         };
         AnalyticsBreakdownRow: {
@@ -12704,7 +13129,15 @@ export interface components {
             environment_id: string;
             range: components["schemas"]["AnalyticsRange"];
             time_zone: string;
+            /** @description The currency of `revenue`: the one with the largest revenue in the range */
             currency: string | null;
+            /** @description When the auth and billing numbers were counted (insights.md AN-02); null until the first count */
+            numbers_as_of: {
+                /** Format: date-time */
+                auth: string | null;
+                /** Format: date-time */
+                billing: string | null;
+            };
             enabled: boolean;
             /** @description False until the first event arrives from the project's script */
             receiving: boolean;

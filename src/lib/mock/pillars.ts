@@ -584,6 +584,8 @@ function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): 
 		methods: {
 			google: ws.methods.google && !off.has('google'),
 			email_code: ws.methods.email_code && !off.has('email_code'),
+		state: ws.state ?? null,
+		state_reason: ws.state_reason ?? null,
 			password: ws.methods.password && !off.has('password')
 		},
 		disabled_methods: state.auth.disabled_methods,
@@ -625,6 +627,21 @@ function analyticsView(
 	state: MockPillars,
 	ids: { project: string; environment: string; slug: string },
 	range: AnalyticsRange
+/**
+ * When the mock's hourly count of users and revenue last ran: 20 minutes ago, or as many hours
+ * ago as a test says (`sessionStorage['oxarium-mock-numbers-age-h']`: one number for both, or
+ * `auth,billing`), to show a count that is behind.
+ */
+function countedAt(of: 'auth' | 'billing'): string {
+	const said =
+		typeof sessionStorage === 'undefined'
+			? null
+			: sessionStorage.getItem('oxarium-mock-numbers-age-h');
+	const [auth, billing = auth] = (said ?? '').split(',');
+	const hours = Number(of === 'auth' ? auth : billing) || 1 / 3;
+	return new Date(Date.now() - hours * HOUR).toISOString();
+}
+
 ): Analytics {
 	const hourly = range === '24h';
 	const buckets = hourly ? 24 : range === '7d' ? 7 : range === '30d' ? 30 : 90;
@@ -686,6 +703,7 @@ function analyticsView(
 		estimated: !hourly && state.traffic >= 400 && buckets >= 30,
 		series,
 		totals: current,
+		numbers_as_of: { auth: countedAt('auth'), billing: countedAt('billing') },
 		previous: totals(sum(before), edge - 2 * span, edge - span),
 		pages: share(current.visitors, PAGES, rand),
 		referrers: share(current.visitors, SOURCES, rand),
