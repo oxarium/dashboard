@@ -1,36 +1,10 @@
 // Writes src/lib/features/shell/nav-icons.ts: the drawings of the navigation icons in one module.
 // Each lucide icon imported on its own is a separate chunk (~0.3 KB gzip of wrapper each); the
-// shell shows some twenty of them, so it carries their path data together instead.
+// shell shows a handful of them, so it carries their path data together instead.
 // Run after changing ICONS or upgrading @lucide/svelte: `node scripts/nav-icons.mjs`.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const ICONS = [
-	'activity',
-	'boxes',
-	'chart-no-axes-column',
-	'chevrons-up-down',
-	'coins',
-	'cpu',
-	'database',
-	'fingerprint-pattern',
-	'folder-git-2',
-	'house',
-	'import',
-	'key-round',
-	'menu',
-	'monitor-smartphone',
-	'panel-left',
-	'plug',
-	'search',
-	'server',
-	'settings',
-	'shield-exclamation-point',
-	'shield-check',
-	'sliders-horizontal',
-	'user-round',
-	'users',
-	'wallet'
-];
+const ICONS = ['chevrons-up-down', 'menu', 'search', 'shield-exclamation-point', 'x'];
 
 const entries = [];
 for (const name of ICONS) {

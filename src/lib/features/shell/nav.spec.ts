@@ -1,7 +1,7 @@
 import type { Account, Environment, Project, Workspace } from '#lib/api/types.js';
 import { describe, expect, it } from 'vitest';
 import { Shell } from './context.svelte';
-import { activeItem, activePage, railNav, shortcutTarget, type Rail } from './nav';
+import { activeItem, activePage, placeNav, shortcutTarget, type Place } from './nav';
 
 const workspace = { id: 'w1', slug: 'acme', name: 'Acme', role: 'owner' } as Workspace;
 const project = { id: 'p1', slug: 'storefront', name: 'Storefront' } as Project;
@@ -35,65 +35,80 @@ function shell(at: { project?: boolean; operator?: boolean; workspace?: boolean 
 	}));
 }
 
-const keys = (rail: Rail) =>
-	[...rail.items, ...(rail.foot ? [rail.foot] : [])].map((item) => item.key);
+const keys = (place: Place) =>
+	[
+		...place.items,
+		...(place.foot ? [place.foot] : []),
+		...place.items.flatMap((item) => (item.pages ?? []).filter((page) => page.key))
+	].map((item) => item.key);
 
-describe('railNav', () => {
+describe('placeNav', () => {
 	it('shows the project inside a project and the workspace outside', () => {
-		expect(railNav(shell({ project: true }), '/w/acme/p/p1')?.items[1]?.id).toBe('compute');
-		expect(railNav(shell(), '/w/acme')?.items[1]?.id).toBe('projects');
-		expect(railNav(shell({ workspace: false }), '/')).toBeNull();
+		expect(placeNav(shell({ project: true }), '/w/acme/p/p1')?.items[1]?.id).toBe('compute');
+		expect(placeNav(shell(), '/w/acme')?.items[1]?.id).toBe('projects');
+		expect(placeNav(shell({ workspace: false }), '/')).toBeNull();
 	});
 
-	it('names the place in the breadcrumb where there is no workspace', () => {
-		expect(railNav(shell({ operator: true }), '/servers/nodes')?.place?.label).toBeTruthy();
-		expect(railNav(shell(), '/account/security')?.place?.label).toBeTruthy();
+	it('names the place where there is no workspace', () => {
+		expect(placeNav(shell({ operator: true }), '/servers/nodes')?.place?.label).toBeTruthy();
+		expect(placeNav(shell(), '/account/security')?.place?.label).toBeTruthy();
 		// Not an operator: the servers area does not exist for them.
-		expect(railNav(shell(), '/servers')?.place).toBeUndefined();
+		expect(placeNav(shell(), '/servers')?.place).toBeUndefined();
 	});
 
-	it('gives every area of a rail its own shortcut key', () => {
-		for (const rail of [
-			railNav(shell({ project: true }), '/w/acme/p/p1'),
-			railNav(shell({ operator: true }), '/w/acme'),
-			railNav(shell({ operator: true }), '/servers'),
-			railNav(shell(), '/account')
+	it('gives every area of a place its own shortcut key', () => {
+		for (const place of [
+			placeNav(shell({ project: true }), '/w/acme/p/p1'),
+			placeNav(shell({ operator: true }), '/w/acme'),
+			placeNav(shell({ operator: true }), '/servers'),
+			placeNav(shell(), '/account')
 		]) {
-			const all = keys(rail!);
+			const all = keys(place!);
 			expect(all.every((key) => key && /^[a-z]$/.test(key))).toBe(true);
 			expect(new Set(all).size).toBe(all.length);
 		}
 	});
 });
 
-describe('pages of an area', () => {
-	const rail = railNav(shell({ project: true }), '/w/acme/p/p1');
+describe('sections of an area', () => {
+	const place = placeNav(shell({ project: true }), '/w/acme/p/p1');
 	const base = '/w/acme/p/p1';
 
-	it('finds the area and its page from the address', () => {
+	it('finds the area and its section from the address', () => {
 		const at = `${base}/env/production/database/tables`;
-		const area = activeItem(rail, at)!;
+		const area = activeItem(place, at)!;
 		expect(area.id).toBe('database');
 		expect(activePage(area, at)?.id).toBe('db-tables');
-		expect(activePage(area, `${base}/env/production/database`)?.id).toBe('db-overview');
+		// The overview is the area itself: no section is current there.
+		const overview = `${base}/env/production/database`;
+		expect(activeItem(place, overview)?.id).toBe('database');
+		expect(activePage(area, overview)).toBeUndefined();
 	});
 
-	it('keeps a page selected on the pages below it', () => {
+	it('keeps a section selected on the pages below it', () => {
 		const at = `${base}/auth/users/u1`;
-		expect(activePage(activeItem(rail, at)!, at)?.id).toBe('auth-users');
+		expect(activePage(activeItem(place, at)!, at)?.id).toBe('auth-users');
 	});
 
-	it('has no second column for a one-page area', () => {
-		expect(activeItem(rail, `${base}/analytics`)?.pages).toBeUndefined();
-		expect(activeItem(rail, base)?.id).toBe('project-overview');
+	it('has no sections for a one-page area', () => {
+		expect(activeItem(place, `${base}/analytics`)?.pages).toBeUndefined();
+		expect(activeItem(place, base)?.id).toBe('today');
+	});
+
+	it('keeps variables and imports under the settings', () => {
+		const variables = `${base}/env/production/variables`;
+		expect(activeItem(place, variables)?.id).toBe('project-settings');
+		expect(activePage(activeItem(place, variables)!, variables)?.id).toBe('variables');
+		expect(activeItem(place, `${base}/imports/i1`)?.id).toBe('project-settings');
 	});
 });
 
 describe('shortcutTarget', () => {
 	it('leads to the area with that key, and nowhere for an unknown one', () => {
-		const rail = railNav(shell({ project: true }), '/w/acme/p/p1');
-		expect(shortcutTarget(rail, 'd')).toBe('/w/acme/p/p1/env/production/database');
-		expect(shortcutTarget(rail, 'z')).toBeUndefined();
+		const place = placeNav(shell({ project: true }), '/w/acme/p/p1');
+		expect(shortcutTarget(place, 'd')).toBe('/w/acme/p/p1/env/production/database');
+		expect(shortcutTarget(place, 'v')).toBe('/w/acme/p/p1/env/production/variables');
+		expect(shortcutTarget(place, 'z')).toBeUndefined();
 		expect(shortcutTarget(null, 'd')).toBeUndefined();
 	});
 });
