@@ -4,8 +4,6 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
-	import { DB_TABS } from '../../../params';
-	import { preloadTab } from './DatabaseTab.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -47,15 +45,6 @@
 			return { ...scope, db: last!, role: shell.role };
 		})
 	);
-
-	// The sections are tabs in the page's row. Their code loads once the page is idle, so
-	// opening one is instant.
-	$effect(() => {
-		if (!db) return;
-		const load = () => DB_TABS.forEach(preloadTab);
-		if ('requestIdleCallback' in window) window.requestIdleCallback(load);
-		else setTimeout(load, 300);
-	});
 
 	// Says so when a restore finishes while the page is open (the banner then disappears).
 	let lastStatus: string | undefined;
