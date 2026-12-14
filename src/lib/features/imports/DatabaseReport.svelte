@@ -3,7 +3,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
 	import type { ImportReport } from './api';
 	import { countEntries, extensionGroups, extensionNote, rowsDiffer, tableTotals } from './status';
 
@@ -205,8 +204,7 @@
 		<p class="text-sm text-gray-11">{m.import_rls_none()}</p>
 	{:else}
 		<div class="notice grid gap-2 text-sm">
-			<p class="flex items-start gap-2 font-medium text-warning-text">
-				<ShieldAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<p class="font-medium">
 				{m.import_rls_not_carried({
 					policies: formatNumber(policies.length),
 					tables: formatNumber(rlsTables.length)

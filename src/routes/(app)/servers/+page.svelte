@@ -16,7 +16,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import type { NodeHealth } from '#lib/api/types.js';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	const overview = createQuery(() => overviewQuery());
@@ -100,8 +99,7 @@
 
 	{#if unschedulable > 0}
 		<section aria-labelledby="unschedulable-heading" class="notice mb-6 text-sm">
-			<h2 id="unschedulable-heading" class="flex items-center gap-2 font-medium text-warning-text">
-				<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
+			<h2 id="unschedulable-heading" class="font-medium">
 				{m.servers_unschedulable({ count: unschedulable })}
 			</h2>
 			{#if stuck.length > 0}
@@ -116,7 +114,7 @@
 							</span>
 							<a
 								href={withQuery(to.addServer(), { pool: workload.pool })}
-								class="ml-auto font-medium text-warning-text underline underline-offset-2 hover:no-underline"
+								class="ml-auto underline underline-offset-4 hover:no-underline"
 							>
 								{m.servers_add_to_pool({ pool: workload.pool })}
 							</a>

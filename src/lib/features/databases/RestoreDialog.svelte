@@ -14,7 +14,6 @@
 	import { to } from '#lib/routes.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -275,12 +274,9 @@
 					{/snippet}
 				</Field>
 			{:else}
-				<div class="notice notice-danger grid gap-1 text-sm text-danger-text" role="alert">
-					<p class="flex items-start gap-2 font-medium">
-						<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-						{m.db_restore_in_place_warning({ ref: db.ref })}
-					</p>
-					<p class="pl-6">{m.db_restore_in_place_no_undo()}</p>
+				<div class="notice notice-danger grid gap-1 text-sm" role="alert">
+					<p class="font-medium">{m.db_restore_in_place_warning({ ref: db.ref })}</p>
+					<p>{m.db_restore_in_place_no_undo()}</p>
 				</div>
 
 				<div class="grid gap-1.5">

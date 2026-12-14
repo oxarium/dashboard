@@ -18,7 +18,6 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
-	import OctagonXIcon from '@lucide/svelte/icons/octagon-x';
 	import { toast } from 'svelte-sonner';
 	import { cancelImport, importKeys, importQuery, type Import } from './api';
 	import CutoverPanel from './CutoverPanel.svelte';
@@ -146,10 +145,7 @@
 			</p>
 		{:else if item.state === 'failed'}
 			<div class="notice notice-danger grid gap-1.5 text-sm" role="alert">
-				<p class="flex items-start gap-2 font-medium text-danger-text">
-					<OctagonXIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-					{m.import_failed_title()}
-				</p>
+				<p class="font-medium">{m.import_failed_title()}</p>
 				{#if item.error}
 					<p>{errorText(item.error.code, false)}</p>
 					{#if item.error.message}

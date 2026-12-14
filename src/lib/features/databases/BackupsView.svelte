@@ -10,7 +10,6 @@
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { backupNow, backupsQuery } from './api';
@@ -101,8 +100,7 @@
 
 		{#if db.backup.retention_failed_at}
 			<div class="notice grid gap-1 text-sm" role="status">
-				<p class="flex items-start gap-2">
-					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<p>
 					<span>
 						{m.db_backup_retention_failing({ time: dateTime(db.backup.retention_failed_at) })}
 					</span>

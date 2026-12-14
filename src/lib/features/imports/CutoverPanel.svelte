@@ -15,8 +15,6 @@
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
-	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { toast } from 'svelte-sonner';
 	import { cutoverApprovalQuery, importKeys, requestCutover, type Import } from './api';
 	import { cutoverPlan, cutoverSteps, errorText, isCutoverError } from './status';
@@ -127,10 +125,7 @@
 	{#if item.state === 'ready'}
 		{#if lastError}
 			<div class="notice notice-danger grid gap-1.5 text-sm" role="alert">
-				<p class="flex items-start gap-2 font-medium text-danger-text">
-					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-					{m.import_cutover_stopped()}
-				</p>
+				<p class="font-medium">{m.import_cutover_stopped()}</p>
 				<p>{errorText(lastError.code, true)}</p>
 				{#if lastError.message}
 					<p class="font-mono text-[12.5px] break-words text-gray-11">{lastError.message}</p>
@@ -196,10 +191,7 @@
 		{/if}
 	{:else if item.state === 'awaiting_approval'}
 		<div class="notice grid gap-1.5 text-sm" role="status">
-			<p class="flex items-start gap-2 font-medium text-warning-text">
-				<ShieldCheckIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-				{m.import_cutover_held()}
-			</p>
+			<p class="font-medium">{m.import_cutover_held()}</p>
 			<p>{m.import_cutover_held_note()}</p>
 		</div>
 		{#if canApprove && approval.data}
