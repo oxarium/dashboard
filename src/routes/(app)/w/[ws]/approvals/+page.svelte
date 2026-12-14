@@ -98,18 +98,14 @@
 <PageHeader title={m.nav_approvals()} />
 
 <Tabs.Root bind:value={tab}>
-	<Tabs.List class="mb-4">
-		<Tabs.Trigger value="pending">
+	<Tabs.List variant="line" class="mb-4 gap-5 p-0">
+		<Tabs.Trigger value="pending" class="px-0">
 			{m.approvals_tab_pending()}
 			{#if visiblePending.length > 0}
-				<span
-					class="ml-1 rounded-full bg-warning-subtle px-1.5 text-xs text-warning-text tabular-nums"
-				>
-					{visiblePending.length}
-				</span>
+				<span class="font-normal text-gray-11">{visiblePending.length}</span>
 			{/if}
 		</Tabs.Trigger>
-		<Tabs.Trigger value="history">{m.approvals_tab_history()}</Tabs.Trigger>
+		<Tabs.Trigger value="history" class="px-0">{m.approvals_tab_history()}</Tabs.Trigger>
 	</Tabs.List>
 
 	<Tabs.Content value="pending">
@@ -120,9 +116,9 @@
 		{:else if visiblePending.length === 0}
 			<EmptyState title={m.approvals_empty()} />
 		{:else}
-			<ul class="divide-y overflow-hidden card">
+			<ul class="rows">
 				{#each visiblePending as approval (approval.id)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-3 py-3">
 						<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>
 						<div class="flex items-center gap-2 text-sm text-gray-11">
 							<span class="hidden md:inline">
@@ -169,9 +165,9 @@
 		{:else if history.length === 0}
 			<EmptyState title={m.approvals_history_empty()} />
 		{:else}
-			<ul class="divide-y overflow-hidden card">
+			<ul class="rows">
 				{#each history as approval (approval.id)}
-					<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
+					<li class="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
 						<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>
 						<div class="grid justify-items-end gap-0.5 text-right text-sm">
 							<span class={cn('font-medium', STATUS[approval.status].class)}>
@@ -180,12 +176,15 @@
 							{#if approval.decided_by}
 								<span class="text-gray-11">
 									<ActorLabel actor={approval.decided_by} />
-									{#if approval.decided_at}· <RelativeTime iso={approval.decided_at} />{/if}
+									{#if approval.decided_at}<RelativeTime
+											iso={approval.decided_at}
+											class="ml-2"
+										/>{/if}
 								</span>
 							{/if}
 						</div>
 						{#if approval.note}
-							<p class="basis-full rounded-lg bg-gray-2 px-3 py-2 text-sm">{approval.note}</p>
+							<p class="basis-full text-sm text-gray-11">{approval.note}</p>
 						{/if}
 					</li>
 				{/each}

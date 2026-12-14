@@ -9,7 +9,6 @@
 	/** Who wants what, where. */
 	let { approval, workspace }: { approval: Approval; workspace: string } = $props();
 	const r = $derived(approval.resource);
-	const production = $derived(r.environment_kind === 'production');
 	const isDatabase = $derived(approval.action.startsWith('database.'));
 	const isCutover = $derived((approval.action as string) === 'migration.cutover');
 	const href = $derived(
@@ -25,12 +24,12 @@
 	<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 		<span class="font-medium">{approvalActionLabel(approval.action)}</span>
 		{#if r.key}
-			<code class="rounded bg-gray-3 px-1.5 font-mono text-[12.5px]">{r.key}</code>
+			<code class="font-mono text-[13px]">{r.key}</code>
 		{:else if r.database_ref}
-			<code class="rounded bg-gray-3 px-1.5 font-mono text-[12.5px]">{r.database_ref}</code>
+			<code class="font-mono text-[13px]">{r.database_ref}</code>
 		{/if}
 		{#if approval.action === 'variable.set'}
-			<span class="text-sm {r.replaces_existing ? 'text-warning-text' : 'text-gray-11'}">
+			<span class="text-sm text-gray-11">
 				{r.replaces_existing ? m.approvals_replaces() : m.approvals_new_key()}
 			</span>
 		{/if}
@@ -44,22 +43,17 @@
 			{r.detail}
 		</p>
 	{/if}
-	<p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-gray-11">
+	<p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-11">
 		<ActorLabel actor={approval.requested_by} />
-		<span aria-hidden="true">·</span>
-		<a class="hover:text-foreground hover:underline" href={to.project(workspace, r.project_id)}>
-			{r.project_name}
-		</a>
-		<span aria-hidden="true">/</span>
-		<a
-			class="font-mono text-[12.5px] hover:underline {production
-				? 'text-warning-text'
-				: 'hover:text-foreground'}"
-			{href}
-		>
-			{r.environment_name}
-		</a>
-		<span aria-hidden="true">·</span>
+		<span class="flex items-center gap-x-1.5">
+			<a class="hover:text-foreground hover:underline" href={to.project(workspace, r.project_id)}>
+				{r.project_name}
+			</a>
+			<span aria-hidden="true">/</span>
+			<a class="font-mono text-[13px] hover:text-foreground hover:underline" {href}>
+				{r.environment_name}
+			</a>
+		</span>
 		<RelativeTime iso={approval.requested_at} />
 	</p>
 	{#if approval.status === 'pending' && isRetryApproval(approval.action)}

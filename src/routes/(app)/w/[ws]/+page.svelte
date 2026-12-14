@@ -65,13 +65,14 @@
 
 <PageHeader title={ws.name}>
 	{#snippet meta()}
-		{#each facts as fact, i (fact.label)}
-			{#if i > 0}<span aria-hidden="true">·</span>{/if}
+		<!-- As the vital line writes a figure: the number, then its word. -->
+		{#each facts as fact (fact.label)}
 			<a
 				href={fact.href}
-				class="rounded underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				class="ml-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 			>
-				{fact.label}: <span class="tabular-nums">{formatNumber(fact.value)}</span>
+				<span class="font-medium text-foreground">{formatNumber(fact.value)}</span>
+				{fact.label.toLowerCase()}
 			</a>
 		{/each}
 	{/snippet}
@@ -105,7 +106,7 @@
 			</div>
 			{#if projects.isPending}
 				<div class="grid gap-3 sm:grid-cols-2" aria-busy="true">
-					<Skeleton class="h-[5.5rem] rounded-xl" /><Skeleton class="h-[5.5rem] rounded-xl" />
+					<Skeleton class="h-10" /><Skeleton class="h-10" />
 				</div>
 			{:else if projects.isError}
 				<QueryError error={projects.error} retry={() => projects.refetch()} />
@@ -118,29 +119,27 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="grid gap-3 sm:grid-cols-2" aria-labelledby="overview-projects">
+				<ul class="grid gap-x-8 gap-y-4 sm:grid-cols-2" aria-labelledby="overview-projects">
 					{#each list.slice(0, SHOWN) as project (project.id)}
 						{@const count = waitingIn[project.id] ?? 0}
 						<li>
 							<a
 								href={to.project(ws.slug, project.id)}
-								class="flex items-center gap-3.5 card card-lift p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								class="flex items-center gap-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							>
 								<Monogram name={project.name} seed={project.id} class="size-10 text-base" />
 								<span class="grid min-w-0 flex-1 gap-0.5">
 									<span class="flex min-w-0 items-center gap-2">
 										<span class="min-w-0 flex-1 truncate font-medium">{project.name}</span>
 										{#if count > 0}
-											<span
-												class="shrink-0 rounded-full bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-text ring-1 ring-warning-line"
-											>
+											<span class="flex shrink-0 items-center gap-1.5 text-[13px]">
+												<span class="dot text-amber" aria-hidden="true"></span>
 												{m.overview_waiting_count({ count })}
 											</span>
 										{/if}
 									</span>
 									<span class="truncate text-[13px] text-gray-11">
-										<span class="font-mono text-[12.5px]">{project.slug}</span>
-										<span aria-hidden="true">·</span>
+										<span class="mr-2 font-mono text-[13px]">{project.slug}</span>
 										<RelativeTime iso={project.updated_at} />
 									</span>
 								</span>
