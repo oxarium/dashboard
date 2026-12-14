@@ -185,7 +185,7 @@
 				class="grid gap-3 border-t border-line pt-4"
 			>
 				<p class="text-[13px] text-gray-11">{m.billing_refund_note()}</p>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<Field id="refund-amount" label={m.billing_col_amount()} error={form.fields.amount}>
 					{#snippet children(props)}
 						<Input

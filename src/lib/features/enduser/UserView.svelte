@@ -273,7 +273,9 @@
 				{:else}
 					<form bind:this={formEl} onsubmit={save} novalidate>
 						{#if form.error}
-							<div class="border-t border-line pt-4"><FormError message={form.error} /></div>
+							<div class="border-t border-line pt-4">
+								<FormError message={form.error} calm={form.calm} />
+							</div>
 						{/if}
 						{#each attributes.data as attribute (attribute.id)}
 							{@const id = `user-attribute-${attribute.name}`}

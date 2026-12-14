@@ -118,7 +118,7 @@
 					{m.ledger_balance()}: {ledgerAmount(account.balance, ledger)}
 				</Dialog.Description>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Choice
 				bind:value={direction}
 				name="adjust-direction"

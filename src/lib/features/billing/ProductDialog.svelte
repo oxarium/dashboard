@@ -173,7 +173,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{editing ? m.billing_product_edit() : m.billing_product_add()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Field id="product-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}

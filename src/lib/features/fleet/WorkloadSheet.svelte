@@ -107,7 +107,7 @@
 				</Sheet.Title>
 			</Sheet.Header>
 			<div class="grid flex-1 content-start gap-5 overflow-y-auto px-5 py-4">
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				{#if !editing}
 					<div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
 						<Field id="wl-name" label={m.field_name()} error={form.fields.name}>

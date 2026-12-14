@@ -137,7 +137,7 @@
 					{revoking ? m.access_revoke_title({ name, email }) : m.access_grant()}
 				</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			{#if !revoking}
 				<Field id="access-name" label={m.access_name()} error={form.fields.entitlement}>
 					{#snippet children(props)}

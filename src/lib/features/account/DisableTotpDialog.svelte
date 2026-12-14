@@ -66,7 +66,7 @@
 				<Dialog.Title>{m.mfa_disable_title()}</Dialog.Title>
 				<Dialog.Description>{m.mfa_disable_body()}</Dialog.Description>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="disable-password" label={m.field_password()} error={form.fields.password}>
 				{#snippet children(props)}
 					<PasswordInput

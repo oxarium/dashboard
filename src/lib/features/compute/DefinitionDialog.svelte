@@ -147,7 +147,7 @@
 				</Dialog.Title>
 				<Dialog.Description>{m.definitions_next_deploy()}</Dialog.Description>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			{#if !editing}
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field id="definition-name" label={m.field_name()} error={errorOf('name')}>

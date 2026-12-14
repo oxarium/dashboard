@@ -128,7 +128,7 @@
 					<Dialog.Description>{m.compute_new_production()}</Dialog.Description>
 				{/if}
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			{#if loading}
 				<div class="grid gap-3" aria-busy="true">
 					<Skeleton class="h-8 w-48" />

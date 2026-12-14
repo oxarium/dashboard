@@ -36,7 +36,7 @@
 <section class="max-w-2xl">
 	<form bind:this={formEl} onsubmit={submit} novalidate>
 		<div class="grid gap-4 py-5">
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="profile-name" label={m.field_name()} error={form.fields.name}>
 				{#snippet children(props)}
 					<Input

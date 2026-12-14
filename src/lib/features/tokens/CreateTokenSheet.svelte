@@ -116,7 +116,7 @@
 					<Sheet.Title class="text-base">{m.tokens_create()}</Sheet.Title>
 				</Sheet.Header>
 				<div class="grid flex-1 content-start gap-5 overflow-y-auto px-5 py-4">
-					<FormError message={form.error} />
+					<FormError message={form.error} calm={form.calm} />
 					<Field id="token-name" label={m.field_name()} error={form.fields.name}>
 						{#snippet children(props)}
 							<Input

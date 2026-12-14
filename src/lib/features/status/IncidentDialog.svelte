@@ -73,7 +73,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{m.status_incident_open()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="incident-title" label={m.status_incident_title()} error={form.fields.title}>
 				{#snippet children(props)}
 					<Input

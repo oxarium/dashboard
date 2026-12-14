@@ -90,7 +90,7 @@
 
 <AuthFrame title={m.setup_title()}>
 	<form bind:this={formEl} class="grid gap-4" onsubmit={submit} novalidate>
-		<FormError message={form.error} />
+		<FormError message={form.error} calm={form.calm} />
 		<Field
 			id="setup_token"
 			label={m.setup_token_label()}

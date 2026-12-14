@@ -94,7 +94,7 @@
 				</div>
 			{:else}
 				<div class="grid gap-3">
-					<FormError message={form.error} />
+					<FormError message={form.error} calm={form.calm} />
 					<Button class="w-full" disabled={form.pending} onclick={() => accept()}>
 						{form.pending ? m.state_working() : m.invite_accept()}
 					</Button>
@@ -102,7 +102,7 @@
 			{/if}
 		{:else}
 			<form bind:this={formEl} class="grid gap-4" onsubmit={accept} novalidate>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<input
 					type="email"
 					name="username"

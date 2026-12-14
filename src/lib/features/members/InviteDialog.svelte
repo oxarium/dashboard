@@ -90,7 +90,7 @@
 				<Dialog.Header>
 					<Dialog.Title>{m.members_invite()}</Dialog.Title>
 				</Dialog.Header>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<Field id="invite-email" label={m.field_email()} error={form.fields.email}>
 					{#snippet children(props)}
 						<Input

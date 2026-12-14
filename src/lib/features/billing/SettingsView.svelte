@@ -125,7 +125,7 @@
 {:else}
 	<div class="grid max-w-2xl gap-9">
 		<form bind:this={formEl} onsubmit={save} novalidate class="grid gap-9">
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<section class="grid gap-4" aria-labelledby="billing-receipts">
 				<h2 id="billing-receipts" class="text-sm font-medium">
 					{m.billing_settings_receipts()}

@@ -118,7 +118,7 @@
 					<Dialog.Description>{m.ledger_fixed_note()}</Dialog.Description>
 				{/if}
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			{#if !editing}
 				<Field id="ledger-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}

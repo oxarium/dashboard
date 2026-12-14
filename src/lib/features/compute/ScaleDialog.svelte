@@ -131,7 +131,7 @@
 				<Dialog.Header>
 					<Dialog.Title>{m.compute_scale_title({ name: runtime.service_name })}</Dialog.Title>
 				</Dialog.Header>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3">
 					<p class="min-w-0 flex-1 text-[13px]">
 						<span class="font-medium">{m.compute_tier()}: {tierLabel(runtime.tier)}</span>

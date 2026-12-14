@@ -67,7 +67,7 @@
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4 py-5">
 				<h2 id="workspace-general" class="text-sm font-medium">{m.settings_general()}</h2>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<Field id="workspace-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
 						<Input

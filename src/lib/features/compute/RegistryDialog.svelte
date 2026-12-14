@@ -66,7 +66,7 @@
 					{replacing ? m.registries_replace_title({ host: replacing.host }) : m.registries_add()}
 				</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			{#if !replacing}
 				<Field id="registry-host" label={m.registries_host()} error={form.fields.host}>
 					{#snippet children(props)}

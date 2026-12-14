@@ -1,6 +1,8 @@
 import { tick } from 'svelte';
 import { toApiError, type ApiError } from '#lib/api/errors.js';
+import { failureOf } from '#lib/api/failure.js';
 import { onceMfaEnabled } from '#lib/features/account/mfa.js';
+import { sessionPanel } from '#lib/features/auth/session-panel.svelte.js';
 
 /**
  * Small state holder for forms: pending flag, one form-level message and per-field messages.
@@ -9,6 +11,8 @@ import { onceMfaEnabled } from '#lib/features/account/mfa.js';
 export class FormController {
 	pending = $state(false);
 	error = $state<string | undefined>();
+	/** The message is about something that is not broken (no connection, a wait, a role). */
+	calm = $state(false);
 	fields = $state<Record<string, string>>({});
 	#form: () => HTMLFormElement | null | undefined;
 	#stopMfaWatch: (() => void) | undefined;
@@ -33,6 +37,7 @@ export class FormController {
 		if (this.pending) return false;
 		this.pending = true;
 		this.error = undefined;
+		this.calm = false;
 		this.fields = {};
 		this.#stopMfaWatch?.();
 		let failed = false;
@@ -44,9 +49,13 @@ export class FormController {
 			const error = toApiError(thrown);
 			const handled = options.onError?.(error) === true;
 			if (!handled) {
+				const failure = failureOf(error);
 				if (Object.keys(error.fields).length > 0)
 					this.fields = unprefixed(error.fields, options.fieldPrefix);
-				else this.error = error.message;
+				// The session ended: the sign-in panel over the page says so, and the form waits
+				// underneath as it was.
+				else if (failure.way !== 'sign_in' || !sessionPanel.installed) this.error = error.message;
+				this.calm = failure.calm;
 				if (error.code === 'mfa_setup_required') this.#clearWhenMfaEnabled(error.message);
 			}
 			return false;

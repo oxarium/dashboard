@@ -76,7 +76,7 @@
 					hidden
 					readonly
 				/>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<Field
 					id="current-password"
 					label={m.password_current()}

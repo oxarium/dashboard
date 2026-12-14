@@ -106,7 +106,7 @@
 	</div>
 {:else if enrollment}
 	<form bind:this={formEl} class="grid gap-5" onsubmit={confirm} novalidate>
-		<FormError message={form.error} />
+		<FormError message={form.error} calm={form.calm} />
 		<div class="flex flex-wrap items-start gap-6">
 			<QrCode value={enrollment.otpauth_uri} label={m.mfa_qr_label()} />
 			<div class="grid min-w-0 flex-1 gap-2">
@@ -147,7 +147,7 @@
 	</form>
 {:else}
 	<div class="grid gap-3">
-		<FormError message={form.error} />
+		<FormError message={form.error} calm={form.calm} />
 		<div>
 			<Button onclick={start} disabled={form.pending}>
 				{form.pending ? m.state_working() : m.mfa_setup()}

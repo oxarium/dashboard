@@ -69,7 +69,7 @@
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4">
 				<h2 id="project-general" class="sr-only">{m.settings_general()}</h2>
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
 						<Input

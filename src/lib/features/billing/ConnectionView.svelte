@@ -274,7 +274,7 @@
 					{existing ? m.billing_connection_change() : m.billing_connect()}
 				</h2>
 				<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
-					<FormError message={form.error} />
+					<FormError message={form.error} calm={form.calm} />
 					<fieldset class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 						<legend class="sr-only">{m.billing_tab_connection()}</legend>
 						{#each PROVIDERS as option (option)}

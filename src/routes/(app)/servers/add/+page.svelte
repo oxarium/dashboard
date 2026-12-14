@@ -187,7 +187,7 @@
 		</section>
 	{:else}
 		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<div class="grid gap-1.5">
 					<span id="join-pool-label" class="text-sm font-medium">{m.field_pool()}</span>

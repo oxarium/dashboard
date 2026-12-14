@@ -75,7 +75,7 @@
 			novalidate
 			class="grid gap-4 border-t border-line pt-5"
 		>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<fieldset>
 				<legend class="sr-only">{m.field_state()}</legend>
 				<div class="picks">

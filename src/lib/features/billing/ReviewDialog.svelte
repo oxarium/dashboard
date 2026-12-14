@@ -109,7 +109,7 @@
 			<Label for="review-note">{m.billing_review_note()}</Label>
 			<Textarea id="review-note" bind:value={note} rows={2} maxlength={500} />
 		</div>
-		<FormError message={form.error} />
+		<FormError message={form.error} calm={form.calm} />
 		<Dialog.Footer>
 			<Button
 				variant="outline"

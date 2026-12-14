@@ -76,7 +76,7 @@
 >
 	<h2 id="import-start-title" class="text-sm font-medium">{m.import_start_title()}</h2>
 
-	<FormError message={form.error} />
+	<FormError message={form.error} calm={form.calm} />
 
 	<fieldset
 		class="grid gap-3"

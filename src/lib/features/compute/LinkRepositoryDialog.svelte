@@ -153,7 +153,7 @@
 					<Button type="button" onclick={install}>{m.deploys_install()}</Button>
 				</div>
 			{:else}
-				<FormError message={form.error} />
+				<FormError message={form.error} calm={form.calm} />
 				<div class="grid gap-1.5">
 					<div class="flex items-baseline">
 						<Label id="repository-account-label" class="flex-1">{m.deploys_account()}</Label>

@@ -62,7 +62,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{m.compute_domain_add()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="domain-hostname" label={m.compute_domain_hostname()} error={form.fields.hostname}>
 				{#snippet children(props)}
 					<Input

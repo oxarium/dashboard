@@ -164,7 +164,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{editing ? m.enduser_attr_edit() : m.enduser_attr_add()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
 				<Field id="attribute-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}

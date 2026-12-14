@@ -96,7 +96,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{editing ? m.webhook_edit() : m.webhook_add()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="webhook-url" label={m.webhook_url()} error={form.fields.url}>
 				{#snippet children(props)}
 					<Input

@@ -40,7 +40,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{m.workspace_create_title()}</Dialog.Title>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="workspace-name" label={m.field_name()} error={form.fields.name}>
 				{#snippet children(props)}
 					<Input

@@ -43,7 +43,7 @@
 				<Dialog.Title class="wrap-anywhere">{m.enduser_ban_title({ email })}</Dialog.Title>
 				<Dialog.Description>{m.enduser_ban_body()}</Dialog.Description>
 			</Dialog.Header>
-			<FormError message={form.error} />
+			<FormError message={form.error} calm={form.calm} />
 			<Field id="ban-reason" label={m.enduser_ban_reason()} error={form.fields.reason}>
 				{#snippet children(props)}
 					<Input
