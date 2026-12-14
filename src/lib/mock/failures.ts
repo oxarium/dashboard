@@ -6,8 +6,9 @@
  * `sessionStorage['oxarium-mock-fail']` picks the failure, read on every request:
  * `offline`, `500`, `503`, `429`, `409`, `403`, `404`, `401`.
  * `sessionStorage['oxarium-mock-fail-scope']` picks what fails: `page` (the default: everything
- * but what the shell itself asks, so the page's own data fails), `all`, or `writes` (changes
- * only, so a filled form meets the failure when it is sent).
+ * but what the shell itself asks, so the page's own data fails), `all`, `writes` (changes only,
+ * so a filled form meets the failure when it is sent), or `me` (only the question "who is signed
+ * in", so the app is reached but no page can open).
  */
 export const FAIL_KEY = 'oxarium-mock-fail';
 export const FAIL_SCOPE_KEY = 'oxarium-mock-fail-scope';
@@ -93,6 +94,7 @@ export function failureFor(request: Request, url: URL): Response | undefined {
 	if (!state) return undefined;
 	const scope = sessionStorage.getItem(FAIL_SCOPE_KEY) ?? 'page';
 	if (scope === 'writes' && request.method === 'GET') return undefined;
+	if (scope === 'me' && url.pathname !== '/v1/me') return undefined;
 	if (scope === 'page' && request.method === 'GET' && SHELL.test(url.pathname)) return undefined;
 	// Signing in again must work while everything else says the session ended.
 	if (state === '401' && url.pathname.startsWith('/v1/auth/')) return undefined;
