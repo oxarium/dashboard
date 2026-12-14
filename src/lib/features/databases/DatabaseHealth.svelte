@@ -123,11 +123,8 @@
 </script>
 
 <section aria-labelledby="db-health" class="grid gap-4" data-testid="db-health">
-	<div class="flex flex-wrap items-end gap-3">
-		<div class="grid min-w-0 flex-1 gap-0.5">
-			<h2 id="db-health" class="text-sm font-semibold">{m.db_health()}</h2>
-			<p class="text-xs text-gray-11">{m.db_health_body()}</p>
-		</div>
+	<div class="flex flex-wrap items-center gap-3">
+		<h2 id="db-health" class="min-w-0 flex-1 text-sm font-medium">{m.db_health()}</h2>
 		<fieldset>
 			<legend class="sr-only">{m.analytics_range()}</legend>
 			<div class="inline-flex gap-0.5 rounded-[11px] well p-[3px]">
