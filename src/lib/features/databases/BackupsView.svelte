@@ -62,10 +62,12 @@
 	<section aria-labelledby="restore-window" class="grid gap-3">
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<h2 id="restore-window" class="text-sm font-medium">{m.db_restore_window()}</h2>
-			<span class="text-xs text-gray-11">
-				{backupModeLabel(db.backup.mode)} · {m.db_window_retention({
-					days: db.backup.retention_days
-				})}{#if db.backup.storage_bytes != null}{` · ${m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}`}{/if}
+			<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+				<span>{backupModeLabel(db.backup.mode)}</span>
+				<span>{m.db_window_retention({ days: db.backup.retention_days })}</span>
+				{#if db.backup.storage_bytes != null}
+					<span>{m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}</span>
+				{/if}
 			</span>
 			<div class="ml-auto flex gap-2">
 				<GatedButton gate={backupGate} disabled={starting} onclick={startBackup}>
@@ -98,10 +100,7 @@
 		{/if}
 
 		{#if db.backup.retention_failed_at}
-			<div
-				class="grid gap-1 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
-				role="status"
-			>
+			<div class="notice grid gap-1 text-sm" role="status">
 				<p class="flex items-start gap-2">
 					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 					<span>
@@ -114,11 +113,7 @@
 			</div>
 		{/if}
 		{#if !db.backup.healthy && !db.backup.retention_failed_at}
-			<p
-				class="flex items-start gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
-				role="status"
-			>
-				<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<p class="notice" role="status">
 				{m.db_message_archive_failing()}
 			</p>
 		{/if}
@@ -126,7 +121,7 @@
 		{#if backups.isPending}
 			<RowsSkeleton rows={1} columns={2} />
 		{:else if window.earliest && window.latest}
-			<div class="grid gap-2 card px-4 py-4" data-testid="restore-window">
+			<div class="grid gap-2" data-testid="restore-window">
 				<div class="relative h-2 rounded-full bg-accent-subtle" aria-hidden="true">
 					<div class="absolute inset-0 rounded-full bg-accent-text/25"></div>
 					{#each list as backup (backup.name)}
@@ -145,7 +140,7 @@
 				</p>
 			</div>
 		{:else}
-			<p class="hollow px-4 py-4 text-sm text-gray-11">
+			<p class="text-sm text-gray-11">
 				{m.db_restore_window_none()}
 			</p>
 		{/if}
@@ -158,7 +153,7 @@
 		{:else if backups.isError}
 			<QueryError error={backups.error} retry={() => backups.refetch()} />
 		{:else if list.length === 0}
-			<p class="hollow px-4 py-4 text-sm text-gray-11">
+			<p class="text-sm text-gray-11">
 				{m.db_backups_empty()}
 			</p>
 		{:else}

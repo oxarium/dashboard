@@ -38,23 +38,19 @@
 		{:else if migrations.isError}
 			<QueryError error={migrations.error} retry={() => migrations.refetch()} />
 		{:else if newestFirst.length === 0}
-			<p class="hollow px-4 py-4 text-sm text-gray-11">{m.db_migrations_empty()}</p>
+			<p class="text-sm text-gray-11">{m.db_migrations_empty()}</p>
 		{:else}
-			<ul
-				class="divide-y overflow-hidden card"
-				aria-labelledby="db-migrations"
-				data-testid="db-migrations"
-			>
+			<ul class="rows" aria-labelledby="db-migrations" data-testid="db-migrations">
 				{#each shown as migration (migration.name)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
 						<code class="min-w-0 truncate font-mono text-[13px]">{migration.name}</code>
 						<code class="font-mono text-xs text-gray-11" title={migration.sha256}>
 							{migration.sha256.slice(0, 12)}
 						</code>
 						<span class="ml-auto text-gray-11">
 							{m.db_migrations_applied()}
-							<RelativeTime iso={migration.applied_at} />
-							· {migration.deployment_id
+							<RelativeTime iso={migration.applied_at} class="mr-2" />
+							{migration.deployment_id
 								? m.db_migrations_by_deployment()
 								: m.db_migrations_by_hand()}
 						</span>

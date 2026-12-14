@@ -112,7 +112,7 @@
 			</fieldset>
 
 			{#if currentDown}
-				<div class="grid gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2.5">
+				<div class="notice grid gap-2">
 					<label class="flex items-center gap-2.5 text-sm font-medium">
 						<Checkbox bind:checked={force} />
 						{m.admin_db_move_force()}

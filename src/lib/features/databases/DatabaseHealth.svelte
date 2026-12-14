@@ -127,14 +127,9 @@
 		<h2 id="db-health" class="min-w-0 flex-1 text-sm font-medium">{m.db_health()}</h2>
 		<fieldset>
 			<legend class="sr-only">{m.analytics_range()}</legend>
-			<div class="inline-flex gap-0.5 rounded-[11px] well p-[3px]">
+			<div class="picks">
 				{#each METRICS_RANGES as option (option)}
-					<label
-						class={cn(
-							'inline-flex h-7 cursor-pointer items-center rounded-lg border border-transparent px-3 text-[13px] text-gray-11 transition-colors hover:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring',
-							range === option && 'border-line bg-card font-medium text-foreground'
-						)}
-					>
+					<label class="pick">
 						<input
 							type="radio"
 							name="db-health-range-{db.id}"
@@ -170,7 +165,7 @@
 
 		<div class="grid gap-3 md:grid-cols-2" class:opacity-60={metrics.isPlaceholderData}>
 			{#each view.charts as chart (chart.key)}
-				<div class="card px-4 pt-3 pb-2" data-testid="db-graph-{chart.key}">
+				<div data-testid="db-graph-{chart.key}">
 					<AreaChart
 						points={chart.points}
 						name={chart.name}

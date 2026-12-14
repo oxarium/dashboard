@@ -7,7 +7,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
 	import { toast } from 'svelte-sonner';
 	import { cancelMaintenance, refreshDatabase } from './api';
 	import { dbKeys } from './keys';
@@ -39,21 +38,20 @@
 
 {#if work}
 	<section
-		class="flex flex-wrap items-start gap-3 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 {className}"
+		class="notice flex flex-wrap items-start gap-3 {className}"
 		aria-labelledby="planned-{db.id}"
 		data-testid="planned-maintenance"
 	>
-		<CalendarClockIcon class="mt-0.5 size-4 shrink-0 text-warning-text" aria-hidden="true" />
 		<div class="grid min-w-0 flex-1 gap-1 text-sm">
 			<h2 id="planned-{db.id}" class="flex flex-wrap items-center gap-2 font-medium">
 				{plannedTitle(work)}
 				{#if work.urgent}
-					<span class="rounded-md bg-danger-subtle px-1.5 text-xs text-danger-text">
+					<span class="font-normal text-danger-text">
 						{m.db_planned_urgent()}
 					</span>
 				{/if}
 			</h2>
-			<p class="text-warning-text">
+			<p>
 				{#if work.started}
 					{m.db_planned_running()}
 				{:else}

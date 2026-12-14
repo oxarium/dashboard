@@ -216,7 +216,7 @@
 					>
 						{#each newestFirst as item (item.name)}
 							<option value={item.name} selected={item.name === backup}>
-								{dateTime(item.finished_at)} · {item.name}
+								{dateTime(item.finished_at)}, {item.name}
 							</option>
 						{/each}
 					</select>
@@ -275,10 +275,7 @@
 					{/snippet}
 				</Field>
 			{:else}
-				<div
-					class="grid gap-1 rounded-lg border border-danger/30 bg-danger-subtle px-3 py-2.5 text-sm text-danger-text"
-					role="alert"
-				>
+				<div class="notice notice-danger grid gap-1 text-sm text-danger-text" role="alert">
 					<p class="flex items-start gap-2 font-medium">
 						<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 						{m.db_restore_in_place_warning({ ref: db.ref })}

@@ -19,7 +19,7 @@
 </script>
 
 <div
-	class="grid gap-1.5 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm text-danger-text"
+	class="notice notice-danger grid gap-1.5 text-sm text-danger-text"
 	role="alert"
 	data-testid="sql-error"
 >

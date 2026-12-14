@@ -172,7 +172,6 @@
 			<p class="flex-1 p-4 text-sm text-gray-11">{m.db_rows_none()}</p>
 		{:else}
 			<DataGrid
-				flat
 				columns={result.columns}
 				rows={shown}
 				label="{schema}.{table.name}"

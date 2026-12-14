@@ -193,7 +193,6 @@
 	}
 
 	const section = 'grid gap-3';
-	const panel = 'card';
 </script>
 
 <div class="grid max-w-3xl gap-8">
@@ -211,11 +210,7 @@
 	</section>
 	<section aria-labelledby="db-timeout" class={section}>
 		<h2 id="db-timeout" class="text-sm font-medium">{m.db_statement_timeout()}</h2>
-		<form
-			class="{panel} flex flex-wrap items-end gap-3 px-4 py-4"
-			onsubmit={saveTimeout}
-			novalidate
-		>
+		<form class="flex flex-wrap items-end gap-3" onsubmit={saveTimeout} novalidate>
 			<Field id="db-timeout-seconds" label={m.db_seconds_unit()} error={timeoutError} class="w-40">
 				{#snippet children(props)}
 					<Input
@@ -242,7 +237,7 @@
 	<section aria-labelledby="db-window" class={section}>
 		<h2 id="db-window" class="text-sm font-medium">{m.db_window()}</h2>
 		<PlannedMaintenance {db} />
-		<form class="{panel} grid gap-3 px-4 py-4" onsubmit={saveWindow} novalidate>
+		<form class="grid gap-3" onsubmit={saveWindow} novalidate>
 			<p class="text-sm text-gray-11">{m.db_window_body()}</p>
 			<div class="flex flex-wrap items-end gap-3">
 				<div class="grid gap-1.5">
@@ -293,12 +288,12 @@
 		{:else if extensions.isError}
 			<QueryError error={extensions.error} retry={() => extensions.refetch()} />
 		{:else}
-			<ul class="{panel} divide-y" data-testid="db-extensions">
+			<ul class="rows" data-testid="db-extensions">
 				{#each EXTENSIONS as name (name)}
 					{@const state = stateOf(name, extensions.data)}
 					{@const on = state === 'on' || state === 'installing'}
 					{@const error = extensionErrors[name]}
-					<li class="grid gap-1 px-4 py-2.5">
+					<li class="grid gap-1 py-2.5">
 						<div class="flex items-center gap-3">
 							<div class="grid min-w-0 flex-1 gap-0.5">
 								<span class="font-mono text-[13px]">{name}</span>
@@ -348,9 +343,9 @@
 
 	<section aria-labelledby="db-passwords" class={section}>
 		<h2 id="db-passwords" class="text-sm font-medium">{m.db_credentials()}</h2>
-		<ul class="{panel} divide-y">
+		<ul class="rows">
 			{#each ROTATABLE as role (role)}
-				<li class="flex flex-wrap items-center gap-3 px-4 py-2.5">
+				<li class="flex flex-wrap items-center gap-3 py-2.5">
 					<span class="font-mono text-[13px]">{role}</span>
 					{#if db.connection.variables.includes(VARIABLE[role])}
 						<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
@@ -373,7 +368,7 @@
 
 	<section aria-labelledby="db-delete" class={section}>
 		<h2 id="db-delete" class="text-sm font-medium text-danger-text">{m.db_delete()}</h2>
-		<div class="{panel} flex flex-wrap items-center gap-3 border-danger/30 px-4 py-3">
+		<div class="flex flex-wrap items-center gap-3">
 			<p class="min-w-0 flex-1 text-sm text-gray-11">
 				{m.db_delete_body({ days: db.backup.retention_days })}
 			</p>

@@ -26,7 +26,6 @@
 		sort = null,
 		onsort,
 		keyColumns = [],
-		flat = false,
 		selected = null,
 		onrowselect,
 		class: className = ''
@@ -39,8 +38,6 @@
 		sort?: Sort | null;
 		onsort?: (column: string) => void;
 		keyColumns?: readonly string[];
-		/** No frame of its own: the grid runs to the edges of what holds it. */
-		flat?: boolean;
 		/** Index of the row that is open beside the grid. */
 		selected?: number | null;
 		onrowselect?: (row: number) => void;
@@ -194,7 +191,7 @@
 <div
 	bind:this={viewport}
 	bind:clientHeight={height}
-	class={cn('relative overflow-auto', !flat && 'card', className)}
+	class={cn('relative overflow-auto', className)}
 	onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
 >
 	<div

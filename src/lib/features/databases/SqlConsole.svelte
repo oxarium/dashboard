@@ -280,7 +280,6 @@
 					<p class="border-t px-4 py-3 text-[13px] text-gray-11">{m.sql_no_rows()}</p>
 				{:else}
 					<DataGrid
-						flat
 						columns={result.columns}
 						rows={result.rows}
 						label={m.grid_label()}

@@ -10,8 +10,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import MoonIcon from '@lucide/svelte/icons/moon';
-	import OctagonXIcon from '@lucide/svelte/icons/octagon-x';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { DatabaseContext, provideDatabase, type DatabaseScope } from './context.svelte';
@@ -107,7 +105,7 @@
 	{#if isTransitional(db.status) || db.status === 'failed' || message || db.status === 'sleeping'}
 		<div class={fill ? 'border-b px-(--edge) py-3' : 'mb-4'}>
 			{#if isTransitional(db.status)}
-				<div class="grid gap-2 card px-4 py-3" role="status" data-testid="db-progress">
+				<div class="grid gap-2" role="status" data-testid="db-progress">
 					<p class="text-sm">{progressText(db.status)}</p>
 					<div
 						class="h-1 overflow-hidden rounded-full bg-gray-4"
@@ -120,19 +118,11 @@
 					</div>
 				</div>
 			{:else if db.status === 'failed'}
-				<p
-					class="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm text-danger-text"
-					role="alert"
-				>
-					<OctagonXIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<p class="notice notice-danger text-danger-text" role="alert">
 					{message ?? m.db_message_unknown()}
 				</p>
 			{:else if message}
-				<p
-					class="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-text"
-					role="status"
-				>
-					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+				<p class="notice" role="status">
 					{message}
 				</p>
 			{:else if db.status === 'sleeping'}

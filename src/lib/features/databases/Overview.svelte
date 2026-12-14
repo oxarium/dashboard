@@ -100,9 +100,9 @@
 
 	<section aria-labelledby="db-connection" class="grid gap-3">
 		<h2 id="db-connection" class="text-sm font-medium">{m.db_connection_details()}</h2>
-		<dl class="divide-y overflow-hidden card text-sm">
+		<dl class="rows text-sm">
 			{#each [{ label: m.db_host(), value: db.connection.host }, { label: m.field_port(), value: String(db.connection.port) }, { label: m.db_database_name(), value: db.connection.database }] as row (row.label)}
-				<div class="flex items-center gap-3 px-4 py-2">
+				<div class="flex items-center gap-3 py-2">
 					<dt class="w-28 shrink-0 text-gray-11">{row.label}</dt>
 					<!-- The copy button sits inside the value: a list group takes only terms and values. -->
 					<dd class="flex min-w-0 flex-1 items-center gap-3">
@@ -117,7 +117,7 @@
 				</div>
 			{/each}
 			{#each users as [role, user] (role)}
-				<div class="flex items-center gap-3 px-4 py-2">
+				<div class="flex items-center gap-3 py-2">
 					<dt class="w-28 shrink-0 text-gray-11">
 						{m.field_user()} <span class="font-mono text-[12.5px]">{role}</span>
 					</dt>
@@ -177,13 +177,13 @@
 		{:else if sessions.isError}
 			<QueryError error={sessions.error} retry={() => sessions.refetch()} />
 		{:else if active.length === 0}
-			<p class="hollow px-4 py-4 text-sm text-gray-11">
+			<p class="text-sm text-gray-11">
 				{m.db_logins_empty()}
 			</p>
 		{:else}
-			<ul class="divide-y overflow-hidden card" data-testid="db-logins">
+			<ul class="rows" data-testid="db-logins">
 				{#each active as session (session.id)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
 						<code class="min-w-0 truncate font-mono text-[13px]">{session.username}</code>
 						<span class="rounded bg-gray-3 px-1.5 font-mono text-xs">{session.role}</span>
 						<span class="text-gray-11"><ActorLabel actor={session.created_by} /></span>
