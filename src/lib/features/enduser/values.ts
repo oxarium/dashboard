@@ -98,7 +98,7 @@ export function rulesText(type: Attribute['type'], rules: AttributeRules): strin
 	if (type === 'string') {
 		return [rules.max_length !== undefined ? `≤ ${rules.max_length}` : '', rules.pattern ?? '']
 			.filter(Boolean)
-			.join(' · ');
+			.join(', ');
 	}
 	return '';
 }

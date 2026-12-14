@@ -145,7 +145,7 @@ describe('rules', () => {
 		expect(rulesText('number', { min: 1, max: 50 })).toBe('1–50');
 		expect(rulesText('number', { min: 0 })).toBe('≥ 0');
 		expect(rulesText('number', { max: 9 })).toBe('≤ 9');
-		expect(rulesText('string', { max_length: 16, pattern: '[0-9]+' })).toBe('≤ 16 · [0-9]+');
+		expect(rulesText('string', { max_length: 16, pattern: '[0-9]+' })).toBe('≤ 16, [0-9]+');
 		expect(rulesText('date', {})).toBe('');
 	});
 });
