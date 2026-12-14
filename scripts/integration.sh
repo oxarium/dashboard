@@ -2,11 +2,16 @@
 # Integration tests: the production dashboard build served by the real backend on one origin
 # (self-host mode), driven by Playwright.
 #
-# Runs in its own compose project (`oxarium-dash`, API on 127.0.0.1:8580) with its own image tag
+# Runs in its own compose project (`oxarium-dash`, API on 127.0.0.1:8680) with its own image tag
 # and a fresh database each time, and removes it afterwards. The development stack (compose
-# project `oxarium`, ports 8480/8490/5480) is never touched.
+# project `oxarium`, ports 8480/8490/5480) is never touched, and neither is the int stack of
+# ../node (`oxarium-int`, ports 8580/8590/5580).
 #
 #   scripts/integration.sh                       # build, start, test, remove
+#   scripts/integration.sh -g servers            # arguments go to Playwright
+#   WALK=1 scripts/integration.sh                # every screen and its main actions instead
+#                                                # (e2e-integration/screens.walk.ts), with
+#                                                # sign-in, billing and the ledger turned on
 #   SKIP_BUILD=1 scripts/integration.sh
 #   BACKEND_DIR=../backend-worktree scripts/integration.sh   # another checkout of the backend
 #   KEEP=1 scripts/integration.sh                # leave the stack running to look at it
@@ -16,9 +21,9 @@ backend=$(cd "${BACKEND_DIR:-$here/../backend}" && pwd)
 override="$here/e2e-integration/compose.selfhost.yaml"
 
 export COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-oxarium-dash}
-export OXARIUM_API_PORT=${OXARIUM_API_PORT:-8580}
-export OXARIUM_AGENT_PORT=${OXARIUM_AGENT_PORT:-8590}
-export OXARIUM_POSTGRES_PORT=${OXARIUM_POSTGRES_PORT:-5580}
+export OXARIUM_API_PORT=${OXARIUM_API_PORT:-8680}
+export OXARIUM_AGENT_PORT=${OXARIUM_AGENT_PORT:-8690}
+export OXARIUM_POSTGRES_PORT=${OXARIUM_POSTGRES_PORT:-5680}
 if [[ "$COMPOSE_PROJECT_NAME" == oxarium ]]; then
 	echo "refusing to reset the development stack (compose project oxarium)" >&2
 	exit 1
@@ -45,8 +50,13 @@ export DASHBOARD_BUILD="$here/build"
 
 # An empty env file: the backend checkout's own .env (the development stack's) is not used.
 envfile=$(mktemp)
+overrides=(-f "$override")
+if [[ "${WALK:-}" == 1 ]]; then
+	overrides+=(-f "$here/e2e-integration/compose.pillars.yaml")
+	export WALK
+fi
 compose() {
-	(cd "$backend" && docker compose --env-file "$envfile" -f compose.yaml -f "$override" "$@")
+	(cd "$backend" && docker compose --env-file "$envfile" -f compose.yaml "${overrides[@]}" "$@")
 }
 cleanup() {
 	[[ "${KEEP:-}" == 1 ]] || compose down -v >/dev/null 2>&1 || true
@@ -57,4 +67,4 @@ compose down -v >/dev/null 2>&1 || true
 compose up -d --build --wait >/dev/null
 
 export DASHBOARD_URL="$origin"
-cd "$here" && npx playwright test -c playwright.integration.config.ts
+cd "$here" && npx playwright test -c playwright.integration.config.ts "$@"

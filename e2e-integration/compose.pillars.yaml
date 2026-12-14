@@ -1,0 +1,12 @@
+# The walk through every screen (WALK=1 scripts/integration.sh): sign-in, billing and the ledger
+# are on, so their screens talk to the real endpoints. Mail is kept in memory, never sent. No node
+# runs in this stack, so nothing that needs the data plane (a running database, an app, an end
+# user) comes to life.
+services:
+  backend:
+    environment:
+      AUTH_DOMAIN: auth.dash.test
+      LEDGER: 'on'
+      MAIL_SMTP_URL: smtp://mail.invalid:2525?tls=none
+      MAIL_FROM: Oxarium <login@dash.test>
+      MAIL_CAPTURE: 'on'
