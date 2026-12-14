@@ -211,12 +211,35 @@ imports adds a few hundred bytes of preload metadata to the shell's entry. There
 - The icons of the shell come from one generated module (`features/shell/nav-icons.ts`,
   `node scripts/nav-icons.mjs`): one lucide import per icon costs about 0.3 KB each in the shell.
 - A database page is one route (`database/[[tab=dbtab]]`, matcher in `src/params.ts`). Its
-  sections after the overview load on demand (`DatabaseTab.svelte`), prefetched when the tab is
-  hovered or focused.
+  sections after the overview load on demand (`DatabaseTab.svelte`), asked for when the tab is
+  hovered, touched or focused.
 - Shell code stays free of feature code: database query keys and enumerations live in
   `features/databases/`, not in `#lib/api/keys.js` or `#lib/api/types.js`.
 - `bind:group` and `bind:value` on a native `<select>` pull extra Svelte runtime into the chunk the
   shell loads; the database forms use `checked`/`selected` with change handlers instead.
+
+## Speed
+
+`npm run build:mock && npm run speed` loads Today, Compute, Database and Billing cold in Chromium
+with DevTools' "Slow 4G", a 4x slower CPU and a phone-sized screen, and prints the median time to
+first paint, to content and to interactive (`scripts/speed.mjs`; `SPEED_TRACE=1` lists every
+request, long task and layout shift). What keeps those times short, each with a test in
+`e2e/speed.e2e.ts`:
+
+- The build has a `.br` and a `.gz` copy of every text file (`precompress` in `vite.config.ts`).
+  The backend sends those and never compresses by itself; without them the code travels at
+  three times the size.
+- `preload.js` asks for the layouts and the page of the address as soon as the page shell
+  arrives (`scripts/postbuild.mjs` writes the list). SvelteKit's shell preloads only the app's
+  entry, so the route's code used to start two round trips later.
+- The root `load` asks who you are and, on a project screen, for the project and its
+  environments, together with its own request. The layouts below find the answers; each used to
+  ask one round trip after the other.
+- A page with tabs loads the sections after the first on demand (`Lazy.svelte`), and starts when
+  the pointer, a finger or the focus reaches the tab. A link that takes the keyboard focus
+  preloads its page, as SvelteKit does for the pointer.
+- A list that waits for data holds its room (`RowsSkeleton`). Today draws "Needs you" once,
+  when every source of it has answered.
 
 ## Two-step verification requirement
 
