@@ -150,7 +150,7 @@ test('project, variable, agent token held for approval, approve', async ({ brows
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
 	projectPath = new URL(page.url()).pathname;
 	const projectId = projectPath.split('/').at(-1)!;
-	await expect(page.getByRole('button', { name: 'Work in production' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeAttached();
 
 	await page.goto(`${projectPath}/env/production/variables`);
 	await page.getByRole('button', { name: 'Add variable' }).first().click();
@@ -474,13 +474,11 @@ test('compute: a service and a deployment made through the API show on every scr
 	await expect(page.getByText('Created service').first()).toBeVisible();
 	await expect(page.getByText('Started deployment').first()).toBeVisible();
 
-	// The Overview's compute tile is the summary's count, from one request.
+	// The vital line's count of services is the summary's, from one request.
 	const counted = (made.summary.body?.compute as { services: number } | null)?.services;
 	expect(counted).toBe(2);
 	await page.goto(projectPath);
-	await expect(
-		page.locator('section[aria-labelledby="overview-pillars"] a[href$="/compute"]')
-	).toContainText('2');
+	await expect(page.getByTestId('vital-line')).toContainText(/2\s*services/);
 
 	// A part the server does not list in `Meta.features` is not asked for at all, and its screen
 	// says "isn't on this server yet"; a listed part shows its list. Either way no request
