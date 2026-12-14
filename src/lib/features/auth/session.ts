@@ -1,9 +1,11 @@
 import { goto } from '$app/navigation';
 import { onSessionLost } from '#lib/api/client.js';
+import { keys } from '#lib/api/keys.js';
 import { queryClient } from '#lib/api/query-client.js';
 import { resolvePath, to, withQuery } from '#lib/routes.js';
 import { logout } from './api';
 import { loginPathFor, safeNext } from './redirect';
+import { sessionPanel } from './session-panel.svelte.js';
 
 const resetters = new Set<() => void>();
 
@@ -17,6 +19,7 @@ export function onClientReset(reset: () => void): () => void {
 
 /** Forget everything about the signed-in user that lives in memory. */
 export function clearClientState(): void {
+	sessionPanel.open = false;
 	void queryClient.cancelQueries();
 	queryClient.clear();
 	for (const reset of resetters) reset();
@@ -39,11 +42,19 @@ export async function signOut(next?: string): Promise<void> {
 	leaving = false;
 }
 
-/** Wire the API client's 401 signal to "clear state, go to login, then come back here". */
+/**
+ * Wire the API client's 401 signal. Under an open page the sign-in panel covers it and the page
+ * stays as it is (`SessionPanel`). With no page open yet there is nothing to keep: clear state,
+ * go to login, then come back here.
+ */
 export function installSessionGuard(): void {
 	onSessionLost(() => {
 		const { pathname } = window.location;
 		if (leaving || PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p))) return;
+		if (queryClient.getQueryData(keys.me)) {
+			sessionPanel.open = true;
+			return;
+		}
 		leaving = true;
 		const target = loginPathFor(window.location);
 		const separator = target.includes('?') ? '&' : '?';
@@ -52,4 +63,5 @@ export function installSessionGuard(): void {
 			leaving = false;
 		});
 	});
+	sessionPanel.installed = true;
 }

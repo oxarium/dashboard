@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AppShell from '#lib/components/app/AppShell.svelte';
+	import SessionPanel from '#lib/features/auth/SessionPanel.svelte';
+	import { sessionPanel } from '#lib/features/auth/session-panel.svelte.js';
 	import { environmentsQuery } from '#lib/features/environments/api.js';
 	import { projectQuery } from '#lib/features/projects/api.js';
 	import { provideShell, Shell } from '#lib/features/shell/context.svelte.js';
@@ -51,4 +53,5 @@
 
 {#if me.data}
 	<AppShell>{@render children()}</AppShell>
+	{#if sessionPanel.open}<SessionPanel />{/if}
 {/if}
