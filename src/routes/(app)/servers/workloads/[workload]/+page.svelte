@@ -80,7 +80,7 @@
 		</p>
 	{/if}
 
-	<section aria-labelledby="spec-heading" class="card p-4">
+	<section aria-labelledby="spec-heading">
 		<h2 id="spec-heading" class="sr-only">{m.workload_spec()}</h2>
 		<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
 			<dt class="text-gray-11">{m.field_replicas()}</dt>

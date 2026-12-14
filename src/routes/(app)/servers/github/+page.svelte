@@ -85,7 +85,7 @@
 
 <div class="grid max-w-2xl gap-6">
 	{#if view === 'loading'}
-		<div class="flex items-center gap-4 card p-5" aria-busy="true">
+		<div class="flex items-center gap-4" aria-busy="true">
 			<Skeleton class="size-10 rounded-lg" />
 			<div class="grid flex-1 gap-2">
 				<Skeleton class="h-4 w-40" />
@@ -96,7 +96,7 @@
 	{:else if view === 'error'}
 		<QueryError error={app.error} retry={() => app.refetch()} />
 	{:else if view === 'none' || !app.data}
-		<section class="grid gap-4 card p-5" aria-labelledby="github-app-none">
+		<section class="grid gap-4" aria-labelledby="github-app-none">
 			{#if returnFailed}<FormError message={m.github_app_return_failed()} />{/if}
 			<div class="flex flex-wrap items-center gap-4">
 				<span
@@ -117,8 +117,8 @@
 			</div>
 		</section>
 	{:else}
-		<section class="card" aria-labelledby="github-app">
-			<div class="flex flex-wrap items-center gap-4 p-5">
+		<section aria-labelledby="github-app">
+			<div class="flex flex-wrap items-center gap-4 py-5">
 				<span
 					class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-subtle text-accent-text"
 				>
@@ -141,19 +141,19 @@
 				{/if}
 			</div>
 			<dl class="grid grid-cols-2 border-t border-line text-sm">
-				<div class="grid gap-0.5 border-r border-line px-5 py-3.5">
+				<div class="grid gap-0.5 border-r border-line py-3.5">
 					<dt class="text-[13px] text-gray-11">{m.github_app_id()}</dt>
 					<dd class="font-mono tabular-nums">{app.data.app_id}</dd>
 				</div>
-				<div class="grid gap-0.5 px-5 py-3.5">
+				<div class="grid gap-0.5 py-3.5">
 					<dt class="text-[13px] text-gray-11">{m.github_app_registered_at()}</dt>
 					<dd><RelativeTime iso={app.data.registered_at} /></dd>
 				</div>
 			</dl>
 		</section>
 
-		<section class="card border-danger/40" aria-labelledby="github-app-danger">
-			<div class="flex flex-wrap items-center gap-4 p-5">
+		<section aria-labelledby="github-app-danger">
+			<div class="flex flex-wrap items-center gap-4 py-5">
 				<div class="grid flex-1 gap-1">
 					<h2 id="github-app-danger" class="text-sm font-medium">
 						{m.github_app_remove_title()}

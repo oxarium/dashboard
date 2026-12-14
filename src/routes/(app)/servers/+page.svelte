@@ -61,7 +61,7 @@
 {:else}
 	<section
 		aria-label={m.servers_health()}
-		class="mb-6 flex flex-wrap items-center gap-x-10 gap-y-4 card px-5 py-4"
+		class="mb-6 flex flex-wrap items-center gap-x-10 gap-y-4"
 	>
 		<p class="grid gap-0.5">
 			{#if total === undefined}
@@ -99,10 +99,7 @@
 	</section>
 
 	{#if unschedulable > 0}
-		<section
-			aria-labelledby="unschedulable-heading"
-			class="mb-6 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm"
-		>
+		<section aria-labelledby="unschedulable-heading" class="notice mb-6 text-sm">
 			<h2 id="unschedulable-heading" class="flex items-center gap-2 font-medium text-warning-text">
 				<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
 				{m.servers_unschedulable({ count: unschedulable })}

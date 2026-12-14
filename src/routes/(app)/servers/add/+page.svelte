@@ -143,7 +143,7 @@
 
 <div class="grid max-w-2xl gap-8">
 	{#if created}
-		<section aria-labelledby="command-heading" class="grid gap-3 card p-5">
+		<section aria-labelledby="command-heading" class="grid gap-3">
 			<h2
 				id="command-heading"
 				bind:this={commandHeading}
@@ -162,7 +162,7 @@
 				</div>
 			</div>
 			<p class="text-sm text-warning-text">{m.join_shown_once()}</p>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-sm">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t text-sm">
 				{#if expired}
 					<p role="status" class="text-danger-text">{m.join_expired()}</p>
 				{:else}
@@ -186,7 +186,7 @@
 			</div>
 		</section>
 	{:else}
-		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4 card p-5">
+		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
 			<FormError message={form.error} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<div class="grid gap-1.5">

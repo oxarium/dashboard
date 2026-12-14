@@ -173,14 +173,11 @@
 	</PageHeader>
 
 	{#if data.drained && data.status !== 'removed'}
-		<p
-			class="mb-6 rounded-xl border border-success-text/30 bg-success-subtle px-4 py-3 text-sm text-success-text"
-			role="status"
-		>
+		<p class="notice notice-ok mb-6" role="status">
 			{m.node_drained()}
 		</p>
 	{:else if data.status === 'draining'}
-		<div class="mb-6 grid gap-2 card px-4 py-3" role="status">
+		<div class="mb-6 grid gap-2" role="status">
 			<p class="text-sm">
 				{m.node_drain_progress({ count: remaining })}
 			</p>
@@ -201,7 +198,7 @@
 	{/if}
 
 	<div class="grid gap-6 md:grid-cols-2">
-		<section aria-labelledby="resources-heading" class="card p-4">
+		<section aria-labelledby="resources-heading">
 			<h2 id="resources-heading" class="mb-3 text-sm font-medium">{m.node_resources()}</h2>
 			<dl class="grid gap-3 text-sm">
 				<div class="grid grid-cols-[6rem_1fr] items-start gap-3">
@@ -216,9 +213,11 @@
 						/>
 						{#if data.usage}
 							<span class="text-xs text-gray-11 tabular-nums">
-								{m.node_used({ value: cores(data.usage.cpu_millis_used) })} · {m.node_load({
-									value: formatNumber(data.usage.load1)
-								})}
+								{m.node_used({ value: cores(data.usage.cpu_millis_used) })}, {m
+									.node_load({
+										value: formatNumber(data.usage.load1)
+									})
+									.toLowerCase()}
 							</span>
 						{/if}
 					</dd>
@@ -259,7 +258,7 @@
 			</dl>
 		</section>
 
-		<section aria-labelledby="details-heading" class="card p-4">
+		<section aria-labelledby="details-heading">
 			<h2 id="details-heading" class="mb-3 text-sm font-medium">{m.node_details()}</h2>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_pool()}</dt>
@@ -272,7 +271,7 @@
 				<dd class="font-mono text-[13px] break-all">{data.advertise_address ?? '–'}</dd>
 				<dt class="text-gray-11">{m.servers_col_agent()}</dt>
 				<dd class="font-mono text-[13px]">
-					{data.agent_version ?? '–'}{data.arch ? ` · ${data.arch}` : ''}
+					{data.agent_version ?? '–'}{data.arch ? ` ${data.arch}` : ''}
 				</dd>
 				<dt class="text-gray-11">{m.servers_col_last_seen()}</dt>
 				<dd>
@@ -329,9 +328,9 @@
 			{:else if databaseList.length === 0}
 				<EmptyState title={m.node_no_databases()} />
 			{:else}
-				<ul class="divide-y overflow-hidden card" data-testid="node-databases">
+				<ul class="rows" data-testid="node-databases">
 					{#each databaseList as db (db.id)}
-						<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+						<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
 							<a
 								href={to.adminDatabase(db.id)}
 								class="font-mono text-[13px] font-medium hover:underline"

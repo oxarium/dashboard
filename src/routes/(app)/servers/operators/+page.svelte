@@ -81,12 +81,7 @@
 
 <PageHeader title={m.nav_operators()} />
 
-<form
-	bind:this={formEl}
-	onsubmit={grant}
-	novalidate
-	class="mb-6 flex flex-wrap items-start gap-3 card p-4"
->
+<form bind:this={formEl} onsubmit={grant} novalidate class="mb-6 flex flex-wrap items-start gap-3">
 	<FormError message={form.error} />
 	<Field
 		id="operator-email"

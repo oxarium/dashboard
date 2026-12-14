@@ -71,7 +71,7 @@
 								class="font-mono text-[13px] font-medium hover:underline"
 							>
 								{instance.workload_name}
-								<span class="font-normal text-gray-11">· {database.ref}</span>
+								<span class="ml-1 font-normal text-gray-11">{database.ref}</span>
 							</a>
 						{:else if show === 'workload' && instance.workload_id}
 							<a
