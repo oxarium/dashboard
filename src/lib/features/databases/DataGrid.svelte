@@ -231,7 +231,7 @@
 							type="button"
 							tabindex="-1"
 							class="flex min-w-0 flex-1 flex-col justify-center px-2 text-left hover:bg-gray-3"
-							aria-label={m.db_sort_by({ column: column.name })}
+							title={m.db_sort_by({ column: column.name })}
 							onclick={() => onsort(column.name)}
 						>
 							{@render head(column, isKey, sorted)}
