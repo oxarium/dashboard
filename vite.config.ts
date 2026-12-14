@@ -77,7 +77,12 @@ export default defineConfig(({ mode }) => {
 	const proxy: Record<string, ProxyOptions> | undefined =
 		mock || apiUrl
 			? undefined
-			: { '/v1': { target: apiTarget }, '/healthz': { target: apiTarget } };
+			: {
+					'/v1': { target: apiTarget },
+					'/healthz': { target: apiTarget },
+					// The page of an alert confirmation email (and its button's POST) is the backend's.
+					'/alerts/confirm': { target: apiTarget }
+				};
 
 	return {
 		plugins: [
