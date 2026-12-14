@@ -29,7 +29,7 @@
 
 {#snippet variableList(list: Variable[], label: string)}
 	<ul class="divide-y divide-line card" aria-label={label}>
-		{#each list as variable (variable.key)}
+		{#each list as variable, i (i)}
 			<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-sm">
 				<code class="min-w-0 font-mono text-[13px] break-all">{variable.key}</code>
 				<span class="text-[13px] text-gray-11">{statuses(variable)}</span>

@@ -24,7 +24,7 @@
 </script>
 
 <ul class="grid gap-2.5">
-	{#each rows as row (row.name)}
+	{#each rows as row, i (i)}
 		<li class="grid gap-1" data-tooltip={detail?.(row)}>
 			<div class="flex items-baseline gap-3 text-[13px]">
 				<span class={cn('min-w-0 flex-1 truncate', mono && 'font-mono text-[12.5px]')}>

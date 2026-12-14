@@ -442,7 +442,7 @@
 					<p class="text-[13px] font-medium">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
 					{#if data.custom_domain.status !== 'active'}
 						<ul class="grid gap-1.5">
-							{#each data.custom_domain.dns_records ?? [] as record (record.type + record.name)}
+							{#each data.custom_domain.dns_records ?? [] as record, i (i)}
 								<li
 									class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg well px-3 py-1.5 font-mono text-[13px]"
 								>

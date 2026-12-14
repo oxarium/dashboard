@@ -34,7 +34,7 @@
 		{passed ? m.import_verification_passed_note() : m.import_verification_failed_note()}
 	</p>
 	<ul class="divide-y divide-line rounded-lg border border-line" aria-label={m.import_checks()}>
-		{#each verification.checks ?? [] as check (check.name)}
+		{#each verification.checks ?? [] as check, i (i)}
 			<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
 				<span class="w-36 shrink-0 font-medium">{checkName(check.name)}</span>
 				<StatusBadge view={checkView(check.status)} class="w-24 shrink-0" />

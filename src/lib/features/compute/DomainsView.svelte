@@ -131,7 +131,7 @@
 					<div class="grid gap-2 rounded-xl well p-3">
 						<p class="text-[13px] font-medium">{m.compute_domain_records()}</p>
 						<ul class="grid gap-2">
-							{#each domain.dns_records as record (record.type + record.name)}
+							{#each domain.dns_records as record, i (i)}
 								<li
 									class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 card rounded-lg px-3 py-2 text-[12.5px]"
 								>

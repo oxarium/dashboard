@@ -64,13 +64,13 @@
 		{#if empty}<p class="mb-3 text-sm text-warning-text">{empty}</p>{/if}
 	{:else}
 		<ul class="mb-3 grid gap-1.5" aria-labelledby="{id}-heading">
-			{#each fixed as url (url)}
+			{#each fixed as url, i (i)}
 				<li class="flex min-h-9 items-center gap-2 rounded-lg well py-1 pr-3 pl-3">
 					<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</span>
 					<span class="shrink-0 text-xs text-gray-11">{m.enduser_redirect_automatic()}</span>
 				</li>
 			{/each}
-			{#each urls as url (url)}
+			{#each urls as url, i (i)}
 				<li class="flex min-h-9 items-center gap-1 rounded-lg well py-1 pr-1 pl-3">
 					<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</span>
 					{#if editable}

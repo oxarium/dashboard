@@ -89,13 +89,13 @@
 							{/if}
 						</span>
 					</div>
-					{#each file.findings as finding (finding.line)}
+					{#each file.findings as finding, i (i)}
 						<code class="rounded bg-gray-3 px-2 py-1 font-mono text-[12px] break-words">
 							<span class="text-gray-11">{finding.line}:</span>
 							{finding.statement}
 						</code>
 					{/each}
-					{#each file.warnings ?? [] as warning (`${warning.line}-${warning.kind}`)}
+					{#each file.warnings ?? [] as warning, i (i)}
 						<div
 							class="grid gap-1 rounded-lg border border-warning-line bg-warning-subtle px-2.5 py-2 text-warning-text"
 						>
