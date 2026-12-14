@@ -12,7 +12,11 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
 	testDir: 'e2e-integration',
-	testMatch: process.env.WALK ? '**/*.walk.ts' : '**/*.integration.ts',
+	testMatch: process.env.WALK
+		? '**/*.walk.ts'
+		: process.env.FAILURES
+			? '**/*.real.ts'
+			: '**/*.integration.ts',
 	fullyParallel: false,
 	workers: 1,
 	retries: 0,

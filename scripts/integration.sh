@@ -12,7 +12,11 @@
 #   WALK=1 scripts/integration.sh                # every screen and its main actions instead
 #                                                # (e2e-integration/screens.walk.ts), with
 #                                                # sign-in, billing and the ledger turned on
+#   FAILURES=1 scripts/integration.sh            # the failure states of the main screens instead
+#                                                # (e2e-integration/failures.real.ts): it stops
+#                                                # and starts this stack's own Postgres
 #   SKIP_BUILD=1 scripts/integration.sh
+#   SKIP_IMAGE=1 scripts/integration.sh          # the backend image of the last run, not rebuilt
 #   BACKEND_DIR=../backend-worktree scripts/integration.sh   # another checkout of the backend
 #   KEEP=1 scripts/integration.sh                # leave the stack running to look at it
 set -euo pipefail
@@ -51,9 +55,9 @@ export DASHBOARD_BUILD="$here/build"
 # An empty env file: the backend checkout's own .env (the development stack's) is not used.
 envfile=$(mktemp)
 overrides=(-f "$override")
-if [[ "${WALK:-}" == 1 ]]; then
+if [[ "${WALK:-}" == 1 || "${FAILURES:-}" == 1 ]]; then
 	overrides+=(-f "$here/e2e-integration/compose.pillars.yaml")
-	export WALK
+	export WALK FAILURES
 fi
 compose() {
 	(cd "$backend" && docker compose --env-file "$envfile" -f compose.yaml "${overrides[@]}" "$@")
@@ -64,7 +68,11 @@ cleanup() {
 }
 trap cleanup EXIT
 compose down -v >/dev/null 2>&1 || true
-compose up -d --build --wait >/dev/null
+if [[ "${SKIP_IMAGE:-}" == 1 ]]; then
+	compose up -d --no-build --wait >/dev/null
+else
+	compose up -d --build --wait >/dev/null
+fi
 
 export DASHBOARD_URL="$origin"
 cd "$here" && npx playwright test -c playwright.integration.config.ts "$@"
