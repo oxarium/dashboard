@@ -202,8 +202,6 @@
 		rows[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
 	}
 
-	const ROW =
-		'relative flex min-h-11 items-center gap-x-4 border-b border-line before:absolute before:inset-y-0 before:right-0 before:-left-(--edge) before:-z-10 hover:before:bg-gray-2 has-[[aria-current]]:before:bg-gray-3';
 	const MAIN =
 		'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4';
 	const CODE = 'font-mono text-[13px]';
@@ -255,10 +253,10 @@
 		{#if summary.isError}
 			<QueryError error={summary.error} retry={() => summary.refetch()} />
 		{:else if settled}
-			<ul class="border-t border-line">
+			<ul class="rows">
 				{#each needs as need (need.id)}
 					{@const waiting = needTone(need) === 'waiting'}
-					<li class={ROW}>
+					<li class="row">
 						<span class={cn('hang dot', waiting ? 'text-amber' : 'text-red')} aria-hidden="true"
 						></span>
 						{#if need.kind === 'approval'}
@@ -302,7 +300,7 @@
 					</li>
 				{/each}
 				{#if start}
-					<li class={ROW}>
+					<li class="row">
 						<a href={start.href} data-row class={MAIN}>{start.text}</a>
 						<Button size="sm" variant="outline" href={start.href} tabindex={-1}>
 							{start.action}
@@ -331,9 +329,9 @@
 			{/if}
 		</div>
 		{#if settled && !activity.isLoading}
-			<ul class="border-t border-line">
+			<ul class="rows">
 				{#if signups > 0}
-					<li class={ROW}>
+					<li class="row">
 						<a href={to.projectAuth(ws.slug, project.id)} data-row class={MAIN}>
 							{m.today_signups({ count: formatNumber(signups) })}
 						</a>
@@ -341,7 +339,7 @@
 				{/if}
 				{#each events as event (event.id)}
 					{@const detail = auditDetail(event)}
-					<li class={ROW}>
+					<li class="row">
 						<a
 							href={withQuery(here, { open: `event-${event.id}` })}
 							data-row
