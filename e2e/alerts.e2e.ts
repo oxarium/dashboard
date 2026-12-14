@@ -152,6 +152,55 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	expect(problems).toEqual([]);
 });
 
+test('alerts: too many messages is a calm note with when to try again', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/[^/]+$/);
+	await page.goto(page.url() + '/alerts/channels');
+	const channels = page.getByTestId('alert-channels').getByRole('listitem');
+	await expect(channels).toHaveCount(2);
+	// The workspace has two messages left: three addresses need three confirmations.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-alert-messages', '2'));
+	await page.getByRole('button', { name: 'Add channel' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add channel' });
+	await dialog.getByLabel('Addresses').fill('a@example.com b@example.com c@example.com');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	const note = dialog.getByRole('status');
+	await expect(note).toHaveText('Too many messages for now. Try again in 3 min.');
+	// Not an error, and what was typed stays.
+	await expect(dialog.getByRole('alert')).toHaveCount(0);
+	await expect(dialog.getByLabel('Addresses')).toHaveValue(/a@example\.com/);
+	expect(await axe(page, '[role="dialog"]')).toEqual([]);
+
+	// Two addresses fit. They wait for the people there to confirm.
+	await dialog.getByLabel('Addresses').fill('a@example.com b@example.com');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(details(page)).toContainText('Waiting for confirmation');
+	await expect(details(page)).toContainText(
+		'Each address gets an email. Alerts start once someone opens its link and presses Receive alerts.'
+	);
+
+	// A test send is one more message than the workspace has left.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-alert-messages', '0'));
+	await details(page).getByRole('button', { name: 'Send test' }).click();
+	await expect(page.getByText('Too many messages for now. Try again in 3 min.')).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
+test('alerts: a server without them shows no Alerts area', async ({ page }) => {
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-alerts', '0'));
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/[^/]+$/);
+	const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
+	await expect(nav.getByRole('link', { name: 'Audit log' })).toBeVisible();
+	await expect(nav.getByRole('link', { name: 'Alerts' })).toHaveCount(0);
+	// The address still answers, and says why there is nothing.
+	await page.goto(page.url() + '/alerts');
+	await expect(page.locator('main')).toContainText("Alerts isn't on this server yet");
+	await expect(page.getByTestId('alerts')).toHaveCount(0);
+});
+
 test('status: components, an incident from open to resolved', async ({ page }) => {
 	const problems = watch(page);
 	await page.goto('/?mock=demo');

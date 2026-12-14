@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { ApiError, describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Project } from '#lib/api/types.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -22,7 +22,7 @@
 		type AlertChannel,
 		type AlertRuleName
 	} from './api';
-	import { RULE, channelStatusView, channelTarget } from './labels';
+	import { RULE, channelStatusView, channelTarget, tooManyMessages } from './labels';
 
 	/**
 	 * One place alerts go to: whether it is on, which rules and projects it wants, a test
@@ -86,7 +86,10 @@
 			if (result.delivered) toast.success(m.alert_test_sent());
 			else toast.error(m.alert_test_failed());
 		} catch (error) {
-			toast.error(describeError(error));
+			// The pace of messages is not a failure: a plain note, with when to try again.
+			if (error instanceof ApiError && error.code === 'rate_limited')
+				toast.message(tooManyMessages(error));
+			else toast.error(describeError(error));
 		} finally {
 			testing = false;
 		}
@@ -102,6 +105,9 @@
 				<StatusBadge view={channelStatusView(channel)} />
 				<span class="min-w-0 break-words text-gray-11">{channelTarget(channel)}</span>
 			</div>
+			{#if channel.status === 'pending' && channel.type === 'email'}
+				<p class="text-gray-11">{m.alert_channel_confirm()}</p>
+			{/if}
 			{#if link}
 				<p>{m.alert_channel_link()}</p>
 				<div class="flex items-center gap-2">

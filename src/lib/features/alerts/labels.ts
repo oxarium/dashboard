@@ -1,3 +1,5 @@
+import type { ApiError } from '#lib/api/errors.js';
+import { waitText } from '#lib/api/wait.js';
 import type { StatusView } from '#lib/features/fleet/status.js';
 import { m } from '#lib/paraglide/messages.js';
 import type { Alert, AlertChannel, AlertRuleName } from './api';
@@ -33,4 +35,14 @@ export function channelTarget(channel: AlertChannel): string {
 			? m.alert_channel_telegram_chat({ chat: channel.chat_title })
 			: m.alert_channel_telegram();
 	return channel.addresses?.length ? channel.addresses.join(', ') : m.alert_channel_owners();
+}
+
+/**
+ * A workspace may make the installation send only so many messages at once (confirmations and
+ * tests). That is a pace, not a fault: say when to try again.
+ */
+export function tooManyMessages(error: ApiError): string {
+	return error.retryAfterS === undefined
+		? m.alert_rate_limited_soon()
+		: m.alert_rate_limited({ wait: waitText(error.retryAfterS) });
 }

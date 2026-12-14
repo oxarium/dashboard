@@ -9,6 +9,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { alertKeys, createChannel, type AlertChannel } from './api';
+	import { tooManyMessages } from './labels';
 
 	/**
 	 * A new place for the workspace's alerts. Email without addresses goes to the owners and
@@ -41,6 +42,9 @@
 		form.fields = {};
 	});
 
+	/** "Try again in N minutes": the workspace has sent its messages for now. */
+	let wait = $state<string>();
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const list = type === 'email' ? addresses.split(/[\s,;]+/).filter(Boolean) : [];
@@ -49,16 +53,28 @@
 		else if (list.some((address) => !EMAIL.test(address)))
 			errors.addresses = m.field_email_invalid();
 		if (!form.setFields(errors)) return;
-		await form.run(async () => {
-			const channel = await createChannel(workspaceId, {
-				type,
-				...(name.trim() ? { name: name.trim() } : {}),
-				...(list.length > 0 ? { addresses: list } : {})
-			});
-			await queryClient.invalidateQueries({ queryKey: alertKeys.channels(workspaceId) });
-			open = false;
-			oncreated(channel);
-		});
+		wait = undefined;
+		await form.run(
+			async () => {
+				const channel = await createChannel(workspaceId, {
+					type,
+					...(name.trim() ? { name: name.trim() } : {}),
+					...(list.length > 0 ? { addresses: list } : {})
+				});
+				await queryClient.invalidateQueries({ queryKey: alertKeys.channels(workspaceId) });
+				open = false;
+				oncreated(channel);
+			},
+			{
+				// The pace of confirmation emails is not a mistake in the form: a plain note with
+				// when to try again, and what was typed stays.
+				onError: (error) => {
+					if (error.code !== 'rate_limited') return false;
+					wait = tooManyMessages(error);
+					return true;
+				}
+			}
+		);
 	}
 </script>
 
@@ -69,6 +85,7 @@
 				<Dialog.Title>{m.alert_channel_add()}</Dialog.Title>
 			</Dialog.Header>
 			<FormError message={form.error ?? form.fields.type} />
+			{#if wait}<p role="status" class="notice">{wait}</p>{/if}
 			<fieldset>
 				<legend class="sr-only">{m.field_type()}</legend>
 				<div class="picks">
