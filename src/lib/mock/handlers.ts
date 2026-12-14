@@ -78,6 +78,7 @@ import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
 import { platformRoutes } from './platform';
 import { webhookRoutes } from './webhooks';
+import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 
 // ------------------------------------------------------------------ routes
@@ -548,7 +549,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				active_tokens: db.tokens.filter(
 					(t) =>
 						t.workspace_id === ws.id && (!t.expires_at || Date.parse(t.expires_at) > Date.now())
-				).length
+				).length,
+				firing_alerts: firingAlerts(db, ws.id)
 			});
 		}
 	],
@@ -1608,6 +1610,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...pillarRoutes,
 	...webhookRoutes,
 	...ledgerRoutes,
+	...alertRoutes,
 	...billingRoutes,
 	...platformRoutes,
 

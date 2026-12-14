@@ -9,6 +9,7 @@ import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
 import { seedPlatformDemo, type MockPlatform } from './platform';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
+import type { MockAlerts, MockStatus } from './alerts';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -330,6 +331,10 @@ export type MockDb = {
 	/** Platform billing: plans, plan periods and the platform's invoices (see ./platform). */
 	platform?: MockPlatform;
 	webhook_keys?: Record<string, WebhookSigningKey[]>;
+	/** Alert rules, channels and fired alerts by workspace id (see ./alerts). */
+	alerts?: Record<string, MockAlerts>;
+	/** The status page's incidents. */
+	status?: MockStatus;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
