@@ -25,8 +25,12 @@ export function relativeTime(
 ): string {
 	const diffSeconds = Math.round((new Date(iso).getTime() - now) / 1000);
 	const abs = Math.abs(diffSeconds);
-	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style });
-	if (abs < 45) return rtf.format(0, 'second');
+	if (abs < 45) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'second');
+	// The short form keeps its numbers ("1 wk ago"): "last wk" is not a word.
+	const rtf = new Intl.RelativeTimeFormat(locale, {
+		numeric: style === 'narrow' ? 'always' : 'auto',
+		style
+	});
 	for (const [unit, seconds] of UNITS) {
 		if (abs >= seconds || unit === 'second') {
 			return rtf.format(Math.round(diffSeconds / seconds), unit);

@@ -29,6 +29,8 @@ describe('relativeTime', () => {
 	it('has a short form for a column of times', () => {
 		expect(relativeTime(ago(52 * 60), NOW, 'en-GB', 'narrow')).toBe('52 min ago');
 		expect(relativeTime(ago(3 * 3600), NOW, 'id-ID', 'narrow')).toBe('3 jam lalu');
+		expect(relativeTime(ago(8 * 24 * 3600), NOW, 'en-GB', 'narrow')).toBe('1 wk ago');
+		expect(relativeTime(ago(10), NOW, 'en-GB', 'narrow')).toBe('now');
 	});
 	it('handles the future', () => {
 		expect(relativeTime(new Date(NOW + 7 * 24 * 3600 * 1000).toISOString(), NOW, 'en-GB')).toBe(
