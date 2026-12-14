@@ -4,14 +4,14 @@
 	import { onMfaSetupRequired } from '#lib/api/client.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { activeItem, railNav, shortcutTarget } from '#lib/features/shell/nav.js';
+	import { inArea, placeNav, shortcutTarget } from '#lib/features/shell/nav.js';
+	import { pulse } from '#lib/features/shell/pulse.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Snippet } from 'svelte';
 	import AppHeader from './AppHeader.svelte';
-	import Rail from './Rail.svelte';
-	import Subnav from './Subnav.svelte';
+	import Sidebar from './Sidebar.svelte';
 
 	let { children }: { children: Snippet } = $props();
 	const shell = useShell();
@@ -25,6 +25,8 @@
 	const loadToaster = () => import('#lib/components/ui/sonner/sonner.svelte');
 	const loadTooltips = () => import('#lib/components/common/TooltipLayer.svelte');
 	const loadMfaDialog = () => import('./MfaSetupDialog.svelte');
+	// Asks three pillars for their numbers: only inside a project, and after the page itself.
+	const loadVital = () => import('./VitalLine.svelte');
 	let paletteWanted = $state(false);
 	let menuWanted = $state(false);
 	let toasterWanted = $state(false);
@@ -37,7 +39,7 @@
 	/** Typing, or inside something that has its own keys: single letters are not shortcuts there. */
 	const BUSY =
 		'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [role="listbox"], [role="textbox"]';
-	// `G` then a letter goes to an area of the rail (the letter shows beside its name).
+	// `G` then a letter goes to an area of the sidebar (the command palette shows the letters).
 	let leaderAt = 0;
 
 	function onkeydown(event: KeyboardEvent) {
@@ -76,10 +78,18 @@
 		enabled: showApprovals
 	}));
 	const pending = $derived(showApprovals ? (summary.data?.pending_approvals ?? 0) : 0);
-	// Two levels at most: the rail for the areas of this place, a column for the area's pages.
-	const nav = $derived(railNav(shell, page.url.pathname));
-	const area = $derived(activeItem(nav, page.url.pathname));
-	const paged = $derived(area?.pages ? area : undefined);
+	const nav = $derived(placeNav(shell, page.url.pathname));
+	const project = $derived(shell.workspace && shell.project ? shell.project : undefined);
+	const today = $derived(project ? to.project(shell.workspace!.slug, project.id) : undefined);
+	const onToday = $derived(page.url.pathname === today);
+	// What waits for this person: inside a project what its vital line found, else the
+	// workspace's approvals.
+	const needs = $derived(project ? (pulse.needs ?? 0) : pending);
+	const needsHref = $derived(
+		project ? today : shell.workspace ? to.approvals(shell.workspace.slug) : undefined
+	);
+	// On a phone the sidebar's first five lines are a bar under the page; the menu has them all.
+	const bar = $derived(project ? (nav?.items.slice(0, 5) ?? []) : []);
 
 	// Two-step verification required (WS-04): a short notice while browsing, and the setup right
 	// on top of the page when a change was refused, so nothing typed is lost.
@@ -123,38 +133,63 @@
 >
 	{m.skip_to_content()}
 </a>
-<div class="flex h-dvh flex-col bg-canvas">
-	<AppHeader
-		{nav}
-		{pending}
-		onpalette={openPalette}
-		onpaletteintent={() => void loadPalette()}
-		onmenu={() => {
-			menuWanted = true;
-			menuOpen = true;
-		}}
-		onmenuintent={() => void loadMobileNav()}
-	/>
-	{#if shell.mfaPending && !onSecurity}
-		<!-- Only accounts that still have to set up two-step verification see (and load) this. -->
-		{#await import('./MfaNotice.svelte') then { default: MfaNotice }}
-			<MfaNotice />
-		{/await}
+<div class="shell flex h-dvh bg-canvas">
+	{#if nav}
+		<Sidebar {nav} {pending} class="hidden w-52 shrink-0 border-r border-line lg:flex" />
 	{/if}
-	<div class="flex min-h-0 flex-1">
-		{#if nav}<Rail {nav} {pending} class="hidden lg:block" />{/if}
-		{#if paged}<Subnav area={paged} as="column" />{/if}
+	<div class="shell-body flex min-w-0 flex-1 flex-col">
+		<AppHeader
+			{nav}
+			{needs}
+			{needsHref}
+			onpalette={openPalette}
+			onpaletteintent={() => void loadPalette()}
+			onmenu={() => {
+				menuWanted = true;
+				menuOpen = true;
+			}}
+			onmenuintent={() => void loadMobileNav()}
+		/>
+		{#if shell.mfaPending && !onSecurity}
+			<!-- Only accounts that still have to set up two-step verification see (and load) this. -->
+			{#await import('./MfaNotice.svelte') then { default: MfaNotice }}
+				<MfaNotice />
+			{/await}
+		{/if}
+		{#if project}
+			<!-- The line keeps its room while its code loads, so the page under it never jumps. -->
+			<div class={onToday ? 'min-h-14 shrink-0' : 'min-h-10 shrink-0'}>
+				{#await loadVital() then { default: VitalLine }}
+					{#key project.id}<VitalLine lead={onToday} />{/key}
+				{/await}
+			</div>
+		{/if}
 		<main
 			id="main"
 			bind:this={main}
 			tabindex="-1"
-			class="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface outline-none"
+			class="isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto outline-none"
 		>
-			{#if paged}<Subnav area={paged} as="strip" />{/if}
 			<div bind:this={content} class="page">
 				{@render children()}
 			</div>
 		</main>
+		{#if bar.length > 0}
+			<nav
+				aria-label={m.nav_project_label()}
+				class="grid h-12 shrink-0 auto-cols-fr grid-flow-col border-t border-line px-2 lg:hidden"
+			>
+				{#each bar as item (item.id)}
+					<a
+						href={item.href}
+						aria-current={inArea(item, page.url.pathname) ? 'page' : undefined}
+						class="flex min-w-0 items-center justify-center rounded-md px-1 text-[13px] text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+					>
+						<span class="truncate">{item.label}</span>
+					</a>
+				{/each}
+			</nav>
+		{/if}
 	</div>
 </div>
 

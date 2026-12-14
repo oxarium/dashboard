@@ -1,21 +1,20 @@
 <script lang="ts" module>
 	import NavIcon from '#lib/components/app/NavIcon.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { cn } from '#lib/utils.js';
 
-	/** A crumb of the header: the name of the level, and the way to it. */
-	export const CRUMB =
-		'flex h-7 min-w-0 items-center rounded-md px-1.5 text-[13px] font-medium outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring';
+	const BASE =
+		'flex h-7 items-center rounded-md text-sm outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3';
+
+	/** A name in the header: the level you are in, and the way to its first page. */
+	export const CRUMB = `${BASE} min-w-0 px-1.5 font-semibold`;
 
 	/**
-	 * The switcher beside a crumb: the name is the link, this opens the list. Shared by the
+	 * The switcher beside a name: the name is the link, this opens the list. Shared by the
 	 * lightweight placeholders (LazyMenu) and the real menu triggers, like the two below.
 	 */
-	export const SWITCHER_TRIGGER =
-		'flex h-7 max-w-44 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-[13px] font-medium text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3 aria-expanded:text-foreground';
+	export const SWITCHER_TRIGGER = `${BASE} max-w-44 min-w-7 shrink-0 justify-center gap-1 px-1.5 text-gray-11 hover:text-foreground aria-expanded:text-foreground`;
 
-	export const ENVIRONMENT_TRIGGER =
-		'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3';
+	export const ENVIRONMENT_TRIGGER = `${BASE} max-w-56 min-w-0 gap-1.5 px-1.5`;
 
 	export const ACCOUNT_TRIGGER =
 		'ml-1 flex size-7 items-center justify-center rounded-full bg-gray-4 text-[11px] font-semibold outline-none hover:bg-gray-5 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-5';
@@ -25,10 +24,13 @@
 		return name ? `${label}: ${name}` : label;
 	}
 
+	const kindLabel = (production: boolean) =>
+		production ? m.env_kind_production() : m.env_kind_preview();
+
 	/** "Environment: staging (preview)": the kind shown beside the name is part of the name. */
 	export function environmentLabel(name: string | undefined, production: boolean): string {
 		const label = named(m.switcher_environment(), name);
-		const kind = production ? m.env_kind_production() : m.env_kind_preview();
+		const kind = kindLabel(production);
 		// An environment named "production" already says it.
 		return name && name.toLowerCase() !== kind.toLowerCase() ? `${label} (${kind})` : label;
 	}
@@ -56,25 +58,23 @@
 	></span>
 {/snippet}
 
-<!-- With a name the crumb beside it says it; without one this says what can be picked. -->
+<!-- With a name beside it this is only the control; without one it says what can be picked. -->
 {#snippet switcherContent(placeholder: string | undefined)}
 	{#if placeholder}<span class="truncate pl-0.5">{placeholder}</span>{/if}
 	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0" />
 {/snippet}
 
-<!-- Production is tinted: every change made under it is live. -->
-{#snippet environmentKind(production: boolean)}
-	<span class={cn('tag', production && 'tag-warning')}>
-		{production ? m.env_kind_production() : m.env_kind_preview()}
-	</span>
+<!-- The kind of an environment, in words. An environment named like its kind says it once. -->
+{#snippet environmentKind(name: string, production: boolean)}
+	{@const kind = kindLabel(production)}
+	{#if name.toLowerCase() !== kind.toLowerCase()}
+		<span class="shrink-0 text-[13px] text-gray-11">{kind}</span>
+	{/if}
 {/snippet}
 
-<!-- An environment named like its kind ("production") says it once, as the kind. -->
+<!-- An environment's name is typed (in a command, in an address): monospace. -->
 {#snippet environmentContent(name: string, production: boolean)}
-	{@const kind = production ? m.env_kind_production() : m.env_kind_preview()}
-	{#if name.toLowerCase() !== kind.toLowerCase()}
-		<span class="truncate font-mono text-[12.5px]">{name}</span>
-	{/if}
-	{@render environmentKind(production)}
+	<span class="truncate font-mono text-[13px]">{name}</span>
+	{@render environmentKind(name, production)}
 	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0 text-gray-11" />
 {/snippet}

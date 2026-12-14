@@ -18,7 +18,6 @@
 	import { theme } from '#lib/theme.svelte.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { Command as CommandPrimitive } from 'bits-ui';
-	import NavIcon from './NavIcon.svelte';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CornerDownLeftIcon from '@lucide/svelte/icons/corner-down-left';
 	import LanguagesIcon from '@lucide/svelte/icons/languages';
@@ -60,20 +59,19 @@
 			keywords={[item.label, context]}
 			onSelect={() => go(item.href)}
 		>
-			<NavIcon name={item.icon} />
 			{item.label}
 			{#if item.key}<Command.Shortcut class="uppercase">G {item.key}</Command.Shortcut>{/if}
 		</Command.Item>
-		{#each (item.pages ?? []).flatMap((group) => group.pages).slice(1) as sub (sub.id)}
+		{#each (item.pages ?? []).filter((sub) => sub.href !== item.href) as sub (sub.id)}
 			<Command.Item
 				value="{prefix}-{sub.id}"
 				keywords={[item.label, sub.label, context]}
 				onSelect={() => go(sub.href)}
 			>
-				<NavIcon name={item.icon} />
 				<span class="text-gray-11">{item.label}</span>
 				<span class="text-gray-8" aria-hidden="true">/</span>
 				{sub.label}
+				{#if sub.key}<Command.Shortcut class="uppercase">G {sub.key}</Command.Shortcut>{/if}
 			</Command.Item>
 		{/each}
 	{/each}

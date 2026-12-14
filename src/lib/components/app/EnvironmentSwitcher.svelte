@@ -42,8 +42,8 @@
 			<DropdownMenu.GroupHeading>{m.nav_environments()}</DropdownMenu.GroupHeading>
 			{#each shell.environments as item (item.id)}
 				<DropdownMenu.Item onSelect={() => select(item.name)}>
-					<span class="truncate font-mono text-[12.5px]">{item.name}</span>
-					{@render environmentKind(item.kind === 'production')}
+					<span class="truncate font-mono text-[13px]">{item.name}</span>
+					{@render environmentKind(item.name, item.kind === 'production')}
 					{#if item.id === env?.id}
 						<CheckIcon class="ml-auto" aria-label={m.switcher_current()} />
 					{/if}
