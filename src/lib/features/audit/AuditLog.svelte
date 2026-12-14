@@ -15,6 +15,7 @@
 		ACTION_FILTERS,
 		FLEET_ACTION_FILTERS,
 		actionLabel,
+		auditAgent,
 		auditDetail,
 		auditReason
 	} from './actions';
@@ -152,6 +153,7 @@
 			{#snippet row(event)}
 				{@const detail = auditDetail(event)}
 				{@const reason = auditReason(event)}
+				{@const agent = auditAgent(event)}
 				<div class="flex h-full items-center gap-4 border-b text-[13px]">
 					<span class="w-20 shrink-0 text-gray-11 md:w-32">
 						<RelativeTime iso={event.occurred_at} />
@@ -175,6 +177,19 @@
 								data-tooltip={reason}
 							>
 								<span class="sr-only">{m.change_reason()}:</span>“{reason}”
+							</button>
+						{/if}
+						{#if agent}
+							<!-- What the caller says about itself; the prompt, when given, on hover or focus. -->
+							<button
+								type="button"
+								class="hidden min-w-0 shrink-0 cursor-default truncate rounded-sm text-left text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline"
+								data-tooltip={agent.prompt
+									? `${m.audit_prompt()} (${m.audit_self_reported()}): ${agent.prompt}`
+									: undefined}
+							>
+								{m.audit_agent()}
+								{agent.name ?? ''} ({m.audit_self_reported()})
 							</button>
 						{/if}
 					</span>

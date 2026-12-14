@@ -719,7 +719,12 @@ export function demoDb(): MockDb {
 				action === 'member.role_changed'
 					? { from: 'viewer', to: 'developer' }
 					: action === 'variable.set' && actor.type === 'token' && i % 3 === 1
-						? { reason: 'Update the SMTP password after the provider rotated credentials.' }
+						? {
+								reason: 'Update the SMTP password after the provider rotated credentials.',
+								agent: 'claude-code/2.1',
+								prompt:
+									'The mail provider rotated our SMTP password. Put the new one in production.'
+							}
 						: {}
 		});
 	}

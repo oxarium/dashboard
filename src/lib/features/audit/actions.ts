@@ -205,6 +205,20 @@ export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
 	return parts.join(', ');
 }
 
+/**
+ * Who the caller says it is, and what it says it was asked (`X-Agent-Name`, `X-Agent-Prompt`).
+ * The server stores both as sent and checks neither: show them with "self-reported".
+ */
+export function auditAgent(
+	event: Pick<AuditEvent, 'metadata'>
+): { name: string | null; prompt: string | null } | null {
+	const said = (value: unknown) =>
+		typeof value === 'string' && value.trim() ? value.trim() : null;
+	const name = said(event.metadata.agent);
+	const prompt = said(event.metadata.prompt);
+	return name || prompt ? { name, prompt } : null;
+}
+
 /** The X-Change-Reason the actor gave (an agent's stated intent), if any. */
 export function auditReason(event: Pick<AuditEvent, 'metadata'>): string | null {
 	const reason = event.metadata.reason;

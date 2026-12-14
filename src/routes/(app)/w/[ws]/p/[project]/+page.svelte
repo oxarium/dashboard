@@ -15,7 +15,12 @@
 	import { approvalActionLabel, isRetryApproval } from '#lib/features/approvals/actions.js';
 	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
 	import { refreshAfterDecision } from '#lib/features/approvals/decide.js';
-	import { actionLabel, auditDetail, auditReason } from '#lib/features/audit/actions.js';
+	import {
+		actionLabel,
+		auditAgent,
+		auditDetail,
+		auditReason
+	} from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
 	import type { Deployment } from '#lib/features/compute/api.js';
@@ -400,6 +405,11 @@
 	<dt class={TERM}>{term}</dt>
 {/snippet}
 
+<!-- What the caller says about itself: the server stores it as sent and does not check it. -->
+{#snippet said(term: string)}
+	<dt class={TERM}>{term}<span class="block text-xs">{m.audit_self_reported()}</span></dt>
+{/snippet}
+
 {#if openNeed}
 	{@const approval = openNeed.approval}
 	{@const r = approval.resource}
@@ -450,6 +460,7 @@
 {/if}
 
 {#snippet eventFacts(event: AuditEvent, detail: string, reason: string | null)}
+	{@const agent = auditAgent(event)}
 	<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
 		{#if event.resource?.name}
 			{@render fact(m.inspector_what())}
@@ -469,6 +480,14 @@
 		{#if reason}
 			{@render fact(m.change_reason())}
 			<dd class="break-words">{reason}</dd>
+		{/if}
+		{#if agent?.name}
+			{@render said(m.audit_agent())}
+			<dd class="break-words">{agent.name}</dd>
+		{/if}
+		{#if agent?.prompt}
+			{@render said(m.audit_prompt())}
+			<dd class="break-words">{agent.prompt}</dd>
 		{/if}
 		{#if event.ip}
 			{@render fact('IP')}
