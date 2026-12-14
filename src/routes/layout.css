@@ -16,19 +16,19 @@
 
 /* ------------------------------------------------------------------ fonts (self-hosted, subset) */
 @font-face {
-	font-family: 'Inter';
-	src: url('/fonts/inter-wght-400-600-latin.woff2') format('woff2');
+	font-family: 'Plus Jakarta Sans';
+	src: url('/fonts/plus-jakarta-sans-wght-400-600-latin.woff2') format('woff2');
 	font-weight: 400 600;
 	font-style: normal;
 	font-display: swap;
 }
-/* Metric-matched fallback so the swap to Inter does not shift the layout. */
+/* Metric-matched fallback so the swap to Plus Jakarta Sans does not shift the layout. */
 @font-face {
-	font-family: 'Inter Fallback';
+	font-family: 'Jakarta Fallback';
 	src: local('Arial'), local('Helvetica'), local('Liberation Sans');
-	size-adjust: 107.12%;
-	ascent-override: 90.44%;
-	descent-override: 22.52%;
+	size-adjust: 105%;
+	ascent-override: 98.85%;
+	descent-override: 21.14%;
 	line-gap-override: 0%;
 }
 @font-face {
@@ -40,144 +40,152 @@
 }
 
 /* ------------------------------------------------------------------ tokens
-   Flat, in two planes: the canvas (header, rail, second column) and the surface (the page). Lines
-   separate things; only what floats over the page (menus, dialogs, drawers) casts a shadow. One
-   accent (verdigris, the patina of oxidised copper) for the primary action, links and focus;
-   semantic colours only for state. Quiet greys for everything else.
-   Spacing is the 4 px scale: 4 and 8 inside a control, 12 and 16 inside a card, 24 and 32 between
-   sections.
-   Contrast checked against WCAG 2.1 AA with scripts/contrast.mjs (text >= 4.5:1, input borders
-   and focus rings >= 3:1). */
+   Ink on paper. Colour carries state and nothing else: moss is alive, amber waits for you, red
+   is broken, asleep has none. So a calm screen is grey, and anything coloured is worth a look.
+   There is no brand colour: the primary button is solid ink, a link is underlined ink.
+   Three surfaces (sidebar, page, inspector) lie on the same paper, apart by a hairline. Only
+   what floats above them (a menu, a dialog) is a sheet with a shadow.
+   Type: Plus Jakarta Sans for what is read, JetBrains Mono only for what is copied or typed.
+   The colours below are generated (scripts/theme.mjs) and checked against WCAG 2.1 AA
+   (scripts/contrast.mjs: text >= 4.5:1, control borders, focus rings and dots >= 3:1). */
+/* theme:start (node scripts/theme.mjs) */
 :root {
 	color-scheme: light;
-
-	--gray-1: #fcfcfd;
-	--gray-2: #f8f8fa;
-	--gray-3: #f0f0f3;
-	--gray-4: #e8e8ec;
-	--gray-5: #e0e1e6;
-	--gray-6: #d9d9e0;
-	--gray-7: #cdced6;
-	--gray-8: #b9bbc6;
-	--gray-9: #8b8d98;
-	--gray-10: #80838d;
-	--gray-11: #5d616b;
-	--gray-12: #1b1e23;
-
-	--canvas: #f3f3f6;
-	--surface: #fcfcfd;
-	--line: #e3e4e9;
-	--line-strong: #d5d6dd;
-	--placeholder: #6b6e77;
-
-	--accent-9: #0b7a75;
-	--accent-10: #096863;
-	--accent-text: #0a6c68;
-	--accent-subtle: #e4f5f2;
-	--accent-line: #a5d9d2;
-
-	--danger: #c9282d;
-	--danger-text: #c4262b;
-	--danger-subtle: #fff0ef;
-	--success-text: #18794e;
-	--success-subtle: #e6f6ec;
-	--success-solid: #2b9a66;
-	--warning-text: #8a4f00;
-	--warning-subtle: #fff6dc;
-	--warning-line: #f0d084;
-	--warning-solid: #b87503;
-
-	/* Charts: one series, drawn in the accent. */
-	--chart-1: #0a8f88;
-
-	/* Shadows, for what floats: a tight contact shadow and a soft ambient one. */
-	--shade: 24 27 36;
-	--elev-xs: 0 1px 2px rgb(var(--shade) / 0.05);
-	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.06), 0 2px 6px -1px rgb(var(--shade) / 0.05);
-	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.07), 0 8px 18px -6px rgb(var(--shade) / 0.12);
-	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.08), 0 18px 40px -10px rgb(var(--shade) / 0.2);
-	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.12), 0 36px 72px -18px rgb(var(--shade) / 0.3);
-
-	/* shadcn-svelte token mapping */
-	--background: var(--surface);
-	--foreground: var(--gray-12);
-	--popover: #ffffff;
-	--popover-foreground: var(--gray-12);
-	--card: #ffffff;
-	--card-foreground: var(--gray-12);
-	--primary: var(--accent-9);
-	--primary-foreground: #ffffff;
-	--secondary: var(--gray-3);
-	--secondary-foreground: var(--gray-12);
-	--muted: var(--gray-3);
-	--muted-foreground: var(--gray-11);
-	--accent: var(--gray-3);
-	--accent-foreground: var(--gray-12);
-	--destructive: var(--danger);
-	--border: var(--line);
-	--input: var(--gray-9);
-	--ring: var(--accent-9);
+	--paper: #f7f7f5;
+	--sheet: #ffffff;
+	--ink: #1b1d21;
+	--graphite: #666a71;
+	--hairline: #e4e4e0;
+	--gray-1: #f7f7f5;
+	--gray-2: #f1f1ef;
+	--gray-3: #eaebe9;
+	--gray-4: #e3e4e2;
+	--gray-5: #dcdcdb;
+	--gray-6: #d3d3d3;
+	--gray-7: #c6c6c6;
+	--gray-8: #aeafaf;
+	--gray-9: #878889;
+	--gray-10: #77787a;
+	--gray-11: var(--graphite);
+	--gray-12: var(--ink);
+	--line-strong: #d2d3d2;
+	--control: #8e8f90;
+	--ink-hover: #313336;
+	--moss: #2f7a4f;
+	--moss-text: #2b764c;
+	--moss-subtle: #e3eae3;
+	--amber: #b7791f;
+	--amber-text: #945f06;
+	--amber-subtle: #f1eae1;
+	--amber-line: #e0c7a9;
+	--red: #c2412d;
+	--red-text: #bb3a27;
+	--red-subtle: #f4e5e1;
+	--red-button: #c2412d;
 }
-
 .dark {
 	color-scheme: dark;
+	--paper: #26282c;
+	--sheet: #2d2f33;
+	--ink: #ebebe9;
+	--graphite: #93979e;
+	--hairline: #323538;
+	--gray-1: #26282c;
+	--gray-2: #292c30;
+	--gray-3: #2e3034;
+	--gray-4: #333539;
+	--gray-5: #383a3e;
+	--gray-6: #3e4044;
+	--gray-7: #484a4d;
+	--gray-8: #5a5c5f;
+	--gray-9: #7b7d7e;
+	--gray-10: #898a8c;
+	--gray-11: var(--graphite);
+	--gray-12: var(--ink);
+	--line-strong: #3f4144;
+	--control: #77797b;
+	--ink-hover: #d5d5d4;
+	--moss: #78b58d;
+	--moss-text: #78b58d;
+	--moss-subtle: #333c3a;
+	--amber: #cf9956;
+	--amber-text: #cf9956;
+	--amber-subtle: #3e3934;
+	--amber-line: #685540;
+	--red: #f17f6b;
+	--red-text: #f3826d;
+	--red-subtle: #443636;
+	--red-button: #c84632;
+}
+/* theme:end */
 
-	--gray-1: #0e0f11;
-	--gray-2: #17181b;
-	--gray-3: #1f2124;
-	--gray-4: #26292d;
-	--gray-5: #2d3035;
-	--gray-6: #363a40;
-	--gray-7: #43484f;
-	--gray-8: #5a616a;
-	--gray-9: #6b717a;
-	--gray-10: #797e88;
-	--gray-11: #b1b5bc;
-	--gray-12: #edeef0;
+/* The names the components use, as roles of the palette above (the same in both themes). */
+:root {
+	--canvas: var(--paper);
+	--surface: var(--paper);
+	--line: var(--hairline);
+	--placeholder: var(--graphite);
 
-	--canvas: #0a0b0c;
-	--surface: #131416;
-	--line: #25282c;
-	--line-strong: #32363b;
-	--placeholder: #838791;
+	--accent-9: var(--ink);
+	--accent-10: var(--ink-hover);
+	--accent-text: var(--ink);
+	--accent-subtle: var(--gray-3);
+	--accent-line: var(--line-strong);
 
-	--accent-9: #0c746e;
-	--accent-10: #0e8079;
-	--accent-text: #56cfc2;
-	--accent-subtle: #0d2b2a;
-	--accent-line: #175751;
+	--danger: var(--red-button);
+	--danger-text: var(--red-text);
+	--danger-subtle: var(--red-subtle);
+	--success-text: var(--moss-text);
+	--success-subtle: var(--moss-subtle);
+	--success-solid: var(--moss);
+	--warning-text: var(--amber-text);
+	--warning-subtle: var(--amber-subtle);
+	--warning-line: var(--amber-line);
+	--warning-solid: var(--amber);
 
-	--danger: #cc2d32;
-	--danger-text: #ff9592;
-	--danger-subtle: #3a1318;
-	--success-text: #3dd68c;
-	--success-subtle: #122b20;
-	--success-solid: #30a46c;
-	--warning-text: #f1a10d;
-	--warning-subtle: #2a1f08;
-	--warning-line: #5c4813;
-	--warning-solid: #e39a0b;
+	/* Charts: one series, drawn in ink. */
+	--chart-1: var(--ink);
 
-	--chart-1: #2ab3a6;
+	/* One shadow, for what floats above the surfaces. */
+	--shade: 27 29 33;
+	--elev-xs: 0 0 #0000;
+	--elev-sm: 0 0 #0000;
+	--elev-md: 0 2px 6px -2px rgb(var(--shade) / 0.1), 0 10px 24px -8px rgb(var(--shade) / 0.16);
+	--elev-lg: var(--elev-md);
+	--elev-xl: 0 4px 10px -4px rgb(var(--shade) / 0.12), 0 24px 48px -16px rgb(var(--shade) / 0.24);
 
+	/* shadcn-svelte token mapping */
+	--background: var(--paper);
+	--foreground: var(--ink);
+	--popover: var(--sheet);
+	--popover-foreground: var(--ink);
+	--card: var(--paper);
+	--card-foreground: var(--ink);
+	--primary: var(--ink);
+	--primary-foreground: var(--paper);
+	--secondary: var(--gray-3);
+	--secondary-foreground: var(--ink);
+	--muted: var(--gray-3);
+	--muted-foreground: var(--graphite);
+	--accent: var(--gray-3);
+	--accent-foreground: var(--ink);
+	--destructive: var(--red-button);
+	--border: var(--hairline);
+	--input: var(--control);
+	--ring: var(--ink);
+}
+.dark {
 	--shade: 0 0 0;
-	--elev-xs: 0 1px 2px rgb(var(--shade) / 0.4);
-	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.45), 0 2px 8px -1px rgb(var(--shade) / 0.35);
-	--elev-md: 0 2px 4px -1px rgb(var(--shade) / 0.5), 0 10px 22px -6px rgb(var(--shade) / 0.55);
-	--elev-lg: 0 4px 10px -2px rgb(var(--shade) / 0.5), 0 20px 44px -10px rgb(var(--shade) / 0.7);
-	--elev-xl: 0 8px 18px -6px rgb(var(--shade) / 0.55), 0 40px 80px -18px rgb(var(--shade) / 0.8);
-
-	--popover: #1a1c1f;
-	--card: #17181b;
-	--input: #666d77;
-	--ring: var(--accent-text);
+	--elev-md: 0 2px 6px -2px rgb(var(--shade) / 0.4), 0 10px 24px -8px rgb(var(--shade) / 0.5);
+	--elev-xl: 0 4px 10px -4px rgb(var(--shade) / 0.45), 0 24px 48px -16px rgb(var(--shade) / 0.6);
 }
 
 @theme inline {
-	--font-sans: 'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Plus Jakarta Sans', 'Jakarta Fallback', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-	/* Type scale: 12 / 13 / 14 (body) / 16 / 18 / 22 (page title) / 28 (figures). */
+	/* Type scale: 12 small / 13 secondary / 14 body / 16 section / 20 the vital line / 28 a title
+	   that stands alone (sign-in). Weights: 400 read, 500 what a row is about, 600 where you are. */
 	--text-xs: 12px;
 	--text-xs--line-height: 16px;
 	--text-sm: 13px;
@@ -186,20 +194,22 @@
 	--text-base--line-height: 20px;
 	--text-lg: 16px;
 	--text-lg--line-height: 24px;
-	--text-xl: 18px;
-	--text-xl--line-height: 26px;
+	--text-xl: 20px;
+	--text-xl--line-height: 28px;
+	--text-xl--letter-spacing: -0.01em;
 	--text-2xl: 22px;
 	--text-2xl--line-height: 28px;
-	--text-2xl--letter-spacing: -0.02em;
+	--text-2xl--letter-spacing: -0.015em;
 	--text-3xl: 28px;
 	--text-3xl--line-height: 34px;
-	--text-3xl--letter-spacing: -0.025em;
+	--text-3xl--letter-spacing: -0.02em;
 
+	/* 6 px for a control, 10 px for what floats (menu, dialog, sheet). Rows and surfaces: none. */
 	--radius-sm: 4px;
 	--radius-md: 6px;
-	--radius-lg: 8px;
+	--radius-lg: 6px;
 	--radius-xl: 10px;
-	--radius-2xl: 14px;
+	--radius-2xl: 10px;
 
 	--shadow-xs: var(--elev-xs);
 	--shadow-sm: var(--elev-sm);
@@ -208,9 +218,7 @@
 	--shadow-xl: var(--elev-xl);
 
 	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-	--animate-rise: rise 0.22s var(--ease-out) both;
 	--animate-shimmer: shimmer 1.6s linear infinite;
-	--animate-beat: beat 2.4s ease-out infinite;
 
 	--color-gray-1: var(--gray-1);
 	--color-gray-2: var(--gray-2);
@@ -224,6 +232,13 @@
 	--color-gray-10: var(--gray-10);
 	--color-gray-11: var(--gray-11);
 	--color-gray-12: var(--gray-12);
+	--color-paper: var(--paper);
+	--color-sheet: var(--sheet);
+	--color-ink: var(--ink);
+	--color-graphite: var(--graphite);
+	--color-moss: var(--moss);
+	--color-amber: var(--amber);
+	--color-red: var(--red);
 	--color-canvas: var(--canvas);
 	--color-surface: var(--surface);
 	--color-line: var(--line);
@@ -265,25 +280,9 @@
 	--color-ring: var(--ring);
 }
 
-@keyframes rise {
-	from {
-		opacity: 0;
-		transform: translateY(4px);
-	}
-}
 @keyframes shimmer {
 	to {
 		background-position: -200% 0;
-	}
-}
-/* A slow ring leaving a status dot: "this is live". */
-@keyframes beat {
-	0% {
-		box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
-	}
-	70%,
-	100% {
-		box-shadow: 0 0 0 6px transparent;
 	}
 }
 
@@ -293,7 +292,7 @@
 /* A panel on the page: tables, forms, tiles. */
 @utility card {
 	border: 1px solid var(--line);
-	border-radius: var(--radius-xl);
+	border-radius: var(--radius-lg);
 	background-color: var(--card);
 }
 /* A card that is a link or button: its line answers the pointer. */
@@ -312,7 +311,7 @@
 /* Quiet placeholder where content will be: empty lists, notes. */
 @utility hollow {
 	border: 1px dashed var(--line-strong);
-	border-radius: var(--radius-xl);
+	border-radius: var(--radius-lg);
 }
 /* Floating layer: menus, popovers, dialogs. */
 @utility overlay {
@@ -320,106 +319,134 @@
 	background-color: var(--popover);
 	box-shadow: var(--elev-lg);
 }
-/* Names a group or a metric: small uppercase monospace. Regular text everywhere else. */
-@utility eyebrow {
-	font-family: var(--font-mono);
-	font-size: 11px;
-	line-height: 16px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--gray-11);
-}
-/* A kind or a state as one word beside a name: production, preview, paid. */
-@utility tag {
-	display: inline-flex;
-	height: 18px;
+/* A state as a dot. Its colour is the state; a hollow one is asleep. Always beside its word. */
+@utility dot {
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
 	flex-shrink: 0;
-	align-items: center;
-	border: 1px solid var(--line-strong);
 	border-radius: 999px;
-	padding-inline: 6px;
-	font-family: var(--font-mono);
-	font-size: 10.5px;
-	font-weight: 500;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--gray-11);
+	background-color: currentColor;
 }
-@utility tag-warning {
-	border-color: var(--warning-line);
-	background-color: var(--warning-subtle);
-	color: var(--warning-text);
+@utility dot-hollow {
+	background-color: transparent;
+	box-shadow: inset 0 0 0 1.5px currentColor;
 }
 /* ------------------------------------------------------------------ shell */
 @layer components {
-	/* The rail keeps 3.5rem of the layout. Its panel opens to 14rem over the page when the mode
-	   allows it, so nothing beside it moves; only "expanded" takes the room for good. */
-	.rail {
-		position: relative;
-		z-index: 20;
-		width: 3.5rem;
-		flex-shrink: 0;
-	}
-	.rail-panel {
-		position: absolute;
-		inset-block: 0;
-		left: 0;
-		width: 3.5rem;
-		overflow: hidden auto;
-		border-right: 1px solid var(--line);
-		background-color: var(--canvas);
-		transition:
-			width 0.15s var(--ease-out),
-			box-shadow 0.15s var(--ease-out);
-	}
-	.rail:is([data-mode='expanded'], [data-mode='pinned']),
-	.rail[data-mode='expanded'] .rail-panel {
-		width: 14rem;
-	}
-	.rail[data-mode='hover']
-		.rail-panel:is(:hover, :has(:focus-visible), :has([aria-expanded='true'])) {
-		width: 14rem;
-		box-shadow: var(--elev-lg);
-		transition-delay: 0.05s;
-	}
-	/* Inside the phone menu: part of the drawer, as wide as it. */
-	.rail[data-mode='pinned'] {
-		width: 100%;
-		& .rail-panel {
-			position: static;
-			width: 100%;
-			height: 100%;
-			border: 0;
+	/* One left edge: the project's name, the vital line, a page's name, its sections and its rows
+	   all start on it. State dots hang left of it, in the gutter. */
+	.shell {
+		--edge: 1.5rem;
+		@media (width >= 64rem) {
+			--edge: 2rem;
 		}
+	}
+	/* The third surface: what is selected, beside the page. It takes its room from the page, so
+	   the list stays in view; on a phone it is a full sheet over it. */
+	.inspector {
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--paper);
+		outline: none;
+		@media (width >= 64rem) {
+			left: auto;
+			width: 25rem;
+			border-left: 1px solid var(--line);
+		}
+	}
+	@media (width >= 64rem) {
+		.shell:has(.inspector) .shell-body {
+			margin-right: 25rem;
+		}
+	}
+	.hang {
+		position: absolute;
+		top: 50%;
+		left: -1.125rem;
+		translate: 0 -50%;
 	}
 
-	/* A page: centred, with air. One that fills the screen (a table, an editor) says so by
-	   having a `.fill` root, and then lays itself out edge to edge. */
+	/* A page: its row of name, sections and action on top, then the content, from the left edge.
+	   One that fills the screen (a table, an editor) says so with a `.fill` root and then lays
+	   itself out edge to edge under the row. */
 	.page {
-		margin-inline: auto;
+		--top: 1.5rem;
+		display: grid;
 		width: 100%;
-		max-width: 76rem;
-		padding: 1.5rem 1rem 3rem;
-		@media (width >= 40rem) {
-			padding-inline: 1.5rem;
+		grid-template-columns: var(--edge) minmax(0, 76rem) minmax(var(--edge), 1fr);
+		align-content: start;
+		padding-block: var(--top) 4rem;
+		> * {
+			grid-column: 2;
+			min-width: 0;
 		}
-		@media (width >= 64rem) {
-			padding: 2rem 2rem 4rem;
+		> :is(a, button, span) {
+			justify-self: start;
 		}
 		&:has(> .fill) {
+			--top: 0rem;
 			display: flex;
 			min-height: 0;
-			max-width: none;
 			flex: 1;
 			flex-direction: column;
 			padding: 0;
 		}
+	}
+	.page > .bar {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		display: flex;
+		min-height: 2.75rem;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 1.5rem;
+		grid-column: 1 / -1;
+		margin-block: calc(-1 * var(--top)) var(--top);
+		/* The line is drawn inside the row, so the current section's own line can lie on it. */
+		box-shadow: inset 0 -1px 0 var(--line);
+		background-color: var(--paper);
+		padding-inline: var(--edge);
 	}
 	.fill {
 		display: flex;
 		min-height: 0;
 		flex: 1;
 		flex-direction: column;
+	}
+	/* A section of a page as a link in its row. Where you are: ink, and a line on the hairline. */
+	.tab {
+		position: relative;
+		display: inline-flex;
+		height: 2.75rem;
+		align-items: center;
+		white-space: nowrap;
+		color: var(--graphite);
+		outline: none;
+		&:hover {
+			color: var(--ink);
+		}
+		&:focus-visible {
+			text-decoration: underline;
+			text-underline-offset: 4px;
+		}
+		&[aria-current='page'] {
+			color: var(--ink);
+			font-weight: 500;
+			&::after {
+				content: '';
+				position: absolute;
+				inset-inline: 0;
+				bottom: 0;
+				height: 2px;
+				background-color: var(--ink);
+			}
+		}
 	}
 }
 
@@ -440,22 +467,27 @@
 	}
 	body {
 		@apply bg-canvas font-sans text-base text-foreground;
-		font-feature-settings: 'calt', 'cv11';
+		/* Every number lines up with the one above it. */
+		font-variant-numeric: tabular-nums;
+		/* Plus Jakarta Sans has a narrow space (0.17 em); small text needs a little more. */
+		word-spacing: 0.09em;
 	}
 	::placeholder {
 		color: var(--placeholder);
 		opacity: 1;
 	}
 	::selection {
-		background: color-mix(in oklab, var(--accent-9) 25%, transparent);
+		background: color-mix(in oklab, var(--ink) 16%, transparent);
 	}
 	:focus-visible {
 		outline-color: var(--ring);
 	}
 	code,
 	kbd,
+	pre,
 	.font-mono {
 		font-feature-settings: 'zero';
+		word-spacing: 0;
 	}
 	table,
 	.tabular-nums {

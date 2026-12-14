@@ -5,12 +5,13 @@ import { readFile } from 'node:fs/promises';
 
 const css = await readFile(new URL('../src/routes/layout.css', import.meta.url), 'utf8');
 
+/** Every block of a selector, merged (the generated palette, then the roles that name it). */
 function block(selector) {
-	const start = css.indexOf(`${selector} {`);
-	const body = css.slice(start, css.indexOf('\n}', start));
-	return Object.fromEntries(
-		[...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])
-	);
+	const tokens = {};
+	const pattern = new RegExp(`^${selector.replace('.', '\\.')} \\{\\n([\\s\\S]*?)\\n\\}`, 'gm');
+	for (const [, body] of css.matchAll(pattern))
+		for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
+	return tokens;
 }
 const light = block(':root');
 const dark = { ...light, ...block('.dark') };
@@ -54,7 +55,7 @@ const PAIRS = [
 	['--danger-text', '--surface', 4.5],
 	['--danger-text', '--card', 4.5],
 	['--danger-text', '--danger-subtle', 4.5],
-	['--primary-foreground', '--danger', 4.5],
+	['#ffffff', '--danger', 4.5],
 	['--success-text', '--surface', 4.5],
 	['--success-text', '--card', 4.5],
 	['--success-text', '--success-subtle', 4.5],
@@ -67,7 +68,14 @@ const PAIRS = [
 	['--ring', '--canvas', 3],
 	['--success-solid', '--card', 3],
 	['--warning-solid', '--card', 3],
-	['--danger', '--card', 3]
+	['--danger', '--card', 3],
+	['--gray-11', '--sheet', 4.5],
+	['--moss', '--paper', 3],
+	['--amber', '--paper', 3],
+	['--red', '--paper', 3],
+	['--moss', '--sheet', 3],
+	['--amber', '--sheet', 3],
+	['--red', '--sheet', 3]
 ];
 
 let failed = 0;
@@ -76,7 +84,7 @@ for (const [name, tokens] of [
 	['dark', dark]
 ]) {
 	for (const [fg, bg, min] of PAIRS) {
-		const value = ratio(resolve(tokens, tokens[fg]), resolve(tokens, tokens[bg]));
+		const value = ratio(resolve(tokens, tokens[fg] ?? fg), resolve(tokens, tokens[bg] ?? bg));
 		const ok = value >= min;
 		if (!ok) failed += 1;
 		if (!ok || process.argv.includes('--all'))
