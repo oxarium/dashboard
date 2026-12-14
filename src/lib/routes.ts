@@ -1,6 +1,8 @@
 import { resolve } from '$app/paths';
 import type { Path, ResolvedPathname } from '$app/types';
 
+type DbTab = 'tables' | 'sql' | 'backups' | 'settings';
+
 /** Typed URL builders. Every in-app link goes through these (base path aware). */
 export const to = {
 	home: () => resolve(''),
@@ -50,9 +52,15 @@ export const to = {
 		}),
 	variables: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/variables', { ws, project, env }),
-	database: (ws: string, project: string, env: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/env/[env]/database/[[tab=dbtab]]', { ws, project, env }),
-	workspaceDatabase: (ws: string) => resolve('/(app)/w/[ws]/database/[[tab=dbtab]]', { ws }),
+	database: (ws: string, project: string, env: string, tab?: DbTab) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/database/[[tab=dbtab]]', {
+			ws,
+			project,
+			env,
+			...(tab ? { tab } : {})
+		}),
+	workspaceDatabase: (ws: string, tab?: DbTab) =>
+		resolve('/(app)/w/[ws]/database/[[tab=dbtab]]', { ws, ...(tab ? { tab } : {}) }),
 	// Servers area (instance operators)
 	servers: () => resolve('/(app)/servers'),
 	nodes: () => resolve('/(app)/servers/nodes'),
