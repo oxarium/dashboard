@@ -1,46 +1,45 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import type { DatabaseStatus, Environment } from '#lib/api/types.js';
+	import { describeError } from '#lib/api/errors.js';
+	import type { Approval, AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
-	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import Inspector from '#lib/components/common/Inspector.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
-	import Sparkline from '#lib/components/charts/Sparkline.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
-	import { analyticsQuery } from '#lib/features/analytics/api.js';
-	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
-	import { approvalsQuery } from '#lib/features/approvals/api.js';
-	import { actionLabel, auditDetail } from '#lib/features/audit/actions.js';
+	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
+	import { approvalActionLabel, isRetryApproval } from '#lib/features/approvals/actions.js';
+	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
+	import { refreshAfterDecision } from '#lib/features/approvals/decide.js';
+	import { actionLabel, auditDetail, auditReason } from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
-	import { IN_FLIGHT, type Deployment } from '#lib/features/compute/api.js';
+	import type { Deployment } from '#lib/features/compute/api.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
-	import { databaseStatusView, statusMessageText } from '#lib/features/databases/status.js';
+	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
-	import CreateEnvironmentDialog from '#lib/features/environments/CreateEnvironmentDialog.svelte';
-	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
-	import type { StatusView, Tone } from '#lib/features/fleet/status.js';
-	import { bytes } from '#lib/features/fleet/units.js';
-	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
-	import QueryError from '#lib/components/common/QueryError.svelte';
-	import { rememberEnvironment } from '#lib/features/shell/current-env.svelte.js';
-	import { compactMoney, compactNumber, change, formatNumber } from '#lib/i18n/format.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { needsOf, needTone, type Need } from '#lib/features/today/model.js';
+	import { dateTime, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to } from '#lib/routes.js';
+	import { to, withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-	import ChartIcon from '@lucide/svelte/icons/chart-no-axes-column';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import CpuIcon from '@lucide/svelte/icons/cpu';
-	import DatabaseIcon from '@lucide/svelte/icons/database';
-	import FingerprintIcon from '@lucide/svelte/icons/fingerprint-pattern';
-	import PlusIcon from '@lucide/svelte/icons/plus';
-	import WalletIcon from '@lucide/svelte/icons/wallet';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { onDestroy } from 'svelte';
+	import { toast } from 'svelte-sonner';
+	import { SvelteMap } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
 
+	/**
+	 * Today: what needs you, then what changed. The vital line above (the shell draws it) is the
+	 * page's headline. A row acts where it is; choosing one opens it beside the list, and the
+	 * address holds which (`?open=`).
+	 */
 	let { data }: PageProps = $props();
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
@@ -48,16 +47,13 @@
 	const env = $derived(shell.environment);
 	const admin = $derived(shell.can('admin'));
 	const developer = $derived(shell.can('developer'));
+	const here = $derived(to.project(ws.slug, project.id));
 
-	// One request answers compute and the databases of every environment (`null` or empty for a
-	// part the server does not have). The pillars below it ask only if the server has them.
+	// The same requests as the vital line: asked once, answered from the cache.
 	const summary = createQuery(() => ({
 		...projectSummaryQuery(data.projectId, env?.id),
 		enabled: Boolean(env)
 	}));
-	const compute = $derived(summary.data?.compute ?? null);
-	/** The newest deployment when it is not the one that runs: in flight, or failed. */
-	const lastDeployment = $derived(compute?.latest_deployment ?? null);
 	const auth = createQuery(() => ({
 		...projectAuthQuery(data.projectId),
 		enabled: shell.has('auth')
@@ -66,11 +62,6 @@
 		...billingSummaryQuery(data.projectId, env?.id),
 		enabled: shell.has('billing')
 	}));
-	const analytics = createQuery(() => ({
-		...analyticsQuery(data.projectId, '7d'),
-		enabled: shell.has('analytics')
-	}));
-	const counting = $derived(analytics.data?.enabled === true && analytics.data.receiving);
 	const approvals = createInfiniteQuery(() => ({
 		...approvalsQuery(ws.id, 'pending', data.projectId),
 		enabled: shell.has('approvals') && admin
@@ -80,440 +71,413 @@
 		enabled: shell.has('audit') && admin
 	}));
 
-	const databaseByEnv = $derived(
-		new Map((summary.data?.databases ?? []).map((db) => [db.environment_id, db] as const))
+	const needs = $derived(
+		needsOf({
+			summary: summary.data,
+			approvals: (approvals.data?.pages.flatMap((p) => p.data) ?? []).filter(
+				(a) => a.resource.project_id === data.projectId
+			),
+			awaitingReview: admin ? (billing.data?.awaiting_review ?? 0) : 0
+		})
 	);
-	const database = $derived(summary.data?.database ?? null);
-	// The summary types codes as plain strings; they are the same codes as on the pillar's page.
+	const events = $derived((activity.data?.pages[0]?.data ?? []).slice(0, 12));
+	const signups = $derived(auth.data?.users.new_7d ?? 0);
+	const settled = $derived(!env || !summary.isPending);
+
+	/** Where a need that is not a decision is looked at. */
+	function place(need: Need): ResolvedPathname {
+		const name = env?.name ?? '';
+		switch (need.kind) {
+			case 'database':
+				return to.database(ws.slug, project.id, name);
+			case 'services':
+				return to.compute(ws.slug, project.id, name);
+			case 'deploy':
+				return to.compute(ws.slug, project.id, name, 'deployments');
+			case 'payments':
+				return to.projectBilling(ws.slug, project.id, 'payments');
+			case 'approval':
+				return withQuery(here, { open: need.id });
+		}
+	}
 	type DeploymentFailure = Deployment['status_message'];
-	const databaseView = (status: string) => databaseStatusView(status as DatabaseStatus);
-	const waiting = $derived(
-		(approvals.data?.pages.flatMap((p) => p.data) ?? []).filter(
-			(a) => a.resource.project_id === data.projectId
-		)
-	);
-	const events = $derived((activity.data?.pages[0]?.data ?? []).slice(0, 6));
+	function title(need: Exclude<Need, { kind: 'approval' }>): {
+		text: string;
+		detail: string | null;
+	} {
+		switch (need.kind) {
+			case 'database':
+				return { text: m.today_database_failed(), detail: statusMessageText(need.message) };
+			case 'services':
+				return { text: m.today_services_failed({ count: need.count }), detail: null };
+			case 'deploy':
+				return {
+					text: m.today_deploy_failed({ number: need.number }),
+					detail: deploymentFailure(need.message as DeploymentFailure)
+				};
+			case 'payments':
+				return { text: m.overview_next_review({ count: need.count }), detail: null };
+		}
+	}
 
-	type Tile = {
-		id: string;
-		name: string;
-		icon: typeof CpuIcon;
-		href: ResolvedPathname;
-		available: boolean;
-		loading: boolean;
-		/** The headline number with its unit. Undefined = nothing there yet. */
-		figure?: string | undefined;
-		unit?: string | undefined;
-		/** Said instead of a figure when there is none. */
-		empty: string;
-		/** One line under the figure: a state, or a period with its change. */
-		status?: StatusView | undefined;
-		note?: string | undefined;
-		delta?: string | null | undefined;
-		trend?: number[] | undefined;
-	};
-
-	const tiles = $derived.by<Tile[]>(() => {
-		const slug = ws.slug;
-		const envName = env?.name ?? '';
-		const home = to.project(slug, project.id);
-
-		const services = compute?.services ?? 0;
-		const computeStatus: StatusView | undefined =
-			!compute || services === 0
-				? undefined
-				: compute.failed > 0
-					? { tone: 'danger', label: m.overview_compute_failed({ count: compute.failed }) }
-					: lastDeployment && IN_FLIGHT.has(lastDeployment.status)
-						? { tone: 'progress', label: m.overview_compute_deploying() }
-						: lastDeployment?.status === 'failed'
-							? { tone: 'danger', label: m.overview_compute_deploy_failed() }
-							: compute.running > 0
-								? { tone: 'success', label: m.overview_compute_running({ count: compute.running }) }
-								: { tone: 'idle', label: m.overview_compute_sleeping({ count: compute.sleeping }) };
-
-		const revenue = billing.data?.revenue;
-		const totals = analytics.data?.totals;
-		return [
-			{
-				id: 'compute',
-				name: m.nav_compute(),
-				icon: CpuIcon,
-				href: env ? to.compute(slug, project.id, envName) : home,
-				available: shell.has('compute'),
-				loading: summary.isPending,
-				figure: services > 0 ? formatNumber(services) : undefined,
-				unit: m.overview_compute_services(),
-				empty: m.overview_compute_empty(),
-				status: computeStatus
-			},
-			{
-				id: 'database',
-				name: m.nav_database(),
-				icon: DatabaseIcon,
-				href: env ? to.database(slug, project.id, envName) : home,
-				available: shell.has('databases'),
-				loading: summary.isPending,
-				figure: database ? bytes(database.size_bytes ?? 0) : undefined,
-				unit: database ? m.overview_db_quota({ quota: bytes(database.quota_bytes) }) : undefined,
-				empty: m.overview_no_database(),
-				status: database ? databaseView(database.status) : undefined
-			},
-			{
-				id: 'auth',
-				name: m.nav_auth(),
-				icon: FingerprintIcon,
-				href: to.projectAuth(slug, project.id),
-				available: shell.has('auth'),
-				loading: auth.isPending,
-				figure: auth.data?.users.total ? formatNumber(auth.data.users.total) : undefined,
-				unit: m.overview_auth_users(),
-				empty: m.overview_auth_empty(),
-				note: auth.data ? m.overview_auth_new({ count: auth.data.users.new_7d }) : undefined
-			},
-			{
-				id: 'billing',
-				name: m.nav_billing(),
-				icon: WalletIcon,
-				href: to.projectBilling(slug, project.id),
-				available: shell.has('billing'),
-				loading: billing.isPending,
-				figure:
-					revenue && revenue.last_30d > 0
-						? compactMoney(revenue.last_30d, billing.data!.currency)
-						: undefined,
-				// Payments that were all refunded leave no revenue; "no payments" would be untrue.
-				empty:
-					billing.data && billing.data.connections.length === 0
-						? m.overview_billing_no_connection()
-						: billing.data && billing.data.payments.paid_30d > 0
-							? m.overview_billing_no_revenue()
-							: m.overview_billing_empty(),
-				note: m.overview_billing_period(),
-				delta: revenue ? change(revenue.last_30d, revenue.previous_30d) : undefined,
-				trend: revenue && revenue.last_30d > 0 ? billing.data!.daily : undefined
-			},
-			{
-				id: 'analytics',
-				name: m.nav_analytics(),
-				icon: ChartIcon,
-				href: to.projectAnalytics(slug, project.id),
-				available: shell.has('analytics'),
-				loading: analytics.isPending,
-				// Old numbers of a project that turned counting off are not "now".
-				figure: counting && totals ? compactNumber(totals.visitors) : undefined,
-				unit: m.overview_analytics_visitors(),
-				empty: m.overview_analytics_empty(),
-				note: m.overview_analytics_period(),
-				delta:
-					counting && totals
-						? change(totals.visitors, analytics.data!.previous.visitors)
-						: undefined,
-				trend: counting ? analytics.data!.series.map((point) => point.visitors) : undefined
-			}
-		];
-	});
-
-	/** The one thing most worth doing now. Problems first, then the next step of setting up. */
-	type Step = {
-		tone: Tone;
-		title: string;
-		detail?: string | null;
-		href: ResolvedPathname;
-		action: string;
-	};
-	const next = $derived.by<Step | null>(() => {
-		const slug = ws.slug;
-		if (!env) return null;
-		if (database?.status === 'failed')
+	/** The first step of a project that has nothing yet: an invitation, not a state. */
+	const start = $derived.by<{ text: string; href: ResolvedPathname; action: string } | null>(() => {
+		if (!env || !developer || !summary.data) return null;
+		if (summary.data.compute?.services === 0)
 			return {
-				tone: 'danger',
-				title: m.overview_next_database_failed({ env: env.name }),
-				detail: statusMessageText(database.status_message),
-				href: to.database(slug, project.id, env.name),
+				text: m.overview_next_deploy({ env: env.name }),
+				href: to.compute(ws.slug, project.id, env.name),
 				action: m.overview_next_open()
 			};
-		if (lastDeployment?.status === 'failed')
+		if (shell.has('databases') && !summary.data.database)
 			return {
-				tone: 'danger',
-				title: m.overview_next_deploy_failed({ env: env.name }),
-				detail: deploymentFailure(lastDeployment.status_message as DeploymentFailure),
-				href: to.compute(slug, project.id, env.name, 'deployments'),
-				action: m.overview_next_open()
-			};
-		if (admin && (billing.data?.awaiting_review ?? 0) > 0)
-			return {
-				tone: 'warning',
-				title: m.overview_next_review({ count: billing.data!.awaiting_review }),
-				href: to.projectBilling(slug, project.id),
-				action: m.overview_review()
-			};
-		if (!developer) return null;
-		if (compute?.services === 0)
-			return {
-				tone: 'neutral',
-				title: m.overview_next_deploy({ env: env.name }),
-				href: to.compute(slug, project.id, env.name),
-				action: m.overview_next_open()
-			};
-		if (shell.has('databases') && summary.isSuccess && !database)
-			return {
-				tone: 'neutral',
-				title: m.overview_next_database({ env: env.name }),
-				href: to.database(slug, project.id, env.name),
+				text: m.overview_next_database({ env: env.name }),
+				href: to.database(ws.slug, project.id, env.name),
 				action: m.db_create()
-			};
-		if (shell.has('variables') && env.variables_count === 0)
-			return {
-				tone: 'neutral',
-				title: m.overview_next_variables({ env: env.name }),
-				href: to.variables(slug, project.id, env.name),
-				action: m.variables_add()
 			};
 		return null;
 	});
 
-	const STEP_TONE: Record<Tone, string> = {
-		danger: 'border-danger/30 bg-danger-subtle text-danger-text',
-		warning: 'border-warning-line bg-warning-subtle text-warning-text',
-		neutral: 'border-accent-line bg-accent-subtle text-accent-text',
-		success: '',
-		progress: '',
-		idle: ''
-	};
+	// Approving answers at once and can be taken back for a few seconds: the request leaves when
+	// the time is up (or when the page is left), so "Undo" never has to undo anything on the server.
+	const UNDO_MS = 5000;
+	const leaving = new SvelteMap<
+		string,
+		{ approval: Approval; timer: ReturnType<typeof setTimeout> }
+	>();
+	async function send(approval: Approval, decision: () => Promise<Approval>) {
+		try {
+			await decision();
+		} catch (error) {
+			toast.error(describeError(error));
+		} finally {
+			refreshAfterDecision(ws.id, approval);
+		}
+	}
+	function commit(id: string) {
+		const entry = leaving.get(id);
+		if (!entry) return;
+		clearTimeout(entry.timer);
+		void send(entry.approval, () => approve(id)).finally(() => leaving.delete(id));
+	}
+	function approveSoon(approval: Approval) {
+		if (leaving.has(approval.id)) return;
+		leaving.set(approval.id, { approval, timer: setTimeout(() => commit(approval.id), UNDO_MS) });
+	}
+	function undo(id: string) {
+		const entry = leaving.get(id);
+		if (!entry) return;
+		clearTimeout(entry.timer);
+		leaving.delete(id);
+	}
+	onDestroy(() => {
+		for (const id of [...leaving.keys()]) commit(id);
+	});
 
-	let creating = $state(false);
-	const select = (environment: Environment) => rememberEnvironment(project.id, environment.name);
+	let rejecting = $state<Approval | null>(null);
+	let rejectOpen = $state(false);
+
+	// The open item lives in the address, so it survives a reload and Back closes it.
+	const openId = $derived(page.url.searchParams.get('open'));
+	const openNeed = $derived(
+		needs.find(
+			(need): need is Extract<Need, { kind: 'approval' }> =>
+				need.kind === 'approval' && need.id === openId
+		)
+	);
+	const openEvent = $derived(
+		openId?.startsWith('event-')
+			? events.find((event) => `event-${event.id}` === openId)
+			: undefined
+	);
+	const close = () => goto(here, { reset: false });
+
+	/** Arrow keys walk the rows of both lists, like one list. */
+	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+		const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]')];
+		const at = rows.indexOf(document.activeElement as HTMLElement);
+		if (at < 0) return;
+		event.preventDefault();
+		rows[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+	}
+
+	const ROW =
+		'relative flex min-h-11 items-center gap-x-4 border-b border-line before:absolute before:inset-y-0 before:right-0 before:-left-(--edge) before:-z-10 hover:before:bg-gray-2 has-[[aria-current]]:before:bg-gray-3';
+	const MAIN =
+		'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4';
+	const CODE = 'font-mono text-[13px]';
+	const TERM = 'text-[13px] text-gray-11';
 </script>
 
-<PageHeader title={project.name}>
-	{#snippet meta()}
-		<span class="font-mono text-[12.5px]">{project.slug}</span>
-		<span aria-hidden="true">·</span>
-		<span>{m.overview_environments_count({ count: shell.environments.length })}</span>
-		<span aria-hidden="true">·</span>
-		<span>{m.field_created()} <RelativeTime iso={project.created_at} /></span>
-	{/snippet}
-</PageHeader>
+<svelte:head>
+	<title>{project.name}</title>
+</svelte:head>
 
-{#if next}
-	<div
-		class={cn(
-			'mb-6 flex animate-rise flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border py-2.5 pr-2.5 pl-4 shadow-xs',
-			STEP_TONE[next.tone]
-		)}
-		role={next.tone === 'danger' ? 'alert' : 'status'}
+{#snippet approvalObject(approval: Approval)}
+	{@const object = approval.resource.key ?? approval.resource.database_ref}
+	{#if object}<code class={CODE}>{object}</code>{/if}
+{/snippet}
+
+{#snippet decide(approval: Approval)}
+	<Button size="sm" onclick={() => approveSoon(approval)}>{m.approvals_approve()}</Button>
+	<Button
+		size="sm"
+		variant="ghost"
+		onclick={() => {
+			rejecting = approval;
+			rejectOpen = true;
+		}}
 	>
-		<span
-			class="size-2 shrink-0 rounded-full bg-current motion-safe:animate-beat"
-			aria-hidden="true"
-		></span>
-		<p class="min-w-0 flex-1 text-sm">
-			<span class="font-medium">{next.title}</span>
-			{#if next.detail}<span class="opacity-90"> — {next.detail}</span>{/if}
-		</p>
-		<Button href={next.href} size="sm" variant="outline" class="text-foreground">
-			{next.action}
-			<ArrowRightIcon aria-hidden="true" />
-		</Button>
-	</div>
-{/if}
+		{m.approvals_reject()}
+	</Button>
+{/snippet}
 
-{#if summary.isError}
-	<div class="mb-6">
-		<QueryError error={summary.error} retry={() => summary.refetch()} />
-	</div>
-{/if}
+{#snippet approved(id: string)}
+	<span class="flex items-center gap-1.5 text-[13px] font-medium" role="status">
+		<CheckIcon class="size-3.5" aria-hidden="true" />
+		{m.today_approved()}
+	</span>
+	<Button size="sm" variant="ghost" onclick={() => undo(id)}>{m.action_undo()}</Button>
+{/snippet}
 
-<section aria-labelledby="overview-pillars" class="mb-8">
-	<h2 id="overview-pillars" class="sr-only">{m.overview_pillars()}</h2>
-	<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-		{#each tiles as tile (tile.id)}
-			<li class="min-w-0 max-sm:last:col-span-2">
-				<a
-					href={tile.href}
-					class={cn(
-						'flex h-full min-h-[8.25rem] flex-col gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-						tile.available ? 'card card-lift' : 'hollow'
-					)}
-				>
-					<span class="flex items-center gap-2">
-						<span
-							class={cn(
-								'flex size-7 shrink-0 items-center justify-center rounded-lg',
-								tile.available ? 'bg-accent-subtle text-accent-text' : 'bg-gray-3 text-gray-11'
-							)}
-						>
-							<tile.icon class="size-4" aria-hidden="true" />
-						</span>
-						<span class="truncate text-sm font-medium">{tile.name}</span>
-					</span>
-					{#if !tile.available}
-						<span class="mt-auto text-[13px] text-gray-11">{m.overview_not_here()}</span>
-					{:else if tile.loading}
-						<span class="mt-auto grid gap-2" aria-busy="true">
-							<Skeleton class="h-6 w-16" />
-							<Skeleton class="h-3.5 w-24" />
-						</span>
-					{:else if !tile.figure}
-						<span class="mt-auto grid gap-1 text-[13px] text-gray-11">
-							{#if tile.status}<StatusBadge view={tile.status} />{/if}
-							<span>{tile.empty}</span>
-						</span>
-					{:else}
-						<span class="mt-auto grid gap-1">
-							<span class="flex items-baseline gap-1.5">
-								<span class="text-2xl leading-7 font-semibold whitespace-nowrap">
-									{tile.figure}
-								</span>
-								{#if tile.unit}
-									<span class="truncate text-[13px] text-gray-11">{tile.unit}</span>
-								{/if}
-							</span>
-							<span
-								class="flex h-5 items-center gap-1.5 text-[13px] whitespace-nowrap text-gray-11"
+<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
+<div class="grid max-w-3xl gap-10" {onkeydown}>
+	<h1 class="sr-only">{m.nav_today()}</h1>
+
+	<section aria-labelledby="today-needs">
+		<h2 id="today-needs" class="flex items-baseline gap-2 pb-2 text-lg font-semibold">
+			{m.today_needs()}
+			{#if needs.length > 0}
+				<span class="font-normal text-gray-11">{formatNumber(needs.length)}</span>
+			{/if}
+		</h2>
+		{#if summary.isError}
+			<QueryError error={summary.error} retry={() => summary.refetch()} />
+		{:else if settled}
+			<ul class="border-t border-line">
+				{#each needs as need (need.id)}
+					{@const waiting = needTone(need) === 'waiting'}
+					<li class={ROW}>
+						<span class={cn('hang dot', waiting ? 'text-amber' : 'text-red')} aria-hidden="true"
+						></span>
+						{#if need.kind === 'approval'}
+							{@const approval = need.approval}
+							<a
+								href={place(need)}
+								data-row
+								data-sveltekit-noscroll
+								data-sveltekit-keepfocus
+								aria-current={openId === need.id ? 'true' : undefined}
+								class={MAIN}
 							>
-								{#if tile.status}
-									<StatusBadge view={tile.status} />
+								<span class="font-medium">{approvalActionLabel(approval.action)}</span>
+								{@render approvalObject(approval)}
+							</a>
+							<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
+								<ActorLabel actor={approval.requested_by} />
+							</span>
+							<RelativeTime
+								short
+								iso={approval.requested_at}
+								class="hidden w-28 shrink-0 text-right text-[13px] whitespace-nowrap text-gray-11 md:block"
+							/>
+							<span class="flex shrink-0 items-center gap-1">
+								{#if leaving.has(approval.id)}
+									{@render approved(approval.id)}
 								{:else}
-									{#if tile.delta}<span class="font-medium text-foreground">{tile.delta}</span>{/if}
-									{#if tile.note}<span class="truncate">{tile.note}</span>{/if}
-								{/if}
-								{#if tile.trend}
-									<Sparkline values={tile.trend} width={44} height={18} class="ml-auto shrink-0" />
+									{@render decide(approval)}
 								{/if}
 							</span>
-						</span>
-					{/if}
-				</a>
-			</li>
-		{/each}
-	</ul>
-</section>
-
-<div class={cn('grid items-start gap-8', admin && 'lg:grid-cols-[minmax(0,1fr)_19rem]')}>
-	<div class="grid min-w-0 gap-8">
-		<section aria-labelledby="overview-environments">
-			<div class="mb-3 flex min-h-7 items-center gap-3">
-				<h2 id="overview-environments" class="text-base font-semibold">{m.nav_environments()}</h2>
-				{#if developer && shell.has('environments')}
-					<Button variant="ghost" size="sm" class="ml-auto" onclick={() => (creating = true)}>
-						<PlusIcon aria-hidden="true" />
-						{m.overview_env_new()}
-					</Button>
-				{/if}
-			</div>
-			<ul class="divide-y divide-line overflow-hidden card">
-				{#each shell.environments as item (item.id)}
-					{@const db = databaseByEnv.get(item.id)}
-					{@const current = item.id === env?.id}
-					<li
-						class={cn(
-							'relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors',
-							current && 'bg-gray-2'
-						)}
-					>
-						{#if current}
-							<span
-								class="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent-9"
-								aria-hidden="true"
-							></span>
+						{:else}
+							{@const line = title(need)}
+							<a href={place(need)} data-row class={MAIN}>
+								<span class={cn('font-medium', !waiting && 'text-danger-text')}>{line.text}</span>
+								{#if line.detail}<span class="text-gray-11">{line.detail}</span>{/if}
+							</a>
+							<Button size="sm" variant="outline" href={place(need)} tabindex={-1}>
+								{need.kind === 'payments' ? m.overview_review() : m.overview_next_open()}
+							</Button>
 						{/if}
-						<button
-							type="button"
-							class="flex min-w-0 items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							aria-pressed={current}
-							aria-label={m.overview_env_select({ name: item.name })}
-							onclick={() => select(item)}
-						>
-							<span class="truncate font-mono text-[13px] font-medium">{item.name}</span>
-						</button>
-						<span class="-ml-2 flex items-center gap-2">
-							<EnvBadge kind={item.kind} />
-							{#if current}
-								<span class="inline-flex items-center gap-1 text-xs text-accent-text">
-									<CheckIcon class="size-3" aria-hidden="true" />{m.overview_env_current()}
-								</span>
-							{/if}
-						</span>
-						<span class="ml-auto flex items-center gap-1 text-[13px]">
-							{#if shell.has('databases')}
-								<a
-									href={to.database(ws.slug, project.id, item.name)}
-									class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-								>
-									{#if db}
-										<StatusBadge view={databaseView(db.status)} />
-									{:else}
-										<DatabaseIcon class="size-3.5" aria-hidden="true" />{m.overview_no_database()}
-									{/if}
-								</a>
-							{/if}
-							{#if shell.has('variables')}
-								<a
-									href={to.variables(ws.slug, project.id, item.name)}
-									class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-								>
-									{m.nav_variables()}
-									<span class="text-foreground tabular-nums">
-										{formatNumber(item.variables_count)}
-									</span>
-								</a>
-							{/if}
-						</span>
 					</li>
 				{/each}
-			</ul>
-		</section>
-
-		{#if admin && shell.has('audit')}
-			<section aria-labelledby="overview-activity">
-				<div class="mb-3 flex min-h-7 items-center gap-3">
-					<h2 id="overview-activity" class="text-base font-semibold">{m.overview_activity()}</h2>
-					{#if events.length > 0}
-						<Button variant="ghost" size="sm" class="ml-auto" href={to.audit(ws.slug)}>
-							{m.overview_activity_all()}
-							<ArrowRightIcon aria-hidden="true" />
+				{#if start}
+					<li class={ROW}>
+						<a href={start.href} data-row class={MAIN}>{start.text}</a>
+						<Button size="sm" variant="outline" href={start.href} tabindex={-1}>
+							{start.action}
 						</Button>
-					{/if}
-				</div>
-				{#if activity.isPending}
-					<div class="grid gap-4 card p-4" aria-busy="true">
-						{#each [0, 1, 2] as i (i)}<Skeleton class="h-4 w-2/3" />{/each}
-					</div>
-				{:else if events.length === 0}
-					<p class="hollow px-4 py-6 text-center text-sm text-gray-11">{m.audit_empty()}</p>
-				{:else}
-					<ol class="divide-y divide-line card">
-						{#each events as event (event.id)}
-							{@const detail = auditDetail(event)}
-							<li class="flex items-baseline gap-3 px-4 py-2.5 text-sm">
-								<span class="min-w-0 flex-1">
-									<span class="font-medium">{actionLabel(event.action)}</span>
-									{#if event.resource?.name}
-										<span class="font-mono text-[12.5px] text-gray-11">{event.resource.name}</span>
-									{/if}
-									{#if detail}<span class="text-gray-11"> · {detail}</span>{/if}
-								</span>
-								<span class="hidden max-w-36 truncate text-gray-11 sm:inline-flex">
-									<ActorLabel actor={event.actor} />
-								</span>
-								<RelativeTime iso={event.occurred_at} class="shrink-0 text-xs text-gray-11" />
-							</li>
-						{/each}
-					</ol>
+					</li>
 				{/if}
-			</section>
+				{#if needs.length === 0 && !start}
+					<li class="flex min-h-11 items-center border-b border-line text-gray-11">
+						{m.today_needs_none()}
+					</li>
+				{/if}
+			</ul>
 		{/if}
-	</div>
+	</section>
 
-	{#if admin && shell.has('approvals')}
-		<WaitingList
-			approvals={approvals.isPending ? undefined : waiting}
-			href={to.approvals(ws.slug)}
-			headingId="overview-waiting"
-		/>
-	{/if}
+	<section aria-labelledby="today-changed">
+		<div class="flex items-baseline gap-3 pb-2">
+			<h2 id="today-changed" class="text-lg font-semibold">{m.today_changed()}</h2>
+			{#if admin && shell.has('audit') && events.length > 0}
+				<a
+					href={to.audit(ws.slug)}
+					class="ml-auto rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					{m.today_all_changes()}
+				</a>
+			{/if}
+		</div>
+		{#if settled && !activity.isLoading}
+			<ul class="border-t border-line">
+				{#if signups > 0}
+					<li class={ROW}>
+						<a href={to.projectAuth(ws.slug, project.id)} data-row class={MAIN}>
+							{m.today_signups({ count: formatNumber(signups) })}
+						</a>
+					</li>
+				{/if}
+				{#each events as event (event.id)}
+					{@const detail = auditDetail(event)}
+					<li class={ROW}>
+						<a
+							href={withQuery(here, { open: `event-${event.id}` })}
+							data-row
+							data-sveltekit-noscroll
+							data-sveltekit-keepfocus
+							aria-current={openId === `event-${event.id}` ? 'true' : undefined}
+							class={MAIN}
+						>
+							<span>{actionLabel(event.action)}</span>
+							{#if event.resource?.name}<code class={CODE}>{event.resource.name}</code>{/if}
+							{#if detail}<span class="text-gray-11">{detail}</span>{/if}
+						</a>
+						<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
+							<ActorLabel actor={event.actor} />
+						</span>
+						<RelativeTime
+							short
+							iso={event.occurred_at}
+							class="w-28 shrink-0 text-right text-[13px] whitespace-nowrap text-gray-11"
+						/>
+					</li>
+				{/each}
+				{#if events.length === 0 && signups === 0}
+					{@const last = summary.data?.last_activity}
+					<li class="flex min-h-11 items-center gap-x-4 border-b border-line text-gray-11">
+						{#if last}
+							<span class="min-w-0 flex-1 text-foreground">{actionLabel(last.action)}</span>
+							<span class="hidden max-w-40 truncate text-[13px] sm:block">
+								<ActorLabel actor={last.actor} />
+							</span>
+							<RelativeTime
+								short
+								iso={last.at}
+								class="w-28 shrink-0 text-right text-[13px] whitespace-nowrap"
+							/>
+						{:else}
+							{m.today_changed_none()}
+						{/if}
+					</li>
+				{/if}
+			</ul>
+		{/if}
+	</section>
 </div>
 
-<CreateEnvironmentDialog bind:open={creating} projectId={data.projectId} />
+{#snippet fact(term: string)}
+	<dt class={TERM}>{term}</dt>
+{/snippet}
+
+{#if openNeed}
+	{@const approval = openNeed.approval}
+	{@const r = approval.resource}
+	<Inspector title={approvalActionLabel(approval.action)} onclose={close}>
+		<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+			{#if r.key ?? r.database_ref}
+				{@render fact(m.inspector_what())}
+				<dd class="flex min-w-0 items-center gap-1">
+					<code class={cn(CODE, 'truncate')}>{r.key ?? r.database_ref}</code>
+					<CopyButton value={r.key ?? r.database_ref ?? ''} variant="ghost" size="icon-sm" />
+				</dd>
+			{/if}
+			{@render fact(m.inspector_requested_by())}
+			<dd><ActorLabel actor={approval.requested_by} /></dd>
+			{@render fact(m.inspector_when())}
+			<dd>{dateTime(approval.requested_at)}</dd>
+			{#if r.environment_name}
+				{@render fact(m.inspector_where())}
+				<dd><code class={CODE}>{r.environment_name}</code></dd>
+			{/if}
+			{#if approval.reason}
+				{@render fact(m.change_reason())}
+				<dd class="break-words">{approval.reason}</dd>
+			{/if}
+		</dl>
+		{#if r.detail}
+			<!-- What will happen, from the server (a time, a login, the start of a query): plain text. -->
+			<pre
+				class="mt-4 max-h-64 overflow-auto rounded-md border border-line bg-sheet p-3 font-mono text-[13px] leading-5 break-words whitespace-pre-wrap">{r.detail}</pre>
+		{/if}
+		{#if isRetryApproval(approval.action)}
+			<p class="mt-4 text-[13px] text-gray-11">{m.approvals_retry_note()}</p>
+		{/if}
+		{#snippet footer()}
+			{#if leaving.has(approval.id)}
+				{@render approved(approval.id)}
+			{:else}
+				{@render decide(approval)}
+			{/if}
+		{/snippet}
+	</Inspector>
+{:else if openEvent}
+	{@const detail = auditDetail(openEvent)}
+	{@const reason = auditReason(openEvent)}
+	<Inspector title={actionLabel(openEvent.action)} onclose={close}>
+		{@render eventFacts(openEvent, detail, reason)}
+	</Inspector>
+{/if}
+
+{#snippet eventFacts(event: AuditEvent, detail: string, reason: string | null)}
+	<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+		{#if event.resource?.name}
+			{@render fact(m.inspector_what())}
+			<dd class="flex min-w-0 items-center gap-1">
+				<code class={cn(CODE, 'truncate')}>{event.resource.name}</code>
+				<CopyButton value={event.resource.name} variant="ghost" size="icon-sm" />
+			</dd>
+		{/if}
+		{@render fact(m.inspector_by())}
+		<dd><ActorLabel actor={event.actor} /></dd>
+		{@render fact(m.inspector_when())}
+		<dd>{dateTime(event.occurred_at)}</dd>
+		{#if detail}
+			{@render fact(m.inspector_where())}
+			<dd class="break-words">{detail}</dd>
+		{/if}
+		{#if reason}
+			{@render fact(m.change_reason())}
+			<dd class="break-words">{reason}</dd>
+		{/if}
+		{#if event.ip}
+			{@render fact('IP')}
+			<dd><code class={CODE}>{event.ip}</code></dd>
+		{/if}
+		{@render fact('ID')}
+		<dd class="flex min-w-0 items-center gap-1">
+			<code class={cn(CODE, 'truncate')}>{event.id}</code>
+			<CopyButton value={event.id} variant="ghost" size="icon-sm" />
+		</dd>
+	</dl>
+{/snippet}
+
+<RejectDialog
+	bind:open={rejectOpen}
+	keyName={rejecting?.resource.key ?? null}
+	onconfirm={(note) => {
+		const approval = rejecting;
+		if (approval) void send(approval, () => reject(approval.id, note));
+	}}
+/>
