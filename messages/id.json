@@ -2180,7 +2180,7 @@
 	"tokens_last_used": "Terakhir dipakai",
 	"tokens_never_used": "Belum pernah",
 	"tokens_no_expiry": "Tanpa kedaluwarsa",
-	"tokens_no_expiry_note": "Token bertanda “Tanpa kedaluwarsa” dibuat sebelum setiap token punya tanggal kedaluwarsa. Token itu tetap berlaku sampai Anda mencabutnya: buat token baru, pindah ke token itu, lalu cabut yang lama.",
+	"tokens_no_expiry_note": "Ganti token tanpa kedaluwarsa, lalu cabut yang lama.",
 	"tokens_one_project": "Satu project",
 	"tokens_project": "Project",
 	"tokens_revoke_body": "Apa pun yang memakai token ini akan langsung kehilangan akses.",

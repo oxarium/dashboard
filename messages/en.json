@@ -2180,7 +2180,7 @@
 	"tokens_last_used": "Last used",
 	"tokens_never_used": "Never",
 	"tokens_no_expiry": "No expiry",
-	"tokens_no_expiry_note": "Tokens marked “No expiry” were made before every token got an expiry date. They keep working until you revoke them: make a new token, switch to it, then revoke the old one.",
+	"tokens_no_expiry_note": "Replace the tokens that have no expiry, then revoke them.",
 	"tokens_one_project": "One project",
 	"tokens_project": "Project",
 	"tokens_revoke_body": "Anything using this token loses access immediately.",
