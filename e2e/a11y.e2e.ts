@@ -1,30 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { AREAS, open, PROJECT, SERVERS, WORKSPACE } from './screens';
 
 // WCAG 2.2 AA, checked by axe on every screen in both themes and both languages' worth of
 // labels (the rules are about names, roles, contrast and structure, not about wording).
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function open(page: Page, theme: 'light' | 'dark', locale: 'en' | 'id') {
-	await page.addInitScript(
-		([theme, locale]) => {
-			localStorage.setItem('theme', theme);
-			localStorage.setItem('locale', locale);
-			sessionStorage.setItem('oxarium-mock-latency', '0');
-		},
-		[theme, locale]
-	);
-	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-	await page.goto('/?mock=demo');
-	await expect(page).toHaveURL(/\/w\/[^/]+$/);
-	const workspace = new URL(page.url()).pathname;
-	const project = await page
-		.locator('main ul[aria-labelledby="overview-projects"] a')
-		.first()
-		.getAttribute('href');
-	expect(project).toBeTruthy();
-	return { workspace, project: project! };
-}
 
 /** One line per failing element: the rule, what is wrong, and where. */
 async function violations(page: Page, path: string): Promise<string[]> {
@@ -42,69 +22,9 @@ async function violations(page: Page, path: string): Promise<string[]> {
 	);
 }
 
-const WORKSPACE = (workspace: string) => [
-	workspace,
-	`${workspace}/projects`,
-	`${workspace}/members`,
-	`${workspace}/tokens`,
-	`${workspace}/approvals`,
-	`${workspace}/audit`,
-	`${workspace}/settings`,
-	`${workspace}/sign-in`,
-	`${workspace}/billing`,
-	`${workspace}/ledgers`,
-	`${workspace}/ledgers/credits`,
-	`${workspace}/database`,
-	'/account',
-	'/account/security',
-	'/account/sessions'
-];
-const PROJECT = (project: string) => [
-	project,
-	`${project}/env/production`,
-	`${project}/env/production/variables`,
-	`${project}/env/production/compute`,
-	`${project}/env/production/compute/deployments`,
-	`${project}/env/production/compute/domains`,
-	`${project}/env/production/compute/logs`,
-	`${project}/auth`,
-	`${project}/auth/sign-in`,
-	`${project}/auth/attributes`,
-	`${project}/auth/webhooks`,
-	`${project}/billing`,
-	`${project}/billing/payments`,
-	`${project}/billing/subscriptions`,
-	`${project}/billing/products`,
-	`${project}/billing/provider`,
-	`${project}/billing/settings`,
-	`${project}/analytics`,
-	`${project}/settings`,
-	`${project}/env/production/database`,
-	`${project}/env/production/database/tables`,
-	`${project}/env/production/database/sql`,
-	`${project}/env/production/database/backups`,
-	`${project}/env/production/database/settings`
-];
-const SERVERS = [
-	'/servers',
-	'/servers/nodes',
-	'/servers/add',
-	'/servers/workloads',
-	'/servers/operators',
-	'/servers/github',
-	'/servers/audit',
-	'/servers/databases'
-];
-
 // Each test scans a few screens, so a slow machine slows a test down instead of running the
 // scan of a whole area past its time limit.
 const PER_TEST = 4;
-const AREAS: [string, (at: { workspace: string; project: string }) => string[]][] = [
-	['workspace and account', ({ workspace }) => WORKSPACE(workspace)],
-	['project', ({ project }) => PROJECT(project)],
-	['server', () => SERVERS]
-];
-
 for (const [theme, locale] of [
 	['light', 'en'],
 	['dark', 'id']
