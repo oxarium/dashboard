@@ -526,6 +526,22 @@ function workspaceProjects(db: MockDb, workspaceId: string): MockProject[] {
 	return db.projects.filter((p) => p.workspace_id === workspaceId);
 }
 
+/**
+ * Sign-in readiness. Ready as soon as it is on, unless the session says otherwise
+ * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …).
+ */
+function signInState(enabled: boolean): Pick<WorkspaceAuth, 'state' | 'state_reason'> {
+	if (!enabled) return { state: null, state_reason: null };
+	const [state, reason] = (
+		typeof sessionStorage === 'undefined'
+			? ''
+			: (sessionStorage.getItem('oxarium-mock-signin-state') ?? '')
+	).split(':');
+	if (state === 'preparing' || state === 'failed')
+		return { state, state_reason: (reason || null) as WorkspaceAuth['state_reason'] };
+	return { state: 'ready', state_reason: null };
+}
+
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	const auth = workspaceAuthOf(db, workspaceId);
@@ -552,7 +568,8 @@ function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 				},
 		users: userCounts(
 			workspaceProjects(db, workspaceId).flatMap((p) => db.pillars?.[p.id]?.users ?? [])
-		)
+		),
+		...signInState(auth.enabled)
 	};
 }
 

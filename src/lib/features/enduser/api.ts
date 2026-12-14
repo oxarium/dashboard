@@ -16,7 +16,23 @@ export type ProjectAuth = Schemas['ProjectAuth'];
 export type ProjectAuthUpdate = Schemas['ProjectAuthUpdate'];
 export type AuthBranding = Schemas['AuthBranding'];
 /** Sign-in belongs to the workspace: one identity for all of its projects. */
-export type WorkspaceAuth = Schemas['WorkspaceAuth'];
+/** Whether the sign-in pages serve, and why not yet (auth.md "Readiness"). */
+export type SignInState = 'preparing' | 'ready' | 'failed';
+export type SignInStateReason =
+	| 'creating_database'
+	| 'unschedulable'
+	| 'database_busy'
+	| 'applying_schema'
+	| 'database_failed'
+	| 'schema_failed';
+/**
+ * `state` and `state_reason` are in the contract (openapi.yaml, WorkspaceAuth) but not yet in
+ * the generated types here; a server from before them leaves both out.
+ */
+export type WorkspaceAuth = Schemas['WorkspaceAuth'] & {
+	state?: SignInState | null;
+	state_reason?: SignInStateReason | null;
+};
 export type WorkspaceAuthUpdate = Schemas['WorkspaceAuthUpdate'];
 
 export type EndUserStatus = Schemas['EndUserStatus'];
@@ -96,12 +112,14 @@ export const updateProjectAuth = (
 export const workspaceAuthQuery = (workspaceId: string) =>
 	queryOptions({
 		queryKey: authKeys.workspace(workspaceId),
-		queryFn: () =>
+		queryFn: (): Promise<WorkspaceAuth> =>
 			unwrap(
 				draftApi.GET('/v1/workspaces/{workspace_id}/auth', {
 					params: { path: { workspace_id: workspaceId } }
 				})
-			)
+			),
+		// Getting ready takes seconds to minutes: look again until it is, or has failed.
+		refetchInterval: (query) => (query.state.data?.state === 'preparing' ? 3_000 : false)
 	});
 
 /** Secrets are write-only: leaving them out keeps the stored value. */
