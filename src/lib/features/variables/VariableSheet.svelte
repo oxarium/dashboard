@@ -11,7 +11,6 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { tick } from 'svelte';
 	import { normalizeKey, VARIABLE_KEY, VARIABLE_VALUE_MAX } from './api';
 
@@ -105,10 +104,7 @@
 			</Sheet.Header>
 			<div class="grid flex-1 content-start gap-4 overflow-y-auto px-5 py-4">
 				{#if environmentKind === 'production'}
-					<p
-						class="flex items-start gap-2 rounded-lg border border-warning-line bg-warning-subtle px-3 py-2 text-sm text-warning-text"
-					>
-						<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					<p class="notice">
 						{m.variables_production_notice()}
 					</p>
 				{/if}

@@ -6,7 +6,6 @@
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -184,7 +183,6 @@
 	{#snippet badge()}
 		{#if env}
 			<span class="font-mono text-sm text-gray-11">{env.name}</span>
-			<EnvBadge kind={env.kind} />
 		{/if}
 	{/snippet}
 	{#snippet actions()}
@@ -244,7 +242,7 @@
 			</Table.Header>
 			<Table.Body>
 				{#each pendingOnly as approval (approval.id)}
-					<Table.Row class="bg-warning-subtle/40">
+					<Table.Row>
 						<Table.Cell class="font-mono text-[13px]">{approval.resource.key}</Table.Cell>
 						<Table.Cell class="hidden md:table-cell">
 							<ActorLabel actor={approval.requested_by} />
@@ -252,9 +250,9 @@
 						<Table.Cell class="text-right">
 							<a
 								href={to.approvals(ws.slug)}
-								class="inline-flex items-center gap-1 text-sm text-warning-text hover:underline"
+								class="inline-flex items-center gap-2 text-sm hover:underline"
 							>
-								<ClockIcon class="size-3.5" aria-hidden="true" />{m.approvals_waiting()}
+								<span class="dot text-amber" aria-hidden="true"></span>{m.approvals_waiting()}
 							</a>
 						</Table.Cell>
 						{#if canWrite}<Table.Cell></Table.Cell>{/if}
