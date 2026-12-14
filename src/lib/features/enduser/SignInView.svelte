@@ -303,10 +303,7 @@
 					{#if env}
 						<div class="row">
 							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
-							<dd class="flex min-w-0 flex-1 items-center gap-3 text-[13px] text-gray-11">
-								<span class="min-w-0 flex-1 truncate">
-									{m.enduser_secret_key_env({ env: env.name })}
-								</span>
+							<dd class="flex min-w-0 flex-1 items-center justify-end">
 								{#if admin}
 									<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
 										{m.enduser_secret_rotate()}
