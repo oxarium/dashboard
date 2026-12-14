@@ -248,6 +248,35 @@ test('failures: something that is gone says so, with a way back', async ({ page 
 	}
 });
 
+test('failures: a project deleted while it is open says so on its screens', async ({ page }) => {
+	const at = await open(page, 'light', 'en');
+	const project = (await page
+		.locator('main ul[aria-labelledby="overview-projects"] a')
+		.filter({ hasText: 'Checkout' })
+		.first()
+		.getAttribute('href'))!;
+	await page.goto(project);
+	// Its Today is open and has loaded: arriving at a deleted project is a wrong address instead.
+	await expect(page.locator('main h2').first()).toBeVisible();
+	await settled(page, project);
+	// Someone else deletes it.
+	const status = await page.evaluate(async (id) => {
+		const response = await fetch(`/v1/projects/${id}`, {
+			method: 'DELETE',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ confirm_name: 'Checkout' })
+		});
+		return response.status;
+	}, project.split('/').at(-1)!);
+	expect(status).toBe(204);
+	await flicker(page);
+	await expect(page.locator('main')).toContainText('This project no longer exists');
+	expect(await page.locator('body').innerText()).not.toMatch(SERVER_TEXT);
+	await page.locator('main').getByRole('link', { name: 'Projects' }).click();
+	await expect(page).toHaveURL(new RegExp(`${at.workspace}/projects$`));
+	await expect(page.locator('main')).not.toContainText('Checkout');
+});
+
 const FORM_STATES: [string, string, boolean][] = [
 	['offline', "Can't connect to the server. Check your connection.", true],
 	['500', 'Something went wrong on the server. Try again shortly.', false],

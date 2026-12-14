@@ -10,6 +10,8 @@ export type ShellState = {
 	readonly workspaces: Workspace[];
 	readonly workspace: Workspace | undefined;
 	readonly project: Project | undefined;
+	/** The open project was deleted (by someone else, or in another tab) while it was open. */
+	readonly projectGone: boolean;
 	readonly environments: Environment[];
 	readonly environment: Environment | undefined;
 	readonly features: ReadonlySet<string>;
@@ -33,6 +35,9 @@ export class Shell {
 	}
 	get project() {
 		return this.#get().project;
+	}
+	get projectGone() {
+		return this.#get().projectGone;
 	}
 	get environments() {
 		return this.#get().environments;

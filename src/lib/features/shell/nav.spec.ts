@@ -29,6 +29,7 @@ function shell(at: { project?: boolean; operator?: boolean; workspace?: boolean 
 		workspaces: [workspace],
 		workspace: at.workspace === false ? undefined : workspace,
 		project: at.project ? project : undefined,
+		projectGone: false,
 		environments: at.project ? [production] : [],
 		environment: at.project ? production : undefined,
 		features: new Set(FEATURES)
