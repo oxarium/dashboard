@@ -108,176 +108,189 @@
 {:else if !allowed}
 	<EmptyState title={m.compute_logs_role()} />
 {:else}
-	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<Button
-			variant={live ? 'default' : 'outline'}
-			aria-pressed={live}
-			onclick={() => (live = !live)}
-		>
-			<RadioIcon
-				class={cn(live && tailState === 'live' && 'motion-safe:animate-pulse')}
-				aria-hidden="true"
-			/>
-			{m.compute_logs_live()}
-		</Button>
-		{#if !live}
-			<Select.Root
-				type="single"
-				value={range}
-				onValueChange={(value) => (range = value as LogRange)}
+	<div class="fill">
+		<div class="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+			<Button
+				variant={live ? 'secondary' : 'outline'}
+				aria-pressed={live}
+				onclick={() => (live = !live)}
 			>
-				<Select.Trigger class="w-auto" aria-label={m.compute_logs_range()}>
-					{RANGE_LABEL[range]()}
+				<RadioIcon
+					class={cn(live && tailState === 'live' && 'motion-safe:animate-pulse')}
+					aria-hidden="true"
+				/>
+				{m.compute_logs_live()}
+			</Button>
+			{#if !live}
+				<Select.Root
+					type="single"
+					value={range}
+					onValueChange={(value) => (range = value as LogRange)}
+				>
+					<Select.Trigger class="w-auto" aria-label={m.compute_logs_range()}>
+						{RANGE_LABEL[range]()}
+					</Select.Trigger>
+					<Select.Content>
+						{#each LOG_RANGES as option (option)}
+							<Select.Item value={option} label={RANGE_LABEL[option]()}>
+								{RANGE_LABEL[option]()}
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{/if}
+			<Select.Root type="single" value={serviceId} onValueChange={(value) => (serviceId = value)}>
+				<Select.Trigger class="w-auto" aria-label={m.compute_domain_service()}>
+					<span class={serviceId ? 'font-mono text-[13px]' : ''}>{serviceLabel}</span>
 				</Select.Trigger>
 				<Select.Content>
-					{#each LOG_RANGES as option (option)}
-						<Select.Item value={option} label={RANGE_LABEL[option]()}>
-							{RANGE_LABEL[option]()}
+					<Select.Item value="" label={m.compute_logs_all_services()}>
+						{m.compute_logs_all_services()}
+					</Select.Item>
+					{#each services.data ?? [] as option (option.service_id)}
+						<Select.Item value={option.service_id} label={option.service_name}>
+							<span class="font-mono text-[13px]">{option.service_name}</span>
 						</Select.Item>
 					{/each}
 				</Select.Content>
 			</Select.Root>
-		{/if}
-		<Select.Root type="single" value={serviceId} onValueChange={(value) => (serviceId = value)}>
-			<Select.Trigger class="w-auto" aria-label={m.compute_domain_service()}>
-				<span class={serviceId ? 'font-mono text-[13px]' : ''}>{serviceLabel}</span>
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="" label={m.compute_logs_all_services()}>
-					{m.compute_logs_all_services()}
-				</Select.Item>
-				{#each services.data ?? [] as option (option.service_id)}
-					<Select.Item value={option.service_id} label={option.service_name}>
-						<span class="font-mono text-[13px]">{option.service_name}</span>
-					</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-		<Select.Root
-			type="single"
-			value={stream}
-			onValueChange={(value) => (stream = value as LogStream | '')}
-		>
-			<Select.Trigger class="w-auto" aria-label={m.compute_logs_all_streams()}>
-				{stream ? STREAM[stream]() : m.compute_logs_all_streams()}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="" label={m.compute_logs_all_streams()}>
-					{m.compute_logs_all_streams()}
-				</Select.Item>
-				{#each STREAMS as option (option)}
-					<Select.Item value={option} label={STREAM[option]()}>{STREAM[option]()}</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-		<div class="relative min-w-40 flex-1 sm:max-w-64">
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-gray-10"
-				aria-hidden="true"
-			/>
-			<Input
-				type="search"
-				bind:value={term}
-				aria-label={m.compute_logs_search()}
-				placeholder={m.compute_logs_search()}
-				maxlength={200}
-				class="pl-8"
-			/>
-		</div>
-		{#if !live}
-			<Button
-				variant="outline"
-				size="icon"
-				class="ml-auto"
-				aria-label={m.compute_logs_refresh()}
-				data-tooltip={m.compute_logs_refresh()}
-				disabled={logs.isFetching}
-				onclick={() => logs.refetch()}
+			<Select.Root
+				type="single"
+				value={stream}
+				onValueChange={(value) => (stream = value as LogStream | '')}
 			>
-				<RotateCwIcon
-					class={cn(logs.isFetching && 'motion-safe:animate-spin')}
+				<Select.Trigger class="w-auto" aria-label={m.compute_logs_all_streams()}>
+					{stream ? STREAM[stream]() : m.compute_logs_all_streams()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.compute_logs_all_streams()}>
+						{m.compute_logs_all_streams()}
+					</Select.Item>
+					{#each STREAMS as option (option)}
+						<Select.Item value={option} label={STREAM[option]()}>{STREAM[option]()}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<div class="relative min-w-40 flex-1 sm:max-w-64">
+				<SearchIcon
+					class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-gray-10"
 					aria-hidden="true"
 				/>
-			</Button>
-		{/if}
-	</div>
-
-	{#if tailError}
-		<div class="mb-4"><QueryError error={tailError} /></div>
-	{/if}
-
-	{#if live}
-		<p class="mb-3 flex items-center gap-2 text-[13px] text-gray-11" role="status">
-			<span
-				class={cn(
-					'size-1.5 rounded-full',
-					tailState === 'live' ? 'bg-success-solid' : 'bg-warning-solid'
-				)}
-				aria-hidden="true"
-			></span>
-			{tailState === 'live'
-				? m.compute_logs_live_on()
-				: tailState === 'connecting'
-					? m.compute_logs_live_connecting()
-					: m.compute_logs_live_reconnecting()}
-			{#if tailed.length >= TAIL_LIMIT}
-				<span>{m.compute_logs_live_capped({ count: formatNumber(TAIL_LIMIT) })}</span>
+				<Input
+					type="search"
+					bind:value={term}
+					aria-label={m.compute_logs_search()}
+					placeholder={m.compute_logs_search()}
+					maxlength={200}
+					class="pl-8"
+				/>
+			</div>
+			{#if !live}
+				<Button
+					variant="outline"
+					size="icon"
+					class="ml-auto"
+					aria-label={m.compute_logs_refresh()}
+					data-tooltip={m.compute_logs_refresh()}
+					disabled={logs.isFetching}
+					onclick={() => logs.refetch()}
+				>
+					<RotateCwIcon
+						class={cn(logs.isFetching && 'motion-safe:animate-spin')}
+						aria-hidden="true"
+					/>
+				</Button>
 			{/if}
-		</p>
-		{#if lines.length === 0}
-			<EmptyState
-				title={tailed.length > 0 ? m.compute_logs_empty_filtered() : m.compute_logs_live_waiting()}
-			/>
+		</div>
+
+		{#if tailError}
+			<div class="border-b p-4"><QueryError error={tailError} /></div>
+		{/if}
+
+		{#if live}
+			<p
+				class="flex items-center gap-2 border-b px-4 py-1.5 text-[13px] text-gray-11"
+				role="status"
+			>
+				<span
+					class={cn(
+						'size-1.5 rounded-full',
+						tailState === 'live' ? 'bg-success-solid' : 'bg-warning-solid'
+					)}
+					aria-hidden="true"
+				></span>
+				{tailState === 'live'
+					? m.compute_logs_live_on()
+					: tailState === 'connecting'
+						? m.compute_logs_live_connecting()
+						: m.compute_logs_live_reconnecting()}
+				{#if tailed.length >= TAIL_LIMIT}
+					<span>{m.compute_logs_live_capped({ count: formatNumber(TAIL_LIMIT) })}</span>
+				{/if}
+			</p>
+			{#if lines.length === 0}
+				<EmptyState
+					title={tailed.length > 0
+						? m.compute_logs_empty_filtered()
+						: m.compute_logs_live_waiting()}
+				/>
+			{:else}
+				<!-- Not a live region: a screen reader would read every request line as it arrives. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region takes the keyboard) -->
+				<div
+					class="min-h-0 flex-1 overflow-y-auto py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+					tabindex="0"
+					role="log"
+					aria-live="off"
+					aria-label={m.compute_tab_logs()}
+				>
+					<LogLines {lines} showService={!serviceId} />
+				</div>
+			{/if}
+		{:else if logs.isPending}
+			<div class="grid gap-2.5 p-4" aria-busy="true">
+				{#each [72, 55, 64, 40, 60, 48] as width (width)}
+					<Skeleton class="h-3.5" style="width: {width}%" />
+				{/each}
+			</div>
+		{:else if notOnServer(logs.error)}
+			<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} />
+		{:else if logs.isError}
+			<div class="p-4"><QueryError error={logs.error} retry={() => logs.refetch()} /></div>
+		{:else if lines.length === 0}
+			<EmptyState title={filtered ? m.compute_logs_empty_filtered() : m.compute_logs_empty()} />
 		{:else}
-			<!-- Not a live region: a screen reader would read every request line as it arrives. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region takes the keyboard) -->
 			<div
-				class="overflow-hidden card py-2"
+				class={cn(
+					'min-h-0 flex-1 overflow-y-auto py-2 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+					logs.isPlaceholderData && 'opacity-60'
+				)}
+				tabindex="0"
 				role="log"
-				aria-live="off"
 				aria-label={m.compute_tab_logs()}
 			>
 				<LogLines {lines} showService={!serviceId} />
 			</div>
+			<div
+				class="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-t py-1 pr-2 pl-4 text-[13px] text-gray-11"
+			>
+				<span class="tabular-nums">
+					{m.compute_logs_count({ count: formatNumber(lines.length) })}
+				</span>
+				{#if incomplete}<span>{m.compute_logs_incomplete()}</span>{/if}
+				{#if logs.hasNextPage}
+					<Button
+						variant="ghost"
+						size="sm"
+						class="ml-auto"
+						disabled={logs.isFetchingNextPage}
+						onclick={() => logs.fetchNextPage()}
+					>
+						{logs.isFetchingNextPage ? m.state_loading() : m.compute_logs_older()}
+					</Button>
+				{/if}
+			</div>
 		{/if}
-	{:else if logs.isPending}
-		<div class="grid gap-2.5 card p-4" aria-busy="true">
-			{#each [72, 55, 64, 40, 60, 48] as width (width)}
-				<Skeleton class="h-3.5" style="width: {width}%" />
-			{/each}
-		</div>
-	{:else if notOnServer(logs.error)}
-		<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} />
-	{:else if logs.isError}
-		<QueryError error={logs.error} retry={() => logs.refetch()} />
-	{:else if lines.length === 0}
-		<EmptyState title={filtered ? m.compute_logs_empty_filtered() : m.compute_logs_empty()} />
-	{:else}
-		<div
-			class={cn(
-				'overflow-hidden card py-2 transition-opacity',
-				logs.isPlaceholderData && 'opacity-60'
-			)}
-			role="log"
-			aria-label={m.compute_tab_logs()}
-		>
-			<LogLines {lines} showService={!serviceId} />
-		</div>
-		<div class="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-gray-11">
-			<span class="tabular-nums">
-				{m.compute_logs_count({ count: formatNumber(lines.length) })}
-			</span>
-			{#if incomplete}<span>{m.compute_logs_incomplete()}</span>{/if}
-			{#if logs.hasNextPage}
-				<Button
-					variant="outline"
-					size="sm"
-					class="ml-auto"
-					disabled={logs.isFetchingNextPage}
-					onclick={() => logs.fetchNextPage()}
-				>
-					{logs.isFetchingNextPage ? m.state_loading() : m.compute_logs_older()}
-				</Button>
-			{/if}
-		</div>
-	{/if}
+	</div>
 {/if}
