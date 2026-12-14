@@ -7,6 +7,8 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { workspaceBillingQuery } from '#lib/features/billing/api.js';
 	import ConnectionView from '#lib/features/billing/ConnectionView.svelte';
+	import SignInFirst from '#lib/features/billing/SignInFirst.svelte';
+	import { workspaceAuthQuery } from '#lib/features/enduser/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { change, compactMoney, formatNumber, money } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -18,9 +20,15 @@
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
+	// With sign-in off the API refuses the question (409): say so without asking.
+	const auth = createQuery(() => ({
+		...workspaceAuthQuery(ws.id),
+		enabled: shell.has('billing')
+	}));
+	const off = $derived(auth.data?.enabled === false);
 	const summary = createQuery(() => ({
 		...workspaceBillingQuery(ws.id),
-		enabled: shell.has('billing')
+		enabled: shell.has('billing') && auth.data?.enabled === true
 	}));
 	// Most revenue first: the projects that matter lead the table. The server lists every
 	// project; one with nothing to show (no money, no subscriptions, nothing to review) is left out.
@@ -47,7 +55,11 @@
 		<div class="grid gap-8">
 			<section class="grid gap-4" aria-labelledby="billing-revenue">
 				<h2 id="billing-revenue" class="text-sm font-medium">{m.billing_ws_revenue()}</h2>
-				{#if summary.isPending}
+				{#if off}
+					<SignInFirst />
+				{:else if auth.isError}
+					<BillingError error={auth.error} retry={() => auth.refetch()} />
+				{:else if summary.isPending}
 					<div class="grid gap-4" aria-busy="true">
 						<Skeleton class="h-20 max-w-sm rounded-xl" />
 						<Skeleton class="h-40 rounded-xl" />

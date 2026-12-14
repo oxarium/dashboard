@@ -6,6 +6,8 @@
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { billingSummaryQuery, type PaymentStatus } from '#lib/features/billing/api.js';
+	import SignInFirst from '#lib/features/billing/SignInFirst.svelte';
+	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import ConnectionView from '#lib/features/billing/ConnectionView.svelte';
 	import OverviewView from '#lib/features/billing/OverviewView.svelte';
 	import PaymentsView from '#lib/features/billing/PaymentsView.svelte';
@@ -37,9 +39,17 @@
 	// Payments and subscriptions name people: the API lists them for developers and above.
 	const developer = $derived(shell.can('developer'));
 
+	// Billing follows sign-in: while that is off the API refuses these questions (409), so the
+	// page says so without asking. Products, webhooks, the provider and settings work before it.
+	const auth = createQuery(() => ({
+		...projectAuthQuery(project.id),
+		enabled: shell.has('billing')
+	}));
+	const off = $derived(auth.data?.enabled === false);
+	const needsSignIn = $derived(tab === '' || tab === 'payments' || tab === 'subscriptions');
 	const summary = createQuery(() => ({
 		...billingSummaryQuery(project.id, env?.id),
-		enabled: shell.has('billing')
+		enabled: shell.has('billing') && auth.data?.enabled === true
 	}));
 	// Payments waiting for review are counted beside the page's name in the second column.
 	$effect(() => {
@@ -65,7 +75,11 @@
 
 	{#if env}
 		{#key `${project.id}/${env.id}`}
-			{#if (tab === 'payments' || tab === 'subscriptions') && !developer}
+			{#if needsSignIn && off}
+				<SignInFirst />
+			{:else if needsSignIn && !auth.data && !auth.isError}
+				<!-- The answer about sign-in comes first. -->
+			{:else if (tab === 'payments' || tab === 'subscriptions') && !developer}
 				<EmptyState title={m.billing_needs_developer()} />
 			{:else if tab === 'payments'}
 				<PaymentsView projectId={project.id} environmentId={env.id} bind:status={paymentStatus} />
