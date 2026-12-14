@@ -150,7 +150,10 @@
 						<span class="max-xl:hidden xl:flex-1"></span>
 					{/if}
 
-					<dl class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
+					<!-- On one line the numbers keep their width and the address gives way. -->
+					<dl
+						class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 xl:shrink-0 xl:flex-nowrap"
+					>
 						{#if service.kind === 'cron'}
 							<div class="flex items-baseline gap-2">
 								<dt class="sr-only">{m.compute_schedule()}</dt>
@@ -195,7 +198,7 @@
 								</div>
 							{/if}
 							{#if service.status !== 'sleeping'}
-								<div class="text-gray-11 xl:w-16">
+								<div class="text-gray-11 xl:min-w-16">
 									<dt class="sr-only">{m.compute_scale_instances()}</dt>
 									<dd class="whitespace-nowrap">
 										{m.compute_replicas({ ready, wanted: service.replicas })}
@@ -203,7 +206,9 @@
 								</div>
 							{/if}
 							<!-- Running always is the calm case and says nothing. -->
-							<div class="text-gray-11 xl:w-36">
+							<!-- At least as wide as the English, wider for a longer language: never cut, -->
+							<!-- never over the next cell. -->
+							<div class="text-gray-11 xl:min-w-36">
 								<dt class="sr-only">{m.compute_scale_sleep()}</dt>
 								<dd class="whitespace-nowrap">
 									{#if service.status === 'sleeping'}

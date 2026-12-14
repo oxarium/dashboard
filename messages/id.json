@@ -749,7 +749,7 @@
 	"compute_scale_tier_max": "Tier ini paling banyak {limit}",
 	"compute_scale_title": "Skala {name}",
 	"compute_schedule": "Jadwal",
-	"compute_sleeps_after": "Tidur setelah {duration} tanpa permintaan",
+	"compute_sleeps_after": "Tidur setelah {duration} diam",
 	"compute_stale": "Variabel berubah sejak service ini dimulai.",
 	"compute_status_degraded": "Terganggu",
 	"compute_status_failed": "Gagal",
