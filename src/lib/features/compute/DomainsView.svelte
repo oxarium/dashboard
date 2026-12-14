@@ -163,7 +163,7 @@
 							{#if domain.checked_at}
 								<span class="text-gray-11">
 									{m.compute_domain_checked()}
-									<RelativeTime short iso={domain.checked_at} />
+									<RelativeTime iso={domain.checked_at} />
 								</span>
 							{/if}
 						</div>

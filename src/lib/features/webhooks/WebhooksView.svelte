@@ -376,7 +376,7 @@
 												{/if}
 											</Table.Cell>
 											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-												<RelativeTime short iso={delivery.created_at} />
+												<RelativeTime iso={delivery.created_at} />
 											</Table.Cell>
 											{#if developer}
 												<Table.Cell class="text-right">

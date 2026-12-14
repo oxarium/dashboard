@@ -278,7 +278,7 @@
 							</Table.Cell>
 							<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 								{#if user.last_seen_at}
-									<RelativeTime short iso={user.last_seen_at} />
+									<RelativeTime iso={user.last_seen_at} />
 								{:else}
 									{m.enduser_never_seen()}
 								{/if}

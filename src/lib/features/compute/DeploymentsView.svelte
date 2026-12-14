@@ -156,11 +156,7 @@
 				{:else}
 					<span class="w-20 max-sm:hidden"></span>
 				{/if}
-				<RelativeTime
-					short
-					iso={deployment.created_at}
-					class="w-20 shrink-0 text-right text-gray-11"
-				/>
+				<RelativeTime iso={deployment.created_at} class="w-20 shrink-0 text-right text-gray-11" />
 			</li>
 		{/each}
 	</ul>

@@ -371,7 +371,7 @@
 									{shortDate(used.joined_at)}
 									{#if used.last_seen_at}
 										, {m.enduser_user_seen().toLowerCase()}
-										<RelativeTime short iso={used.last_seen_at} />
+										<RelativeTime iso={used.last_seen_at} />
 									{/if}
 								</span>
 							</div>
