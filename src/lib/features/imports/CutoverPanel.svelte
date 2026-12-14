@@ -14,7 +14,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -120,17 +119,14 @@
 	}
 </script>
 
-<section aria-labelledby="import-cutover" class="grid gap-4 card p-5">
+<section aria-labelledby="import-cutover" class="grid gap-4">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		<h2 id="import-cutover" class="text-sm font-medium">{m.import_cutover()}</h2>
 	</div>
 
 	{#if item.state === 'ready'}
 		{#if lastError}
-			<div
-				class="grid gap-1.5 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm"
-				role="alert"
-			>
+			<div class="notice notice-danger grid gap-1.5 text-sm" role="alert">
 				<p class="flex items-start gap-2 font-medium text-danger-text">
 					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 					{m.import_cutover_stopped()}
@@ -165,9 +161,7 @@
 			</ul>
 		</div>
 		{#if verificationFailed}
-			<p
-				class="rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-text"
-			>
+			<p class="notice text-sm">
 				{m.import_cutover_verification_failed()}
 			</p>
 		{/if}
@@ -179,10 +173,7 @@
 			</p>
 		{/if}
 		{#if authOff}
-			<div
-				class="grid gap-1.5 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm"
-				role="alert"
-			>
+			<div class="notice notice-danger grid gap-1.5 text-sm" role="alert">
 				<p class="text-danger-text">{m.import_error_auth_disabled()}</p>
 				<a class="font-medium underline" href={to.workspaceAuth(workspace.slug)}>
 					{m.import_open_signin_settings()}
@@ -204,10 +195,7 @@
 			<p class="text-sm text-gray-11">{m.import_cutover_developer_only()}</p>
 		{/if}
 	{:else if item.state === 'awaiting_approval'}
-		<div
-			class="grid gap-1.5 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm"
-			role="status"
-		>
+		<div class="notice grid gap-1.5 text-sm" role="status">
 			<p class="flex items-start gap-2 font-medium text-warning-text">
 				<ShieldCheckIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 				{m.import_cutover_held()}
@@ -216,7 +204,7 @@
 		</div>
 		{#if canApprove && approval.data}
 			{@const pending = approval.data.status === 'pending'}
-			<div class="grid gap-3 rounded-xl border border-line px-4 py-3">
+			<div class="grid gap-3 rounded-xl border border-line py-3">
 				<ApprovalSummary approval={approval.data} workspace={workspace.slug} />
 				{#if pending}
 					<p class="text-[13px] text-gray-11">
@@ -254,7 +242,7 @@
 			<p class="text-sm text-gray-11">{m.import_cutover_wait_for_admin()}</p>
 		{/if}
 	{:else if item.state === 'cutover_queued' || item.state === 'cutting_over'}
-		<div class="grid gap-1.5 rounded-xl bg-gray-2 px-4 py-3 text-sm" role="status">
+		<div class="grid gap-1.5 rounded-xl bg-gray-2 py-3 text-sm" role="status">
 			<p class="flex items-center gap-2 font-medium">
 				<LoaderIcon class="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
 				{item.state === 'cutover_queued' ? m.import_cutover_queued() : m.import_cutover_running()}
@@ -268,9 +256,8 @@
 			<p class="text-gray-11">{m.import_cutover_running_note()}</p>
 		</div>
 	{:else if item.state === 'completed'}
-		<div class="grid gap-2 rounded-xl bg-success-subtle px-4 py-3 text-sm" role="status">
-			<p class="flex items-center gap-2 font-medium text-success-text">
-				<CircleCheckIcon class="size-4 shrink-0" aria-hidden="true" />
+		<div class="notice notice-ok grid gap-2" role="status">
+			<p class="font-medium">
 				{m.import_cutover_done()}
 			</p>
 			<ul class="grid gap-1" aria-label={m.import_cutover_wrote()}>

@@ -118,10 +118,8 @@
 		{/snippet}
 		{#snippet meta()}
 			<span>{m.import_started_by()} <ActorLabel actor={item.created_by} /></span>
-			<span aria-hidden="true">·</span>
 			<RelativeTime iso={item.created_at} />
 			{#if preview && previewHref}
-				<span aria-hidden="true">·</span>
 				<span>
 					{m.import_preview_label()}
 					<a class="font-mono text-[13px] hover:text-foreground hover:underline" href={previewHref}>
@@ -129,7 +127,6 @@
 					</a>
 				</span>
 			{:else if item.sources.length > 0 && item.state !== 'failed'}
-				<span aria-hidden="true">·</span>
 				<span>{m.import_preview_gone()}</span>
 			{/if}
 		{/snippet}
@@ -148,10 +145,7 @@
 				</span>
 			</p>
 		{:else if item.state === 'failed'}
-			<div
-				class="grid gap-1.5 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm"
-				role="alert"
-			>
+			<div class="notice notice-danger grid gap-1.5 text-sm" role="alert">
 				<p class="flex items-start gap-2 font-medium text-danger-text">
 					<OctagonXIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 					{m.import_failed_title()}
@@ -181,9 +175,7 @@
 				<div><Button href={back} size="sm" variant="outline">{m.import_start_new()}</Button></div>
 			</div>
 		{:else if item.state === 'ready' && item.request_cutover && item.report.verification?.passed === false}
-			<p
-				class="rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-text"
-			>
+			<p class="notice text-sm">
 				{m.import_agent_no_cutover()}
 			</p>
 		{/if}

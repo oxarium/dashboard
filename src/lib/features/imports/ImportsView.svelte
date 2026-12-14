@@ -31,15 +31,11 @@
 		item.sources.map((s) => (s === 'supabase' ? 'Supabase' : 'Vercel')).join(' + ');
 </script>
 
-<PageHeader title={m.nav_imports()}>
-	{#snippet meta()}
-		<span class="max-w-prose">{m.import_page_lead()}</span>
-	{/snippet}
-</PageHeader>
+<PageHeader title={m.nav_imports()} />
 
 {#if list.isPending}
 	<div class="grid gap-4" aria-busy="true">
-		<Skeleton class="h-64 rounded-xl" />
+		<Skeleton class="h-64" />
 	</div>
 {:else if list.isError}
 	{#if notOnServer(list.error)}
@@ -50,7 +46,7 @@
 {:else}
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-8">
 		{#if open}
-			<section aria-labelledby="import-open" class="grid gap-3 card p-5">
+			<section aria-labelledby="import-open" class="grid gap-3">
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<h2 id="import-open" class="text-sm font-medium">{m.import_open_title()}</h2>
 					<StatusBadge view={stateView(open.state)} />
@@ -72,7 +68,7 @@
 		{:else if shell.can('developer')}
 			<StartImportForm projectId={project.id} onstarted={(item) => goto(href(item))} />
 		{:else}
-			<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
+			<p class="text-sm text-gray-11">
 				{m.import_developer_only()}
 			</p>
 		{/if}
@@ -80,18 +76,17 @@
 		{#if earlier.length > 0}
 			<section aria-labelledby="import-earlier" class="grid gap-3">
 				<h2 id="import-earlier" class="text-sm font-medium">{m.import_earlier()}</h2>
-				<ul class="divide-y divide-line card" aria-labelledby="import-earlier">
+				<ul class="rows" aria-labelledby="import-earlier">
 					{#each earlier as item (item.id)}
 						<li>
 							<a
-								class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm outline-none hover:bg-gray-2 focus-visible:bg-gray-2"
+								class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm outline-none hover:underline focus-visible:underline"
 								href={href(item)}
 							>
 								<span class="font-medium">{sourcesLabel(item)}</span>
 								<StatusBadge view={stateView(item.state)} />
 								<span class="ml-auto flex items-center gap-1.5 text-[13px] text-gray-11">
 									<ActorLabel actor={item.created_by} />
-									<span aria-hidden="true">·</span>
 									<RelativeTime iso={item.created_at} />
 								</span>
 							</a>

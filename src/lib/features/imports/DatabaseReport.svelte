@@ -43,7 +43,7 @@
 		<p class="text-sm text-gray-11" role="status">{m.import_not_restored_yet()}</p>
 	{/if}
 	{#if tables.length === 0}
-		<p class="hollow px-4 py-6 text-center text-sm text-gray-11">{m.import_tables_none()}</p>
+		<p class="text-sm text-gray-11">{m.import_tables_none()}</p>
 	{:else}
 		<div>
 			<Table.Root>
@@ -118,17 +118,17 @@
 		</p>
 	{/if}
 	{#if failed.length > 0}
-		<details class="card text-sm" open={failed.length <= 5}>
-			<summary class="cursor-pointer px-4 py-2 font-medium select-none">
+		<details class="text-sm" open={failed.length <= 5}>
+			<summary class="cursor-pointer py-2 font-medium select-none">
 				{m.import_failed_statements()}
 				<span class="text-gray-11 tabular-nums">({failed.length})</span>
 			</summary>
-			<p class="border-t border-line px-4 py-2 text-[13px] text-gray-11">
+			<p class="border-t border-line py-2 text-[13px] text-gray-11">
 				{m.import_failed_statements_note()}
 			</p>
-			<ul class="divide-y divide-line border-t border-line">
+			<ul class="rows">
 				{#each failed as item, i (i)}
-					<li class="grid gap-0.5 px-4 py-2">
+					<li class="grid gap-0.5 py-2">
 						<span>
 							<span class="text-gray-11">{item.kind}</span>
 							<code class="font-mono text-[13px]">{item.name}</code>
@@ -140,14 +140,14 @@
 		</details>
 	{/if}
 	{#if skipped.length > 0}
-		<details class="card text-sm">
-			<summary class="cursor-pointer px-4 py-2 font-medium select-none">
+		<details class="text-sm">
+			<summary class="cursor-pointer py-2 font-medium select-none">
 				{m.import_skipped_objects()}
 				<span class="text-gray-11 tabular-nums">({skipped.length})</span>
 			</summary>
-			<ul class="divide-y divide-line border-t border-line">
+			<ul class="rows">
 				{#each skipped as item, i (i)}
-					<li class="grid gap-0.5 px-4 py-2">
+					<li class="grid gap-0.5 py-2">
 						<span>
 							<span class="text-gray-11">{item.kind}</span>
 							<code class="font-mono text-[13px]">{item.name}</code>
@@ -164,7 +164,7 @@
 	<section aria-labelledby="import-extensions" class="grid gap-3">
 		<h2 id="import-extensions" class="text-sm font-medium">{m.import_extensions()}</h2>
 		<div class="grid gap-3 md:grid-cols-2">
-			<div class="grid content-start gap-2 card p-4">
+			<div class="grid content-start gap-2">
 				<h3 class="text-sm font-medium">{m.import_ext_carried()}</h3>
 				{#if extensions.carried.length + extensions.waiting.length === 0}
 					<p class="text-sm text-gray-11">{m.import_ext_none_carried()}</p>
@@ -179,7 +179,7 @@
 					</ul>
 				{/if}
 			</div>
-			<div class="grid content-start gap-2 card p-4">
+			<div class="grid content-start gap-2">
 				<h3 class="text-sm font-medium">{m.import_ext_missing()}</h3>
 				{#if extensions.missing.length === 0}
 					<p class="text-sm text-gray-11">{m.import_ext_none_missing()}</p>
@@ -204,9 +204,7 @@
 	{#if policies.length === 0 && rlsTables.length === 0}
 		<p class="text-sm text-gray-11">{m.import_rls_none()}</p>
 	{:else}
-		<div
-			class="grid gap-2 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm"
-		>
+		<div class="notice grid gap-2 text-sm">
 			<p class="flex items-start gap-2 font-medium text-warning-text">
 				<ShieldAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 				{m.import_rls_not_carried({
@@ -230,9 +228,9 @@
 			</p>
 		{/if}
 		{#if policies.length > 0}
-			<ul class="divide-y divide-line card" aria-label={m.import_rls_policies()}>
+			<ul class="rows" aria-label={m.import_rls_policies()}>
 				{#each policies as policy, i (i)}
-					<li class="grid gap-1 px-4 py-2.5 text-sm">
+					<li class="grid gap-1 py-2.5 text-sm">
 						<p class="flex flex-wrap items-baseline gap-x-2">
 							<span class="font-medium">{policy.name}</span>
 							<code class="font-mono text-[12.5px] text-gray-11">
@@ -263,12 +261,12 @@
 		{/if}
 	{/if}
 	{#if (database.roles ?? []).length > 0}
-		<details class="card text-sm">
-			<summary class="cursor-pointer px-4 py-2 font-medium select-none">{m.import_roles()}</summary>
-			<p class="border-t border-line px-4 py-2 text-[13px] text-gray-11">{m.import_roles_note()}</p>
-			<ul class="divide-y divide-line border-t border-line">
+		<details class="text-sm">
+			<summary class="cursor-pointer py-2 font-medium select-none">{m.import_roles()}</summary>
+			<p class="border-t border-line py-2 text-[13px] text-gray-11">{m.import_roles_note()}</p>
+			<ul class="rows">
 				{#each database.roles ?? [] as role (role.source)}
-					<li class="flex flex-wrap items-baseline gap-x-2 px-4 py-2">
+					<li class="flex flex-wrap items-baseline gap-x-2 py-2">
 						<code class="font-mono text-[13px]">{role.source}</code>
 						<span aria-hidden="true">→</span>
 						<span class="sr-only">{m.import_roles_mapped_to()}</span>

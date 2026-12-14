@@ -12,7 +12,7 @@
 	const passed = $derived(verification.passed === true);
 </script>
 
-<section aria-labelledby="import-verification" class="grid gap-3 card p-4">
+<section aria-labelledby="import-verification" class="grid gap-3">
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		<h2 id="import-verification" class="text-sm font-medium">{m.import_verification()}</h2>
 		<span
@@ -33,7 +33,7 @@
 	<p class="max-w-prose text-sm text-gray-11">
 		{passed ? m.import_verification_passed_note() : m.import_verification_failed_note()}
 	</p>
-	<ul class="divide-y divide-line rounded-lg border border-line" aria-label={m.import_checks()}>
+	<ul class="rows rounded-lg border" aria-label={m.import_checks()}>
 		{#each verification.checks ?? [] as check, i (i)}
 			<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
 				<span class="w-36 shrink-0 font-medium">{checkName(check.name)}</span>

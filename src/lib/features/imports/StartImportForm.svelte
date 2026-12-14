@@ -32,8 +32,8 @@
 	let requestCutover = $state(false);
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
-	const CHOICE = 'flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3.5 py-3';
-	const CHOSEN = 'border-accent-line bg-accent-subtle';
+	const CHOICE = 'flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3.5 py-3';
+	const CHOSEN = 'border-foreground';
 
 	function forgetSecrets() {
 		databaseUrl = '';
@@ -71,13 +71,10 @@
 	bind:this={formEl}
 	onsubmit={submit}
 	novalidate
-	class="grid gap-6 card p-5"
+	class="grid gap-6"
 	aria-labelledby="import-start-title"
 >
-	<div class="grid gap-1">
-		<h2 id="import-start-title" class="text-sm font-medium">{m.import_start_title()}</h2>
-		<p class="max-w-prose text-sm text-gray-11">{m.import_start_lead()}</p>
-	</div>
+	<h2 id="import-start-title" class="text-sm font-medium">{m.import_start_title()}</h2>
 
 	<FormError message={form.error} />
 
@@ -247,7 +244,7 @@
 		</span>
 	</label>
 
-	<div class="grid gap-2 rounded-xl bg-gray-2 px-4 py-3 text-[13px] text-gray-11">
+	<div class="grid max-w-prose gap-2 text-[13px] text-gray-11">
 		<p class="font-medium text-foreground">{m.import_what_happens()}</p>
 		<ul class="grid gap-1">
 			<li>{m.import_what_preview()}</li>
@@ -257,7 +254,7 @@
 		</ul>
 	</div>
 
-	<div class="flex justify-end">
+	<div>
 		<Button type="submit" disabled={form.pending}>
 			{form.pending ? m.import_starting() : m.import_start()}
 		</Button>

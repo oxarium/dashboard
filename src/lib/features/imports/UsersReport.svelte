@@ -42,7 +42,7 @@
 		{completed ? m.import_users_written() : m.import_users_when()}
 	</p>
 	{#if skipped.length > 0}
-		<div class="grid gap-2 card p-4 text-sm">
+		<div class="grid gap-2 text-sm">
 			<h3 class="font-medium">
 				{m.import_users_skipped({ count: formatNumber(total(auth.skipped)) })}
 			</h3>
@@ -57,9 +57,7 @@
 		</div>
 	{/if}
 	{#if providers.length > 0}
-		<div
-			class="grid gap-2 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm"
-		>
+		<div class="notice grid gap-2 text-sm">
 			<h3 class="font-medium text-warning-text">{m.import_users_providers_title()}</h3>
 			<ul class="grid gap-1" aria-label={m.import_users_providers_title()}>
 				{#each providers as [provider, count] (provider)}
