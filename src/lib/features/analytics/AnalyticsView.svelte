@@ -6,15 +6,18 @@
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import { now as clockNow } from '#lib/components/common/now.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import {
 		change,
 		compactMoney,
 		compactNumber,
+		dateTime,
 		formatNumber,
 		inTimeZone,
-		percentOf
+		percentOf,
+		relativeTime
 	} from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
@@ -27,6 +30,7 @@
 		updateAnalyticsSettings,
 		type AnalyticsRange
 	} from './api';
+	import { agesBehind } from './numbers';
 
 	/** Who came, what they did and what it earned, for one period. */
 	let {
@@ -80,15 +84,15 @@
 		const { totals } = data;
 		return totals.visitors === 0 && totals.pageviews === 0 && data.events.length === 0;
 	});
-	const tiles = $derived.by(() => {
-		const data = analytics.data;
-		if (!data) return [];
-		const { totals: now, previous: before, currency } = data;
 	/**
 	 * The two rates divide a count of the last hours by visitors of whole days, and are no tracked
 	 * funnel (insights.md AN-02): the mark says approximately.
 	 */
 	const roughly = (ratio: number) => `≈ ${percentOf(ratio)}`;
+	const tiles = $derived.by(() => {
+		const data = analytics.data;
+		if (!data) return [];
+		const { totals: now, previous: before, currency } = data;
 		// Traffic figures only where something was counted; the rest (users, revenue) stays.
 		const counted = data.receiving && !quiet;
 		type Tile = { label: string; value: string; delta: string | null };
@@ -231,6 +235,23 @@
 					</div>
 				{/each}
 			</dl>
+			{@const ages = agesBehind(data, clockNow.current)}
+			{#if ages.length > 0}
+				<!-- A count that is behind says its age; one that keeps up says nothing. -->
+				<p
+					class="-mt-5 flex flex-wrap gap-x-4 text-[13px] text-gray-11"
+					data-testid="numbers-as-of"
+				>
+					{#each ages as age (age.of)}
+						{@const time = relativeTime(age.at, clockNow.current)}
+						<span data-tooltip={dateTime(age.at)}>
+							{age.of === 'users'
+								? m.analytics_users_as_of({ time })
+								: m.analytics_revenue_as_of({ time })}
+						</span>
+					{/each}
+				</p>
+			{/if}
 		{/if}
 
 		{#if !data.receiving || quiet}
