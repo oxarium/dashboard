@@ -84,6 +84,11 @@
 		const data = analytics.data;
 		if (!data) return [];
 		const { totals: now, previous: before, currency } = data;
+	/**
+	 * The two rates divide a count of the last hours by visitors of whole days, and are no tracked
+	 * funnel (insights.md AN-02): the mark says approximately.
+	 */
+	const roughly = (ratio: number) => `≈ ${percentOf(ratio)}`;
 		// Traffic figures only where something was counted; the rest (users, revenue) stays.
 		const counted = data.receiving && !quiet;
 		type Tile = { label: string; value: string; delta: string | null };
@@ -132,13 +137,13 @@
 							m.analytics_signup_rate(),
 							now.signup_conversion,
 							before.signup_conversion,
-							percentOf
+							roughly
 						),
 						...tile(
 							m.analytics_purchase_rate(),
 							now.purchase_conversion,
 							before.purchase_conversion,
-							percentOf
+							roughly
 						)
 					]
 				: [])
