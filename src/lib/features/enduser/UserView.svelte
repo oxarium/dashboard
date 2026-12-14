@@ -174,7 +174,7 @@
 		<Skeleton class="size-14 rounded-full" />
 		<div class="grid gap-2"><Skeleton class="h-6 w-48" /><Skeleton class="h-4 w-64" /></div>
 	</div>
-	<Skeleton class="mt-8 h-48 max-w-2xl rounded-xl" />
+	<Skeleton class="mt-8 h-48 max-w-2xl" />
 {:else if user.isError && hasCode(user.error, 'not_found')}
 	<EmptyState title={m.enduser_user_missing()}>
 		{#snippet action()}
@@ -196,28 +196,21 @@
 		/>
 		<div class="grid min-w-0 flex-[1_1_14rem] gap-0.5">
 			<div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-				<h1 class="min-w-0 text-2xl font-semibold wrap-anywhere">{name}</h1>
+				<h1 class="min-w-0 text-xl font-semibold wrap-anywhere">{name}</h1>
 				{#if data.status === 'banned'}
-					<span
-						class="rounded-md bg-danger-subtle px-1.5 py-0.5 text-xs font-medium text-danger-text"
-					>
-						{m.enduser_status_banned()}
-					</span>
+					<span class="text-sm text-danger-text">{m.enduser_status_banned()}</span>
 				{/if}
 			</div>
-			<p class="flex flex-wrap gap-x-2 gap-y-0.5 text-sm text-gray-11">
+			<p class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-11">
 				{#if data.name}
 					<span class="wrap-anywhere">{data.email}</span>
-					<span aria-hidden="true">·</span>
 				{/if}
 				<span>{data.methods.map((method) => METHOD[method]()).join(', ')}</span>
-				<span aria-hidden="true">·</span>
 				<span>
 					{m.enduser_user_joined({ date: shortDate(data.joined_at ?? data.created_at) })}
 				</span>
 				{#if !data.email_verified}
-					<span aria-hidden="true">·</span>
-					<span class="text-warning-text">{m.enduser_unverified()}</span>
+					<span>{m.enduser_unverified()}</span>
 				{/if}
 			</p>
 			{#if data.status === 'banned' && data.banned_reason}
@@ -246,16 +239,16 @@
 
 	<div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
 		<div class="grid gap-8">
-			<section class="card" aria-labelledby="user-attributes">
-				<h2 id="user-attributes" class="px-5 pt-5 pb-3 text-sm font-medium">
+			<section aria-labelledby="user-attributes">
+				<h2 id="user-attributes" class="pb-3 text-sm font-medium">
 					{m.enduser_tab_attributes()}
 				</h2>
 				{#if attributes.isPending}
-					<div class="grid gap-3 border-t border-line px-5 py-4" aria-busy="true">
+					<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
 						<Skeleton class="h-8" /><Skeleton class="h-8" />
 					</div>
 				{:else if attributes.isError}
-					<div class="border-t border-line p-5">
+					<div class="border-t border-line py-5">
 						{#if notOnServer(attributes.error)}
 							<WaitingForBackend name={m.enduser_tab_attributes()} />
 						{:else}
@@ -264,7 +257,7 @@
 					</div>
 				{:else if attributes.data.length === 0}
 					<div
-						class="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-sm text-gray-11"
+						class="flex flex-wrap items-center gap-3 border-t border-line py-4 text-sm text-gray-11"
 					>
 						<span class="flex-1">{m.enduser_user_no_attributes()}</span>
 						{#if mayEdit}
@@ -280,13 +273,13 @@
 				{:else}
 					<form bind:this={formEl} onsubmit={save} novalidate>
 						{#if form.error}
-							<div class="border-t border-line px-5 pt-4"><FormError message={form.error} /></div>
+							<div class="border-t border-line pt-4"><FormError message={form.error} /></div>
 						{/if}
 						{#each attributes.data as attribute (attribute.id)}
 							{@const id = `user-attribute-${attribute.name}`}
 							{@const error = form.fields[attribute.name]}
 							<div
-								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
+								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
 							>
 								<label for={id} class="grid gap-0.5 sm:pt-1.5">
 									<span class="font-mono text-[13px] font-medium">{attribute.name}</span>
@@ -296,7 +289,7 @@
 											rulesText(attribute.type, attribute.validation)
 										]
 											.filter(Boolean)
-											.join(' · ')}
+											.join(', ')}
 									</span>
 								</label>
 								{#if mayEdit}
@@ -322,7 +315,7 @@
 							</div>
 						{/each}
 						{#if mayEdit}
-							<div class="flex justify-end border-t border-line px-5 py-3">
+							<div class="flex border-t border-line py-3">
 								<Button type="submit" disabled={!dirty || form.pending}>
 									{form.pending ? m.state_saving() : m.action_save()}
 								</Button>
@@ -340,8 +333,8 @@
 		</div>
 
 		<div class="grid gap-8">
-			<section class="card" aria-labelledby="user-sessions">
-				<div class="flex flex-wrap items-center gap-3 p-5">
+			<section aria-labelledby="user-sessions">
+				<div class="flex flex-wrap items-center gap-3">
 					<div class="grid flex-1 gap-0.5">
 						<h2 id="user-sessions" class="text-sm font-medium">{m.enduser_sessions()}</h2>
 						<p class="text-sm text-gray-11">{sessionsText(data.sessions)}</p>
@@ -354,13 +347,13 @@
 				</div>
 			</section>
 
-			<section class="card" aria-labelledby="user-projects">
-				<h2 id="user-projects" class="px-5 pt-5 pb-3 text-sm font-medium">
+			<section aria-labelledby="user-projects">
+				<h2 id="user-projects" class="pb-3 text-sm font-medium">
 					{m.enduser_col_projects()}
 				</h2>
 				<ul aria-labelledby="user-projects">
 					{#each data.used_projects as used (used.id)}
-						<li class="flex items-center gap-3 border-t border-line px-5 py-3">
+						<li class="flex items-center gap-3 border-t border-line py-3">
 							<Monogram name={used.name} seed={used.id} class="size-8 shrink-0 text-[13px]" />
 							<div class="grid min-w-0 flex-1 leading-tight">
 								{#if used.id === projectId}
@@ -377,8 +370,8 @@
 									{m.enduser_user_first_opened()}
 									{shortDate(used.joined_at)}
 									{#if used.last_seen_at}
-										· {m.enduser_user_seen().toLowerCase()}
-										<RelativeTime iso={used.last_seen_at} />
+										, {m.enduser_user_seen().toLowerCase()}
+										<RelativeTime short iso={used.last_seen_at} />
 									{/if}
 								</span>
 							</div>

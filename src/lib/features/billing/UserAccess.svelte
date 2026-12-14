@@ -85,27 +85,27 @@
 	}
 </script>
 
-<section class="card" aria-labelledby="user-access">
-	<div class="flex items-center gap-3 px-5 pt-5 pb-3">
+<section aria-labelledby="user-access">
+	<div class="flex items-center gap-3 pb-3">
 		<h2 id="user-access" class="flex-1 text-sm font-medium">{m.access_title()}</h2>
 		{#if admin}
 			<Button variant="outline" size="sm" onclick={() => start()}>{m.access_grant()}</Button>
 		{/if}
 	</div>
 	{#if access.isPending}
-		<div class="grid gap-3 border-t border-line px-5 py-4" aria-busy="true">
+		<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
 			<Skeleton class="h-6" />
 		</div>
 	{:else if access.isError}
-		<div class="border-t border-line p-5">
+		<div class="border-t border-line py-5">
 			<BillingError error={access.error} retry={() => access.refetch()} />
 		</div>
 	{:else if access.data.length === 0}
-		<p class="border-t border-line px-5 py-4 text-sm text-gray-11">{m.access_empty()}</p>
+		<p class="border-t border-line py-4 text-sm text-gray-11">{m.access_empty()}</p>
 	{:else}
-		<ul class="divide-y divide-line border-t border-line" aria-labelledby="user-access">
+		<ul class="rows" aria-labelledby="user-access">
 			{#each access.data as item (item.entitlement)}
-				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
+				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm">
 					<span class="min-w-0 flex-1 truncate font-mono text-[13px] font-medium">
 						{item.entitlement}
 					</span>

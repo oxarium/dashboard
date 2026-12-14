@@ -32,17 +32,17 @@
 </script>
 
 {#if usable.length > 0}
-	<section class="card" aria-labelledby="user-balances">
-		<h2 id="user-balances" class="px-5 pt-5 pb-3 text-sm font-medium">{m.user_balances()}</h2>
+	<section aria-labelledby="user-balances">
+		<h2 id="user-balances" class="pb-3 text-sm font-medium">{m.user_balances()}</h2>
 		{#if balances.isError}
-			<div class="border-t border-line p-5">
+			<div class="border-t border-line py-5">
 				<QueryError error={balances.error} retry={() => balances.refetch()} />
 			</div>
 		{:else}
-			<ul class="divide-y divide-line border-t border-line" aria-labelledby="user-balances">
+			<ul class="rows" aria-labelledby="user-balances">
 				{#each usable as ledger (ledger.name)}
 					{@const balance = balances.data?.get(ledger.name) ?? 0}
-					<li class="flex items-center gap-4 px-5 py-2.5 text-sm">
+					<li class="flex items-center gap-4 py-2.5 text-sm">
 						<a
 							href={to.ledger(ws.slug, ledger.name)}
 							class="min-w-0 flex-1 truncate rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
