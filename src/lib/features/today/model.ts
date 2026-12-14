@@ -12,10 +12,12 @@ type Summary = Pick<ProjectSummary, 'compute' | 'database' | 'databases'>;
 export function brokenPillars(summary: Summary | undefined): ('compute' | 'database')[] {
 	if (!summary) return [];
 	const compute = summary.compute;
+	// A new deployment that failed leaves the release before it serving: that is not down, it
+	// waits for a person ("Needs you"). It is broken only when nothing of an earlier one is left.
+	const serving = compute ? compute.running > 0 || compute.sleeping > 0 : false;
+	const failedDeploy = compute?.latest_deployment?.status === 'failed' && !serving;
 	return [
-		...(compute && (compute.failed > 0 || compute.latest_deployment?.status === 'failed')
-			? (['compute'] as const)
-			: []),
+		...(compute && (compute.failed > 0 || failedDeploy) ? (['compute'] as const) : []),
 		...(summary.database?.status === 'failed' ? (['database'] as const) : [])
 	];
 }

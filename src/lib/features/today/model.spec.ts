@@ -46,9 +46,30 @@ describe('vitalState', () => {
 	it('is broken as soon as one part is', () => {
 		expect(vitalState(summary({ compute: compute({ failed: 1 }) }))).toBe('broken');
 		expect(vitalState(summary({ database: database('failed') }))).toBe('broken');
+		// A first deployment that failed: nothing serves.
 		expect(
-			vitalState(summary({ compute: compute({ latest_deployment: deployment('failed') }) }))
+			vitalState(
+				summary({ compute: compute({ running: 0, latest_deployment: deployment('failed') }) })
+			)
 		).toBe('broken');
+	});
+
+	it('stays alive when a new deployment fails and the release before it still serves', () => {
+		const failed = summary({ compute: compute({ latest_deployment: deployment('failed') }) });
+		expect(vitalState(failed)).toBe('alive');
+		expect(brokenPillars(failed)).toEqual([]);
+		// The failed deployment still waits for a person.
+		expect(needsOf({ summary: failed, approvals: [], awaitingReview: 0 })).toEqual([
+			{ kind: 'deploy', id: 'deploy-dep1', number: 7, message: 'build_failed' }
+		]);
+		// Asleep is still serving: the next request wakes it.
+		expect(
+			vitalState(
+				summary({
+					compute: compute({ running: 0, sleeping: 2, latest_deployment: deployment('failed') })
+				})
+			)
+		).toBe('asleep');
 	});
 
 	it('says deploying while a deployment moves, and empty when there is nothing', () => {
