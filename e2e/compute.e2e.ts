@@ -203,7 +203,8 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 		'href',
 		'https://github.com/acme-id/checkout'
 	);
-	await expect(card).toContainText('main deploys production · Previews: every branch');
+	await expect(card).toContainText('main deploys production');
+	await expect(card).toContainText('Previews: every branch');
 
 	// Settings apply at once; a wrong number of days is caught on the field.
 	const approval = card.getByRole('switch', {

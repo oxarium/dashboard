@@ -64,11 +64,11 @@
 
 <PageHeader title={m.nav_project_settings()} />
 
-<div class="grid max-w-2xl gap-8">
-	<section class="card" aria-labelledby="project-general">
+<div class="grid max-w-2xl gap-10">
+	<section aria-labelledby="project-general">
 		<form bind:this={formEl} onsubmit={rename} novalidate>
-			<div class="grid gap-4 p-5">
-				<h2 id="project-general" class="text-sm font-medium">{m.settings_general()}</h2>
+			<div class="grid gap-4">
+				<h2 id="project-general" class="sr-only">{m.settings_general()}</h2>
 				<FormError message={form.error} />
 				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
@@ -84,13 +84,13 @@
 				</Field>
 				<div class="grid gap-1.5">
 					<span class="text-sm font-medium">{m.field_project_id()}</span>
-					<code class="w-fit rounded-md bg-gray-3 px-2 py-1 font-mono text-[12.5px] select-all">
+					<code class="w-fit font-mono text-[13px] select-all">
 						{project.id}
 					</code>
 				</div>
 			</div>
 			{#if shell.can('developer')}
-				<div class="flex justify-end border-t px-5 py-3">
+				<div class="pt-4">
 					<Button type="submit" disabled={!dirty || form.pending}>
 						{form.pending ? m.state_saving() : m.action_save()}
 					</Button>
@@ -111,8 +111,8 @@
 	{/if}
 
 	{#if shell.can('admin')}
-		<section class="card border-danger/40" aria-labelledby="project-danger">
-			<div class="flex flex-wrap items-center gap-4 p-5">
+		<section aria-labelledby="project-danger">
+			<div class="flex flex-wrap items-center gap-4">
 				<div class="grid flex-1 gap-1">
 					<h2 id="project-danger" class="text-sm font-medium">{m.projects_delete_title()}</h2>
 					<p class="text-sm text-gray-11">{m.projects_delete_body()}</p>

@@ -49,8 +49,8 @@
 
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(registries.error)}
-	<section class="card" aria-labelledby="project-registries">
-		<div class="flex items-center gap-3 px-5 pt-4 pb-3">
+	<section aria-labelledby="project-registries">
+		<div class="flex items-center gap-3 pb-3">
 			<h2 id="project-registries" class="flex-1 text-sm font-medium">
 				{m.registries_title()}
 			</h2>
@@ -59,17 +59,17 @@
 			{/if}
 		</div>
 		{#if registries.isPending}
-			<div class="border-t border-line px-5 py-4" aria-busy="true"><Skeleton class="h-6" /></div>
+			<div class="border-t border-line py-4" aria-busy="true"><Skeleton class="h-6" /></div>
 		{:else if registries.isError}
-			<div class="border-t border-line p-5">
+			<div class="border-t border-line py-5">
 				<QueryError error={registries.error} retry={() => registries.refetch()} />
 			</div>
 		{:else if registries.data.length === 0}
-			<p class="border-t border-line px-5 py-4 text-sm text-gray-11">{m.registries_empty()}</p>
+			<p class="border-t border-line py-4 text-sm text-gray-11">{m.registries_empty()}</p>
 		{:else}
 			<ul aria-labelledby="project-registries">
 				{#each registries.data as registry (registry.host)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5">
+					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
 						<div class="grid min-w-0 flex-1 leading-tight">
 							<span class="truncate font-mono text-[13px] font-medium">{registry.host}</span>
 							<span class="truncate text-[13px] text-gray-11">{registry.username}</span>

@@ -65,18 +65,17 @@
 			schedule ?? null
 		]
 			.filter((part) => part !== null)
-			.join(' · ');
+			.join(', ');
 	}
 </script>
 
 <!-- Nothing to define on a server whose compute is not set up. -->
 {#if !notOnServer(definitions.error)}
-	<section class="card" aria-labelledby="project-definitions">
-		<div class="flex flex-wrap items-start gap-3 px-5 pt-4 pb-3">
-			<div class="grid min-w-0 flex-1 gap-1">
-				<h2 id="project-definitions" class="text-sm font-medium">{m.definitions_title()}</h2>
-				<p class="text-sm text-gray-11">{m.definitions_intro()}</p>
-			</div>
+	<section aria-labelledby="project-definitions">
+		<div class="flex flex-wrap items-center gap-3 pb-3">
+			<h2 id="project-definitions" class="min-w-0 flex-1 text-sm font-medium">
+				{m.definitions_title()}
+			</h2>
 			{#if developer}
 				<Button
 					variant="outline"
@@ -90,21 +89,21 @@
 			{/if}
 		</div>
 		{#if definitions.isPending}
-			<div class="border-t border-line px-5 py-4" aria-busy="true"><Skeleton class="h-6" /></div>
+			<div class="border-t border-line py-4" aria-busy="true"><Skeleton class="h-6" /></div>
 		{:else if definitions.isError}
-			<div class="border-t border-line p-5">
+			<div class="border-t border-line py-5">
 				<QueryError error={definitions.error} retry={() => definitions.refetch()} />
 			</div>
 		{:else if definitions.data.length === 0}
-			<p class="border-t border-line px-5 py-4 text-sm text-gray-11">{m.definitions_empty()}</p>
+			<p class="border-t border-line py-4 text-sm text-gray-11">{m.definitions_empty()}</p>
 		{:else}
 			<ul aria-labelledby="project-definitions">
 				{#each definitions.data as definition (definition.id)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-5 py-2.5">
+					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
 						<div class="grid min-w-0 flex-1 leading-tight">
 							<span class="flex items-center gap-2">
 								<span class="truncate font-mono text-[13px] font-medium">{definition.name}</span>
-								<span class="rounded-md well px-1.5 py-0.5 text-xs text-gray-11">
+								<span class="text-[13px] text-gray-11">
 									{KIND[definition.kind]()}
 								</span>
 							</span>

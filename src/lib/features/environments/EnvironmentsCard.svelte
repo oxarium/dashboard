@@ -35,8 +35,8 @@
 	}
 </script>
 
-<section class="overflow-hidden card" aria-labelledby="project-environments">
-	<div class="flex items-center gap-3 px-5 pt-5 pb-3">
+<section aria-labelledby="project-environments">
+	<div class="flex items-center gap-3 pb-3">
 		<h2 id="project-environments" class="text-sm font-medium">{m.nav_environments()}</h2>
 		{#if editable}
 			<Button variant="outline" size="sm" class="ml-auto" onclick={() => (creating = true)}>
@@ -44,9 +44,9 @@
 			</Button>
 		{/if}
 	</div>
-	<ul class="divide-y divide-line border-t border-line">
+	<ul class="rows">
 		{#each shell.environments as env (env.id)}
-			<li class="flex min-h-12 items-center gap-3 px-5 py-2">
+			<li class="flex min-h-12 items-center gap-3 py-2">
 				<span class="truncate font-mono text-[13px] font-medium">{env.name}</span>
 				<EnvBadge kind={env.kind} />
 				<RelativeTime

@@ -11,7 +11,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import FolderGitIcon from '@lucide/svelte/icons/folder-git-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import RegistriesCard from './RegistriesCard.svelte';
@@ -96,17 +95,11 @@
 
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(settings.error)}
-	<section class="card" aria-labelledby="project-deploys">
-		<h2 id="project-deploys" class="px-5 pt-5 pb-3 text-sm font-medium">{m.deploys_title()}</h2>
+	<section aria-labelledby="project-deploys">
+		<h2 id="project-deploys" class="pb-3 text-sm font-medium">{m.deploys_title()}</h2>
 
 		{#if github}
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-3.5">
-				<span
-					class="flex size-9 shrink-0 items-center justify-center rounded-lg well text-gray-11"
-					aria-hidden="true"
-				>
-					<FolderGitIcon class="size-[18px]" />
-				</span>
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
 				{#if repository.isPending}
 					<Skeleton class="h-5 w-48" />
 				{:else if repository.isError}
@@ -122,9 +115,9 @@
 						>
 							{link.repository}
 						</a>
-						<span class="truncate text-[13px] text-gray-11">
-							{m.deploys_branch_to_production({ branch: link.production_branch })} · {m.deploys_previews()}:
-							{PREVIEWS[link.previews]().toLowerCase()}
+						<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+							<span>{m.deploys_branch_to_production({ branch: link.production_branch })}</span>
+							<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
 						</span>
 					</div>
 					{#if admin}
@@ -149,17 +142,17 @@
 		{/if}
 
 		{#if settings.isPending}
-			<div class="grid gap-3 border-t border-line px-5 py-4" aria-busy="true">
+			<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
 				<Skeleton class="h-6" /><Skeleton class="h-6" /><Skeleton class="h-6" />
 			</div>
 		{:else if settings.isError}
-			<div class="border-t border-line p-5">
+			<div class="border-t border-line py-5">
 				<QueryError error={settings.error} retry={() => settings.refetch()} />
 			</div>
 		{:else}
 			{@const data = settings.data}
-			<div class="flex items-center gap-4 border-t border-line px-5 py-3.5">
-				<span id="deploys-approval" class="flex-1 text-sm font-medium">{m.deploys_approval()}</span>
+			<div class="flex items-center gap-4 border-t border-line py-3.5">
+				<span id="deploys-approval" class="flex-1 text-sm">{m.deploys_approval()}</span>
 				<Switch
 					checked={data.production_deploys === 'approval'}
 					labelledby="deploys-approval"
@@ -167,8 +160,8 @@
 					onchange={(on) => change({ production_deploys: on ? 'approval' : 'auto' })}
 				/>
 			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3">
-				<span id="deploys-variables" class="min-w-40 flex-1 text-sm font-medium">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3">
+				<span id="deploys-variables" class="min-w-40 flex-1 text-sm">
 					{m.deploys_preview_variables()}
 				</span>
 				<Select.Root
@@ -196,7 +189,7 @@
 					</Select.Content>
 				</Select.Root>
 			</div>
-			<div class="grid gap-1.5 border-t border-line px-5 py-3">
+			<div class="grid gap-1.5 border-t border-line py-3">
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 					<label for="deploys-ttl" class="min-w-40 flex-1 text-sm font-medium">
 						{m.deploys_preview_ttl()}

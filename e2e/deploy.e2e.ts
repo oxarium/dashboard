@@ -150,7 +150,7 @@ test('service definitions: add, edit and delete in project settings', async ({ p
 	await expect(list).toHaveCount(5);
 	const mailer = list.filter({ hasText: 'mailer' });
 	await expect(mailer).toContainText('Worker');
-	await expect(mailer).toContainText('node · apps/mailer');
+	await expect(mailer).toContainText('node, apps/mailer');
 
 	// Edit: what the repository's file sets is shown but cannot be changed here.
 	await list.filter({ hasText: 'web' }).getByRole('button', { name: 'Edit web' }).click();
