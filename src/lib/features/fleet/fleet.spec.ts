@@ -350,6 +350,6 @@ describe('instance audit', () => {
 	it('shows the stated reason and non-secret details', () => {
 		expect(auditReason({ metadata: { reason: '  rotate key  ' } })).toBe('rotate key');
 		expect(auditReason({ metadata: { reason: 3 } })).toBeNull();
-		expect(auditDetail({ metadata: { pool: 'edge', from: 1, to: 3 } })).toBe('edge · 1 → 3');
+		expect(auditDetail({ metadata: { pool: 'edge', from: 1, to: 3 } })).toBe('edge, 1 → 3');
 	});
 });

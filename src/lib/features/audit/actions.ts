@@ -202,7 +202,7 @@ export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
 	const from = text(meta.from);
 	const to = text(meta.to);
 	if (from !== null && to !== null) parts.push(`${from} → ${to}`);
-	return parts.join(' · ');
+	return parts.join(', ');
 }
 
 /** The X-Change-Reason the actor gave (an agent's stated intent), if any. */
