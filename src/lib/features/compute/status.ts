@@ -175,11 +175,11 @@ export const STREAM: Record<LogStream, () => string> = {
 	build: m.compute_logs_stream_build
 };
 
-/** 300 → "5 min", 3600 → "1 h": idle time before a service sleeps. */
+/** 300 → "5 min", 3600 → "1 h" ("5 menit", "1 jam"): idle time before a service sleeps. */
 export function idleDuration(seconds: number): string {
-	if (seconds % 3600 === 0) return `${seconds / 3600} h`;
-	if (seconds >= 60) return `${Math.round(seconds / 60)} min`;
-	return `${seconds} s`;
+	if (seconds % 3600 === 0) return m.duration_hours({ count: seconds / 3600 });
+	if (seconds >= 60) return m.duration_minutes({ count: Math.round(seconds / 60) });
+	return m.duration_seconds({ count: seconds });
 }
 
 /** Memory in use across a service's instances, or null when nothing reports. */

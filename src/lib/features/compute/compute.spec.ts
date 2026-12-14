@@ -1,3 +1,4 @@
+import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { describe, expect, it } from 'vitest';
 import type { Deployment, ServiceRuntime } from './api';
 import { CANCELLABLE, IN_FLIGHT } from './api';
@@ -81,9 +82,16 @@ describe('deploymentTitle', () => {
 
 describe('units', () => {
 	it('writes idle time the way people say it', () => {
+		overwriteGetLocale(() => 'en');
 		expect(idleDuration(300)).toBe('5 min');
 		expect(idleDuration(3600)).toBe('1 h');
 		expect(idleDuration(45)).toBe('45 s');
+	});
+	it('writes idle time in Indonesian units too', () => {
+		overwriteGetLocale(() => 'id');
+		expect(idleDuration(300)).toBe('5 menit');
+		expect(idleDuration(3600)).toBe('1 jam');
+		expect(idleDuration(45)).toBe('45 dtk');
 	});
 	it('shortens a commit to seven characters', () => {
 		expect(shortSha('a41c9e07d2b6f1385c0e9a7b4d2f6c81e3905b7a')).toBe('a41c9e0');
