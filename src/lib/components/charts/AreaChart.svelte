@@ -201,19 +201,19 @@
 	</div>
 
 	{#if asTable}
-		<div class="overflow-auto rounded-lg well" style:max-height="{height}px">
+		<div class="overflow-auto" style:max-height="{height}px">
 			<table class="w-full text-[13px]">
-				<thead class="sticky top-0 bg-gray-2 text-left text-gray-11">
+				<thead class="sticky top-0 bg-background text-left text-gray-11">
 					<tr>
-						<th scope="col" class="px-3 py-1.5 font-medium">{whenHeading}</th>
-						<th scope="col" class="px-3 py-1.5 text-right font-medium">{name}</th>
+						<th scope="col" class="py-1.5 pr-3 font-medium">{whenHeading}</th>
+						<th scope="col" class="py-1.5 pl-3 text-right font-medium">{name}</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line">
 					{#each points as point, index (index)}
 						{@const extra = notes(index)}
 						<tr>
-							<td class="px-3 py-1.5">
+							<td class="py-1.5 pr-3">
 								{whenLong(point.at)}
 								{#each extra as note, n (n)}
 									<span class="block text-xs" class:text-danger-text={note.danger}>
@@ -221,7 +221,7 @@
 									</span>
 								{/each}
 							</td>
-							<td class="px-3 py-1.5 text-right align-top tabular-nums">
+							<td class="py-1.5 pl-3 text-right align-top tabular-nums">
 								{point.value === null ? '—' : format(point.value)}
 							</td>
 						</tr>
