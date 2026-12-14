@@ -29,6 +29,7 @@ import {
 	json,
 	now,
 	paginate,
+	Problem,
 	projectById,
 	requireOperator,
 	requireRole,
@@ -672,6 +673,14 @@ function customDomain(
 
 // ------------------------------------------------------------------ simulation
 
+/** Hostnames the mock's certificate authority refuses, by their first label. */
+const CA_REFUSES: [label: string, reason: 'acme_failed' | 'caa_forbids'][] = [
+	['refused', 'acme_failed'],
+	['caa', 'caa_forbids']
+];
+/** A refused domain may be checked again once an hour (compute.md "Budget"). */
+const REISSUE_EVERY_S = 3_600;
+
 /** How long each stage of a deployment takes in the mock. */
 const STAGES: [status: DeploymentStatus, until: number][] = [
 	['queued', 2 * SEC],
@@ -739,6 +748,14 @@ export function tickCompute(db: MockDb): void {
 		for (const domain of state.domains) {
 			if (domain.status !== 'issuing' || !domain.checked_at) continue;
 			if (Date.now() - Date.parse(domain.checked_at) < 6 * SEC) continue;
+			// The mock's certificate authority refuses two names, to show what a refusal looks like.
+			const refusal = CA_REFUSES.find(([label]) => domain.hostname.startsWith(`${label}.`));
+			if (refusal) {
+				domain.status = 'failed';
+				domain.status_message = refusal[1];
+				domain.checked_at = now();
+				continue;
+			}
 			domain.status = 'active';
 			domain.certificate_expires_at = iso(-90 * DAY);
 		}
@@ -1586,6 +1603,13 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/domains/:domain/verify',
 		(ctx) => {
 			const { item } = owning(ctx, (s) => s.domains, ctx.params.domain ?? '', 'developer');
+			const refused =
+				item.status_message === 'acme_failed' || item.status_message === 'caa_forbids';
+			const since = item.checked_at ? (Date.now() - Date.parse(item.checked_at)) / 1000 : Infinity;
+			if (item.status === 'failed' && refused && since < REISSUE_EVERY_S)
+				throw new Problem(429, 'rate_limited', undefined, undefined, {
+					'retry-after': String(Math.ceil(REISSUE_EVERY_S - since))
+				});
 			// The mock pretends one more record was found on every check.
 			const missing = item.dns_records.find((record) => !record.found);
 			if (missing) missing.found = true;

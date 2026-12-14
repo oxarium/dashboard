@@ -115,6 +115,15 @@ export function duration(ms: number): string {
 	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
 }
 
+/** Time of day ("14:03"), for something that happens within the day. */
+export function timeOfDay(iso: string, locale = tag()): string {
+	return new Intl.DateTimeFormat(locale, {
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).format(new Date(iso));
+}
+
 /** Time of day with seconds ("14:03:27"), for log lines. */
 export function clock(iso: string, locale = tag()): string {
 	return new Intl.DateTimeFormat(locale, {

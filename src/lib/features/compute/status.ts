@@ -159,6 +159,27 @@ const DOMAIN_PROBLEM: Record<NonNullable<Domain['status_message']>, () => string
 export const domainProblem = (code: Domain['status_message']): string | null =>
 	code ? DOMAIN_PROBLEM[code]() : null;
 
+/** The certificate authority said no (compute.md "The ACME client"); the DNS is not the problem. */
+export const refusedByCa = (domain: Domain): boolean =>
+	domain.status === 'failed' &&
+	(domain.status_message === 'acme_failed' || domain.status_message === 'caa_forbids');
+
+/** A refused domain may be tried again once an hour, counted from its last check. */
+const REISSUE_EVERY_MS = 3_600_000;
+/** When a refused domain can be tried again, or null when that is now. */
+export function retryAt(domain: Domain, nowMs: number): string | null {
+	if (!refusedByCa(domain) || !domain.checked_at) return null;
+	const at = Date.parse(domain.checked_at) + REISSUE_EVERY_MS;
+	return at > nowMs ? new Date(at).toISOString() : null;
+}
+
+/** Its DNS records are still to be created or corrected: the only time they are worth showing. */
+export const needsRecords = (domain: Domain): boolean =>
+	domain.kind === 'custom' &&
+	domain.status !== 'active' &&
+	domain.status !== 'issuing' &&
+	!refusedByCa(domain);
+
 const RUN: Record<CronRun['state'], () => StatusView> = {
 	running: () => ({ label: m.compute_run_running(), tone: 'progress' }),
 	succeeded: () => ({ label: m.compute_run_succeeded(), tone: 'success' }),

@@ -6,11 +6,13 @@
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import { now } from '#lib/components/common/now.svelte.js';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { shortDate, timeOfDay } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -24,7 +26,7 @@
 		verifyDomain,
 		type Domain
 	} from './api';
-	import { domainProblem, domainStatusView } from './status';
+	import { domainProblem, domainStatusView, needsRecords, refusedByCa, retryAt } from './status';
 
 	/** Addresses of the environment: the generated ones and the customer's own domains. */
 	let { environmentId, adding = $bindable(false) }: { environmentId: string; adding?: boolean } =
@@ -87,7 +89,13 @@
 	<ul class="rows" aria-label={m.compute_tab_domains()}>
 		{#each list as domain (domain.id)}
 			{@const problem = domainProblem(domain.status_message)}
-			{@const pending = domain.kind === 'custom' && domain.status !== 'active'}
+			{@const refused = refusedByCa(domain)}
+			{@const wait = retryAt(domain, now.current)}
+			<!-- The certificate of a generated address is the platform's to keep; one's own domain shows its date. -->
+			{@const expires =
+				domain.kind === 'custom' && domain.status === 'active'
+					? domain.certificate_expires_at
+					: null}
 			<li class="row flex-wrap gap-y-1 py-1.5 text-[13px]">
 				<a
 					href="https://{domain.hostname}"
@@ -100,6 +108,14 @@
 				<span class="font-mono text-gray-11">→ {serviceName(domain.service_id)}</span>
 				{#if domain.kind === 'default'}
 					<span class="text-gray-11">{m.compute_domain_default()}</span>
+				{/if}
+				{#if expires}
+					{@const date = shortDate(expires)}
+					<span class="text-gray-11" data-testid="certificate">
+						{Date.parse(expires) > now.current
+							? m.compute_domain_certificate({ date })
+							: m.compute_domain_certificate_expired({ date })}
+					</span>
 				{/if}
 				<StatusBadge hang view={domainStatusView(domain.status)} class="ml-auto" />
 				{#if admin && domain.kind === 'custom'}
@@ -119,9 +135,25 @@
 					<span class="w-6 shrink-0"></span>
 				{/if}
 				{#if problem}
-					<p class="w-full text-danger-text">{problem}</p>
+					<!-- The mark says it failed; the line says why, and for a refusal when to try again. -->
+					<p class="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
+						<span>
+							{problem}
+							{#if wait}{m.compute_domain_retry_at({ time: timeOfDay(wait) })}{/if}
+						</span>
+						{#if refused && !wait}
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={checking === domain.id}
+								onclick={() => check(domain)}
+							>
+								{checking === domain.id ? m.state_working() : m.action_retry()}
+							</Button>
+						{/if}
+					</p>
 				{/if}
-				{#if pending && domain.dns_records.length > 0}
+				{#if needsRecords(domain) && domain.dns_records.length > 0}
 					<div class="grid w-full gap-1 pt-1 pb-2">
 						<p class="text-gray-11">{m.compute_domain_records()}</p>
 						<ul>

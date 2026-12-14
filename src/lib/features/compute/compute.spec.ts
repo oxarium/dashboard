@@ -1,8 +1,18 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { describe, expect, it } from 'vitest';
-import type { Deployment, ServiceRuntime } from './api';
+import type { Deployment, Domain, ServiceRuntime } from './api';
 import { CANCELLABLE, IN_FLIGHT } from './api';
-import { deploymentTitle, idleDuration, memoryUsed, shortSha, stageIndex, STAGES } from './status';
+import {
+	deploymentTitle,
+	idleDuration,
+	memoryUsed,
+	needsRecords,
+	refusedByCa,
+	retryAt,
+	shortSha,
+	stageIndex,
+	STAGES
+} from './status';
 
 const deployment = (over: Partial<Deployment>): Deployment => ({
 	id: 'd1',
@@ -110,5 +120,34 @@ describe('units', () => {
 		const runtime = { instances: [instance(100), instance(50), instance(null)] } as ServiceRuntime;
 		expect(memoryUsed(runtime)).toBe(150);
 		expect(memoryUsed({ instances: [] } as unknown as ServiceRuntime)).toBeNull();
+	});
+});
+
+describe('a custom domain and its certificate', () => {
+	const checked = '2026-12-14T10:00:00.000Z';
+	const domain = (status: Domain['status'], reason: Domain['status_message'] = null) =>
+		({ kind: 'custom', status, status_message: reason, checked_at: checked }) as Domain;
+	const at = (minutes: number) => Date.parse(checked) + minutes * 60_000;
+
+	it('tells a refusal by the certificate authority from a DNS problem', () => {
+		expect(refusedByCa(domain('failed', 'acme_failed'))).toBe(true);
+		expect(refusedByCa(domain('failed', 'caa_forbids'))).toBe(true);
+		expect(refusedByCa(domain('failed', 'dns_mismatch'))).toBe(false);
+		expect(refusedByCa(domain('issuing'))).toBe(false);
+	});
+
+	it('names when a refused domain can be tried again: an hour after its last check', () => {
+		expect(retryAt(domain('failed', 'caa_forbids'), at(10))).toBe('2026-12-14T11:00:00.000Z');
+		expect(retryAt(domain('failed', 'caa_forbids'), at(60))).toBeNull();
+		expect(retryAt(domain('failed', 'verification_timeout'), at(10))).toBeNull();
+	});
+
+	it('shows the DNS records only while they are what is missing', () => {
+		expect(needsRecords(domain('pending_verification'))).toBe(true);
+		expect(needsRecords(domain('pending_dns'))).toBe(true);
+		expect(needsRecords(domain('failed', 'dns_mismatch'))).toBe(true);
+		expect(needsRecords(domain('issuing'))).toBe(false);
+		expect(needsRecords(domain('failed', 'acme_failed'))).toBe(false);
+		expect(needsRecords(domain('active'))).toBe(false);
 	});
 });
