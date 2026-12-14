@@ -26,6 +26,7 @@
 		servicesQuery,
 		type Deployment
 	} from './api';
+	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import DeploymentInspector from './DeploymentInspector.svelte';
 	import DeployStages from './DeployStages.svelte';
 	import { deploymentFailure, deploymentStatusView, deploymentTitle, shortSha } from './status';
@@ -187,6 +188,8 @@
 			onclose={close}
 		/>
 	{/key}
+{:else if openId && deployments.isSuccess && !deployments.hasNextPage}
+	<GoneInspector onclose={close} />
 {/if}
 
 <ConfirmDialog

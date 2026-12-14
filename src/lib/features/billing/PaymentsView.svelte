@@ -20,6 +20,8 @@
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { paymentQuery, paymentsQuery, type Payment, type PaymentStatus } from './api';
 	import { METHOD, PAYMENT_STATUSES, paymentStatusView } from './labels';
+	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
+	import { hasCode } from '#lib/api/errors.js';
 	import PaymentInspector from './PaymentInspector.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
 
@@ -202,6 +204,8 @@
 	{#key opened.id}
 		<PaymentInspector {projectId} payment={opened} onreview={review} onclose={close} />
 	{/key}
+{:else if openId !== null && hasCode(record.error, 'not_found')}
+	<GoneInspector onclose={close} />
 {/if}
 {#if reviewing}
 	<ReviewDialog bind:open={reviewOpen} {projectId} payment={reviewing} />

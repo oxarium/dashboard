@@ -6,6 +6,7 @@
 	import type { Approval, AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -454,6 +455,8 @@
 	<Inspector title={actionLabel(openEvent.action)} onclose={close}>
 		{@render eventFacts(openEvent, detail, reason)}
 	</Inspector>
+{:else if openId && settled}
+	<GoneInspector onclose={close} />
 {/if}
 
 {#snippet eventFacts(event: AuditEvent, detail: string, reason: string | null)}
