@@ -52,8 +52,9 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	await expect(page.getByText('feat-onboarding has no database.')).toBeVisible();
 	await page.getByRole('button', { name: 'Create database' }).click();
 	await expect(page.getByTestId('db-progress')).toContainText('Creating the database');
-	await expect(header(page).getByText('Ready')).toBeVisible({ timeout: 15_000 });
-	await expect(page.getByTestId('db-progress')).toHaveCount(0);
+	// Ready is the calm state: the progress goes and the header says nothing.
+	await expect(page.getByTestId('db-progress')).toHaveCount(0, { timeout: 15_000 });
+	await expect(header(page).getByText('Creating')).toHaveCount(0);
 	await expect(
 		page.getByRole('listitem').filter({ hasText: 'DATABASE_URL' }).first()
 	).toBeVisible();
@@ -72,9 +73,11 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	await report.focus();
 	await page.keyboard.press('End');
 	await page.keyboard.press('Enter');
-	await expect(page.getByTestId('cell-inspector')).toBeVisible();
+	const row = page.getByRole('complementary', { name: 'Details' });
+	await expect(row.getByRole('heading', { name: 'Row 1' })).toBeVisible();
+	await expect(page).toHaveURL(/[?&]row=1\b/);
 	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('cell-inspector')).toHaveCount(0);
+	await expect(row).toHaveCount(0);
 
 	// 3. SQL: an error points at the spot; fixing it shows results.
 	await tabs(page).getByRole('link', { name: 'SQL' }).click();
@@ -110,7 +113,7 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	);
 
 	// 4. Temporary login: the password is shown once.
-	await tabs(page).getByRole('link', { name: 'Overview' }).click();
+	await header(page).getByRole('link', { name: 'Database', exact: true }).click();
 	await expect(page.getByTestId('db-logins').locator('li')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Create login' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Temporary login' });
@@ -176,7 +179,7 @@ test('database: replace the data with a point in time, then ready again', async 
 	await expect(page.getByTestId('db-progress')).toContainText('Restoring');
 	await expect(header(page).getByText('Restoring')).toBeVisible();
 	await expect(page.getByText(`${PROD_REF} is ready again.`)).toBeVisible({ timeout: 15_000 });
-	await expect(header(page).getByText('Ready')).toBeVisible();
+	await expect(header(page).getByText('Restoring')).toHaveCount(0);
 
 	expect(problems).toEqual([]);
 });
@@ -202,7 +205,8 @@ test('database: restore a backup into a new database, leaving this one alone', a
 	);
 	// The source kept running.
 	await page.goto(`${project}/env/production/database`);
-	await expect(header(page).getByText('Ready')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Database', level: 1 })).toBeVisible();
+	await expect(header(page).getByText('Restoring')).toHaveCount(0);
 
 	expect(problems).toEqual([]);
 });

@@ -76,7 +76,7 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
 	const projectUrl = new URL(page.url());
 	const projectId = projectUrl.pathname.split('/').at(-1)!;
-	await expect(page.getByRole('button', { name: 'Work in production' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
 
 	// Set a variable in production from the dashboard (applies immediately).
 	await page.goto(`${projectUrl.pathname}/env/production`);
@@ -313,8 +313,12 @@ test('a server without a pillar says so: one line, no numbers', async ({ page })
 		await expect(page.locator('main').getByRole('slider')).toHaveCount(0);
 	}
 	// Variables and settings work as before.
-	await nav.getByRole('link', { name: 'Variables' }).click();
-	await expect(page.getByRole('heading', { name: 'Variables', level: 1 })).toBeVisible();
+	await nav.getByRole('link', { name: 'Settings' }).click();
+	const variables = page
+		.getByRole('navigation', { name: 'Settings' })
+		.getByRole('link', { name: 'Variables' });
+	await variables.click();
+	await expect(variables).toHaveAttribute('aria-current', 'page');
 
 	expect(problems).toEqual([]);
 });

@@ -128,10 +128,10 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	const problems = watch(page);
 	await openProject(page, 'Checkout');
 
-	// The overview leads with the problem.
-	const alert = page.getByRole('alert');
-	await expect(alert).toContainText('The last deploy to production failed');
-	await alert.getByRole('link', { name: 'Open' }).click();
+	// Today leads with the problem.
+	const needs = page.locator('section[aria-labelledby="today-needs"]');
+	await expect(needs).toContainText(/Deploy #\d+ failed/);
+	await needs.getByRole('link', { name: 'Open' }).click();
 	await expect(page).toHaveURL(/\/env\/production\/compute\/deployments$/);
 	const failed = items(page, 'Deployments').first();
 	await expect(failed).toContainText('The new version did not pass its health check');

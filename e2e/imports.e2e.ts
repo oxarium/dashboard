@@ -49,11 +49,16 @@ async function openImports(page: Page): Promise<void> {
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name: 'Billing API', exact: true }).first().click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	// Imports is a section of the project's settings.
 	await page
 		.getByRole('navigation', { name: 'Project navigation' })
-		.getByRole('link', { name: 'Imports' })
+		.getByRole('link', { name: 'Settings' })
 		.click();
-	await expect(page.getByRole('heading', { name: 'Imports', level: 1 })).toBeVisible();
+	const imports = page
+		.getByRole('navigation', { name: 'Settings' })
+		.getByRole('link', { name: 'Imports' });
+	await imports.click();
+	await expect(imports).toHaveAttribute('aria-current', 'page');
 }
 
 /** Neither the page nor any field holds a secret once the import was started. */
