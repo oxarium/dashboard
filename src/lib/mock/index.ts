@@ -3,6 +3,7 @@
 // `scripts/postbuild.mjs` fails a production build if this marker string shows up in the output.
 import { APP_CODE, APP_STATE } from './compute';
 import { demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
+import { failureFor } from './failures';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
 
@@ -54,6 +55,8 @@ export function installMock(apiBase: string, location: URL): URL | null {
 		if (!isApi) return realFetch(input, init);
 		// Feels like a network without slowing tests down: 60-180 ms unless overridden.
 		await sleep(latency || 60 + Math.random() * 120);
+		const failure = failureFor(request, url);
+		if (failure) return failure;
 		const response = await handle(db, request, url);
 		saveDb(db);
 		return response;
