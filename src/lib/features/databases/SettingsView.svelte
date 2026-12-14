@@ -7,6 +7,7 @@
 	import type { Extension, ExtensionName, MaintenanceWindow, Weekday } from '#lib/api/types.js';
 	import { EXTENSIONS } from './constants';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -14,6 +15,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { documentVisible } from '#lib/features/fleet/live.js';
+	import { tierLabel } from './status';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -195,8 +197,20 @@
 </script>
 
 <div class="grid max-w-3xl gap-8">
+	<section aria-labelledby="db-identity" class={section}>
+		<h2 id="db-identity" class="text-sm font-medium">{m.db_identity()}</h2>
+		<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
+			<dt class="text-[13px] text-gray-11">{m.db_identity_ref()}</dt>
+			<dd class="flex min-w-0 items-center gap-1">
+				<code class="truncate font-mono text-[13px]">{db.ref}</code>
+				<CopyButton value={db.ref} variant="ghost" size="icon-sm" />
+			</dd>
+			<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
+			<dd>{tierLabel(db.tier)}</dd>
+		</dl>
+	</section>
 	<section aria-labelledby="db-timeout" class={section}>
-		<h2 id="db-timeout" class="text-sm font-semibold">{m.db_statement_timeout()}</h2>
+		<h2 id="db-timeout" class="text-sm font-medium">{m.db_statement_timeout()}</h2>
 		<form
 			class="{panel} flex flex-wrap items-end gap-3 px-4 py-4"
 			onsubmit={saveTimeout}
@@ -226,7 +240,7 @@
 	</section>
 
 	<section aria-labelledby="db-window" class={section}>
-		<h2 id="db-window" class="text-sm font-semibold">{m.db_window()}</h2>
+		<h2 id="db-window" class="text-sm font-medium">{m.db_window()}</h2>
 		<PlannedMaintenance {db} />
 		<form class="{panel} grid gap-3 px-4 py-4" onsubmit={saveWindow} novalidate>
 			<p class="text-sm text-gray-11">{m.db_window_body()}</p>
@@ -273,7 +287,7 @@
 	</section>
 
 	<section aria-labelledby="db-extensions" class={section}>
-		<h2 id="db-extensions" class="text-sm font-semibold">{m.db_extensions()}</h2>
+		<h2 id="db-extensions" class="text-sm font-medium">{m.db_extensions()}</h2>
 		{#if extensions.isPending}
 			<RowsSkeleton rows={5} columns={2} />
 		{:else if extensions.isError}
@@ -333,7 +347,7 @@
 	</section>
 
 	<section aria-labelledby="db-passwords" class={section}>
-		<h2 id="db-passwords" class="text-sm font-semibold">{m.db_credentials()}</h2>
+		<h2 id="db-passwords" class="text-sm font-medium">{m.db_credentials()}</h2>
 		<ul class="{panel} divide-y">
 			{#each ROTATABLE as role (role)}
 				<li class="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -358,7 +372,7 @@
 	</section>
 
 	<section aria-labelledby="db-delete" class={section}>
-		<h2 id="db-delete" class="text-sm font-semibold text-danger-text">{m.db_delete()}</h2>
+		<h2 id="db-delete" class="text-sm font-medium text-danger-text">{m.db_delete()}</h2>
 		<div class="{panel} flex flex-wrap items-center gap-3 border-danger/30 px-4 py-3">
 			<p class="min-w-0 flex-1 text-sm text-gray-11">
 				{m.db_delete_body({ days: db.backup.retention_days })}

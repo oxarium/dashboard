@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { Database } from '#lib/api/types.js';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -8,23 +9,16 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { cn } from '#lib/utils.js';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import OctagonXIcon from '@lucide/svelte/icons/octagon-x';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { DatabaseContext, provideDatabase, type DatabaseScope } from './context.svelte';
-	import {
-		databaseStatusView,
-		isTransitional,
-		progressText,
-		statusMessageText,
-		tierLabel
-	} from './status';
+	import { databaseStatusView, isTransitional, progressText, statusMessageText } from './status';
 
 	/**
-	 * Header, state and tabs shared by every database page (environment and Workspace DB).
+	 * The bar and the state shared by every database page (environment and Workspace DB).
 	 * Children render only once the database is known, and read it through `useDatabase()`.
 	 */
 	let {
@@ -49,14 +43,14 @@
 
 	// Keeps the last known database while the page leaves (deleted, navigating away).
 	let last: Database | undefined;
-	const context = provideDatabase(
+	provideDatabase(
 		new DatabaseContext(() => {
 			if (db) last = db;
 			return { ...scope, db: last!, role: shell.role };
 		})
 	);
 
-	// The pages are in the shell's second column. Their code loads once the page is idle, so
+	// The sections are tabs in the page's row. Their code loads once the page is idle, so
 	// opening one is instant.
 	$effect(() => {
 		if (!db) return;
@@ -75,10 +69,20 @@
 		lastStatus = status;
 	});
 	const message = $derived(db ? statusMessageText(db.status_message) : null);
+
+	const TITLE: Record<string, () => string> = {
+		tables: m.db_tab_tables,
+		sql: m.db_tab_sql,
+		backups: m.db_tab_backups,
+		settings: m.nav_settings
+	};
+	const title = $derived((TITLE[page.params.tab ?? ''] ?? m.nav_database)());
+	// Tables and SQL take the whole screen; what the database has to say sits in a strip above.
+	const fill = $derived(page.params.tab === 'tables' || page.params.tab === 'sql');
 </script>
 
 {#if pending}
-	<PageHeader title={m.nav_database()} />
+	<PageHeader {title} />
 	<div class="grid gap-4" aria-busy="true">
 		<Skeleton class="h-9 w-80" />
 		<div class="grid gap-3 sm:grid-cols-4">
@@ -87,61 +91,57 @@
 		<Skeleton class="h-48" />
 	</div>
 {:else if error}
-	<PageHeader title={m.nav_database()} />
+	<PageHeader {title} />
 	<QueryError {error} {retry} />
 {:else if !db}
-	<PageHeader title={m.nav_database()} />
+	<PageHeader {title} />
 	{@render empty()}
 {:else}
-	<PageHeader title={m.nav_database()}>
+	<PageHeader {title}>
 		{#snippet badge()}
-			<StatusBadge view={databaseStatusView(db.status)} />
-		{/snippet}
-		{#snippet meta()}
-			<code class="font-mono text-[12.5px] text-foreground">{db.ref}</code>
-			<span aria-hidden="true">·</span>
-			<span class={cn('font-mono text-[12.5px]', context.production && 'text-warning-text')}>
-				{scope.label}
-			</span>
-			<span aria-hidden="true">·</span>
-			<span>{tierLabel(db.tier)}</span>
+			<!-- Ready is the calm state and the vital line says it; anything else is worth a word. -->
+			{#if db.status !== 'ready'}<StatusBadge view={databaseStatusView(db.status)} />{/if}
 		{/snippet}
 	</PageHeader>
 
-	{#if isTransitional(db.status)}
-		<div class="mb-4 grid gap-2 card px-4 py-3" role="status" data-testid="db-progress">
-			<p class="text-sm">{progressText(db.status)}</p>
-			<div
-				class="h-1 overflow-hidden rounded-full bg-gray-4"
-				role="progressbar"
-				aria-label={m.db_progress_label()}
-			>
-				<div
-					class="h-full w-1/3 animate-pulse rounded-full bg-accent-9 motion-reduce:animate-none"
-				></div>
-			</div>
+	{#if isTransitional(db.status) || db.status === 'failed' || message || db.status === 'sleeping'}
+		<div class={fill ? 'border-b px-(--edge) py-3' : 'mb-4'}>
+			{#if isTransitional(db.status)}
+				<div class="grid gap-2 card px-4 py-3" role="status" data-testid="db-progress">
+					<p class="text-sm">{progressText(db.status)}</p>
+					<div
+						class="h-1 overflow-hidden rounded-full bg-gray-4"
+						role="progressbar"
+						aria-label={m.db_progress_label()}
+					>
+						<div
+							class="h-full w-1/3 animate-pulse rounded-full bg-accent-9 motion-reduce:animate-none"
+						></div>
+					</div>
+				</div>
+			{:else if db.status === 'failed'}
+				<p
+					class="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm text-danger-text"
+					role="alert"
+				>
+					<OctagonXIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					{message ?? m.db_message_unknown()}
+				</p>
+			{:else if message}
+				<p
+					class="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-text"
+					role="status"
+				>
+					<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+					{message}
+				</p>
+			{:else if db.status === 'sleeping'}
+				<p class="flex items-center gap-2 text-sm text-gray-11" role="status">
+					<MoonIcon class="size-4 shrink-0" aria-hidden="true" />
+					{m.db_sleeping_note()}
+				</p>
+			{/if}
 		</div>
-	{:else if db.status === 'failed'}
-		<p
-			class="mb-4 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-subtle px-4 py-3 text-sm text-danger-text"
-			role="alert"
-		>
-			<OctagonXIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-			{message ?? m.db_message_unknown()}
-		</p>
-	{:else if message}
-		<p
-			class="mb-4 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-text"
-			role="status"
-		>
-			<TriangleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-			{message}
-		</p>
-	{:else if db.status === 'sleeping'}
-		<p class="mb-4 flex items-center gap-2 text-sm text-gray-11" role="status">
-			<MoonIcon class="size-4 shrink-0" aria-hidden="true" />
-			{m.db_sleeping_note()}
-		</p>
 	{/if}
 
 	{@render children()}

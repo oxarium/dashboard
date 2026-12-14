@@ -54,18 +54,19 @@
 		toast.success(m.db_login_revoked());
 	}
 
-	const stat = 'grid content-start gap-1 card px-4 py-3';
+	const stat = 'grid content-start gap-1.5 bg-card px-4 py-3';
 	const term = 'text-xs text-gray-11';
+	const figure = 'text-lg leading-6 font-medium tabular-nums';
 </script>
 
 <div class="grid gap-6">
 	<PlannedMaintenance {db} />
-	<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+	<dl class="grid gap-px overflow-hidden rounded-xl border bg-line sm:grid-cols-2 lg:grid-cols-4">
 		<div class={stat}>
 			<dt class={term}>{m.field_size()}</dt>
 			<dd>
 				{#if db.size_bytes === null}
-					<span class="text-[13px] text-gray-11">—</span>
+					<span class={figure}>—</span>
 				{:else}
 					<Meter
 						value={db.size_bytes}
@@ -77,19 +78,19 @@
 		</div>
 		<div class={stat}>
 			<dt class={term}>{m.db_connections()}</dt>
-			<dd class="text-[13px] tabular-nums">
+			<dd class={figure}>
 				{db.connections === null ? '—' : formatNumber(db.connections)}
 			</dd>
 		</div>
 		<div class={stat}>
 			<dt class={term}>{m.db_last_active()}</dt>
-			<dd class="text-[13px]">
+			<dd class={figure}>
 				{#if db.last_active_at}<RelativeTime iso={db.last_active_at} />{:else}—{/if}
 			</dd>
 		</div>
 		<div class={stat}>
 			<dt class={term}>{m.db_version()}</dt>
-			<dd class="text-[13px] tabular-nums">{db.postgres_version}</dd>
+			<dd class={figure}>{db.postgres_version}</dd>
 		</div>
 	</dl>
 
@@ -98,7 +99,7 @@
 	{/if}
 
 	<section aria-labelledby="db-connection" class="grid gap-3">
-		<h2 id="db-connection" class="text-sm font-semibold">{m.db_connection_details()}</h2>
+		<h2 id="db-connection" class="text-sm font-medium">{m.db_connection_details()}</h2>
 		<dl class="divide-y overflow-hidden card text-sm">
 			{#each [{ label: m.db_host(), value: db.connection.host }, { label: m.field_port(), value: String(db.connection.port) }, { label: m.db_database_name(), value: db.connection.database }] as row (row.label)}
 				<div class="flex items-center gap-3 px-4 py-2">
@@ -137,7 +138,7 @@
 	{#if db.connection.variables.length > 0}
 		<section aria-labelledby="db-variables" class="grid gap-3">
 			<div class="flex flex-wrap items-center gap-3">
-				<h2 id="db-variables" class="text-sm font-semibold">{m.db_managed_variables()}</h2>
+				<h2 id="db-variables" class="text-sm font-medium">{m.db_managed_variables()}</h2>
 				{#if database.variablesHref}
 					<a class="ml-auto text-sm text-accent-text hover:underline" href={database.variablesHref}>
 						{m.db_open_variables()}
@@ -160,7 +161,7 @@
 
 	<section aria-labelledby="db-logins" class="grid gap-3">
 		<div class="flex flex-wrap items-center gap-3">
-			<h2 id="db-logins" class="text-sm font-semibold">{m.db_logins()}</h2>
+			<h2 id="db-logins" class="text-sm font-medium">{m.db_logins()}</h2>
 			<GatedButton
 				class="ml-auto"
 				gate={loginGate.allowed && !isQueryable(db.status)

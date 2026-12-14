@@ -15,7 +15,8 @@
 	 * Query results. Only the rows in view are in the DOM (fixed row height), columns get a width
 	 * once per result (no measuring), the header and row numbers stay in place while scrolling.
 	 * Keyboard: arrows, Home/End, Page Up/Down, Enter opens the value, Ctrl/Cmd+C copies it.
-	 * Values are always rendered as text.
+	 * Values are always rendered as text. With `onrowselect` a click or Enter selects the whole
+	 * row (the caller shows it beside the grid) instead of opening one value.
 	 */
 	let {
 		columns,
@@ -25,6 +26,9 @@
 		sort = null,
 		onsort,
 		keyColumns = [],
+		flat = false,
+		selected = null,
+		onrowselect,
 		class: className = ''
 	}: {
 		columns: QueryResult['columns'];
@@ -35,6 +39,11 @@
 		sort?: Sort | null;
 		onsort?: (column: string) => void;
 		keyColumns?: readonly string[];
+		/** No frame of its own: the grid runs to the edges of what holds it. */
+		flat?: boolean;
+		/** Index of the row that is open beside the grid. */
+		selected?: number | null;
+		onrowselect?: (row: number) => void;
 		class?: string;
 	} = $props();
 
@@ -101,11 +110,14 @@
 		};
 		active = next;
 		reveal(next.row, next.col);
+		// While a row is open beside the grid, it follows the keys.
+		if (selected !== null && next.row !== selected) onrowselect?.(next.row);
 	}
 
 	let inspecting = $state<{ row: number; col: number } | null>(null);
 	let inspectOpen = $state(false);
 	function inspect(row: number, col: number) {
+		if (onrowselect) return onrowselect(row);
 		inspecting = { row, col };
 		inspectOpen = true;
 	}
@@ -182,7 +194,7 @@
 <div
 	bind:this={viewport}
 	bind:clientHeight={height}
-	class={cn('relative overflow-auto card', className)}
+	class={cn('relative overflow-auto', !flat && 'card', className)}
 	onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
 >
 	<div
@@ -242,7 +254,11 @@
 				<div
 					role="row"
 					aria-rowindex={r + 2}
-					class="grid border-b border-line/60 hover:bg-gray-2"
+					aria-selected={selected === r ? true : undefined}
+					class={cn(
+						'grid border-b border-line/60',
+						selected === r ? 'bg-gray-3' : 'hover:bg-gray-2'
+					)}
 					style:grid-template-columns={template}
 					style:height="{ROW}px"
 				>
@@ -269,11 +285,12 @@
 								view.kind === 'null' && 'text-gray-10 italic',
 								view.kind === 'bytes' && 'text-gray-11',
 								isActive && focused && 'outline-2 -outline-offset-2 outline-ring',
-								isActive && 'bg-accent-subtle/60'
+								isActive && selected !== r && 'bg-gray-3/70'
 							)}
 							onclick={() => {
 								active = { row: r, col: c };
 								grid?.focus({ preventScroll: true });
+								onrowselect?.(r);
 							}}
 							ondblclick={() => inspect(r, c)}
 						>
@@ -293,7 +310,7 @@
 )}
 	<span class="flex min-w-0 items-center gap-1 text-[12.5px] font-medium">
 		{#if isKey}
-			<KeyRoundIcon class="size-3 shrink-0 text-warning-text" aria-hidden="true" />
+			<KeyRoundIcon class="size-3 shrink-0 text-gray-11" aria-hidden="true" />
 			<span class="sr-only">{m.db_column_pk()}</span>
 		{/if}
 		<span class="truncate font-mono">{column.name}</span>
@@ -306,24 +323,26 @@
 	<span class="truncate font-mono text-[11px] text-gray-11">{column.type}</span>
 {/snippet}
 
-<Dialog.Root bind:open={inspectOpen}>
-	<Dialog.Content class="sm:max-w-2xl">
-		{#if inspected}
-			<Dialog.Header>
-				<Dialog.Title class="font-mono text-base wrap-anywhere">
-					{m.grid_inspect_title({
-						column: inspected.column.name,
-						row: formatNumber(inspected.number)
-					})}
-				</Dialog.Title>
-				<Dialog.Description class="font-mono">{inspected.column.type}</Dialog.Description>
-			</Dialog.Header>
-			<pre
-				class="max-h-[60vh] overflow-auto rounded-lg border bg-gray-2 p-3 font-mono text-[12.5px] leading-5 break-all whitespace-pre-wrap"
-				data-testid="cell-inspector">{inspected.text}</pre>
-			<Dialog.Footer>
-				<CopyButton value={inspected.text} label={m.grid_copy_value()} />
-			</Dialog.Footer>
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
+{#if !onrowselect}
+	<Dialog.Root bind:open={inspectOpen}>
+		<Dialog.Content class="sm:max-w-2xl">
+			{#if inspected}
+				<Dialog.Header>
+					<Dialog.Title class="font-mono text-base wrap-anywhere">
+						{m.grid_inspect_title({
+							column: inspected.column.name,
+							row: formatNumber(inspected.number)
+						})}
+					</Dialog.Title>
+					<Dialog.Description class="font-mono">{inspected.column.type}</Dialog.Description>
+				</Dialog.Header>
+				<pre
+					class="max-h-[60vh] overflow-auto rounded-lg border bg-gray-2 p-3 font-mono text-[12.5px] leading-5 break-all whitespace-pre-wrap"
+					data-testid="cell-inspector">{inspected.text}</pre>
+				<Dialog.Footer>
+					<CopyButton value={inspected.text} label={m.grid_copy_value()} />
+				</Dialog.Footer>
+			{/if}
+		</Dialog.Content>
+	</Dialog.Root>
+{/if}

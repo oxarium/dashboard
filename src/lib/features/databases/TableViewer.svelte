@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { TableInfo } from '#lib/api/types.js';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import Inspector from '#lib/components/common/Inspector.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { withQuery } from '#lib/routes.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
@@ -15,8 +19,13 @@
 	import DataGrid from './DataGrid.svelte';
 	import { firstPage, nextPage, pageQuery, type PageStart, type Sort, type TableSpec } from './sql';
 	import SqlError from './SqlError.svelte';
+	import { inspectorText } from './values';
 
-	/** Rows of one table or view, a page at a time, through generated read-only SQL. */
+	/**
+	 * Rows of one table or view, a page at a time, through generated read-only SQL. Choosing a
+	 * row opens it beside the grid, every column under the other; the address holds which
+	 * (`?row=`, its number in the table as shown).
+	 */
 	let { schema, table }: { schema: string; table: TableInfo } = $props();
 	const database = useDatabase();
 
@@ -46,6 +55,29 @@
 		start.mode === 'offset' ? start.offset + 1 : Math.max(0, starts.length - 1) * PAGE + 1
 	);
 
+	// The open row. Its number counts from the first row of the table as sorted, so it only
+	// names a row of the page in view; turning the page or sorting closes it.
+	const rowNumber = $derived(Number(page.url.searchParams.get('row') ?? NaN));
+	const selected = $derived(
+		Number.isInteger(rowNumber) && rowNumber >= firstRow && rowNumber < firstRow + shown.length
+			? rowNumber - firstRow
+			: null
+	);
+	const openRow = $derived(selected === null || !result ? null : (shown[selected] ?? null));
+	function selectRow(index: number | null) {
+		const query: Record<string, string> = { schema, table: table.name };
+		if (index !== null) query.row = String(firstRow + index);
+		// Opening adds a step to the history (Back closes it); moving to another row does not.
+		void goto(withQuery(database.tab('tables'), query), {
+			replace: index !== null && selected !== null,
+			reset: false
+		});
+	}
+	function turn(next: PageStart[]) {
+		starts = next;
+		if (selected !== null) selectRow(null);
+	}
+
 	function toggleSort(column: string) {
 		const current = sort?.column === column ? sort.direction : null;
 		sort =
@@ -54,7 +86,7 @@
 				: current === 'asc'
 					? { column, direction: 'desc' }
 					: null;
-		starts = [];
+		turn([]);
 	}
 
 	function openInSql() {
@@ -71,9 +103,9 @@
 	};
 </script>
 
-<div class="grid min-w-0 gap-3">
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-		<h2 class="min-w-0 truncate font-mono text-sm font-semibold" title="{schema}.{table.name}">
+<div class="flex min-h-96 min-w-0 flex-1 flex-col lg:min-h-0">
+	<div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b py-1 pr-2 pl-3">
+		<h2 class="min-w-0 truncate font-mono text-[13px] font-medium" title="{schema}.{table.name}">
 			{schema}.{table.name}
 		</h2>
 		<span class="text-xs text-gray-11">{KIND[table.kind]()}</span>
@@ -82,7 +114,7 @@
 				{m.db_rows_estimate({ count: formatNumber(table.rows_estimate) })}
 			</span>
 		{/if}
-		<div class="ml-auto flex items-center gap-2">
+		<div class="ml-auto flex items-center gap-1">
 			<Button
 				variant="ghost"
 				size="icon-sm"
@@ -92,21 +124,26 @@
 			>
 				<RefreshCwIcon aria-hidden="true" class={rows.isFetching ? 'animate-spin' : ''} />
 			</Button>
-			<Button variant="outline" size="sm" onclick={openInSql}>{m.db_open_in_sql()}</Button>
+			<Button variant="ghost" size="sm" onclick={openInSql}>{m.db_open_in_sql()}</Button>
 		</div>
 	</div>
 
-	<details class="card text-sm">
-		<summary class="cursor-pointer px-4 py-2 font-medium select-none">
-			{m.db_columns()} <span class="text-gray-11 tabular-nums">({table.columns.length})</span>
+	<details class="border-b text-[13px]">
+		<summary class="cursor-pointer px-3 py-1.5 text-gray-11 select-none hover:text-foreground">
+			{m.db_columns()}
+			{table.columns.length}
 		</summary>
-		<ul class="divide-y border-t">
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region takes the keyboard) -->
+		<ul
+			class="max-h-56 divide-y overflow-y-auto border-t outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+			tabindex="0"
+		>
 			{#each table.columns as column (column.name)}
-				<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-1.5">
+				<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
 					<span class="font-mono text-[13px] break-all">{column.name}</span>
 					<span class="font-mono text-xs text-gray-11">{column.type}</span>
 					{#if column.primary_key}
-						<span class="text-xs text-warning-text">{m.db_column_pk()}</span>
+						<span class="text-xs text-gray-11">{m.db_column_pk()}</span>
 					{/if}
 					{#if column.nullable}
 						<span class="text-xs text-gray-11">{m.db_column_nullable()}</span>
@@ -122,21 +159,20 @@
 	</details>
 
 	{#if !readGate.allowed}
-		<p class="hollow px-4 py-4 text-sm text-gray-11">{readGate.reason}</p>
+		<p class="p-4 text-sm text-gray-11">{readGate.reason}</p>
 	{:else if rows.isError && !result}
-		<SqlError error={rows.error} {sql} />
+		<div class="p-4"><SqlError error={rows.error} {sql} /></div>
 	{:else if !result}
-		<div class="grid gap-1" aria-busy="true">
+		<div class="grid flex-1 content-start gap-1 p-4" aria-busy="true">
 			{#each { length: 8 } as _, i (i)}<Skeleton class="h-7" />{/each}
 		</div>
 	{:else}
-		{#if rows.isError}<SqlError error={rows.error} {sql} />{/if}
+		{#if rows.isError}<div class="border-b p-4"><SqlError error={rows.error} {sql} /></div>{/if}
 		{#if shown.length === 0}
-			<p class="hollow px-4 py-4 text-sm text-gray-11">
-				{m.db_rows_none()}
-			</p>
+			<p class="flex-1 p-4 text-sm text-gray-11">{m.db_rows_none()}</p>
 		{:else}
 			<DataGrid
+				flat
 				columns={result.columns}
 				rows={shown}
 				label="{schema}.{table.name}"
@@ -144,10 +180,12 @@
 				{sort}
 				onsort={toggleSort}
 				keyColumns={spec.key}
-				class="h-[min(62vh,640px)] {rows.isPlaceholderData ? 'opacity-70' : ''}"
+				{selected}
+				onrowselect={selectRow}
+				class="min-h-0 flex-1 {rows.isPlaceholderData ? 'opacity-70' : ''}"
 			/>
 		{/if}
-		<div class="flex items-center gap-2 text-sm">
+		<div class="flex h-10 shrink-0 items-center gap-2 border-t pr-2 pl-3 text-[13px]">
 			<span class="text-gray-11 tabular-nums" aria-live="polite">
 				{#if shown.length > 0}
 					{m.db_rows_range({
@@ -156,23 +194,23 @@
 					})}
 				{/if}
 			</span>
-			<div class="ml-auto flex gap-2">
+			<div class="ml-auto flex gap-1">
 				<Button
-					variant="outline"
+					variant="ghost"
 					size="sm"
 					disabled={starts.length <= 1 || rows.isFetching}
-					onclick={() => (starts = starts.slice(0, -1))}
+					onclick={() => turn(starts.slice(0, -1))}
 				>
 					<ChevronLeftIcon aria-hidden="true" />
 					{m.db_page_previous()}
 				</Button>
 				<Button
-					variant="outline"
+					variant="ghost"
 					size="sm"
 					disabled={!next || rows.isFetching}
 					onclick={() => {
 						if (!next) return;
-						starts = [...(starts.length === 0 ? [start] : starts), next];
+						turn([...(starts.length === 0 ? [start] : starts), next]);
 					}}
 				>
 					{m.db_page_next()}
@@ -182,3 +220,34 @@
 		</div>
 	{/if}
 </div>
+
+{#if openRow && result && selected !== null}
+	<Inspector
+		title={m.db_row_title({ row: formatNumber(firstRow + selected) })}
+		onclose={() => selectRow(null)}
+	>
+		<dl class="grid gap-4">
+			{#each result.columns as column, c (c)}
+				{@const text = inspectorText(openRow[c] ?? null, column.type)}
+				{@const empty = (openRow[c] ?? null) === null}
+				<div class="grid min-w-0 gap-1">
+					<dt class="flex items-baseline gap-2">
+						<span class="font-mono text-[13px] font-medium break-all">{column.name}</span>
+						<span class="font-mono text-xs text-gray-11">{column.type}</span>
+						{#if spec.key.includes(column.name)}
+							<span class="text-xs text-gray-11">{m.db_column_pk()}</span>
+						{/if}
+					</dt>
+					<dd class="flex min-w-0 items-start gap-1">
+						<pre
+							class={[
+								'max-h-48 min-w-0 flex-1 overflow-auto font-mono text-[13px] leading-5 break-all whitespace-pre-wrap',
+								empty && 'text-gray-11 italic'
+							]}>{text}</pre>
+						{#if !empty}<CopyButton value={text} variant="ghost" size="icon-sm" />{/if}
+					</dd>
+				</div>
+			{/each}
+		</dl>
+	</Inspector>
+{/if}

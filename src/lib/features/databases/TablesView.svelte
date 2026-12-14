@@ -8,9 +8,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
-	import EyeIcon from '@lucide/svelte/icons/eye';
 	import LockIcon from '@lucide/svelte/icons/lock';
-	import TableIcon from '@lucide/svelte/icons/table-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { schemaQuery } from './api';
 	import { useDatabase } from './context.svelte';
@@ -63,72 +61,92 @@
 	}
 </script>
 
-{#if !readGate.allowed}
-	<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
-		{readGate.reason}
-	</p>
-{:else if schemas.isPending}
-	<div class="grid gap-4 lg:grid-cols-[16rem_1fr]" aria-busy="true">
-		<div class="grid content-start gap-1.5">
-			{#each { length: 7 } as _, i (i)}<Skeleton class="h-7" />{/each}
+<div class="fill lg:flex-row">
+	{#if !readGate.allowed}
+		<p class="px-(--edge) py-4 text-sm text-gray-11">{readGate.reason}</p>
+	{:else if schemas.isPending}
+		<div
+			class="grid w-64 content-start gap-1.5 border-r py-3 pr-3 pl-(--edge) max-lg:hidden"
+			aria-busy="true"
+		>
+			{#each { length: 7 } as _, i (i)}<Skeleton class="h-6" />{/each}
 		</div>
-		<Skeleton class="h-96" />
-	</div>
-{:else if schemas.isError}
-	<QueryError error={schemas.error} retry={() => schemas.refetch()} />
-{:else if (schemas.data ?? []).every((s) => s.tables.length === 0)}
-	<p class="hollow px-4 py-6 text-center text-sm text-gray-11">
-		{m.db_tables_empty()}
-	</p>
-{:else}
-	<div class="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-		<nav aria-label={m.db_schemas()} class="grid min-w-0 content-start gap-3">
-			<Input
-				type="search"
-				placeholder={m.db_tables_filter()}
-				aria-label={m.db_tables_filter()}
-				bind:value={filter}
-				autocomplete="off"
-				spellcheck={false}
-			/>
-			{#if visible.length === 0}
-				<p class="px-1 text-sm text-gray-11">{m.db_tables_no_match()}</p>
-			{/if}
-			<div class="grid max-h-[65vh] content-start gap-3 overflow-y-auto pr-1">
+	{:else if schemas.isError}
+		<div class="flex-1 px-(--edge) py-4">
+			<QueryError error={schemas.error} retry={() => schemas.refetch()} />
+		</div>
+	{:else if (schemas.data ?? []).every((s) => s.tables.length === 0)}
+		<p class="px-(--edge) py-4 text-sm text-gray-11">{m.db_tables_empty()}</p>
+	{:else}
+		<!-- A phone picks the table from a list of its own; the column needs the room it has not. -->
+		<div class="border-b py-2 pr-3 pl-(--edge) lg:hidden">
+			<select
+				class="h-8 w-full rounded-md border border-input bg-sheet px-2 font-mono text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				aria-label={m.db_schemas()}
+				value={selected ? `${selected.schema}\u0000${selected.table.name}` : ''}
+				onchange={(event) => {
+					const [schema, table] = event.currentTarget.value.split('\u0000');
+					if (schema && table) choose(schema, table);
+				}}
+			>
+				{#each schemas.data ?? [] as schema (schema.name)}
+					{#if schema.tables.length > 0}
+						<optgroup label={schema.name}>
+							{#each schema.tables as table (table.name)}
+								<option value={`${schema.name}\u0000${table.name}`}>{table.name}</option>
+							{/each}
+						</optgroup>
+					{/if}
+				{/each}
+			</select>
+		</div>
+		<nav aria-label={m.db_schemas()} class="hidden w-64 shrink-0 flex-col border-r lg:flex">
+			<div class="py-2 pr-3 pl-(--edge)">
+				<Input
+					type="search"
+					placeholder={m.db_tables_filter()}
+					aria-label={m.db_tables_filter()}
+					bind:value={filter}
+					autocomplete="off"
+					spellcheck={false}
+					class="-ml-2 w-[calc(100%+0.5rem)]"
+				/>
+			</div>
+			<div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto pb-3">
+				{#if visible.length === 0}
+					<p class="pl-(--edge) text-sm text-gray-11">{m.db_tables_no_match()}</p>
+				{/if}
 				{#each visible as schema (schema.name)}
-					<div class="grid gap-0.5">
+					<div class="grid">
 						<p
-							class="flex items-center gap-1.5 px-2 text-xs font-medium text-gray-11"
+							class="flex h-7 items-center gap-1.5 pr-3 pl-(--edge) text-[13px] font-medium"
 							data-tooltip={schema.locked ? m.db_schema_locked() : undefined}
 						>
+							<span class="truncate">{schema.name}</span>
 							{#if schema.locked}
-								<LockIcon class="size-3" aria-hidden="true" />
+								<LockIcon class="size-3 text-gray-11" aria-hidden="true" />
+								<span class="sr-only">({m.db_schema_locked()})</span>
 							{/if}
-							<span class="truncate font-mono">{schema.name}</span>
-							{#if schema.locked}<span class="sr-only">({m.db_schema_locked()})</span>{/if}
 						</p>
-						<ul class="grid gap-0.5">
+						<ul class="grid">
 							{#each schema.tables as table (table.name)}
 								{@const current =
 									selected?.schema === schema.name && selected.table.name === table.name}
+								{@const view = table.kind === 'view' || table.kind === 'materialized_view'}
 								<li>
 									<button
 										type="button"
 										class={cn(
-											'flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring',
-											current && 'bg-gray-4 font-medium'
+											'flex h-7 w-full min-w-0 items-center gap-2 pr-3 pl-(--edge) text-left text-[13px] text-gray-11 outline-none hover:bg-gray-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+											current && 'bg-gray-3 font-medium text-foreground hover:bg-gray-3'
 										)}
 										aria-current={current ? 'true' : undefined}
 										onclick={() => choose(schema.name, table.name)}
 									>
-										{#if table.kind === 'view' || table.kind === 'materialized_view'}
-											<EyeIcon class="size-3.5 shrink-0 text-gray-11" aria-hidden="true" />
-										{:else}
-											<TableIcon class="size-3.5 shrink-0 text-gray-11" aria-hidden="true" />
-										{/if}
 										<span class="min-w-0 truncate font-mono" title={table.name}>{table.name}</span>
+										{#if view}<span class="shrink-0 font-normal">{m.db_kind_view()}</span>{/if}
 										{#if table.rows_estimate !== null}
-											<span class="ml-auto text-xs text-gray-10 tabular-nums">
+											<span class="ml-auto text-xs font-normal text-gray-11">
 												{formatNumber(table.rows_estimate)}
 											</span>
 										{/if}
@@ -140,14 +158,12 @@
 				{/each}
 			</div>
 		</nav>
-		<div class="min-w-0">
-			{#if selected}
-				{#key `${selected.schema}\u0000${selected.table.name}`}
-					<TableViewer schema={selected.schema} table={selected.table} />
-				{/key}
-			{:else}
-				<p class="text-sm text-gray-11">{m.db_table_pick()}</p>
-			{/if}
-		</div>
-	</div>
-{/if}
+		{#if selected}
+			{#key `${selected.schema}\u0000${selected.table.name}`}
+				<TableViewer schema={selected.schema} table={selected.table} />
+			{/key}
+		{:else}
+			<p class="px-(--edge) py-4 text-sm text-gray-11">{m.db_table_pick()}</p>
+		{/if}
+	{/if}
+</div>
