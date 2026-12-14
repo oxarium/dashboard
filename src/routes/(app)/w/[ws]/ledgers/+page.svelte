@@ -3,8 +3,8 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { ledgersQuery, MAX_LEDGERS } from '#lib/features/ledger/api.js';
 	import LedgerDialog from '#lib/features/ledger/LedgerDialog.svelte';
 	import { ledgerAmount } from '#lib/features/ledger/units.js';
@@ -12,7 +12,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -53,10 +52,7 @@
 	</PageHeader>
 
 	{#if ledgers.isPending}
-		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-			<Skeleton class="h-36 rounded-xl" />
-			<Skeleton class="h-36 rounded-xl" />
-		</div>
+		<RowsSkeleton rows={2} columns={3} />
 	{:else if ledgers.isError}
 		<QueryError error={ledgers.error} retry={() => ledgers.refetch()} />
 	{:else if ledgers.data.length === 0}
@@ -68,33 +64,33 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		<ul class="rows text-sm">
 			{#each ledgers.data as ledger (ledger.name)}
-				<li class="relative grid gap-4 card card-lift p-4">
-					<div class="flex items-baseline gap-2">
-						<a
-							href={to.ledger(ws.slug, ledger.name)}
-							class="min-w-0 truncate rounded font-mono text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-						>
-							{ledger.name}
-						</a>
-						<span class="ml-auto shrink-0 truncate text-[13px] text-gray-11">
+				{@const failed = ledger.integrity.status === 'failed'}
+				<li class="row flex-wrap gap-y-0.5 py-2">
+					{#if failed}<span class="hang dot text-red" aria-hidden="true"></span>{/if}
+					<a
+						href={to.ledger(ws.slug, ledger.name)}
+						data-row
+						class="min-w-0 truncate rounded-sm font-mono text-[13px] font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring sm:w-56"
+					>
+						{ledger.name}
+					</a>
+					<span class="min-w-0 flex-1 truncate text-gray-11 max-sm:hidden">
+						{#if failed}
+							<span class="text-danger-text">{m.ledger_integrity_failed()}</span>
+						{:else}
 							{scopeLabel(ledger.project_id)}
-						</span>
-					</div>
-					<div class="grid gap-0.5">
-						<span class="text-2xl font-semibold tracking-tight tabular-nums">
-							{ledgerAmount(ledger.total, ledger)}
-						</span>
-						<span class="text-sm text-gray-11">
-							{m.ledger_accounts({ count: ledger.accounts })}
-						</span>
-					</div>
-					{#if ledger.integrity.status === 'failed'}
-						<p class="flex items-center gap-1.5 text-[13px] text-danger-text">
-							<CircleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
-							{m.ledger_integrity_failed()}
-						</p>
+						{/if}
+					</span>
+					<span class="text-gray-11 max-sm:ml-auto sm:w-32 sm:text-right">
+						{m.ledger_accounts({ count: ledger.accounts })}
+					</span>
+					<span class="font-medium max-sm:w-full sm:w-44 sm:text-right">
+						{ledgerAmount(ledger.total, ledger)}
+					</span>
+					{#if failed}
+						<span class="w-full text-danger-text sm:hidden">{m.ledger_integrity_failed()}</span>
 					{/if}
 				</li>
 			{/each}
