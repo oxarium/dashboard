@@ -51,8 +51,7 @@
 				<a
 					href={withQuery(here, { open: channel.id })}
 					data-row
-					data-sveltekit-noscroll
-					data-sveltekit-keepfocus
+					data-sveltekit-reset="false"
 					aria-current={channel.id === openId ? 'true' : undefined}
 					class="min-w-0 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring sm:w-56"
 				>

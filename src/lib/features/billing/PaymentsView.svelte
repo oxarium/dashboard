@@ -139,8 +139,7 @@
 									<a
 										href={withQuery(here, { open: payment.id })}
 										data-row
-										data-sveltekit-noscroll
-										data-sveltekit-keepfocus
+										data-sveltekit-reset="false"
 										aria-current={payment.id === openId ? 'true' : undefined}
 										class="w-fit rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 										aria-label={m.billing_payment_open_named({ reference: payment.reference })}

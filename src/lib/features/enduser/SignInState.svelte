@@ -61,8 +61,7 @@
 	{:else}
 		<a
 			href={withQuery(here, { open: OPEN })}
-			data-sveltekit-noscroll
-			data-sveltekit-keepfocus
+			data-sveltekit-reset="false"
 			aria-current={open ? 'true' : undefined}
 			aria-label={m.signin_state_label({ state: view.label })}
 			data-testid="sign-in-state"

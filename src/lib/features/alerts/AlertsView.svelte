@@ -89,8 +89,7 @@
 				<a
 					href={withQuery(here, { open: alert.id })}
 					data-row
-					data-sveltekit-noscroll
-					data-sveltekit-keepfocus
+					data-sveltekit-reset="false"
 					aria-current={alert.id === openId ? 'true' : undefined}
 					class={cn(
 						'min-w-0 flex-1 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring max-sm:basis-full sm:truncate',

@@ -281,8 +281,7 @@
 							<a
 								href={place(need)}
 								data-row
-								data-sveltekit-noscroll
-								data-sveltekit-keepfocus
+								data-sveltekit-reset="false"
 								aria-current={openId === need.id ? 'true' : undefined}
 								class={MAIN}
 							>
@@ -363,8 +362,7 @@
 							<a
 								href={withQuery(here, { open: `event-${event.id}` })}
 								data-row
-								data-sveltekit-noscroll
-								data-sveltekit-keepfocus
+								data-sveltekit-reset="false"
 								aria-current={openId === `event-${event.id}` ? 'true' : undefined}
 								class={MAIN}
 							>

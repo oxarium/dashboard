@@ -118,8 +118,7 @@
 				<a
 					href={withQuery(here, { open: deployment.id })}
 					data-row
-					data-sveltekit-noscroll
-					data-sveltekit-keepfocus
+					data-sveltekit-reset="false"
 					aria-current={openId === deployment.id ? 'true' : undefined}
 					class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4"
 				>
