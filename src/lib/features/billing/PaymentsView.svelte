@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { ResolvedPathname } from '$app/types';
 	import BillingError from './BillingError.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -11,12 +14,13 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { money } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
-	import { paymentsQuery, type Payment, type PaymentStatus } from './api';
+	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { paymentQuery, paymentsQuery, type Payment, type PaymentStatus } from './api';
 	import { METHOD, PAYMENT_STATUSES, paymentStatusView } from './labels';
-	import PaymentSheet from './PaymentSheet.svelte';
+	import PaymentInspector from './PaymentInspector.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
 
 	/** Every payment of the project, newest first. `status` narrows the list. */
@@ -46,10 +50,20 @@
 
 	let reviewing = $state<Payment>();
 	let reviewOpen = $state(false);
-	let opened = $state<Payment>();
-	let sheetOpen = $state(false);
+	// The open payment is in the address: it survives a reload and can be shared.
+	const here = $derived(page.url.pathname as ResolvedPathname);
+	const openId = $derived(page.url.searchParams.get('open'));
+	// Looked up by id as well: a payment that a filter hides (or a refund just moved out of
+	// the list in view) stays open. The inspector reads the same record, so it is one request.
+	const record = createQuery(() => ({
+		...paymentQuery(projectId, openId ?? ''),
+		enabled: openId !== null
+	}));
+	const opened = $derived(
+		openId === null ? undefined : (list.find((payment) => payment.id === openId) ?? record.data)
+	);
+	const close = () => goto(here, { reset: false });
 	function review(payment: Payment) {
-		sheetOpen = false;
 		reviewing = payment;
 		reviewOpen = true;
 	}
@@ -122,17 +136,17 @@
 						<Table.Row>
 							<Table.Cell>
 								<div class="grid leading-tight">
-									<button
-										type="button"
+									<a
+										href={withQuery(here, { open: payment.id })}
+										data-row
+										data-sveltekit-noscroll
+										data-sveltekit-keepfocus
+										aria-current={payment.id === openId ? 'true' : undefined}
 										class="w-fit rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 										aria-label={m.billing_payment_open_named({ reference: payment.reference })}
-										onclick={() => {
-											opened = payment;
-											sheetOpen = true;
-										}}
 									>
 										{payment.reference}
-									</button>
+									</a>
 									<span class="truncate text-sm text-gray-11">{payment.product_name}</span>
 								</div>
 							</Table.Cell>
@@ -186,7 +200,9 @@
 {/if}
 
 {#if opened}
-	<PaymentSheet bind:open={sheetOpen} {projectId} payment={opened} onreview={review} />
+	{#key opened.id}
+		<PaymentInspector {projectId} payment={opened} onreview={review} onclose={close} />
+	{/key}
 {/if}
 {#if reviewing}
 	<ReviewDialog bind:open={reviewOpen} {projectId} payment={reviewing} />

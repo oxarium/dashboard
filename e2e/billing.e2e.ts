@@ -112,14 +112,15 @@ test('billing: revenue chart by keyboard and as a table, review a bank transfer'
 	await page.getByRole('option', { name: 'Paid', exact: true }).click();
 	await page.getByRole('searchbox', { name: 'Search reference or email' }).fill(reference ?? '');
 	await expect(page.locator('tbody tr')).toHaveCount(1);
-	await page.getByRole('button', { name: `Open ${reference}` }).click();
-	const sheet = page.getByRole('dialog', { name: reference });
+	await page.getByRole('link', { name: `Open ${reference}` }).click();
+	const sheet = page.getByRole('complementary', { name: 'Details' });
+	await expect(sheet.getByRole('heading', { name: reference ?? '' })).toBeVisible();
 	await expect(sheet).toContainText('Marked as paid by Rani');
 	await expect(sheet.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(3);
 	await sheet.getByRole('button', { name: 'View proof' }).click();
 	const shown = sheet.getByRole('img', { name: `Proof of transfer for ${reference}` });
 	await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(240);
-	expect(await axe(page, '[role="dialog"]')).toEqual([]);
+	expect(await axe(page, '.inspector')).toEqual([]);
 	await sheet.getByRole('button', { name: 'Record a refund' }).click();
 	await sheet.getByLabel('Amount').fill('900.000');
 	await sheet.getByLabel('Reason').fill('Order canceled');
@@ -148,9 +149,10 @@ test('billing: what the backend was told, products by key, edit and delete', asy
 	await page
 		.locator('tbody tr')
 		.first()
-		.getByRole('button', { name: /^Open SF-/ })
+		.getByRole('link', { name: /^Open SF-/ })
 		.click();
-	const sheet = page.getByRole('dialog', { name: /^SF-/ });
+	const sheet = page.getByRole('complementary', { name: 'Details' });
+	await expect(page).toHaveURL(/[?&]open=/);
 	await expect(
 		sheet.getByRole('list', { name: 'Sent to your backend' }).getByRole('listitem')
 	).toContainText('payment.paid');
