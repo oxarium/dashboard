@@ -16,7 +16,7 @@
 
 <header class="mb-6 grid gap-1.5">
 	<div class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2">
-		<h1 class="min-w-0 text-2xl font-semibold wrap-anywhere">{title}</h1>
+		<h1 class="min-w-0 text-2xl font-medium wrap-anywhere">{title}</h1>
 		{@render badge?.()}
 		{#if actions}
 			<div class="ml-auto flex items-center gap-2">{@render actions()}</div>
