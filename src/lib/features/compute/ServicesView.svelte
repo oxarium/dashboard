@@ -4,9 +4,9 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { describeError } from '#lib/api/errors.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
@@ -15,8 +15,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { computeKeys, restart, runNow, servicesQuery, type ServiceRuntime } from './api';
@@ -83,23 +81,15 @@
 </script>
 
 {#if services.isPending}
-	<div class="grid gap-3 md:grid-cols-2" aria-busy="true">
-		{#each [0, 1] as i (i)}
-			<div class="grid gap-4 card p-4">
-				<Skeleton class="h-5 w-32" />
-				<Skeleton class="h-4 w-56" />
-				<Skeleton class="h-4 w-40" />
-			</div>
-		{/each}
-	</div>
+	<RowsSkeleton rows={3} columns={4} />
 {:else if services.isError}
 	<QueryError error={services.error} retry={() => services.refetch()} />
 {:else if services.data.length === 0}
 	<EmptyState title={m.compute_empty({ env: environmentName })}>
 		{#snippet action()}
-			<div class="grid justify-items-center gap-2">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<p class="text-[13px] text-gray-11">{m.compute_empty_command()}</p>
-				<div class="flex items-center gap-2 rounded-lg well py-1 pr-1 pl-3">
+				<div class="flex items-center gap-1">
 					<code class="font-mono text-[13px]">oxa deploy --env {environmentName}</code>
 					<CopyButton value="oxa deploy --env {environmentName}" variant="ghost" size="icon-sm" />
 				</div>
@@ -109,166 +99,168 @@
 {:else}
 	{#if stale}
 		<div
-			class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
+			class="relative flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-sm"
 			role="status"
 		>
-			<p class="min-w-0 flex-1">{m.compute_stale()}</p>
+			<span class="hang dot text-amber" aria-hidden="true"></span>
+			<p class="min-w-0">{m.compute_stale()}</p>
 			{#if developer}
 				<Button
 					size="sm"
 					variant="outline"
-					class="text-foreground"
 					disabled={busy !== null}
 					onclick={() => restartServices()}
 				>
-					<RotateCwIcon aria-hidden="true" />
 					{m.compute_restart_all()}
 				</Button>
 			{/if}
 		</div>
 	{/if}
-	<ul class="grid gap-3 md:grid-cols-2" aria-label={m.compute_tab_services()}>
+	<ul class="rows" aria-label={m.compute_tab_services()}>
 		{#each services.data as service (service.service_id)}
 			{@const problem = serviceProblem(service.status_message)}
 			{@const used = memoryUsed(service)}
 			{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
 			{@const ready = service.instances.filter((one) => one.state === 'running').length}
-			<li class="flex min-w-0 flex-col gap-3 card p-4">
-				<div class="flex items-center gap-2">
+			<li class="row flex-wrap gap-y-1 py-2 text-[13px] xl:flex-nowrap">
+				<div class="flex min-w-0 flex-1 items-baseline gap-2 xl:w-44 xl:flex-none">
 					<h3 class="truncate font-mono text-sm font-medium">{service.service_name}</h3>
-					<span class="rounded-md bg-gray-3 px-1.5 py-0.5 text-[11px] font-medium text-gray-11">
-						{KIND[service.kind]()}
-					</span>
-					<StatusBadge view={serviceStatusView(service.status)} class="ml-auto" />
-					{#if developer && service.deployment_id}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										variant="ghost"
-										size="icon-sm"
-										class="-mr-1.5"
-										aria-label="{m.field_actions()}: {service.service_name}"
-									>
-										<EllipsisIcon aria-hidden="true" />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end">
-								{#if service.kind === 'cron'}
-									<DropdownMenu.Item onSelect={() => run(service)}>
-										{m.compute_run_now()}
-									</DropdownMenu.Item>
-								{:else}
-									<DropdownMenu.Item onSelect={() => restartServices([service.service_id])}>
-										{m.compute_restart()}
-									</DropdownMenu.Item>
-								{/if}
-								{#if mayScale}
-									<DropdownMenu.Item
-										onSelect={() => {
-											scaling = service;
-											scaleOpen = true;
-										}}
-									>
-										{m.compute_scale()}
-									</DropdownMenu.Item>
-								{/if}
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					{/if}
+					<span class="text-gray-11">{KIND[service.kind]()}</span>
 				</div>
 
-				{#if problem}
-					<p class="text-sm text-danger-text">{problem}</p>
-				{/if}
-
-				{#if service.url}
-					<div class="flex min-w-0 items-center gap-1">
-						<a
-							href="https://{host(service.url)}"
-							target="_blank"
-							rel="noreferrer"
-							class="inline-flex min-w-0 items-center gap-1.5 rounded text-[13px] text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							<span class="truncate">{host(service.url)}</span>
-							<ExternalLinkIcon class="size-3 shrink-0 text-gray-10" aria-hidden="true" />
-							<span class="sr-only">{m.compute_open_site({ host: host(service.url) })}</span>
-						</a>
-						<CopyButton value={service.url} variant="ghost" size="icon-sm" />
-					</div>
-				{/if}
-
-				<dl class="mt-auto grid gap-2 text-[13px]">
-					{#if service.kind === 'cron'}
-						<div class="flex items-center justify-between gap-3">
-							<dt class="text-gray-11">{m.compute_schedule()}</dt>
-							<dd class="font-mono text-[12.5px]">{service.schedule ?? '–'} UTC</dd>
+				<div
+					class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 max-xl:order-last max-xl:w-full xl:flex-1 xl:flex-nowrap"
+				>
+					{#if problem}
+						<p class="min-w-0 text-danger-text xl:flex-1">{problem}</p>
+					{:else if service.url}
+						<div class="flex min-w-0 items-center gap-0.5 xl:flex-1">
+							<a
+								href="https://{host(service.url)}"
+								target="_blank"
+								rel="noreferrer"
+								class="min-w-0 truncate rounded-sm font-mono underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{host(service.url)}
+								<span class="sr-only">{m.compute_open_site({ host: host(service.url) })}</span>
+							</a>
+							<CopyButton value={service.url} variant="ghost" size="icon-sm" />
 						</div>
-						{#if service.next_run_at}
-							<div class="flex items-center justify-between gap-3">
-								<dt class="text-gray-11">{m.compute_next_run()}</dt>
-								<dd class="tabular-nums">{dateTime(service.next_run_at)}</dd>
+					{:else}
+						<span class="max-xl:hidden xl:flex-1"></span>
+					{/if}
+
+					<dl class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
+						{#if service.kind === 'cron'}
+							<div class="flex items-baseline gap-2">
+								<dt class="sr-only">{m.compute_schedule()}</dt>
+								<dd class="font-mono">{service.schedule ?? '–'} UTC</dd>
 							</div>
-						{/if}
-						{#if service.last_run}
-							<div class="flex items-center justify-between gap-3">
-								<dt class="text-gray-11">{m.compute_last_run()}</dt>
-								<dd class="flex items-center gap-2">
-									<StatusBadge view={runView(service.last_run)} />
-									{#if service.last_run.started_at}
-										<RelativeTime iso={service.last_run.started_at} class="text-gray-11" />
+							{#if service.next_run_at}
+								<div class="flex items-baseline gap-2">
+									<dt class="text-gray-11">{m.compute_next_run()}</dt>
+									<dd class="whitespace-nowrap">{dateTime(service.next_run_at)}</dd>
+								</div>
+							{/if}
+							{#if service.last_run}
+								<div class="flex items-center gap-2">
+									<dt class="text-gray-11">{m.compute_last_run()}</dt>
+									<dd class="flex items-center gap-2">
+										<StatusBadge view={runView(service.last_run)} />
+										{#if service.last_run.started_at}
+											<RelativeTime short iso={service.last_run.started_at} class="text-gray-11" />
+										{/if}
+									</dd>
+								</div>
+							{/if}
+						{:else if service.deployment_id}
+							{#if used !== null}
+								{@const share = percent(used, limit)}
+								<div class="flex items-center gap-3 xl:w-56">
+									<dt class="sr-only">{m.compute_memory()}</dt>
+									<dd class="flex min-w-0 flex-1 items-center gap-3">
+										<span
+											class="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-gray-4"
+											aria-hidden="true"
+										>
+											<span
+												class={cn('block h-full rounded-full', meterTone(share))}
+												style:width="{Math.min(100, share)}%"
+											></span>
+										</span>
+										<span class="whitespace-nowrap">
+											{m.compute_memory_of({ used: bytes(used), limit: bytes(limit) })}
+										</span>
+									</dd>
+								</div>
+							{/if}
+							<div class="text-gray-11 xl:w-28">
+								<dt class="sr-only">{m.compute_scale_instances()}</dt>
+								<dd class="whitespace-nowrap">
+									{#if service.status === 'sleeping'}
+										{m.compute_wakes_on_request()}
+									{:else}
+										{m.compute_replicas({ ready, wanted: service.replicas })}
+									{/if}
+								</dd>
+							</div>
+							<div class="text-gray-11 xl:w-36">
+								<dt class="sr-only">{m.compute_scale_sleep()}</dt>
+								<dd class="whitespace-nowrap">
+									{#if service.status !== 'sleeping'}
+										{service.sleep_after_s === null
+											? m.compute_never_sleeps()
+											: m.compute_sleeps_after({ duration: idleDuration(service.sleep_after_s) })}
+									{:else if service.last_request_at}
+										<RelativeTime short iso={service.last_request_at} />
 									{/if}
 								</dd>
 							</div>
 						{/if}
-					{:else if service.deployment_id}
-						{#if used !== null}
-							{@const share = percent(used, limit)}
-							<!-- dt and dd are the group's own children (a list needs that); the bar sits in the dd. -->
-							<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
-								<dt class="text-gray-11">{m.compute_memory()}</dt>
-								<dd class="contents">
-									<span class="tabular-nums">
-										{m.compute_memory_of({ used: bytes(used), limit: bytes(limit) })}
-									</span>
-									<span
-										class="col-span-2 block h-1 overflow-hidden rounded-full bg-gray-4"
-										aria-hidden="true"
-									>
-										<span
-											class={cn(
-												'block h-full rounded-full transition-[width] duration-500',
-												meterTone(share)
-											)}
-											style:width="{Math.min(100, share)}%"
-										></span>
-									</span>
-								</dd>
-							</div>
-						{/if}
-						<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-gray-11">
-							<dt class="sr-only">{m.compute_scale_instances()}</dt>
-							<dd>
-								{#if service.status === 'sleeping'}
-									{m.compute_wakes_on_request()}
-								{:else}
-									{m.compute_replicas({ ready, wanted: service.replicas })}
-								{/if}
-							</dd>
-							<dd>
-								{#if service.status !== 'sleeping'}
-									{service.sleep_after_s === null
-										? m.compute_never_sleeps()
-										: m.compute_sleeps_after({ duration: idleDuration(service.sleep_after_s) })}
-								{:else if service.last_request_at}
-									<RelativeTime iso={service.last_request_at} />
-								{/if}
-							</dd>
-						</div>
-					{/if}
-				</dl>
+					</dl>
+				</div>
+
+				<StatusBadge hang view={serviceStatusView(service.status)} class="xl:w-24" />
+				{#if developer && service.deployment_id}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									variant="ghost"
+									size="icon-sm"
+									class="-mr-1.5"
+									aria-label="{m.field_actions()}: {service.service_name}"
+								>
+									<EllipsisIcon aria-hidden="true" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end">
+							{#if service.kind === 'cron'}
+								<DropdownMenu.Item onSelect={() => run(service)}>
+									{m.compute_run_now()}
+								</DropdownMenu.Item>
+							{:else}
+								<DropdownMenu.Item onSelect={() => restartServices([service.service_id])}>
+									{m.compute_restart()}
+								</DropdownMenu.Item>
+							{/if}
+							{#if mayScale}
+								<DropdownMenu.Item
+									onSelect={() => {
+										scaling = service;
+										scaleOpen = true;
+									}}
+								>
+									{m.compute_scale()}
+								</DropdownMenu.Item>
+							{/if}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{:else}
+					<span class="w-6 shrink-0 max-xl:hidden"></span>
+				{/if}
 			</li>
 		{/each}
 	</ul>
