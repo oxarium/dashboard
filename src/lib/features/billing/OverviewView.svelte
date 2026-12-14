@@ -16,9 +16,6 @@
 		shortDate
 	} from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { cn } from '#lib/utils.js';
-	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
-	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { billingSummaryQuery } from './api';
 	import ConnectionLine from './ConnectionLine.svelte';
@@ -50,15 +47,12 @@
 	const delta = $derived(
 		summary.data ? change(summary.data.revenue.last_30d, summary.data.revenue.previous_30d) : null
 	);
-	const up = $derived(
-		(summary.data?.revenue.last_30d ?? 0) >= (summary.data?.revenue.previous_30d ?? 0)
-	);
 </script>
 
 {#if summary.isPending}
 	<div class="grid gap-4" aria-busy="true">
-		<Skeleton class="h-80 rounded-xl" />
-		<Skeleton class="h-[4.5rem] rounded-xl" />
+		<Skeleton class="h-80" />
+		<Skeleton class="h-8 w-96 max-w-full" />
 	</div>
 {:else if summary.isError}
 	<BillingError error={summary.error} retry={() => summary.refetch()} />
@@ -74,22 +68,20 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<div class="grid gap-4">
+		<div class="grid gap-7">
 			{#if data.awaiting_review > 0}
-				<div
-					class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning-line bg-warning-subtle py-2 pr-2 pl-4 text-sm text-warning-text"
-					role="status"
-				>
-					<p class="min-w-0 flex-1">
+				<div class="relative flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" role="status">
+					<span class="hang dot text-amber" aria-hidden="true"></span>
+					<p class="min-w-0">
 						{m.billing_review_banner({ count: formatNumber(data.awaiting_review) })}
 					</p>
-					<Button size="sm" variant="outline" class="text-foreground" onclick={onreview}>
+					<Button size="sm" variant="outline" onclick={onreview}>
 						{m.billing_review_open()}
 					</Button>
 				</div>
 			{/if}
 
-			<section class="card p-5" aria-labelledby="revenue-heading">
+			<section aria-labelledby="revenue-heading">
 				<AreaChart
 					{points}
 					name={m.billing_paid_per_day()}
@@ -102,24 +94,12 @@
 						<h2 id="revenue-heading" class="text-[13px] font-medium text-gray-11">
 							{m.billing_revenue_30d()}
 						</h2>
-						<p class="mt-1 text-4xl font-semibold tracking-tight wrap-anywhere">
+						<p class="mt-1 text-3xl font-semibold wrap-anywhere">
 							{money(data.revenue.last_30d, data.currency)}
 						</p>
 						{#if delta}
 							<p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-gray-11">
-								<span
-									class={cn(
-										'inline-flex items-center gap-1 font-medium',
-										up ? 'text-success-text' : 'text-danger-text'
-									)}
-								>
-									{#if up}
-										<TrendingUpIcon class="size-4" aria-hidden="true" />
-									{:else}
-										<TrendingDownIcon class="size-4" aria-hidden="true" />
-									{/if}
-									{delta}
-								</span>
+								<span class="font-medium text-foreground">{delta}</span>
 								{m.billing_vs_previous()}
 							</p>
 						{/if}
@@ -142,12 +122,10 @@
 			{#if data.connections.length > 0}
 				<a
 					href={connectionHref}
-					class="grid card card-lift outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					class="rows rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					{#each data.connections as connection (connection.id)}
-						<span
-							class="flex flex-wrap items-center gap-x-3 gap-y-1 border-line px-4 py-3 not-first:border-t"
-						>
+						<span class="row flex-wrap gap-y-1 py-2">
 							<ConnectionLine {connection} />
 						</span>
 					{/each}

@@ -10,11 +10,7 @@
 
 <span class="font-medium">{PROVIDER[connection.provider]()}</span>
 {#if connection.mode === 'test'}
-	<span
-		class="rounded-md bg-warning-subtle px-1.5 py-0.5 text-[11px] font-medium text-warning-text ring-1 ring-warning-line"
-	>
-		{m.billing_mode_test()}
-	</span>
+	<span class="text-[13px] text-gray-11">{m.billing_mode_test()}</span>
 {/if}
 {#if scope}
 	<span class="text-[13px] text-gray-11">
