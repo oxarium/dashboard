@@ -1,8 +1,10 @@
 // Minimal static server for a built dashboard, behaving like Cloudflare Workers Static Assets:
 // rules from <dir>/_headers are applied and unknown paths fall back to index.html (SPA).
+// Like the backend, it sends `<file>.br` or `<file>.gz` when the build has one and the browser
+// accepts it.
 // Used by the e2e tests and for checking the production headers/CSP locally.
 //   node scripts/serve.mjs build-mock 4181 [host]
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -93,8 +95,17 @@ createServer(async (req, res) => {
 	await refreshRules();
 	const headers = headersFor(url.pathname);
 	headers.set('content-type', TYPES[extname(file)] ?? 'application/octet-stream');
+	headers.set('vary', 'accept-encoding');
+	const accepts = String(req.headers['accept-encoding'] ?? '');
+	const coding = [
+		['br', '.br'],
+		['gzip', '.gz']
+	].find(
+		([name, suffix]) => new RegExp(`\\b${name}\\b`).test(accepts) && existsSync(file + suffix)
+	);
+	if (coding) headers.set('content-encoding', coding[0]);
 	res.writeHead(200, Object.fromEntries(headers));
-	createReadStream(file).pipe(res);
+	createReadStream(coding ? file + coding[1] : file).pipe(res);
 }).listen(port, host, () => {
 	console.log(`serving ${root} on http://${host}:${port}`);
 });
