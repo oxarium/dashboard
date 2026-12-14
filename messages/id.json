@@ -685,7 +685,7 @@
 	"compute_problem_sandbox_unavailable": "Sandbox tidak tersedia",
 	"compute_problem_unhealthy": "Health check gagal",
 	"compute_problem_unschedulable": "Tidak ada server yang muat",
-	"compute_replicas": "{ready} dari {wanted} berjalan",
+	"compute_replicas": "{ready} dari {wanted}",
 	"compute_restart": "Restart",
 	"compute_restart_all": "Restart untuk menerapkan",
 	"compute_restart_service": "Restart {name}",

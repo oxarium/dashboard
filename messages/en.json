@@ -685,7 +685,7 @@
 	"compute_problem_sandbox_unavailable": "The sandbox is unavailable",
 	"compute_problem_unhealthy": "Health check fails",
 	"compute_problem_unschedulable": "No server has room for it",
-	"compute_replicas": "{ready} of {wanted} running",
+	"compute_replicas": "{ready} of {wanted}",
 	"compute_restart": "Restart",
 	"compute_restart_all": "Restart to apply",
 	"compute_restart_service": "Restart {name}",

@@ -168,7 +168,7 @@
 									<dd class="flex items-center gap-2">
 										<StatusBadge view={runView(service.last_run)} />
 										{#if service.last_run.started_at}
-											<RelativeTime short iso={service.last_run.started_at} class="text-gray-11" />
+											<RelativeTime iso={service.last_run.started_at} class="text-gray-11" />
 										{/if}
 									</dd>
 								</div>
@@ -194,25 +194,24 @@
 									</dd>
 								</div>
 							{/if}
-							<div class="text-gray-11 xl:w-28">
-								<dt class="sr-only">{m.compute_scale_instances()}</dt>
-								<dd class="whitespace-nowrap">
-									{#if service.status === 'sleeping'}
-										{m.compute_wakes_on_request()}
-									{:else}
+							{#if service.status !== 'sleeping'}
+								<div class="text-gray-11 xl:w-16">
+									<dt class="sr-only">{m.compute_scale_instances()}</dt>
+									<dd class="whitespace-nowrap">
 										{m.compute_replicas({ ready, wanted: service.replicas })}
-									{/if}
-								</dd>
-							</div>
+									</dd>
+								</div>
+							{/if}
+							<!-- Running always is the calm case and says nothing. -->
 							<div class="text-gray-11 xl:w-36">
 								<dt class="sr-only">{m.compute_scale_sleep()}</dt>
 								<dd class="whitespace-nowrap">
-									{#if service.status !== 'sleeping'}
-										{service.sleep_after_s === null
-											? m.compute_never_sleeps()
-											: m.compute_sleeps_after({ duration: idleDuration(service.sleep_after_s) })}
-									{:else if service.last_request_at}
-										<RelativeTime short iso={service.last_request_at} />
+									{#if service.status === 'sleeping'}
+										{#if service.last_request_at}
+											<RelativeTime iso={service.last_request_at} />
+										{/if}
+									{:else if service.sleep_after_s !== null}
+										{m.compute_sleeps_after({ duration: idleDuration(service.sleep_after_s) })}
 									{/if}
 								</dd>
 							</div>
@@ -220,7 +219,13 @@
 					</dl>
 				</div>
 
-				<StatusBadge hang view={serviceStatusView(service.status)} class="xl:w-24" />
+				<!-- Running is the dot alone; any other state is also named. -->
+				<StatusBadge
+					hang
+					compact={service.status === 'running'}
+					view={serviceStatusView(service.status)}
+					class={service.status === 'running' ? undefined : 'xl:w-24'}
+				/>
 				{#if developer && service.deployment_id}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
