@@ -1,0 +1,136 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { ResolvedPathname } from '$app/types';
+	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { statusQuery, type PlatformStatus } from '#lib/features/status/api.js';
+	import IncidentDialog from '#lib/features/status/IncidentDialog.svelte';
+	import IncidentInspector from '#lib/features/status/IncidentInspector.svelte';
+	import { COMPONENT, incidentView, statusView } from '#lib/features/status/labels.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { withQuery } from '#lib/routes.js';
+	import { createQuery } from '@tanstack/svelte-query';
+
+	// What the public status page shows, and the incidents operators write on it.
+	const status = createQuery(() => statusQuery());
+	const here = $derived(page.url.pathname as ResolvedPathname);
+	const openId = $derived(page.url.searchParams.get('open'));
+	const opened = $derived(
+		openId === null ? undefined : status.data?.incidents.find((incident) => incident.id === openId)
+	);
+	const close = () => goto(here, { reset: false });
+	let opening = $state(false);
+
+	type Day = PlatformStatus['components'][number]['history'][number];
+	const DAY: Record<Day['status'], string> = {
+		operational: 'bg-gray-6',
+		degraded: 'bg-amber',
+		outage: 'bg-red',
+		unknown: 'bg-gray-3'
+	};
+	/** The days that were not fine, in words, for someone who cannot see the strip. */
+	const told = (history: Day[]) =>
+		m.status_history({
+			days: history.length,
+			degraded: history.filter((day) => day.status === 'degraded').length,
+			outage: history.filter((day) => day.status === 'outage').length
+		});
+</script>
+
+<PageHeader title={m.nav_status()}>
+	{#snippet badge()}
+		{#if status.data}<StatusBadge view={statusView(status.data.status)} />{/if}
+	{/snippet}
+	{#snippet actions()}
+		{#if status.data}
+			<Button onclick={() => (opening = true)}>{m.status_incident_open()}</Button>
+		{/if}
+	{/snippet}
+</PageHeader>
+
+{#if status.isPending}
+	<RowsSkeleton rows={6} columns={3} />
+{:else if status.isError}
+	<QueryError error={status.error} retry={() => status.refetch()} />
+{:else}
+	<div class="grid gap-10 text-sm">
+		{#if status.data.incidents.length > 0}
+			<section aria-labelledby="status-incidents">
+				<h2 id="status-incidents" class="mb-3 text-sm font-medium">{m.status_incidents()}</h2>
+				<ul class="rows" data-testid="status-incidents">
+					{#each status.data.incidents as incident (incident.id)}
+						<li class="row flex-wrap gap-y-0.5 py-2">
+							<a
+								href={withQuery(here, { open: incident.id })}
+								data-row
+								data-sveltekit-noscroll
+								data-sveltekit-keepfocus
+								aria-current={incident.id === openId ? 'true' : undefined}
+								class="min-w-0 flex-1 basis-64 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
+							>
+								{incident.title}
+							</a>
+							<StatusBadge view={incidentView(incident.status)} class="sm:w-36" />
+							<RelativeTime
+								iso={incident.started_at}
+								class="ml-auto text-gray-11 sm:w-24 sm:text-right"
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<section aria-labelledby="status-components">
+			<h2
+				id="status-components"
+				class={status.data.incidents.length > 0 ? 'mb-3 text-sm font-medium' : 'sr-only'}
+			>
+				{m.status_components()}
+			</h2>
+			<ul class="rows" data-testid="status-components">
+				{#each status.data.components as component (component.name + (component.region ?? ''))}
+					<li class="row flex-wrap gap-y-1.5 py-2.5">
+						<span class="min-w-0 truncate font-medium sm:w-56">
+							{COMPONENT[component.name]()}
+							{#if component.region}
+								<span class="ml-1 font-normal text-gray-11">{component.region}</span>
+							{/if}
+						</span>
+						<span
+							role="img"
+							aria-label={told(component.history)}
+							class="order-last flex h-4 w-full min-w-0 gap-px sm:order-none sm:w-auto sm:flex-1"
+						>
+							{#each component.history as day (day.day)}
+								<span class={['min-w-0 flex-1 rounded-[1px]', DAY[day.status]]}></span>
+							{/each}
+						</span>
+						<StatusBadge
+							view={statusView(component.status)}
+							compact={component.status === 'operational'}
+							class="ml-auto"
+						/>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	</div>
+{/if}
+
+{#if opened}
+	{#key opened.id}
+		<IncidentInspector incident={opened} onclose={close} />
+	{/key}
+{/if}
+
+<IncidentDialog
+	bind:open={opening}
+	components={status.data?.components.map((component) => component.name) ?? []}
+	onopened={(incident) => goto(withQuery(here, { open: incident.id }), { reset: false })}
+/>

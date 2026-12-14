@@ -402,6 +402,12 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 				]
 			: []),
 		{
+			id: 'servers-status',
+			label: m.nav_status(),
+			href: to.serversStatus(),
+			key: 's'
+		},
+		{
 			id: 'servers-audit',
 			label: m.nav_audit(),
 			href: to.serversAudit(),
