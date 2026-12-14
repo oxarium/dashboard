@@ -34,6 +34,9 @@ export type WorkspaceAuth = Schemas['WorkspaceAuth'] & {
 	state_reason?: SignInStateReason | null;
 };
 export type WorkspaceAuthUpdate = Schemas['WorkspaceAuthUpdate'];
+/** The SPF and DMARC records of the sender's domain, as DNS answers now (auth.md EM-02). */
+export type SenderDns = Schemas['SenderDns'];
+export type SenderDnsCheck = Schemas['SenderDnsCheck'];
 
 export type EndUserStatus = Schemas['EndUserStatus'];
 export type EndUser = Schemas['EndUser'];
@@ -82,7 +85,9 @@ export const authKeys = {
 	user: (projectId: string, userId: string) =>
 		['project', projectId, 'auth', 'user', userId] as const,
 	attributes: (projectId: string) => ['project', projectId, 'auth', 'attributes'] as const,
-	workspace: (workspaceId: string) => ['workspace', workspaceId, 'auth'] as const
+	workspace: (workspaceId: string) => ['workspace', workspaceId, 'auth'] as const,
+	senderDns: (workspaceId: string, from: string | null) =>
+		['workspace', workspaceId, 'auth-sender-dns', from] as const
 };
 
 // ---------------------------------------------------------------- settings
@@ -120,6 +125,26 @@ export const workspaceAuthQuery = (workspaceId: string) =>
 			),
 		// Getting ready takes seconds to minutes: look again until it is, or has failed.
 		refetchInterval: (query) => (query.state.data?.state === 'preparing' ? 3_000 : false)
+	});
+
+/**
+ * A live lookup with a small budget (10, then one per 6 s): asked when the settings open and on
+ * "Check again", never again behind the person's back. `from` is the sender it was asked for:
+ * another sender is another domain, so another answer.
+ */
+export const senderDnsQuery = (workspaceId: string, from: string | null) =>
+	queryOptions({
+		queryKey: authKeys.senderDns(workspaceId, from),
+		queryFn: (): Promise<SenderDns> =>
+			unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/auth/sender/dns', {
+					params: { path: { workspace_id: workspaceId } }
+				})
+			),
+		staleTime: Infinity,
+		gcTime: 0,
+		retry: false,
+		refetchOnReconnect: false
 	});
 
 /** Secrets are write-only: leaving them out keeps the stored value. */

@@ -30,6 +30,7 @@
 		type WorkspaceAuthUpdate
 	} from './api';
 	import { METHOD } from './labels';
+	import SenderDns from './SenderDns.svelte';
 	import SignInState from './SignInState.svelte';
 
 	/**
@@ -609,6 +610,9 @@
 					</div>
 				{/if}
 			</form>
+			{#if admin && !noSender}
+				<SenderDns {workspaceId} from={data.sender.from} />
+			{/if}
 		</section>
 
 		{#if admin}

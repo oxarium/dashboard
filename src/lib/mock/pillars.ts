@@ -29,6 +29,8 @@ import type {
 	EndUserDetail,
 	ProjectAuth,
 	SignInMethod,
+	SenderDns,
+	SenderDnsCheck,
 	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
@@ -108,6 +110,8 @@ export type MockWorkspaceAuth = {
 	sender: Omit<WorkspaceAuth['sender'], 'source'> | null;
 	custom_domain: WorkspaceAuth['custom_domain'];
 	attributes: Attribute[];
+	/** How often each sender's DNS records were looked up (the mock finds more the second time). */
+	sender_dns_looks?: Record<string, number>;
 };
 
 export const PILLAR_FEATURES = ['auth', 'billing', 'analytics'] as const;
@@ -580,12 +584,12 @@ function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): 
 	return {
 		project_id: project.id,
 		enabled: ws.enabled,
+		state: ws.state ?? null,
+		state_reason: ws.state_reason ?? null,
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
 		methods: {
 			google: ws.methods.google && !off.has('google'),
 			email_code: ws.methods.email_code && !off.has('email_code'),
-		state: ws.state ?? null,
-		state_reason: ws.state_reason ?? null,
 			password: ws.methods.password && !off.has('password')
 		},
 		disabled_methods: state.auth.disabled_methods,
@@ -623,10 +627,6 @@ function share(total: number, names: string[], rand: () => number) {
 		.sort((a, b) => b.visitors - a.visitors);
 }
 
-function analyticsView(
-	state: MockPillars,
-	ids: { project: string; environment: string; slug: string },
-	range: AnalyticsRange
 /**
  * When the mock's hourly count of users and revenue last ran: 20 minutes ago, or as many hours
  * ago as a test says (`sessionStorage['oxarium-mock-numbers-age-h']`: one number for both, or
@@ -642,6 +642,10 @@ function countedAt(of: 'auth' | 'billing'): string {
 	return new Date(Date.now() - hours * HOUR).toISOString();
 }
 
+function analyticsView(
+	state: MockPillars,
+	ids: { project: string; environment: string; slug: string },
+	range: AnalyticsRange
 ): Analytics {
 	const hourly = range === '24h';
 	const buckets = hourly ? 24 : range === '7d' ? 7 : range === '30d' ? 30 : 90;
@@ -699,11 +703,11 @@ function countedAt(of: 'auth' | 'billing'): string {
 		enabled: state.analytics.enabled,
 		receiving: state.traffic > 0 && current.visitors > 0,
 		script_tag: SCRIPT_TAG,
+		numbers_as_of: { auth: countedAt('auth'), billing: countedAt('billing') },
 		// A day over the exact-counting cap is an estimate: only the busiest demo project has one.
 		estimated: !hourly && state.traffic >= 400 && buckets >= 30,
 		series,
 		totals: current,
-		numbers_as_of: { auth: countedAt('auth'), billing: countedAt('billing') },
 		previous: totals(sum(before), edge - 2 * span, edge - span),
 		pages: share(current.visitors, PAGES, rand),
 		referrers: share(current.visitors, SOURCES, rand),
@@ -933,6 +937,52 @@ function attributeById(ctx: Ctx, min: 'developer' | 'admin') {
 	};
 }
 
+/** The domain the mock's own mail comes from. */
+const INSTANCE_MAIL_DOMAIN = 'mail.oxarium.example';
+
+/**
+ * What the mock's DNS says about the sender's domain (EM-02). The instance's own domain has both
+ * records. A workspace's domain has its SPF, and its DMARC from the second look on, as if the
+ * admin created it in between. Two first labels show the other answers: `two.` has two SPF
+ * records, one of them with markup in it (it is the domain owner's text), `down.` cannot be
+ * looked up.
+ */
+function senderDns(auth: MockWorkspaceAuth): SenderDns {
+	const from = auth.sender?.from ?? null;
+	const domain = from ? (/@([^>\s]+)/.exec(from)?.[1] ?? null) : INSTANCE_MAIL_DOMAIN;
+	if (!domain) return { domain: null, spf: null, dmarc: null };
+	const counts = (auth.sender_dns_looks ??= {});
+	const looks = (counts[domain] = (counts[domain] ?? 0) + 1);
+	const spf = `v=spf1 include:_spf.${domain} ~all`;
+	const dmarc = `v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}`;
+	const check = (
+		name: string,
+		status: SenderDnsCheck['status'],
+		records: string[],
+		policy: SenderDnsCheck['policy'] = null
+	): SenderDnsCheck => ({ name, status, records, policy });
+	if (domain.startsWith('down.'))
+		return {
+			domain,
+			spf: check(domain, 'unknown', []),
+			dmarc: check(`_dmarc.${domain}`, 'unknown', [])
+		};
+	if (domain.startsWith('two.'))
+		return {
+			domain,
+			spf: check(domain, 'invalid', [spf, 'v=spf1 <img src=x onerror="document.title=1"> -all']),
+			dmarc: check(`_dmarc.${domain}`, 'ok', [dmarc], 'quarantine')
+		};
+	const found = from === null || looks > 1;
+	return {
+		domain,
+		spf: check(domain, 'ok', [spf]),
+		dmarc: found
+			? check(`_dmarc.${domain}`, 'ok', [dmarc], 'quarantine')
+			: check(`_dmarc.${domain}`, 'missing', [])
+	};
+}
+
 export const pillarRoutes: [method: string, pattern: string, handler: Handler][] = [
 	// ---------------------------------------------------------------- auth (end users)
 	[
@@ -941,6 +991,15 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
 			return json(200, workspaceAuthView(ctx.db, ws.id));
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/auth/sender/dns',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			return json(200, senderDns(workspaceAuthOf(ctx.db, ws.id)));
 		}
 	],
 	[
