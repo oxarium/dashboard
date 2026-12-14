@@ -3,9 +3,11 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
+	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { projectAuthQuery } from '#lib/features/enduser/api.js';
+	import { projectAuthQuery, workspaceAuthQuery } from '#lib/features/enduser/api.js';
 	import AttributesView from '#lib/features/enduser/AttributesView.svelte';
+	import SignInState from '#lib/features/enduser/SignInState.svelte';
 	import SignInView from '#lib/features/enduser/SignInView.svelte';
 	import UsersView from '#lib/features/enduser/UsersView.svelte';
 	import WebhooksView from '#lib/features/webhooks/WebhooksView.svelte';
@@ -32,6 +34,17 @@
 		enabled: shell.has('auth')
 	}));
 	const off = $derived(settings.data?.enabled === false);
+	// Users and attributes live in the workspace database: until it is there the API has no
+	// answer (503), so the page shows the wait and the way to its reason.
+	const signIn = createQuery(() => ({
+		...workspaceAuthQuery(ws.id),
+		enabled: shell.has('auth')
+	}));
+	const preparing = $derived(
+		signIn.data?.enabled === true &&
+			signIn.data.state === 'preparing' &&
+			(tab === '' || tab === 'attributes')
+	);
 </script>
 
 {#if !shell.has('auth')}
@@ -39,7 +52,7 @@
 {:else}
 	<PageHeader title={(TITLE[tab] ?? m.enduser_tab_users)()}>
 		{#snippet actions()}
-			{#if !off && tab === 'attributes' && shell.can('developer')}
+			{#if !off && !preparing && tab === 'attributes' && shell.can('developer')}
 				<Button onclick={() => (addingAttribute = true)}>{m.enduser_attr_add()}</Button>
 			{/if}
 		{/snippet}
@@ -55,7 +68,14 @@
 				{/if}
 			{/snippet}
 		</EmptyState>
-	{:else}
+	{:else if settings.isError}
+		<QueryError error={settings.error} retry={() => settings.refetch()} />
+	{:else if preparing}
+		<EmptyState title={m.billing_preparing_title()}>
+			{#snippet action()}<SignInState workspaceId={ws.id} />{/snippet}
+		</EmptyState>
+	{:else if settings.data && (signIn.data || signIn.isError)}
+		<!-- Not before the answer: with sign-in off the API refuses every question below (409). -->
 		{#key project.id}
 			{#if tab === 'sign-in'}
 				<SignInView projectId={project.id} />
