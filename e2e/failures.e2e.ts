@@ -201,6 +201,10 @@ test('failures: offline is said at once and the page comes back with the connect
 	await page.context().setOffline(true);
 	// A page that is open asks again now and then; a flicker of the connection makes it ask now.
 	await flicker(page);
+	// The shell says it for every page, also one that still shows what it last loaded.
+	await expect(page.getByTestId('offline')).toHaveText(
+		"You're offline. The page updates when the connection is back."
+	);
 	const notice = page.locator('main [role="alert"][data-way="retry"]').first();
 	await expect(notice).toBeVisible({ timeout: 5_000 });
 	await expect(notice).toContainText("Can't connect to the server");
@@ -208,6 +212,7 @@ test('failures: offline is said at once and the page comes back with the connect
 	await page.context().setOffline(false);
 	await flicker(page);
 	await expect(page.locator('main [role="alert"]')).toHaveCount(0, { timeout: 10_000 });
+	await expect(page.getByTestId('offline')).toHaveCount(0);
 });
 
 test('failures: something that is gone says so, with a way back', async ({ page }) => {
