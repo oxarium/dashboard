@@ -52,7 +52,7 @@
 		</a>
 	{/if}
 	{#if area && tabs}
-		<h1 class="flex h-11 items-center text-sm font-semibold">
+		<h1 class={['flex h-11 items-center text-sm font-semibold', !own && 'max-sm:sr-only']}>
 			{#if own}
 				<a
 					href={area.href}
@@ -67,7 +67,7 @@
 		</h1>
 		<nav
 			aria-label={area.pagesLabel ?? area.label}
-			class="min-w-0 [scrollbar-width:none] overflow-x-auto"
+			class="min-w-0 [scrollbar-width:none] overflow-x-auto max-sm:flex-1 max-sm:basis-40"
 		>
 			<ul class="flex gap-5">
 				{#each tabs as tab (tab.id)}
