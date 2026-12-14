@@ -19,7 +19,7 @@
 	{#each lines as line, i (`${line.ts}-${i}`)}
 		<li
 			class={cn(
-				'flex gap-3 px-4 py-px hover:bg-gray-3',
+				'flex gap-3 px-(--log-edge,1rem) py-px hover:bg-gray-3',
 				line.stream === 'stderr' && 'bg-danger-subtle/60 hover:bg-danger-subtle'
 			)}
 		>

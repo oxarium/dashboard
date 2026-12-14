@@ -108,8 +108,8 @@
 {:else if !allowed}
 	<EmptyState title={m.compute_logs_role()} />
 {:else}
-	<div class="fill">
-		<div class="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+	<div class="fill [--log-edge:var(--edge)]">
+		<div class="flex flex-wrap items-center gap-2 border-b px-(--edge) py-2">
 			<Button
 				variant={live ? 'secondary' : 'outline'}
 				aria-pressed={live}
@@ -209,7 +209,7 @@
 
 		{#if live}
 			<p
-				class="flex items-center gap-2 border-b px-4 py-1.5 text-[13px] text-gray-11"
+				class="flex items-center gap-2 border-b px-(--edge) py-1.5 text-[13px] text-gray-11"
 				role="status"
 			>
 				<span
@@ -273,7 +273,7 @@
 				<LogLines {lines} showService={!serviceId} />
 			</div>
 			<div
-				class="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-t py-1 pr-2 pl-4 text-[13px] text-gray-11"
+				class="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-t py-1 pr-2 pl-(--edge) text-[13px] text-gray-11"
 			>
 				<span class="tabular-nums">
 					{m.compute_logs_count({ count: formatNumber(lines.length) })}
