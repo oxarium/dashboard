@@ -20,6 +20,7 @@
 	import { revokeSession, sessionsQuery } from './api';
 	import { useDatabase } from './context.svelte';
 	import DatabaseHealth from './DatabaseHealth.svelte';
+	import MigrationsSection from './MigrationsSection.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import LoginDialog from './LoginDialog.svelte';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
@@ -212,9 +213,7 @@
 
 	<!-- A database that is still being made has no migrations to list (the API answers 409). -->
 	{#if database.gate('view').allowed && isQueryable(db.status)}
-		{#await import('./MigrationsSection.svelte') then { default: MigrationsSection }}
-			<MigrationsSection databaseId={db.id} />
-		{/await}
+		<MigrationsSection databaseId={db.id} />
 	{/if}
 </div>
 
