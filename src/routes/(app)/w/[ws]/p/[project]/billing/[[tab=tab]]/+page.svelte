@@ -4,7 +4,6 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
-	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { billingSummaryQuery, type PaymentStatus } from '#lib/features/billing/api.js';
 	import ConnectionView from '#lib/features/billing/ConnectionView.svelte';
@@ -15,6 +14,7 @@
 	import SettingsView from '#lib/features/billing/SettingsView.svelte';
 	import WebhooksView from '#lib/features/webhooks/WebhooksView.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { navCounts } from '#lib/features/shell/nav-counts.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import ReceiptIcon from '@lucide/svelte/icons/receipt';
@@ -35,19 +35,11 @@
 		...billingSummaryQuery(project.id, env?.id),
 		enabled: shell.has('billing')
 	}));
-	const tabs = $derived([
-		{ label: m.billing_tab_overview(), href: href() },
-		{
-			label: m.billing_tab_payments(),
-			href: href('payments'),
-			count: summary.data?.awaiting_review || undefined
-		},
-		{ label: m.billing_tab_subscriptions(), href: href('subscriptions') },
-		{ label: m.billing_tab_products(), href: href('products') },
-		{ label: m.billing_tab_webhooks(), href: href('webhooks') },
-		{ label: m.billing_tab_connection(), href: href('provider') },
-		{ label: m.billing_tab_settings(), href: href('settings') }
-	]);
+	// Payments waiting for review are counted beside the page's name in the second column.
+	$effect(() => {
+		navCounts['billing-payments'] = summary.data?.awaiting_review ?? 0;
+		return () => delete navCounts['billing-payments'];
+	});
 
 	// The filter of the payments list lives here so "Review" on the overview can set it.
 	let paymentStatus = $state<PaymentStatus | ''>('');
@@ -64,7 +56,6 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
-	<TabNav {tabs} label={m.nav_billing()} />
 
 	{#if env}
 		{#key `${project.id}/${env.id}`}

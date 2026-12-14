@@ -2,8 +2,8 @@
 	import type { Database } from '#lib/api/types.js';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
-	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { DB_TABS } from '../../../params';
 	import { preloadTab } from './DatabaseTab.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -56,13 +56,14 @@
 		})
 	);
 
-	const tabs = $derived([
-		{ path: '' as const, label: m.nav_overview() },
-		{ path: 'tables' as const, label: m.db_tab_tables() },
-		{ path: 'sql' as const, label: m.db_tab_sql() },
-		{ path: 'backups' as const, label: m.db_tab_backups() },
-		{ path: 'settings' as const, label: m.nav_settings() }
-	]);
+	// The pages are in the shell's second column. Their code loads once the page is idle, so
+	// opening one is instant.
+	$effect(() => {
+		if (!db) return;
+		const load = () => DB_TABS.forEach(preloadTab);
+		if ('requestIdleCallback' in window) window.requestIdleCallback(load);
+		else setTimeout(load, 300);
+	});
 
 	// Says so when a restore finishes while the page is open (the banner then disappears).
 	let lastStatus: string | undefined;
@@ -142,13 +143,6 @@
 			{m.db_sleeping_note()}
 		</p>
 	{/if}
-
-	<TabNav
-		label={m.db_tabs_label()}
-		tabs={tabs.map((tab) => ({ label: tab.label, href: context.tab(tab.path) }))}
-		onintent={(tab) =>
-			preloadTab(tabs.find((t) => context.tab(t.path) === tab.href)?.path || undefined)}
-	/>
 
 	{@render children()}
 {/if}

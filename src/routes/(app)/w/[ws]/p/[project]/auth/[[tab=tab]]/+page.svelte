@@ -3,7 +3,6 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
-	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import AttributesView from '#lib/features/enduser/AttributesView.svelte';
@@ -22,12 +21,6 @@
 	const project = $derived(shell.project!);
 	const tab = $derived(page.params.tab ?? '');
 	const env = $derived(shell.environment);
-	const tabs = $derived([
-		{ label: m.enduser_tab_users(), href: to.projectAuth(ws.slug, project.id) },
-		{ label: m.enduser_tab_signin(), href: to.projectAuth(ws.slug, project.id, 'sign-in') },
-		{ label: m.enduser_tab_attributes(), href: to.projectAuth(ws.slug, project.id, 'attributes') },
-		{ label: m.webhook_tab(), href: to.projectAuth(ws.slug, project.id, 'webhooks') }
-	]);
 	let addingAttribute = $state(false);
 
 	// Sign-in is the workspace's to turn on; until then a project has nothing to show.
@@ -61,8 +54,6 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<TabNav {tabs} label={m.nav_auth()} />
-
 		{#key project.id}
 			{#if tab === 'sign-in'}
 				<SignInView projectId={project.id} />

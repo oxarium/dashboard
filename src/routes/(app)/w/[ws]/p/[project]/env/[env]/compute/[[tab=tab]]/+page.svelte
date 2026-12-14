@@ -5,7 +5,6 @@
 	import EnvBadge from '#lib/components/common/EnvBadge.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
-	import TabNav from '#lib/components/common/TabNav.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { domainsQuery } from '#lib/features/compute/api.js';
 	import DeploymentsView from '#lib/features/compute/DeploymentsView.svelte';
@@ -27,22 +26,6 @@
 	const tab = $derived(page.params.tab ?? '');
 	const production = $derived(env?.kind === 'production');
 
-	const tabs = $derived(
-		env
-			? [
-					{ label: m.compute_tab_services(), href: to.compute(ws.slug, project.id, env.name) },
-					{
-						label: m.compute_tab_deployments(),
-						href: to.compute(ws.slug, project.id, env.name, 'deployments')
-					},
-					{
-						label: m.compute_tab_domains(),
-						href: to.compute(ws.slug, project.id, env.name, 'domains')
-					},
-					{ label: m.compute_tab_logs(), href: to.compute(ws.slug, project.id, env.name, 'logs') }
-				]
-			: []
-	);
 	// The dialog loads on first use: most visits only look.
 	let deploying = $state(false);
 	let deployWanted = $state(false);
@@ -82,7 +65,6 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
-	<TabNav {tabs} label={m.nav_compute()} />
 
 	{#key env.id}
 		{#if tab === 'deployments'}
