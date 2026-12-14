@@ -51,10 +51,14 @@
 		const items: { label: string; value: number; href: ResolvedPathname }[] = [];
 		if (!s) return items;
 		if (shell.has('members'))
-			items.push({ label: m.stat_members(), value: s.members, href: to.members(ws.slug) });
+			items.push({
+				label: s.members === 1 ? m.stat_member() : m.stat_members(),
+				value: s.members,
+				href: to.members(ws.slug)
+			});
 		if (shell.has('tokens') && admin)
 			items.push({
-				label: m.stat_active_tokens(),
+				label: s.active_tokens === 1 ? m.stat_active_token() : m.stat_active_tokens(),
 				value: s.active_tokens,
 				href: to.tokens(ws.slug)
 			});
