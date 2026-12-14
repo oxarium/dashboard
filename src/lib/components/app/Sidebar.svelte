@@ -18,9 +18,17 @@
 	let {
 		nav,
 		pending = 0,
+		firing = 0,
 		class: className = '',
 		onnavigate
-	}: { nav: Place; pending?: number; class?: string; onnavigate?: () => void } = $props();
+	}: {
+		nav: Place;
+		pending?: number;
+		/** Alerts that fire in the workspace. */
+		firing?: number;
+		class?: string;
+		onnavigate?: () => void;
+	} = $props();
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace);
@@ -48,6 +56,11 @@
 				{pending > 99 ? '99+' : pending}<span class="sr-only">
 					&nbsp;{m.approvals_pending_sr()}
 				</span>
+			</span>
+		{:else if item.badge === 'alerts' && firing > 0}
+			<span class="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+				<span class="dot text-red" aria-hidden="true"></span>
+				{firing > 99 ? '99+' : firing}<span class="sr-only">&nbsp;{m.alert_firing_sr()}</span>
 			</span>
 		{/if}
 	</a>

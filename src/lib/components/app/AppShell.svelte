@@ -75,9 +75,13 @@
 	);
 	const summary = createQuery(() => ({
 		...summaryQuery(shell.workspace?.id ?? ''),
-		enabled: showApprovals
+		enabled: Boolean(shell.workspace)
 	}));
 	const pending = $derived(showApprovals ? (summary.data?.pending_approvals ?? 0) : 0);
+	// Newer than the generated types: a server without alerts does not send it.
+	const firing = $derived(
+		(summary.data as { firing_alerts?: number } | undefined)?.firing_alerts ?? 0
+	);
 	const nav = $derived(placeNav(shell, page.url.pathname));
 	const project = $derived(shell.workspace && shell.project ? shell.project : undefined);
 	const today = $derived(project ? to.project(shell.workspace!.slug, project.id) : undefined);
@@ -135,7 +139,7 @@
 </a>
 <div class="shell flex h-dvh bg-canvas">
 	{#if nav}
-		<Sidebar {nav} {pending} class="hidden w-52 shrink-0 border-r border-line lg:flex" />
+		<Sidebar {nav} {pending} {firing} class="hidden w-52 shrink-0 border-r border-line lg:flex" />
 	{/if}
 	<div class="shell-body flex min-w-0 flex-1 flex-col">
 		<AppHeader
@@ -200,7 +204,7 @@
 {/if}
 {#if menuWanted}
 	{#await loadMobileNav() then { default: MobileNav }}
-		{#if nav}<MobileNav bind:open={menuOpen} {nav} {pending} />{/if}
+		{#if nav}<MobileNav bind:open={menuOpen} {nav} {pending} {firing} />{/if}
 	{/await}
 {/if}
 {#if mfaWanted}

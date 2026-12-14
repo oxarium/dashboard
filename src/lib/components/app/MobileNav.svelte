@@ -8,8 +8,9 @@
 	let {
 		open = $bindable(false),
 		nav,
-		pending = 0
-	}: { open?: boolean; nav: Place; pending?: number } = $props();
+		pending = 0,
+		firing = 0
+	}: { open?: boolean; nav: Place; pending?: number; firing?: number } = $props();
 </script>
 
 <Sheet.Root bind:open>
@@ -17,6 +18,6 @@
 		<Sheet.Header class="sr-only">
 			<Sheet.Title>{m.nav_main_label()}</Sheet.Title>
 		</Sheet.Header>
-		<Sidebar {nav} {pending} class="flex-1" onnavigate={() => (open = false)} />
+		<Sidebar {nav} {pending} {firing} class="flex-1" onnavigate={() => (open = false)} />
 	</Sheet.Content>
 </Sheet.Root>

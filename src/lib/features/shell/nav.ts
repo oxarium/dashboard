@@ -20,7 +20,7 @@ export type NavItem = {
 	href: ResolvedPathname;
 	/** Exact match only (overview), otherwise prefix match. */
 	exact?: boolean;
-	badge?: 'approvals';
+	badge?: 'approvals' | 'alerts';
 	/** Starts a new visual group (a line above it). */
 	divider?: boolean;
 	/** `G` then this key goes here. Unique within one rail. */
@@ -38,7 +38,7 @@ type Definition = {
 	feature?: Feature;
 	role?: Role;
 	exact?: boolean;
-	badge?: 'approvals';
+	badge?: 'approvals' | 'alerts';
 	divider?: boolean;
 	key: string;
 };
@@ -95,6 +95,13 @@ const WORKSPACE_NAV: Definition[] = [
 		role: 'admin',
 		badge: 'approvals',
 		divider: true
+	},
+	{
+		id: 'alerts',
+		key: 'e',
+		label: m.nav_alerts,
+		href: to.alerts,
+		badge: 'alerts'
 	},
 	{
 		id: 'audit',
@@ -173,6 +180,24 @@ export function workspaceNav(shell: Shell): NavItem[] {
 			? {
 					pages: databasePages((tab) => to.workspaceDatabase(ws.slug, tab)),
 					pagesLabel: m.db_tabs_label()
+				}
+			: {}),
+		...(item.id === 'alerts'
+			? {
+					pages: [
+						{ id: 'alerts-fired', label: m.alert_tab_fired(), href: to.alerts(ws.slug) },
+						{ id: 'alerts-rules', label: m.alert_tab_rules(), href: to.alerts(ws.slug, 'rules') },
+						// Channels hold addresses and link codes: admins only.
+						...(shell.can('admin')
+							? [
+									{
+										id: 'alerts-channels',
+										label: m.alert_tab_channels(),
+										href: to.alerts(ws.slug, 'channels')
+									}
+								]
+							: [])
+					]
 				}
 			: {})
 	}));
