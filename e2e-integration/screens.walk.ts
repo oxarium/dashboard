@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { totp } from '../e2e/totp';
+import { startWalk, type Allow, type Walk } from './walk';
 
 /**
  * Every screen of the dashboard against the real backend, one after the other: does it load
@@ -15,67 +15,17 @@ const SETUP_TOKEN = process.env.SETUP_TOKEN ?? '';
 const REPORT = process.env.WALK_REPORT ?? 'test-results/walk.json';
 const SHOTS = process.env.WALK_SHOTS ?? '';
 
-type Row = {
-	area: string;
-	what: string;
-	kind: 'screen' | 'action';
-	path: string;
-	/** `no node`: it needs the data plane, which this stack does not run. */
-	result: 'OK' | 'broken' | 'off' | 'no node';
-	requests: string[];
-	/** Refusals that are the API's way to say "not yet": no fault, but said in the report. */
-	expected: string[];
-	console: string[];
-	note: string;
-};
-const rows: Row[] = [];
 let features: string[] = [];
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(600_000);
 
 let page: Page;
-/** API answers of 400 and above, and console errors, since the page was made. */
-const failed: string[] = [];
-const noise: string[] = [];
+let walk: Walk;
 let workspace = '';
 let workspaceId = '';
 let project = '';
 
-test.beforeAll(async ({ browser }) => {
-	const context = await browser.newContext({ locale: 'en-US' });
-	await context.addInitScript(() => localStorage.setItem('locale', 'en'));
-	page = await context.newPage();
-	page.setDefaultTimeout(8_000);
-	page.on('pageerror', (error) => noise.push(`pageerror: ${error.message}`));
-	page.on('console', (message) => {
-		if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
-			noise.push(`console.error: ${message.text().slice(0, 300)}`);
-	});
-	page.on('response', (response) => {
-		const url = new URL(response.url());
-		if (!url.pathname.startsWith('/v1/') || response.status() < 400) return;
-		const line = { text: `${response.request().method()} ${url.pathname} ${response.status()}` };
-		failed.push(line.text);
-		const at = failed.length - 1;
-		void response
-			.text()
-			.catch(() => '')
-			.then((body) => {
-				const code = /"code":"([^"]+)"/.exec(body)?.[1];
-				if (code) failed[at] = `${line.text} ${code}`;
-			});
-	});
-});
-
-test.afterAll(async () => {
-	mkdirSync(REPORT.replace(/\/[^/]*$/, ''), { recursive: true });
-	writeFileSync(REPORT, JSON.stringify({ features, rows }, null, '\t'));
-	await page.context().close();
-});
-
-/** Requests that are refused by design on this page, so they are no fault. */
-type Allow = RegExp[];
 /**
  * No node runs here, so nothing of the data plane becomes ready, and the API says so with a
  * 409: the screens show it as a state ("Preparing", "Creating"), not as an error.
@@ -84,101 +34,25 @@ const NOT_YET: Allow = [
 	/ 409 (auth_not_ready|billing_not_ready|database_not_ready)$/,
 	/ 503 database_unavailable$/
 ];
-const mark = () => ({ failed: failed.length, noise: noise.length });
-async function since(from: ReturnType<typeof mark>, allow: Allow = []) {
-	// The codes of the last answers are read a moment after the answers themselves.
-	await page.waitForTimeout(150);
-	const all = [...new Set(failed.slice(from.failed))];
-	const fine = (line: string) => [...NOT_YET, ...allow].some((ok) => ok.test(line));
-	return {
-		requests: all.filter((line) => !fine(line)),
-		expected: all.filter(fine),
-		console: noise.slice(from.noise)
-	};
-}
 
-/** Opens a screen and writes its row. `off`: the server does not offer this part. */
-async function screen(area: string, what: string, path: string, allow: Allow = []) {
-	const from = mark();
-	let note: string;
-	let result: Row['result'] = 'OK';
-	try {
-		await page.goto(path);
-		await expect(page.locator('main h1').first()).toBeVisible();
-		await page.waitForLoadState('networkidle');
-		const main = (await page.locator('main').innerText()).replace(/\s+/g, ' ').trim();
-		if (/isn.t on this server yet/.test(main)) result = 'off';
-		const alerts = await page.locator('main [role="alert"]').allTextContents();
-		if (alerts.length) note = `says: ${alerts.join(' | ').replace(/\s+/g, ' ').slice(0, 200)}`;
-		else note = main.slice(0, 140);
-	} catch (error) {
-		result = 'broken';
-		note = String(error).split('\n')[0]!.slice(0, 200);
-	}
-	const seen = await since(from, allow);
-	if (result === 'OK' && (seen.requests.length || seen.console.length)) result = 'broken';
-	rows.push({ area, what, kind: 'screen', path, result, ...seen, note });
-}
+test.beforeAll(async ({ browser }) => {
+	const context = await browser.newContext({ locale: 'en-US' });
+	await context.addInitScript(() => localStorage.setItem('locale', 'en'));
+	page = await context.newPage();
+	page.setDefaultTimeout(8_000);
+	walk = startWalk(page, { shots: SHOTS, notYet: NOT_YET });
+});
 
-/** Does one thing on the screen that is open and writes its row. */
-async function action(area: string, what: string, steps: () => Promise<void>, allow: Allow = []) {
-	const from = mark();
-	let note = '';
-	let result: Row['result'] = 'OK';
-	try {
-		await steps();
-	} catch (error) {
-		result = 'broken';
-		note = String(error).split('\n').slice(0, 3).join(' ').slice(0, 300);
-		if (SHOTS) {
-			mkdirSync(SHOTS, { recursive: true });
-			const name = `${area} ${what}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-			await page.screenshot({ path: `${SHOTS}/failed-${name}.png` }).catch(() => undefined);
-		}
-		// Whatever was left open must not block the next screen.
-		await page.keyboard.press('Escape').catch(() => undefined);
-	}
-	const seen = await since(from, allow);
-	if (result === 'OK' && (seen.requests.length || seen.console.length)) result = 'broken';
-	// Refused only with "not yet": the dashboard did its part, the data plane is not there.
-	if (result === 'broken' && !seen.requests.length && !seen.console.length && seen.expected.length)
-		result = 'no node';
-	rows.push({
-		area,
-		what,
-		kind: 'action',
-		path: new URL(page.url()).pathname,
-		result,
-		...seen,
-		note
-	});
-}
+test.afterAll(async () => {
+	walk.save(REPORT, { features });
+	await page.context().close();
+});
 
 const has = (feature: string) => features.includes(feature);
-const shot = async (name: string) => {
-	if (!SHOTS) return;
-	mkdirSync(SHOTS, { recursive: true });
-	await page.waitForLoadState('networkidle');
-	await page.screenshot({ path: `${SHOTS}/${name}.png` });
-};
-const api = <T>(path: string, init?: { method: string; body?: unknown; token?: string }) =>
-	page.evaluate(
-		async ({ path, init }) => {
-			const response = await fetch(path, {
-				method: init?.method ?? 'GET',
-				credentials: init?.token ? 'omit' : 'include',
-				headers: {
-					...(init?.body === undefined ? {} : { 'content-type': 'application/json' }),
-					...(init?.token
-						? { authorization: `Bearer ${init.token}`, 'x-change-reason': 'walk: rotate the key' }
-						: {})
-				},
-				...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) })
-			});
-			return { status: response.status, body: (await response.json().catch(() => null)) as T };
-		},
-		{ path, init }
-	);
+const screen: Walk['screen'] = (...args) => walk.screen(...args);
+const action: Walk['action'] = (...args) => walk.action(...args);
+const shot: Walk['shot'] = (...args) => walk.shot(...args);
+const api = <T>(...args: Parameters<Walk['api']>) => walk.api<T>(...args);
 
 test('setup: the owner, two-step verification, a project', async () => {
 	expect(SETUP_TOKEN, 'SETUP_TOKEN env var').not.toBe('');
@@ -261,7 +135,7 @@ test('compute: services, deployments, domains, logs', async () => {
 		`/v1/projects/${projectId}/environments`
 	);
 	const production = envs.body.data.find((env) => env.name === 'production')!;
-	const from = mark();
+	const from = walk.mark();
 	for (const body of [
 		{ name: 'api', kind: 'web', config: { port: 8080 } },
 		{ name: 'jobs', kind: 'worker' }
@@ -279,8 +153,8 @@ test('compute: services, deployments, domains, logs', async () => {
 			}
 		}
 	});
-	const seeded = await since(from);
-	rows.push({
+	const seeded = await walk.since(from);
+	walk.rows.push({
 		area: 'Compute',
 		what: 'Seed two services and a deployment through the API',
 		kind: 'action',
@@ -373,7 +247,7 @@ test('auth: workspace sign-in, users, sign-in, attributes, webhooks', async () =
 	);
 	if (has('auth') && signIn.body.state !== 'ready')
 		for (const what of ['List, ban and delete users', 'Add an attribute'])
-			rows.push({
+			walk.rows.push({
 				area: 'Auth',
 				what,
 				kind: 'action',
@@ -666,20 +540,6 @@ test('account: profile, security, sessions', async () => {
 	await screen('Account', 'Sessions', '/account/sessions');
 });
 
-test('report', async () => {
-	const bad = rows.filter((row) => row.result === 'broken');
-	console.info(
-		'WALK\n' +
-			rows
-				.map(
-					(row) =>
-						`${row.result.padEnd(6)} ${row.kind.padEnd(6)} ${row.area} / ${row.what}` +
-						(row.requests.length ? `\n         requests: ${row.requests.join('; ')}` : '') +
-						(row.expected.length ? `\n         not yet: ${row.expected.join('; ')}` : '') +
-						(row.console.length ? `\n         console: ${row.console.join('; ')}` : '') +
-						(row.result !== 'OK' && row.note ? `\n         ${row.note}` : '')
-				)
-				.join('\n')
-	);
-	console.info(`WALK ${rows.length} rows, ${bad.length} broken`);
+test('report', () => {
+	console.info(walk.summary());
 });
