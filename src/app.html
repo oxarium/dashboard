@@ -15,6 +15,12 @@
 		/>
 
 		%sveltekit.head%
+		<!--
+			Asks for the code of the route in the address, so it travels with the app's code and not
+			a round trip after it (filled in by scripts/postbuild.mjs). Not blocking, and above
+			boot.js: that one waits for the stylesheet.
+		-->
+		<script async fetchpriority="high" src="%sveltekit.assets%/preload.js"></script>
 		<!-- Applies the saved theme and language before first paint. External file: CSP allows no inline script. -->
 		<script src="%sveltekit.assets%/boot.js"></script>
 	</head>
