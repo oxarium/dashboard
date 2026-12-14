@@ -12,7 +12,7 @@
 	 * lightweight placeholders (LazyMenu) and the real menu triggers, like the two below.
 	 */
 	export const SWITCHER_TRIGGER =
-		'flex h-7 max-w-44 shrink-0 items-center gap-1 rounded-md px-1 text-[13px] font-medium text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3 aria-expanded:text-foreground';
+		'flex h-7 max-w-44 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-[13px] font-medium text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3 aria-expanded:text-foreground';
 
 	export const ENVIRONMENT_TRIGGER =
 		'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3';
