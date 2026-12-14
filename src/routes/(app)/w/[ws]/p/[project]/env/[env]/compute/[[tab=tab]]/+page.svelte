@@ -1,4 +1,18 @@
+<script lang="ts" module>
+	import { tabIntent } from '#lib/components/common/Lazy.svelte';
+
+	// The sections after Services load when they are opened, or when the pointer or the focus
+	// reaches their tab: a visit to Compute should not pay for the log viewer.
+	const VIEWS = {
+		deployments: () => import('#lib/features/compute/DeploymentsView.svelte'),
+		domains: () => import('#lib/features/compute/DomainsView.svelte'),
+		logs: () => import('#lib/features/compute/LogsView.svelte')
+	};
+	const onintent = tabIntent(VIEWS);
+</script>
+
 <script lang="ts">
+	import Lazy from '#lib/components/common/Lazy.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { notOnServer } from '#lib/api/errors.js';
@@ -6,9 +20,6 @@
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { domainsQuery } from '#lib/features/compute/api.js';
-	import DeploymentsView from '#lib/features/compute/DeploymentsView.svelte';
-	import DomainsView from '#lib/features/compute/DomainsView.svelte';
-	import LogsView from '#lib/features/compute/LogsView.svelte';
 	import ServicesView from '#lib/features/compute/ServicesView.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -42,6 +53,8 @@
 	}));
 </script>
 
+<svelte:document onpointerover={onintent} onfocusin={onintent} ontouchstart={onintent} />
+
 {#if !shell.has('compute')}
 	<PillarUnavailable name={m.nav_compute()} />
 {:else if env}
@@ -67,11 +80,21 @@
 
 	{#key env.id}
 		{#if tab === 'deployments'}
-			<DeploymentsView environmentId={env.id} environmentName={env.name} {production} />
+			<Lazy load={VIEWS.deployments}>
+				{#snippet children(DeploymentsView)}
+					<DeploymentsView environmentId={env.id} environmentName={env.name} {production} />
+				{/snippet}
+			</Lazy>
 		{:else if tab === 'domains'}
-			<DomainsView environmentId={env.id} bind:adding={addingDomain} />
+			<Lazy load={VIEWS.domains}>
+				{#snippet children(DomainsView)}
+					<DomainsView environmentId={env.id} bind:adding={addingDomain} />
+				{/snippet}
+			</Lazy>
 		{:else if tab === 'logs'}
-			<LogsView environmentId={env.id} />
+			<Lazy load={VIEWS.logs}>
+				{#snippet children(LogsView)}<LogsView environmentId={env.id} />{/snippet}
+			</Lazy>
 		{:else}
 			<ServicesView environmentId={env.id} environmentName={env.name} {production} />
 		{/if}
