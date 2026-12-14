@@ -10,6 +10,7 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
 	import { approvalActionLabel, isRetryApproval } from '#lib/features/approvals/actions.js';
 	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
@@ -82,7 +83,15 @@
 	);
 	const events = $derived((activity.data?.pages[0]?.data ?? []).slice(0, 12));
 	const signups = $derived(auth.data?.users.new_7d ?? 0);
-	const settled = $derived(!env || !summary.isPending);
+	// "Needs you" is drawn once, whole, when every source of it has answered: a row that arrives
+	// later would push down what the person is already reading.
+	const reviewing = $derived(admin && shell.has('billing') && shell.has('auth'));
+	const settled = $derived(
+		!env ||
+			(!summary.isPending &&
+				!(admin && shell.has('approvals') && approvals.isPending) &&
+				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
+	);
 
 	/** Where a need that is not a decision is looked at. */
 	function place(need: Need): ResolvedPathname {
@@ -252,7 +261,10 @@
 		</h2>
 		{#if summary.isError}
 			<QueryError error={summary.error} retry={() => summary.refetch()} />
-		{:else if settled}
+		{:else if !settled}
+			<!-- Holds the room of the calm answer (one row), so the list below does not jump. -->
+			<RowsSkeleton rows={1} columns={1} />
+		{:else}
 			<ul class="rows">
 				{#each needs as need (need.id)}
 					{@const waiting = needTone(need) === 'waiting'}
@@ -315,68 +327,73 @@
 		{/if}
 	</section>
 
-	<section aria-labelledby="today-changed">
-		<div class="flex items-baseline gap-3 pb-2">
-			<h2 id="today-changed" class="text-lg font-semibold">{m.today_changed()}</h2>
-			{#if admin && shell.has('audit') && events.length > 0}
-				<a
-					href={to.audit(ws.slug)}
-					class="ml-auto rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{m.today_all_changes()}
-				</a>
-			{/if}
-		</div>
-		{#if settled && !activity.isLoading}
-			<ul class="rows">
-				{#if signups > 0}
-					<li class="row">
-						<a href={to.projectAuth(ws.slug, project.id)} data-row class={MAIN}>
-							{m.today_signups({ count: formatNumber(signups) })}
-						</a>
-					</li>
+	<!-- After "Needs you" has its rows, so this heading never moves. -->
+	{#if settled}
+		<section aria-labelledby="today-changed">
+			<div class="flex items-baseline gap-3 pb-2">
+				<h2 id="today-changed" class="text-lg font-semibold">{m.today_changed()}</h2>
+				{#if admin && shell.has('audit') && events.length > 0}
+					<a
+						href={to.audit(ws.slug)}
+						class="ml-auto rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{m.today_all_changes()}
+					</a>
 				{/if}
-				{#each events as event (event.id)}
-					{@const detail = auditDetail(event)}
-					<li class="row">
-						<a
-							href={withQuery(here, { open: `event-${event.id}` })}
-							data-row
-							data-sveltekit-noscroll
-							data-sveltekit-keepfocus
-							aria-current={openId === `event-${event.id}` ? 'true' : undefined}
-							class={MAIN}
-						>
-							<span>{actionLabel(event.action)}</span>
-							{#if event.resource?.name}<code class={CODE}>{event.resource.name}</code>{/if}
-							{#if detail}<span class="text-gray-11">{detail}</span>{/if}
-						</a>
-						<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
-							<ActorLabel actor={event.actor} />
-						</span>
-						<RelativeTime
-							iso={event.occurred_at}
-							class="w-24 shrink-0 text-right text-[13px] text-gray-11"
-						/>
-					</li>
-				{/each}
-				{#if events.length === 0 && signups === 0}
-					{@const last = summary.data?.last_activity}
-					<li class="flex min-h-11 items-center gap-x-4 border-b border-line text-gray-11">
-						{#if last}
-							<span class="min-w-0 flex-1 text-foreground">{actionLabel(last.action)}</span>
-							<span class="hidden max-w-40 truncate text-[13px] sm:block">
-								<ActorLabel actor={last.actor} />
+			</div>
+			{#if activity.isLoading}
+				<RowsSkeleton rows={4} />
+			{:else}
+				<ul class="rows">
+					{#if signups > 0}
+						<li class="row">
+							<a href={to.projectAuth(ws.slug, project.id)} data-row class={MAIN}>
+								{m.today_signups({ count: formatNumber(signups) })}
+							</a>
+						</li>
+					{/if}
+					{#each events as event (event.id)}
+						{@const detail = auditDetail(event)}
+						<li class="row">
+							<a
+								href={withQuery(here, { open: `event-${event.id}` })}
+								data-row
+								data-sveltekit-noscroll
+								data-sveltekit-keepfocus
+								aria-current={openId === `event-${event.id}` ? 'true' : undefined}
+								class={MAIN}
+							>
+								<span>{actionLabel(event.action)}</span>
+								{#if event.resource?.name}<code class={CODE}>{event.resource.name}</code>{/if}
+								{#if detail}<span class="text-gray-11">{detail}</span>{/if}
+							</a>
+							<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
+								<ActorLabel actor={event.actor} />
 							</span>
-							<RelativeTime iso={last.at} class="w-24 shrink-0 text-right text-[13px]" />
-						{:else}
-							{m.today_changed_none()}
-						{/if}
-					</li>
-				{/if}
-			</ul>
-		{/if}
-	</section>
+							<RelativeTime
+								iso={event.occurred_at}
+								class="w-24 shrink-0 text-right text-[13px] text-gray-11"
+							/>
+						</li>
+					{/each}
+					{#if events.length === 0 && signups === 0}
+						{@const last = summary.data?.last_activity}
+						<li class="flex min-h-11 items-center gap-x-4 border-b border-line text-gray-11">
+							{#if last}
+								<span class="min-w-0 flex-1 text-foreground">{actionLabel(last.action)}</span>
+								<span class="hidden max-w-40 truncate text-[13px] sm:block">
+									<ActorLabel actor={last.actor} />
+								</span>
+								<RelativeTime iso={last.at} class="w-24 shrink-0 text-right text-[13px]" />
+							{:else}
+								{m.today_changed_none()}
+							{/if}
+						</li>
+					{/if}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 </div>
 
 {#snippet fact(term: string)}
