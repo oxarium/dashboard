@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { connection } from '#lib/connection.svelte.js';
 	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -156,6 +157,11 @@
 			}}
 			onmenuintent={() => void loadMobileNav()}
 		/>
+		{#if !connection.online}
+			<p role="status" data-testid="offline" class="notice mx-(--edge) my-2 shrink-0">
+				{m.offline_line()}
+			</p>
+		{/if}
 		{#if shell.mfaPending && !onSecurity}
 			<!-- Only accounts that still have to set up two-step verification see (and load) this. -->
 			{#await loadMfaNotice() then { default: MfaNotice }}
