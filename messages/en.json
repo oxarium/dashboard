@@ -66,7 +66,6 @@
 	"analytics_campaigns": "Campaigns",
 	"analytics_conversion": "Conversion",
 	"analytics_count_visits": "Count visits",
-	"analytics_days_in": "Days in {zone}",
 	"analytics_erase": "Erase data",
 	"analytics_erase_body": "Every visit counted so far is removed. Users and payments stay.",
 	"analytics_erase_title": "Erase the analytics of {name}?",

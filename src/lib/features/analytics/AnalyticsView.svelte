@@ -278,10 +278,9 @@
 				</AreaChart>
 			</section>
 
-			<p class="-mt-4 flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-				<span>{m.analytics_days_in({ zone: data.time_zone })}</span>
-				{#if data.estimated}<span>{m.analytics_estimated()}</span>{/if}
-			</p>
+			{#if data.estimated}
+				<p class="-mt-4 text-[13px] text-gray-11">{m.analytics_estimated()}</p>
+			{/if}
 
 			<div class="grid gap-x-12 gap-y-8 md:grid-cols-2">
 				{#each [{ id: 'pages', title: m.analytics_pages(), mono: true, rows: data.pages }, { id: 'referrers', title: m.analytics_referrers(), mono: false, rows: data.referrers }, { id: 'campaigns', title: m.analytics_campaigns(), mono: false, rows: data.campaigns }, { id: 'events', title: m.analytics_events(), mono: true, rows: data.events }].map( (list) => ({ ...list, rows: list.rows.map( (row) => ({ name: row.key, value: row.visitors }) ) }) ) as list (list.id)}

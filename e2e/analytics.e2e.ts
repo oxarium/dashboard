@@ -75,7 +75,6 @@ test('analytics: the period scopes everything, the chart has a table, lists are 
 	expect(counts).toEqual([...counts].sort((a, b) => b - a));
 	await expect(page.getByRole('region', { name: 'Referrers' })).toContainText('Direct');
 	await expect(page.getByRole('region', { name: 'Events' })).toContainText('add_to_cart');
-	await expect(page.getByText('Days in Asia/Jakarta')).toBeVisible();
 
 	// Ninety days is the longest period.
 	await page.getByRole('button', { name: 'Chart' }).click();
