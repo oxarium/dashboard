@@ -197,7 +197,7 @@
 					{#each own as connection (connection.id)}
 						<li class="grid gap-2 py-3">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-								<ConnectionLine {connection} scope={false} />
+								<ConnectionLine {connection} />
 								{#if admin}
 									<div class="flex items-center gap-1">
 										<Button

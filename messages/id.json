@@ -344,7 +344,6 @@
 	"billing_delivery_retrying": "Mencoba lagi",
 	"billing_events": "Riwayat",
 	"billing_expires": "Kedaluwarsa",
-	"billing_from_project": "Project ini",
 	"billing_from_workspace": "Dari workspace",
 	"billing_guest": "Tamu",
 	"billing_in_effect": "Dipakai untuk pembayaran {mode}",

@@ -344,7 +344,6 @@
 	"billing_delivery_retrying": "Retrying",
 	"billing_events": "Timeline",
 	"billing_expires": "Expires",
-	"billing_from_project": "This project",
 	"billing_from_workspace": "From the workspace",
 	"billing_guest": "Guest",
 	"billing_in_effect": "In use for {mode} payments",

@@ -4,18 +4,13 @@
 	import type { Connection } from './api';
 	import { PROVIDER } from './labels';
 
-	/** The provider in effect, in one line: who, live or test, whose setting, and whether it works. */
-	let { connection, scope = true }: { connection: Connection; scope?: boolean } = $props();
+	/** The provider in effect, in one line: who, live or test, and whether it works. */
+	let { connection }: { connection: Connection } = $props();
 </script>
 
 <span class="font-medium">{PROVIDER[connection.provider]()}</span>
 {#if connection.mode === 'test'}
 	<span class="text-[13px] text-gray-11">{m.billing_mode_test()}</span>
-{/if}
-{#if scope}
-	<span class="text-[13px] text-gray-11">
-		{connection.scope === 'workspace' ? m.billing_from_workspace() : m.billing_from_project()}
-	</span>
 {/if}
 <StatusBadge
 	class="ml-auto"
