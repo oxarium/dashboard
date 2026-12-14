@@ -73,8 +73,8 @@ test('compute: services, a rollback that goes live, a custom domain, log search'
 	const rows = items(page, 'Deployments');
 	await expect(rows.first()).toContainText('#7');
 	await expect(rows.first()).toContainText('Live');
-	await rows.filter({ hasText: '#6' }).getByRole('button').click();
-	const sheet = page.getByRole('dialog');
+	await rows.filter({ hasText: '#6' }).getByRole('link').click();
+	const sheet = page.getByRole('complementary', { name: 'Details' });
 	await expect(sheet.getByRole('heading', { name: 'Builds' })).toBeVisible();
 	await sheet.getByRole('button', { name: 'Roll back to this' }).click();
 	// The confirmation names the environment and the deployment.
@@ -137,8 +137,8 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	await expect(failed).toContainText('The new version did not pass its health check');
 	// What was serving before still is.
 	await expect(items(page, 'Deployments').nth(1)).toContainText('Live');
-	await failed.getByRole('button').click();
-	const sheet = page.getByRole('dialog');
+	await failed.getByRole('link').click();
+	const sheet = page.getByRole('complementary', { name: 'Details' });
 	await expect(sheet.getByRole('alert')).toContainText('MIDTRANS_SERVER_KEY is not set');
 	await expect(sheet.getByRole('alert')).toContainText('The previous deployment keeps serving.');
 	await page.keyboard.press('Escape');
@@ -160,8 +160,8 @@ test('deploy plan: lock hazards with the online form, files run after the switch
 	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
 	await tabs(page).getByRole('link', { name: 'Deployments' }).click();
 	const live = items(page, 'Deployments').filter({ hasText: 'Live' }).first();
-	await live.getByRole('button').click();
-	const sheet = page.getByRole('dialog');
+	await live.getByRole('link').click();
+	const sheet = page.getByRole('complementary', { name: 'Details' });
 	const plan = sheet.getByRole('region', { name: /Migrations/ });
 	await expect(plan).toContainText('0013_orders_customer_index.sql');
 	await expect(plan).toContainText('writes to the table wait until it is done');

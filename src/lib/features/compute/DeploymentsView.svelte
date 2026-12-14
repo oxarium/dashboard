@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
@@ -10,6 +12,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { withQuery } from '#lib/routes.js';
+	import type { ResolvedPathname } from '$app/types';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -22,11 +26,14 @@
 		servicesQuery,
 		type Deployment
 	} from './api';
-	import DeploymentSheet from './DeploymentSheet.svelte';
+	import DeploymentInspector from './DeploymentInspector.svelte';
 	import DeployStages from './DeployStages.svelte';
 	import { deploymentFailure, deploymentStatusView, deploymentTitle, shortSha } from './status';
 
-	/** Every deployment of the environment, newest first; the one that runs is marked. */
+	/**
+	 * Every deployment of the environment, newest first; the one that runs is marked. The open
+	 * one is in the address (`?open=`) and shown beside the list.
+	 */
 	let {
 		environmentId,
 		environmentName,
@@ -35,7 +42,7 @@
 
 	const deployments = createInfiniteQuery(() => deploymentsQuery(environmentId));
 	const services = createQuery(() => servicesQuery(environmentId));
-	const list = $derived(deployments.data?.pages.flatMap((page) => page.data) ?? []);
+	const list = $derived(deployments.data?.pages.flatMap((each) => each.data) ?? []);
 	/** What runs now: the deployments whose images the services use. */
 	const live = $derived(
 		new Set((services.data ?? []).map((s) => s.deployment_id).filter((id) => id !== null))
@@ -53,8 +60,10 @@
 		moving = now;
 	});
 
-	let selected = $state<Deployment | null>(null);
-	let sheetOpen = $state(false);
+	const here = $derived(page.url.pathname as ResolvedPathname);
+	const openId = $derived(page.url.searchParams.get('open'));
+	const selected = $derived(openId ? (list.find((d) => d.id === openId) ?? null) : null);
+	const close = () => goto(here, { reset: false });
 	let confirming = $state<{ kind: 'rollback' | 'promote'; deployment: Deployment } | null>(null);
 	let confirmOpen = $state(false);
 
@@ -78,7 +87,7 @@
 			await promote(step.deployment.id);
 			toast.success(m.compute_deploy_promote_started({ number }));
 		}
-		sheetOpen = false;
+		void close();
 		await refresh();
 	}
 
@@ -101,53 +110,57 @@
 {:else if list.length === 0}
 	<EmptyState title={m.compute_deploy_empty()} />
 {:else}
-	<ul class="divide-y divide-line overflow-hidden card" aria-label={m.compute_tab_deployments()}>
+	<ul class="rows" aria-label={m.compute_tab_deployments()}>
 		{#each list as deployment (deployment.id)}
 			{@const failure = deploymentFailure(deployment.status_message)}
 			{@const active = IN_FLIGHT.has(deployment.status)}
-			<li class="relative">
-				<button
-					type="button"
-					class="grid w-full grid-cols-[3rem_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3 text-left transition-colors outline-none hover:bg-gray-2 focus-visible:bg-gray-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-					onclick={() => {
-						selected = deployment;
-						sheetOpen = true;
-					}}
+			<li class="row gap-x-4 text-[13px]">
+				<a
+					href={withQuery(here, { open: deployment.id })}
+					data-row
+					data-sveltekit-noscroll
+					data-sveltekit-keepfocus
+					aria-current={openId === deployment.id ? 'true' : undefined}
+					class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4"
 				>
-					<span class="pt-px font-mono text-[13px] text-gray-11">#{deployment.number}</span>
-					<span class="grid min-w-0 gap-1">
-						<span class="flex min-w-0 items-center gap-2">
-							<span class="truncate text-sm font-medium">{titleOf(deployment)}</span>
-							{#if live.has(deployment.id)}
-								<span
-									class="shrink-0 rounded-full bg-success-subtle px-2 py-px text-xs font-medium text-success-text"
-								>
-									{m.compute_deploy_live()}
-								</span>
-							{/if}
-						</span>
-						<span class="flex min-w-0 flex-wrap items-center gap-x-2 text-[13px] text-gray-11">
-							{#if deployment.git?.sha}
-								<span class="font-mono text-[12.5px]">{shortSha(deployment.git.sha)}</span>
-							{/if}
-							{#if deployment.git?.branch}
-								<span class="max-w-40 truncate font-mono text-[12.5px]">
-									{deployment.git.branch}
-								</span>
-							{/if}
-							<span class="max-sm:hidden"><ActorLabel actor={deployment.created_by} /></span>
-						</span>
-						{#if active}
-							<DeployStages status={deployment.status} class="mt-1.5 max-w-xs" />
-						{:else if failure}
-							<span class="text-[13px] text-danger-text">{failure}</span>
+					<span class="flex max-w-full min-w-0 items-baseline gap-x-3">
+						<span class="w-9 shrink-0 font-mono text-gray-11">#{deployment.number}</span>
+						<span class="min-w-0 truncate text-sm font-medium">{titleOf(deployment)}</span>
+					</span>
+					<span class="flex items-baseline gap-x-3 max-sm:w-full max-sm:pl-12">
+						{#if deployment.git?.sha}
+							<span class="font-mono text-gray-11">{shortSha(deployment.git.sha)}</span>
+						{/if}
+						{#if deployment.git?.branch}
+							<span class="max-w-40 truncate font-mono text-gray-11">
+								{deployment.git.branch}
+							</span>
 						{/if}
 					</span>
-					<span class="grid justify-items-end gap-1">
-						<StatusBadge view={deploymentStatusView(deployment.status)} />
-						<RelativeTime iso={deployment.created_at} class="text-xs text-gray-11" />
+					{#if active}
+						<DeployStages status={deployment.status} class="w-full max-w-xs pt-1 pl-12" />
+					{:else if failure}
+						<span class="w-full pl-12 text-danger-text">{failure}</span>
+					{/if}
+				</a>
+				<span class="max-w-40 truncate text-gray-11 max-md:hidden">
+					<ActorLabel actor={deployment.created_by} />
+				</span>
+				{#if live.has(deployment.id)}
+					<span class="inline-flex items-center whitespace-nowrap sm:w-20">
+						<span class="hang dot text-moss" aria-hidden="true"></span>
+						{m.compute_deploy_live()}
 					</span>
-				</button>
+				{:else if deployment.status !== 'ready'}
+					<StatusBadge hang view={deploymentStatusView(deployment.status)} class="sm:w-20" />
+				{:else}
+					<span class="w-20 max-sm:hidden"></span>
+				{/if}
+				<RelativeTime
+					short
+					iso={deployment.created_at}
+					class="w-20 shrink-0 text-right text-gray-11"
+				/>
 			</li>
 		{/each}
 	</ul>
@@ -165,17 +178,21 @@
 	{/if}
 {/if}
 
-<DeploymentSheet
-	bind:open={sheetOpen}
-	deployment={selected}
-	title={selected ? titleOf(selected) : ''}
-	live={selected ? live.has(selected.id) : false}
-	canRollback={selected ? canRollback(selected) : false}
-	canPromote={selected ? canPromote(selected) : false}
-	onrollback={(deployment) => ask('rollback', deployment)}
-	onpromote={(deployment) => ask('promote', deployment)}
-	oncancel={cancel}
-/>
+{#if selected}
+	{#key selected.id}
+		<DeploymentInspector
+			deployment={selected}
+			title={titleOf(selected)}
+			live={live.has(selected.id)}
+			canRollback={canRollback(selected)}
+			canPromote={canPromote(selected)}
+			onrollback={(deployment) => ask('rollback', deployment)}
+			onpromote={(deployment) => ask('promote', deployment)}
+			oncancel={cancel}
+			onclose={close}
+		/>
+	{/key}
+{/if}
 
 <ConfirmDialog
 	bind:open={confirmOpen}

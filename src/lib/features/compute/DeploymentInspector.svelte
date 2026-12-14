@@ -1,0 +1,237 @@
+<script lang="ts">
+	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import Inspector from '#lib/components/common/Inspector.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { bytes } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { dateTime, duration } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import {
+		CANCELLABLE,
+		deploymentLogsQuery,
+		deploymentQuery,
+		IN_FLIGHT,
+		type Deployment
+	} from './api';
+	import DeployStages from './DeployStages.svelte';
+	import LogLines from './LogLines.svelte';
+	import MigrationPlanView from './MigrationPlanView.svelte';
+	import { buildView, deploymentFailure, deploymentStatusView, shortSha } from './status';
+
+	/**
+	 * One deployment beside the list: how far it got, what it built, what it will do to the
+	 * database, its output.
+	 */
+	let {
+		deployment,
+		title,
+		live,
+		canRollback,
+		canPromote,
+		onrollback,
+		onpromote,
+		oncancel,
+		onclose
+	}: {
+		/** From the list; refreshed here while it is open. */
+		deployment: Deployment;
+		title: string;
+		live: boolean;
+		canRollback: boolean;
+		canPromote: boolean;
+		onrollback: (deployment: Deployment) => void;
+		onpromote: (deployment: Deployment) => void;
+		oncancel: (deployment: Deployment) => void;
+		onclose: () => void;
+	} = $props();
+
+	const shell = useShell();
+	const developer = $derived(shell.can('developer'));
+	const detail = createQuery(() => deploymentQuery(deployment.id));
+	const current = $derived(
+		detail.data && detail.data.id === deployment.id ? detail.data : deployment
+	);
+	const moving = $derived(IN_FLIGHT.has(current.status));
+	// Logs can contain what the app prints: developers and up (compute.md, permissions).
+	const logs = createQuery(() => ({
+		...deploymentLogsQuery(deployment.id, moving),
+		enabled: developer
+	}));
+	const took = $derived(
+		current.finished_at && current.started_at
+			? Date.parse(current.finished_at) - Date.parse(current.started_at)
+			: null
+	);
+	const staged = $derived(moving || current.status === 'awaiting_approval');
+	const failure = $derived(deploymentFailure(current.status_message));
+	const acts = $derived(
+		developer &&
+			(CANCELLABLE.has(current.status) || canRollback || canPromote || Boolean(current.approval_id))
+	);
+	const TERM = 'text-[13px] text-gray-11';
+</script>
+
+{#snippet content()}
+	<div class="grid content-start gap-6">
+		<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 text-sm">
+			<dt class={TERM}>{m.inspector_what()}</dt>
+			<dd class="wrap-anywhere">{title}</dd>
+			<dt class={TERM}>{m.field_status()}</dt>
+			<dd class="flex flex-wrap items-center gap-x-3">
+				{#if live}
+					<span class="inline-flex items-center gap-2">
+						<span class="dot text-moss" aria-hidden="true"></span>{m.compute_deploy_live()}
+					</span>
+				{:else}
+					<StatusBadge view={deploymentStatusView(current.status)} class="text-sm" />
+				{/if}
+			</dd>
+			{#if current.git?.sha}
+				<dt class={TERM}>{m.compute_deploy_commit()}</dt>
+				<dd class="flex min-w-0 items-center gap-1">
+					<code class="font-mono text-[13px]">{shortSha(current.git.sha)}</code>
+					<CopyButton value={current.git.sha} variant="ghost" size="icon-sm" />
+				</dd>
+			{/if}
+			{#if current.git?.branch}
+				<dt class={TERM}>{m.compute_deploy_branch()}</dt>
+				<dd class="min-w-0 truncate font-mono text-[13px]">{current.git.branch}</dd>
+			{/if}
+			<dt class={TERM}>{m.inspector_by()}</dt>
+			<dd><ActorLabel actor={current.created_by} /></dd>
+			<dt class={TERM}>{m.inspector_when()}</dt>
+			<dd>
+				{dateTime(current.created_at)}{#if took !== null}<span class="text-gray-11">
+						, {duration(took)}
+					</span>{/if}
+			</dd>
+		</dl>
+
+		{#if staged}
+			<DeployStages status={current.status} labels />
+		{/if}
+
+		{#if current.status === 'failed'}
+			<div class="grid gap-2 text-sm" role="alert">
+				<p class="font-medium text-danger-text">
+					{failure ?? m.compute_deploy_status_failed()}
+				</p>
+				{#if current.status_detail}
+					<pre
+						class="overflow-x-auto rounded-md well p-2.5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap">{current.status_detail}</pre>
+				{/if}
+				<p class="text-[13px] text-gray-11">{m.compute_deploy_still_serving()}</p>
+			</div>
+		{/if}
+
+		{#if current.schema_newer}
+			<p class="relative text-sm">
+				<span class="hang dot text-amber" aria-hidden="true"></span>
+				{m.compute_deploy_schema_newer()}
+			</p>
+		{/if}
+
+		<section aria-labelledby="deployment-builds" class="grid gap-2">
+			<h3 id="deployment-builds" class="text-sm font-medium">{m.compute_deploy_builds()}</h3>
+			<ul class="rows">
+				{#each current.builds as build (build.service_id)}
+					<li class="row flex-wrap gap-x-3 gap-y-0.5 py-2 text-[13px]">
+						<span class="font-mono font-medium">{build.service_name}</span>
+						{#if build.builder}
+							<span class="text-gray-11">{build.builder}</span>
+						{/if}
+						<StatusBadge view={buildView(build)} class="ml-auto" />
+						{#if build.image || build.duration_ms}
+							<div class="flex w-full flex-wrap items-center gap-x-3 text-gray-11">
+								{#if build.image}
+									<span class="font-mono text-[12px]">
+										{build.image.split('@')[1]?.slice(0, 19) ?? build.image}
+									</span>
+								{/if}
+								{#if build.image_bytes}<span>{bytes(build.image_bytes)}</span>{/if}
+								{#if build.duration_ms}
+									<span>{duration(build.duration_ms)}</span>
+								{/if}
+							</div>
+						{/if}
+						{#if build.strategy === 'recreate'}
+							<p class="w-full">{m.compute_deploy_recreate()}</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		{#if current.migrations && (current.migrations.database_id || current.migrations.pending.length > 0)}
+			<MigrationPlanView plan={current.migrations} />
+		{/if}
+
+		{#if current.release_command}
+			<section aria-labelledby="deployment-release" class="grid gap-2">
+				<h3 id="deployment-release" class="text-sm font-medium">
+					{m.compute_deploy_release_command()}
+				</h3>
+				<code class="font-mono text-[12.5px] break-words">
+					{current.release_command.command}
+				</code>
+			</section>
+		{/if}
+
+		{#if developer}
+			<section aria-labelledby="deployment-output" class="grid gap-2">
+				<h3 id="deployment-output" class="text-sm font-medium">
+					{m.compute_deploy_output()}
+				</h3>
+				{#if logs.isPending}
+					<div class="grid gap-2" aria-busy="true">
+						<Skeleton class="h-3.5 w-2/3" /><Skeleton class="h-3.5 w-1/2" />
+					</div>
+				{:else if logs.data && logs.data.data.length > 0}
+					<div
+						class="-mx-5 border-y border-line py-2 [--log-edge:1.25rem]"
+						role="log"
+						aria-live={moving ? 'polite' : 'off'}
+					>
+						<LogLines lines={logs.data.data} showService />
+					</div>
+				{:else}
+					<p class="text-[13px] text-gray-11">{m.compute_logs_empty()}</p>
+				{/if}
+			</section>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet actions()}
+	{#if canPromote}
+		<Button onclick={() => onpromote(current)}>{m.compute_deploy_promote()}</Button>
+	{/if}
+	{#if canRollback}
+		<Button variant="outline" onclick={() => onrollback(current)}>
+			{m.compute_deploy_rollback()}
+		</Button>
+	{/if}
+	{#if CANCELLABLE.has(current.status)}
+		<Button variant="outline" onclick={() => oncancel(current)}>
+			{m.compute_deploy_cancel()}
+		</Button>
+	{/if}
+	{#if current.approval_id && current.status === 'awaiting_approval' && shell.workspace}
+		<Button variant="outline" href={to.approvals(shell.workspace.slug)}>
+			{m.compute_deploy_approval()}
+		</Button>
+	{/if}
+{/snippet}
+
+<Inspector
+	title={m.compute_deploy_numbered({ number: current.number })}
+	{onclose}
+	footer={acts ? actions : undefined}
+>
+	{@render content()}
+</Inspector>

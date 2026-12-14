@@ -101,8 +101,8 @@ test('deploy: a branch of the linked repository, then images by digest', async (
 	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(rows.first()).toContainText('#9');
-	await rows.first().getByRole('button').first().click();
-	const sheet = page.getByRole('dialog');
+	await rows.first().getByRole('link').click();
+	const sheet = page.getByRole('complementary', { name: 'Details' });
 	await expect(sheet.getByRole('heading', { name: 'Builds' })).toBeVisible();
 	await expect(sheet).toContainText('web');
 	await expect(sheet).not.toContainText('nightly-report');
