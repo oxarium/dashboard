@@ -1,0 +1,141 @@
+import { draftApi, unwrap } from '#lib/api/client.js';
+import type { components } from '#lib/api/schema-draft.js';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+
+type S = components['schemas'];
+export type Alert = S['Alert'];
+export type AlertRule = S['AlertRule'];
+export type AlertRuleName = S['AlertRuleName'];
+export type AlertChannel = S['AlertChannel'];
+export type NewAlertChannel = S['NewAlertChannel'];
+
+/** The fixed rules, in the order the pages list them. */
+export const RULES: readonly AlertRuleName[] = [
+	'deploy_failed',
+	'error_spike',
+	'crash_loop',
+	'database_failed',
+	'webhook_failing',
+	'payment_connection_error',
+	'domain_certificate',
+	'ledger_integrity_failed'
+];
+
+/** A workspace may send its alerts to this many places. */
+export const MAX_CHANNELS = 10;
+
+export const alertKeys = {
+	all: (workspaceId: string) => ['workspace', workspaceId, 'alerts'] as const,
+	list: (workspaceId: string) => ['workspace', workspaceId, 'alerts', 'list'] as const,
+	rules: (workspaceId: string) => ['workspace', workspaceId, 'alerts', 'rules'] as const,
+	channels: (workspaceId: string) => ['workspace', workspaceId, 'alerts', 'channels'] as const
+};
+
+/** Firing first, then newest. Asked again every half minute: an alert resolves by itself. */
+export const alertsQuery = (workspaceId: string) =>
+	infiniteQueryOptions({
+		queryKey: alertKeys.list(workspaceId),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/alerts', {
+					params: {
+						path: { workspace_id: workspaceId },
+						query: { limit: 50, ...(pageParam ? { cursor: pageParam } : {}) }
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined,
+		refetchInterval: 30_000,
+		refetchIntervalInBackground: false
+	});
+
+export function acknowledgeAlert(workspaceId: string, alertId: string): Promise<Alert> {
+	return unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/alerts/{alert_id}/acknowledge', {
+			params: { path: { workspace_id: workspaceId, alert_id: alertId } }
+		})
+	);
+}
+
+export const rulesQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: alertKeys.rules(workspaceId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/workspaces/{workspace_id}/alert-rules', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				)
+			).data
+	});
+
+export async function updateRule(
+	workspaceId: string,
+	change: { rule: AlertRuleName; enabled?: boolean; thresholds?: Record<string, number> }
+): Promise<AlertRule[]> {
+	return (
+		await unwrap(
+			draftApi.PUT('/v1/workspaces/{workspace_id}/alert-rules', {
+				params: { path: { workspace_id: workspaceId } },
+				body: { data: [change] }
+			})
+		)
+	).data;
+}
+
+export const channelsQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: alertKeys.channels(workspaceId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/workspaces/{workspace_id}/alert-channels', {
+					params: { path: { workspace_id: workspaceId } }
+				})
+			)
+	});
+
+export function createChannel(workspaceId: string, body: NewAlertChannel): Promise<AlertChannel> {
+	return unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/alert-channels', {
+			params: { path: { workspace_id: workspaceId } },
+			body
+		})
+	);
+}
+
+export function updateChannel(
+	channelId: string,
+	body: {
+		name?: string;
+		enabled?: boolean;
+		rules?: AlertRuleName[] | null;
+		project_ids?: string[] | null;
+	}
+): Promise<AlertChannel> {
+	return unwrap(
+		draftApi.PATCH('/v1/alert-channels/{channel_id}', {
+			params: { path: { channel_id: channelId } },
+			body
+		})
+	);
+}
+
+export async function removeChannel(channelId: string): Promise<void> {
+	await unwrap(
+		draftApi.DELETE('/v1/alert-channels/{channel_id}', {
+			params: { path: { channel_id: channelId } }
+		})
+	);
+}
+
+export function testChannel(
+	channelId: string
+): Promise<{ delivered: boolean; error: string | null }> {
+	return unwrap(
+		draftApi.POST('/v1/alert-channels/{channel_id}/test', {
+			params: { path: { channel_id: channelId } }
+		})
+	);
+}
