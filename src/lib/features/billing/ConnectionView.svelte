@@ -153,17 +153,17 @@
 
 {#if connections.isPending}
 	<div class="grid max-w-2xl gap-4" aria-busy="true">
-		<Skeleton class="h-24 rounded-xl" />
-		<Skeleton class="h-72 rounded-xl" />
+		<Skeleton class="h-24" />
+		<Skeleton class="h-72" />
 	</div>
 {:else if connections.isError}
 	<QueryError error={connections.error} retry={() => connections.refetch()} />
 {:else}
 	{@const own = connections.data.data}
-	<div class="grid max-w-2xl gap-5">
+	<div class="grid max-w-2xl gap-9">
 		{#if project}
-			<section class="card" aria-labelledby="in-effect-heading">
-				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-3.5 pb-2.5">
+			<section aria-labelledby="in-effect-heading">
+				<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-2.5">
 					<h2 id="in-effect-heading" class="text-sm font-medium">
 						{m.billing_in_effect({ mode: modeLabel(current) })}
 					</h2>
@@ -172,13 +172,13 @@
 					{/if}
 				</div>
 				{#if routes.length === 0}
-					<p class="border-t border-line px-4 py-3 text-sm text-warning-text">
+					<p class="border-t border-line py-3 text-sm">
 						{m.billing_no_connection_mode({ mode: modeLabel(current) })}
 					</p>
 				{:else}
-					<ul class="divide-y divide-line border-t border-line" aria-labelledby="in-effect-heading">
+					<ul class="rows" aria-labelledby="in-effect-heading">
 						{#each routes as route (route.method)}
-							<li class="flex items-center gap-3 px-4 py-2 text-sm">
+							<li class="flex items-center gap-3 py-2 text-sm">
 								<span class="flex-1">{METHOD[route.method]()}</span>
 								<span class="font-medium">{PROVIDER[route.provider]()}</span>
 							</li>
@@ -189,13 +189,13 @@
 		{/if}
 
 		{#if own.length > 0}
-			<section class="card" aria-labelledby="own-heading">
-				<h2 id="own-heading" class="px-4 pt-3.5 pb-2.5 text-sm font-medium">
+			<section aria-labelledby="own-heading">
+				<h2 id="own-heading" class="pb-2.5 text-sm font-medium">
 					{project ? m.billing_own_connections() : m.billing_ws_connections()}
 				</h2>
-				<ul class="divide-y divide-line border-t border-line" aria-labelledby="own-heading">
+				<ul class="rows" aria-labelledby="own-heading">
 					{#each own as connection (connection.id)}
-						<li class="grid gap-2 px-4 py-3">
+						<li class="grid gap-2 py-3">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 								<ConnectionLine {connection} scope={false} />
 								{#if admin}
@@ -247,12 +247,14 @@
 										{m.billing_notification_url({ provider: PROVIDER[connection.provider]() })}
 									</span>
 									<div class="flex items-center gap-2">
-										<span
-											class="min-w-0 flex-1 truncate rounded-lg well px-3 py-1.5 font-mono text-[13px]"
-										>
+										<span class="min-w-0 truncate font-mono text-[13px]">
 											{connection.notification_url}
 										</span>
-										<CopyButton value={connection.notification_url} />
+										<CopyButton
+											value={connection.notification_url}
+											variant="ghost"
+											size="icon-sm"
+										/>
 									</div>
 								</div>
 							{/if}
@@ -267,7 +269,7 @@
 		{/if}
 
 		{#if admin}
-			<section class="card px-4 py-4" aria-labelledby="connect-heading">
+			<section aria-labelledby="connect-heading">
 				<h2 id="connect-heading" class="mb-3 text-sm font-medium">
 					{existing ? m.billing_connection_change() : m.billing_connect()}
 				</h2>

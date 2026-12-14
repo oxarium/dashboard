@@ -118,15 +118,15 @@
 
 {#if settings.isPending}
 	<div class="grid max-w-2xl gap-4" aria-busy="true">
-		<Skeleton class="h-64 rounded-xl" />
+		<Skeleton class="h-64" />
 	</div>
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else}
-	<div class="grid max-w-2xl gap-5">
-		<form bind:this={formEl} onsubmit={save} novalidate class="grid gap-5">
+	<div class="grid max-w-2xl gap-9">
+		<form bind:this={formEl} onsubmit={save} novalidate class="grid gap-9">
 			<FormError message={form.error} />
-			<section class="grid gap-4 card px-4 py-4" aria-labelledby="billing-receipts">
+			<section class="grid gap-4" aria-labelledby="billing-receipts">
 				<h2 id="billing-receipts" class="text-sm font-medium">
 					{m.billing_settings_receipts()}
 				</h2>
@@ -165,7 +165,7 @@
 				</Field>
 			</section>
 
-			<section class="grid gap-4 card px-4 py-4" aria-labelledby="billing-references">
+			<section class="grid gap-4" aria-labelledby="billing-references">
 				<h2 id="billing-references" class="text-sm font-medium">
 					{m.billing_settings_reference()}
 				</h2>
@@ -222,7 +222,7 @@
 			{/if}
 		</form>
 
-		<section class="flex items-center gap-3 card px-4 py-3.5">
+		<section class="flex items-center gap-3">
 			<div class="grid flex-1 gap-0.5">
 				<span id="allow-test" class="text-sm font-medium">{m.billing_settings_test()}</span>
 				<span id="allow-test-note" class="text-[13px] text-gray-11">
