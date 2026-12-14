@@ -79,12 +79,7 @@
 	{#if list.length === 0}
 		<EmptyState title={m.billing_sub_empty_filtered()} />
 	{:else}
-		<div
-			class={cn(
-				'overflow-hidden card transition-opacity',
-				subscriptions.isPlaceholderData && 'opacity-60'
-			)}
-		>
+		<div class={cn('transition-opacity', subscriptions.isPlaceholderData && 'opacity-60')}>
 			<Table.Root>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">

@@ -66,7 +66,7 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<div class="overflow-hidden card">
+	<div>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
@@ -103,7 +103,7 @@
 						</Table.Cell>
 						<Table.Cell class="hidden text-center lg:table-cell">
 							{#if attribute.include_in_session}
-								<CheckIcon class="mx-auto size-4 text-success-text" aria-hidden="true" />
+								<CheckIcon class="mx-auto size-4" aria-hidden="true" />
 								<span class="sr-only">{m.enduser_attr_in_session()}</span>
 							{/if}
 						</Table.Cell>

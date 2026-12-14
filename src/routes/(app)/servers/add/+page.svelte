@@ -239,7 +239,7 @@
 	{#if (tokens.data ?? []).length > 0}
 		<section aria-labelledby="unused-heading">
 			<h2 id="unused-heading" class="mb-3 text-sm font-medium">{m.join_unused()}</h2>
-			<div class="overflow-hidden card">
+			<div>
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">

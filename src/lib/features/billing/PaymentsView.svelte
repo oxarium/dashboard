@@ -102,12 +102,7 @@
 			title={search ? m.billing_payments_empty_search() : m.billing_payments_empty_filtered()}
 		/>
 	{:else}
-		<div
-			class={cn(
-				'overflow-hidden card transition-opacity',
-				payments.isPlaceholderData && 'opacity-60'
-			)}
-		>
+		<div class={cn('transition-opacity', payments.isPlaceholderData && 'opacity-60')}>
 			<Table.Root>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">

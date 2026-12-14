@@ -93,7 +93,7 @@
 			{m.tokens_no_expiry_note()}
 		</p>
 	{/if}
-	<div class="overflow-hidden card">
+	<div>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">

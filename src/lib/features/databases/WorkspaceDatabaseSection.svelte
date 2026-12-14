@@ -89,7 +89,7 @@
 				{:else if (access.data ?? []).length === 0}
 					<p class="text-sm text-gray-11">{m.wsdb_no_projects()}</p>
 				{:else}
-					<div class="overflow-x-auto rounded-lg border">
+					<div class="overflow-x-auto">
 						<Table.Root>
 							<Table.Header>
 								<Table.Row class="hover:bg-transparent">

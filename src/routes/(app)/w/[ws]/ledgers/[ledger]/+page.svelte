@@ -190,7 +190,7 @@
 				{:else if accounts.length === 0}
 					<EmptyState title={m.ledger_balances_empty()} />
 				{:else}
-					<div class="overflow-hidden card">
+					<div>
 						<Table.Root>
 							<Table.Header>
 								<Table.Row class="hover:bg-transparent">
@@ -269,12 +269,7 @@
 			{:else if lines.length === 0}
 				<EmptyState title={m.ledger_entries_empty()} />
 			{:else}
-				<div
-					class={cn(
-						'overflow-hidden card transition-opacity',
-						entries.isPlaceholderData && 'opacity-60'
-					)}
-				>
+				<div class={cn('transition-opacity', entries.isPlaceholderData && 'opacity-60')}>
 					<Table.Root>
 						<Table.Header>
 							<Table.Row class="hover:bg-transparent">

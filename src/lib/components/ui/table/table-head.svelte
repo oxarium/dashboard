@@ -14,7 +14,7 @@
 	bind:this={ref}
 	data-slot="table-head"
 	class={cn(
-		'h-9 bg-gray-2 px-4 text-left align-middle text-xs font-medium whitespace-nowrap text-gray-11 [&:has([role=checkbox])]:pr-0',
+		'h-9 px-4 text-left align-middle text-[13px] font-normal whitespace-nowrap text-gray-11 first:pl-0 last:pr-0 [&:has([role=checkbox])]:pr-0',
 		className
 	)}
 	{...restProps}

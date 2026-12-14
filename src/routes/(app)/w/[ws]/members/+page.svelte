@@ -136,7 +136,7 @@
 {:else if members.isError}
 	<QueryError error={members.error} retry={() => members.refetch()} />
 {:else}
-	<div class="overflow-hidden card">
+	<div>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
@@ -223,7 +223,7 @@
 				{m.members_invitations_empty()}
 			</p>
 		{:else}
-			<div class="overflow-hidden card">
+			<div>
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">

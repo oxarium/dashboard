@@ -135,7 +135,7 @@
 {:else if list.length === 0}
 	<EmptyState title={filtered ? m.admin_db_empty_filtered() : m.admin_db_empty()} />
 {:else}
-	<div class="overflow-x-auto card" aria-busy={databases.isPlaceholderData}>
+	<div class="overflow-x-auto" aria-busy={databases.isPlaceholderData}>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">

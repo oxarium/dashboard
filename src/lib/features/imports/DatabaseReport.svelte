@@ -45,7 +45,7 @@
 	{#if tables.length === 0}
 		<p class="hollow px-4 py-6 text-center text-sm text-gray-11">{m.import_tables_none()}</p>
 	{:else}
-		<div class="overflow-hidden card">
+		<div>
 			<Table.Root>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
