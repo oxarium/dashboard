@@ -447,7 +447,9 @@
 		.hang {
 			top: 1.375rem;
 		}
-		&:has([data-row]):hover::before {
+		/* The keyboard lights a row as the pointer does (its link is underlined as well). */
+		&:has([data-row]):hover::before,
+		&:has([data-row]:focus-visible)::before {
 			background-color: var(--gray-2);
 		}
 		&:has([aria-current])::before {
