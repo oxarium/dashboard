@@ -121,7 +121,12 @@ function theme(dark) {
 		// Dark: the same hue, lifted to where a dot is as loud as it is on paper.
 		const solidLab = dark ? withL([base[0], base[1] * 0.85, base[2] * 0.85], 0.72) : base;
 		const solid = hex(solidLab);
-		const subtle = hex(mix(lab(ground), solidLab, dark ? 0.16 : 0.1));
+		// A tinted fill: as much of the state as secondary text can still be read on.
+		let subtle;
+		for (let t = dark ? 0.16 : 0.1; t > 0; t -= 0.005) {
+			subtle = hex(mix(lab(ground), solidLab, t));
+			if (ratio(graphite, subtle) >= 4.5) break;
+		}
 		const line = hex(mix(lab(ground), solidLab, dark ? 0.42 : 0.38));
 		const read = readable(solidLab, [...fills, subtle], 4.5, dark ? 0.004 : -0.004);
 		return { solid, subtle, line, text: read };
