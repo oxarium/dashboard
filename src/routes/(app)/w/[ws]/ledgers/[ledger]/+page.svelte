@@ -8,6 +8,7 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import StatStrip from '#lib/components/common/StatStrip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -30,7 +31,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 
@@ -123,11 +123,8 @@
 		</PageHeader>
 
 		{#if ledger.integrity.status === 'failed'}
-			<div
-				role="alert"
-				class="mb-4 flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-subtle px-3.5 py-2.5 text-sm text-danger-text"
-			>
-				<CircleAlertIcon class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+			<div role="alert" class="relative mb-5 text-sm text-danger-text">
+				<span class="hang top-2.5 dot text-red" aria-hidden="true"></span>
 				<div class="grid gap-0.5">
 					<span class="font-medium">{m.ledger_integrity_failed()}</span>
 					{#if ledger.integrity.checked_at}
@@ -217,7 +214,7 @@
 											{ledgerAmount(account.balance, ledger)}
 										</Table.Cell>
 										<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-											{relativeTime(account.updated_at)}
+											<RelativeTime iso={account.updated_at} />
 										</Table.Cell>
 										<Table.Cell class="text-right whitespace-nowrap">
 											<Button
@@ -295,7 +292,7 @@
 												title={dateTime(entry.created_at)}
 												class="text-[13px] text-gray-11"
 											>
-												{relativeTime(entry.created_at)}
+												<RelativeTime iso={entry.created_at} />
 											</time>
 											<span class="truncate text-[13px] text-gray-11 md:hidden">
 												{entry.reason}
