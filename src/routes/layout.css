@@ -343,9 +343,112 @@
 	background-color: var(--popover);
 	box-shadow: var(--elev-lg), var(--edge);
 }
+/* Names a group or a metric: small uppercase monospace. Regular text everywhere else. */
+@utility eyebrow {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	line-height: 16px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--gray-11);
+}
+/* A kind or a state as one word beside a name: production, preview, paid. */
+@utility tag {
+	display: inline-flex;
+	height: 18px;
+	flex-shrink: 0;
+	align-items: center;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	padding-inline: 6px;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--gray-11);
+}
+@utility tag-warning {
+	border-color: var(--warning-line);
+	background-color: var(--warning-subtle);
+	color: var(--warning-text);
+}
 /* Solid accent control with a soft top light. */
 @utility sheen {
 	background-image: var(--sheen);
+}
+
+/* ------------------------------------------------------------------ shell */
+@layer components {
+	/* The rail keeps 3.5rem of the layout. Its panel opens to 14rem over the page when the mode
+	   allows it, so nothing beside it moves; only "expanded" takes the room for good. */
+	.rail {
+		position: relative;
+		z-index: 20;
+		width: 3.5rem;
+		flex-shrink: 0;
+	}
+	.rail-panel {
+		position: absolute;
+		inset-block: 0;
+		left: 0;
+		width: 3.5rem;
+		overflow: hidden auto;
+		border-right: 1px solid var(--line);
+		background-color: var(--canvas);
+		transition:
+			width 0.15s var(--ease-out),
+			box-shadow 0.15s var(--ease-out);
+	}
+	.rail:is([data-mode='expanded'], [data-mode='pinned']),
+	.rail[data-mode='expanded'] .rail-panel {
+		width: 14rem;
+	}
+	.rail[data-mode='hover']
+		.rail-panel:is(:hover, :has(:focus-visible), :has([aria-expanded='true'])) {
+		width: 14rem;
+		box-shadow: var(--elev-lg);
+		transition-delay: 0.05s;
+	}
+	/* Inside the phone menu: part of the drawer, as wide as it. */
+	.rail[data-mode='pinned'] {
+		width: 100%;
+		& .rail-panel {
+			position: static;
+			width: 100%;
+			height: 100%;
+			border: 0;
+		}
+	}
+
+	/* A page: centred, with air. One that fills the screen (a table, an editor) says so by
+	   having a `.fill` root, and then lays itself out edge to edge. */
+	.page {
+		margin-inline: auto;
+		width: 100%;
+		max-width: 76rem;
+		padding: 1.5rem 1rem 3rem;
+		@media (width >= 40rem) {
+			padding-inline: 1.5rem;
+		}
+		@media (width >= 64rem) {
+			padding: 2rem 2rem 4rem;
+		}
+		&:has(> .fill) {
+			display: flex;
+			min-height: 0;
+			max-width: none;
+			flex: 1;
+			flex-direction: column;
+			padding: 0;
+		}
+	}
+	.fill {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		flex-direction: column;
+	}
 }
 
 @layer base {
