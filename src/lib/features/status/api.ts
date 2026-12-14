@@ -20,11 +20,15 @@ export const INCIDENT_STATES: readonly IncidentState[] = [
 
 export const statusKey = ['platform', 'status'] as const;
 
-/** What the public status page shows. The control plane reads its components every 30 s. */
+/**
+ * What the public status page shows. The control plane reads its components every 30 s. The
+ * answer may be cached for 10 s (it serves the public page); an operator who has just opened
+ * an incident must see it, so this read goes past the browser's cache.
+ */
 export const statusQuery = () =>
 	queryOptions({
 		queryKey: statusKey,
-		queryFn: () => unwrap(draftApi.GET('/v1/status')),
+		queryFn: () => unwrap(draftApi.GET('/v1/status', { cache: 'no-store' })),
 		refetchInterval: 30_000,
 		refetchIntervalInBackground: false
 	});
