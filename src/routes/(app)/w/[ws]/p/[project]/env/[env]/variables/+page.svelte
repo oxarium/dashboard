@@ -180,11 +180,6 @@
 </script>
 
 <PageHeader title={m.nav_variables()}>
-	{#snippet badge()}
-		{#if env}
-			<span class="font-mono text-sm text-gray-11">{env.name}</span>
-		{/if}
-	{/snippet}
 	{#snippet actions()}
 		{#if env && shell.has('databases')}
 			<Button variant="outline" href={to.database(ws.slug, data.projectId, env.name)}>
