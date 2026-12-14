@@ -39,25 +39,22 @@
 {:else if sessions.isError}
 	<QueryError error={sessions.error} retry={() => sessions.refetch()} />
 {:else}
-	<ul class="max-w-3xl divide-y overflow-hidden card">
+	<ul class="rows max-w-3xl">
 		{#each sessions.data ?? [] as session (session.id)}
-			<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+			<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
 				<div class="grid min-w-0 flex-1 gap-0.5">
 					<p class="flex items-center gap-2 font-medium">
 						<span class="truncate">{describeAgent(session.user_agent)}</span>
 						{#if session.current}
-							<span
-								class="rounded-md border border-success-text/30 bg-success-subtle px-1.5 text-xs font-medium text-success-text"
-							>
-								{m.sessions_current()}
+							<span class="flex shrink-0 items-center gap-1.5 text-[13px] font-normal">
+								<span class="dot text-moss" aria-hidden="true"></span>{m.sessions_current()}
 							</span>
 						{/if}
 					</p>
 					<p class="text-sm text-gray-11">
-						{#if session.ip}<span class="font-mono text-[12.5px]">{session.ip}</span> ·
-						{/if}
+						{#if session.ip}<span class="mr-3 font-mono text-[13px]">{session.ip}</span>{/if}
 						{m.sessions_last_seen()}
-						<RelativeTime iso={session.last_seen_at} /> · {m.sessions_started()}
+						<RelativeTime iso={session.last_seen_at} class="mr-3" />{m.sessions_started()}
 						<RelativeTime iso={session.created_at} />
 					</p>
 				</div>

@@ -33,9 +33,9 @@
 
 <PageHeader title={m.nav_profile()} />
 
-<section class="max-w-2xl card">
+<section class="max-w-2xl">
 	<form bind:this={formEl} onsubmit={submit} novalidate>
-		<div class="grid gap-4 p-5">
+		<div class="grid gap-4 py-5">
 			<FormError message={form.error} />
 			<Field id="profile-name" label={m.field_name()} error={form.fields.name}>
 				{#snippet children(props)}
@@ -60,7 +60,7 @@
 				{/snippet}
 			</Field>
 		</div>
-		<div class="flex justify-end border-t px-5 py-3">
+		<div class="pt-4">
 			<Button type="submit" disabled={!dirty || form.pending}>
 				{form.pending ? m.state_saving() : m.action_save()}
 			</Button>

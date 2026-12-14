@@ -16,7 +16,6 @@
 	import { resumeTarget } from '#lib/features/account/mfa.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolvePath, to } from '#lib/routes.js';
-	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 	import { toast } from 'svelte-sonner';
 
 	const shell = useShell();
@@ -64,9 +63,9 @@
 <PageHeader title={m.nav_security()} />
 
 {#snippet passwordSection()}
-	<section class="card" aria-labelledby="password-heading">
+	<section aria-labelledby="password-heading">
 		<form bind:this={formEl} onsubmit={submit} novalidate>
-			<div class="grid gap-4 p-5">
+			<div class="grid gap-4 py-5">
 				<h2 id="password-heading" class="text-sm font-medium">{m.password_title()}</h2>
 				<!-- Lets password managers attach the new password to the right account. -->
 				<input
@@ -106,7 +105,7 @@
 					{/snippet}
 				</Field>
 			</div>
-			<div class="flex justify-end border-t px-5 py-3">
+			<div class="pt-4">
 				<Button type="submit" disabled={form.pending}>
 					{form.pending ? m.state_saving() : m.password_submit()}
 				</Button>
@@ -116,21 +115,16 @@
 {/snippet}
 
 {#snippet mfaSection()}
-	<section
-		class="card p-5 {required && !shell.account.mfa_enabled ? 'border-warning-line' : ''}"
-		aria-labelledby="mfa-heading"
-	>
+	<section aria-labelledby="mfa-heading">
 		<div class="mb-4 flex flex-wrap items-center gap-3">
 			<h2 id="mfa-heading" class="text-sm font-medium">{m.mfa_title()}</h2>
 			{#if shell.account.mfa_enabled}
-				<span
-					class="inline-flex items-center gap-1 rounded-md border border-success-text/30 bg-success-subtle px-1.5 text-xs font-medium text-success-text"
-				>
-					<ShieldCheckIcon class="size-3" aria-hidden="true" />{m.mfa_on()}
+				<span class="flex items-center gap-1.5 text-sm">
+					<span class="dot text-moss" aria-hidden="true"></span>{m.mfa_on()}
 				</span>
 			{:else}
-				<span class="rounded-md border bg-gray-3 px-1.5 text-xs font-medium text-gray-11">
-					{m.mfa_off()}
+				<span class="flex items-center gap-1.5 text-sm text-gray-11">
+					<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>{m.mfa_off()}
 				</span>
 			{/if}
 		</div>
