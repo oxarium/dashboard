@@ -32,7 +32,6 @@
 	import { cn } from '#lib/utils.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import Icon from '@lucide/svelte/icons/coins';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 
@@ -99,7 +98,7 @@
 </script>
 
 {#if !shell.has('ledger')}
-	<PillarUnavailable name={m.nav_ledgers()} icon={Icon} />
+	<PillarUnavailable name={m.nav_ledgers()} />
 {:else}
 	<a
 		href={to.ledgers(ws.slug)}
@@ -113,7 +112,7 @@
 	{:else if ledgers.isError}
 		<QueryError error={ledgers.error} retry={() => ledgers.refetch()} />
 	{:else if !ledger}
-		<EmptyState title={m.error_not_found()} icon={Icon} />
+		<EmptyState title={m.error_not_found()} />
 	{:else}
 		<PageHeader title={ledger.name}>
 			{#snippet actions()}
@@ -168,7 +167,7 @@
 		/>
 
 		{#if !developer}
-			<EmptyState title={m.ledger_needs_developer()} icon={Icon} />
+			<EmptyState title={m.ledger_needs_developer()} />
 		{:else}
 			<div class="mb-3 flex flex-wrap items-center gap-3">
 				<Choice
@@ -197,7 +196,7 @@
 				{:else if balances.isError}
 					<QueryError error={balances.error} retry={() => balances.refetch()} />
 				{:else if accounts.length === 0}
-					<EmptyState title={m.ledger_balances_empty()} icon={Icon} />
+					<EmptyState title={m.ledger_balances_empty()} />
 				{:else}
 					<div class="overflow-hidden card">
 						<Table.Root>
@@ -276,7 +275,7 @@
 			{:else if entries.isError}
 				<QueryError error={entries.error} retry={() => entries.refetch()} />
 			{:else if lines.length === 0}
-				<EmptyState title={m.ledger_entries_empty()} icon={Icon} />
+				<EmptyState title={m.ledger_entries_empty()} />
 			{:else}
 				<div
 					class={cn(

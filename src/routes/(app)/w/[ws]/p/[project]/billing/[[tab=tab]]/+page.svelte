@@ -17,8 +17,6 @@
 	import { navCounts } from '#lib/features/shell/nav-counts.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import ReceiptIcon from '@lucide/svelte/icons/receipt';
-	import Icon from '@lucide/svelte/icons/wallet';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -47,7 +45,7 @@
 </script>
 
 {#if !shell.has('billing')}
-	<PillarUnavailable name={m.nav_billing()} icon={Icon} />
+	<PillarUnavailable name={m.nav_billing()} />
 {:else}
 	<PageHeader title={m.nav_billing()}>
 		{#snippet actions()}
@@ -60,7 +58,7 @@
 	{#if env}
 		{#key `${project.id}/${env.id}`}
 			{#if (tab === 'payments' || tab === 'subscriptions') && !developer}
-				<EmptyState title={m.billing_needs_developer()} icon={ReceiptIcon} />
+				<EmptyState title={m.billing_needs_developer()} />
 			{:else if tab === 'payments'}
 				<PaymentsView projectId={project.id} environmentId={env.id} bind:status={paymentStatus} />
 			{:else if tab === 'subscriptions'}

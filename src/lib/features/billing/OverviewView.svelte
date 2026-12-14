@@ -19,7 +19,6 @@
 	import { cn } from '#lib/utils.js';
 	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
-	import WalletIcon from '@lucide/svelte/icons/wallet';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { billingSummaryQuery } from './api';
 	import ConnectionLine from './ConnectionLine.svelte';
@@ -67,11 +66,7 @@
 	{@const data = summary.data}
 	{@const empty = data.revenue.last_30d === 0 && data.payments.paid_30d === 0}
 	{#if data.connections.length === 0 && empty}
-		<EmptyState
-			title={m.billing_no_connection()}
-			note={m.billing_no_connection_note()}
-			icon={WalletIcon}
-		>
+		<EmptyState title={m.billing_no_connection()} note={m.billing_no_connection_note()}>
 			{#snippet action()}
 				{#if admin}
 					<Button href={connectionHref}>{m.billing_connect()}</Button>

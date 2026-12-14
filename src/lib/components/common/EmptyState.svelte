@@ -1,35 +1,17 @@
 <script lang="ts">
-	import type { Component, Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 
 	/**
-	 * Nothing here yet. Says what is missing in one line and offers the one thing to do about it.
-	 * The icon names the kind of thing that will be here.
+	 * Nothing here yet: one line that says what is missing, and the one thing to do about it.
+	 * `note` is only for a reason the action is not there (a role, a setting someone else owns).
 	 */
-	let {
-		title,
-		note,
-		icon: Icon,
-		action
-	}: {
-		title: string;
-		note?: string;
-		icon?: Component<{ class?: string; 'aria-hidden'?: 'true' }>;
-		action?: Snippet;
-	} = $props();
+	let { title, note, action }: { title: string; note?: string; action?: Snippet } = $props();
 </script>
 
-<div class="flex flex-col items-center gap-3 hollow px-6 py-10 text-center">
-	{#if Icon}
-		<span
-			class="mb-1 flex size-11 items-center justify-center card rounded-xl text-gray-11"
-			aria-hidden="true"
-		>
-			<Icon class="size-5" aria-hidden="true" />
-		</span>
-	{/if}
-	<div class="grid max-w-sm gap-1">
-		<p class={Icon ? 'font-medium' : 'text-muted-foreground'}>{title}</p>
-		{#if note}<p class="text-sm text-gray-11">{note}</p>{/if}
+<div class="flex flex-col items-center gap-3 px-6 py-14 text-center">
+	<div class="grid max-w-sm gap-1 text-sm">
+		<p>{title}</p>
+		{#if note}<p class="text-gray-11">{note}</p>{/if}
 	</div>
 	{@render action?.()}
 </div>

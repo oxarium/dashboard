@@ -14,7 +14,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
-	import RepeatIcon from '@lucide/svelte/icons/repeat';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import {
 		billingKeys,
@@ -57,7 +56,7 @@
 {:else if subscriptions.isError}
 	<BillingError error={subscriptions.error} retry={() => subscriptions.refetch()} />
 {:else if list.length === 0 && !status}
-	<EmptyState title={m.billing_sub_empty()} icon={RepeatIcon} />
+	<EmptyState title={m.billing_sub_empty()} />
 {:else}
 	<div class="mb-3">
 		<Select.Root

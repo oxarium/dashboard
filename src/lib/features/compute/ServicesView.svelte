@@ -14,7 +14,6 @@
 	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
@@ -96,7 +95,7 @@
 {:else if services.isError}
 	<QueryError error={services.error} retry={() => services.refetch()} />
 {:else if services.data.length === 0}
-	<EmptyState title={m.compute_empty({ env: environmentName })} icon={CpuIcon}>
+	<EmptyState title={m.compute_empty({ env: environmentName })}>
 		{#snippet action()}
 			<div class="grid justify-items-center gap-2">
 				<p class="text-[13px] text-gray-11">{m.compute_empty_command()}</p>

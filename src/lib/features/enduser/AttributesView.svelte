@@ -12,7 +12,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import TagsIcon from '@lucide/svelte/icons/tags';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -59,7 +58,7 @@
 		<QueryError error={attributes.error} retry={() => attributes.refetch()} />
 	{/if}
 {:else if attributes.data.length === 0}
-	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()} icon={TagsIcon}>
+	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()}>
 		{#snippet action()}
 			{#if mayDefine}
 				<Button onclick={() => (adding = true)}>{m.enduser_attr_add()}</Button>

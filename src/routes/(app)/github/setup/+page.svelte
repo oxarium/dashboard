@@ -9,7 +9,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import FolderGitIcon from '@lucide/svelte/icons/folder-git-2';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -48,7 +47,6 @@
 	{#if failed}
 		<EmptyState
 			title={expired ? m.deploys_installation_expired() : m.deploys_installation_failed()}
-			icon={FolderGitIcon}
 		>
 			{#snippet action()}
 				<Button href={to.home()}>{m.action_go_home()}</Button>

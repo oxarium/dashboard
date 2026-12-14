@@ -214,7 +214,7 @@
 {:else if analytics.isError}
 	<QueryError error={analytics.error} retry={() => analytics.refetch()} />
 {:else if !analytics.data.enabled}
-	<EmptyState title={m.analytics_off_title()} note={m.analytics_off_note()} icon={RadioIcon}>
+	<EmptyState title={m.analytics_off_title()} note={m.analytics_off_note()}>
 		{#snippet action()}
 			{#if canManage}
 				<Button disabled={turningOn} onclick={turnOn}>{m.analytics_turn_on()}</Button>

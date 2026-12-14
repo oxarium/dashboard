@@ -13,7 +13,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import Icon from '@lucide/svelte/icons/coins';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -37,7 +36,7 @@
 <svelte:head><title>{m.nav_ledgers()} · {ws.name}</title></svelte:head>
 
 {#if !shell.has('ledger')}
-	<PillarUnavailable name={m.nav_ledgers()} icon={Icon} />
+	<PillarUnavailable name={m.nav_ledgers()} />
 {:else}
 	<PageHeader title={m.nav_ledgers()}>
 		{#snippet actions()}
@@ -61,7 +60,7 @@
 	{:else if ledgers.isError}
 		<QueryError error={ledgers.error} retry={() => ledgers.refetch()} />
 	{:else if ledgers.data.length === 0}
-		<EmptyState title={m.ledger_empty()} note={m.ledger_empty_note()} icon={Icon}>
+		<EmptyState title={m.ledger_empty()} note={m.ledger_empty_note()}>
 			{#snippet action()}
 				{#if admin}
 					<Button onclick={() => (creating = true)}>{m.ledger_new()}</Button>

@@ -12,7 +12,6 @@
 	import { money } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import ReceiptIcon from '@lucide/svelte/icons/receipt';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { paymentsQuery, type Payment, type PaymentStatus } from './api';
@@ -61,7 +60,7 @@
 {:else if payments.isError}
 	<BillingError error={payments.error} retry={() => payments.refetch()} />
 {:else if list.length === 0 && !status && !search}
-	<EmptyState title={m.billing_no_payments()} icon={ReceiptIcon} />
+	<EmptyState title={m.billing_no_payments()} />
 {:else}
 	<div class="mb-3 flex flex-wrap gap-2">
 		<div class="relative min-w-48 flex-1 sm:max-w-xs">

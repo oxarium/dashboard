@@ -6,8 +6,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import HourglassIcon from '@lucide/svelte/icons/hourglass';
-	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 
 	/**
 	 * A billing read that failed. Two answers are not errors but a step not taken yet: sign-in is
@@ -21,11 +19,7 @@
 </script>
 
 {#if problem === 'auth_disabled' || problem === 'auth_not_ready'}
-	<EmptyState
-		title={m.billing_signin_off_title()}
-		note={m.billing_signin_off_note()}
-		icon={KeyRoundIcon}
-	>
+	<EmptyState title={m.billing_signin_off_title()} note={m.billing_signin_off_note()}>
 		{#snippet action()}
 			{#if shell.can('admin') && shell.workspace}
 				<Button href={to.workspaceAuth(shell.workspace.slug)}>{m.billing_signin_open()}</Button>
@@ -33,11 +27,7 @@
 		{/snippet}
 	</EmptyState>
 {:else if problem === 'billing_not_ready'}
-	<EmptyState
-		title={m.billing_preparing_title()}
-		note={m.billing_preparing_note()}
-		icon={HourglassIcon}
-	>
+	<EmptyState title={m.billing_preparing_title()} note={m.billing_preparing_note()}>
 		{#snippet action()}
 			<Button variant="outline" onclick={() => retry()}>{m.action_retry()}</Button>
 		{/snippet}

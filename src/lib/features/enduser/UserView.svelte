@@ -21,7 +21,6 @@
 	import { cn } from '#lib/utils.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import DownloadIcon from '@lucide/svelte/icons/download';
-	import UserXIcon from '@lucide/svelte/icons/user-x';
 	import UserAccess from '#lib/features/billing/UserAccess.svelte';
 	import UserBalances from '#lib/features/ledger/UserBalances.svelte';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -177,7 +176,7 @@
 	</div>
 	<Skeleton class="mt-8 h-48 max-w-2xl rounded-xl" />
 {:else if user.isError && hasCode(user.error, 'not_found')}
-	<EmptyState title={m.enduser_user_missing()} icon={UserXIcon}>
+	<EmptyState title={m.enduser_user_missing()}>
 		{#snippet action()}
 			<Button href={back} variant="outline">{m.enduser_user_back()}</Button>
 		{/snippet}

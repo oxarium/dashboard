@@ -21,7 +21,6 @@
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import SendIcon from '@lucide/svelte/icons/send';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import WebhookIcon from '@lucide/svelte/icons/webhook';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -143,7 +142,7 @@
 </script>
 
 {#if !developer}
-	<EmptyState title={m.webhook_needs_developer()} icon={WebhookIcon} />
+	<EmptyState title={m.webhook_needs_developer()} />
 {:else if webhooks.isPending}
 	<div class="grid gap-5" aria-busy="true">
 		<Skeleton class="h-32 rounded-xl" />
@@ -157,7 +156,7 @@
 	{@const [current, previous] = webhooks.data.signing_keys}
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		{#if list.length === 0}
-			<EmptyState title={m.webhook_empty({ env: environmentName })} icon={WebhookIcon}>
+			<EmptyState title={m.webhook_empty({ env: environmentName })}>
 				{#snippet action()}
 					{#if mayEdit}
 						<Button
@@ -319,7 +318,6 @@
 					{:else if rows.length === 0}
 						<EmptyState
 							title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
-							icon={SendIcon}
 						/>
 					{:else}
 						<div class="overflow-hidden card">

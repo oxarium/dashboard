@@ -14,7 +14,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { PageProps } from './$types';
 
@@ -40,7 +39,7 @@
 </script>
 
 {#if !shell.has('compute')}
-	<PillarUnavailable name={m.nav_compute()} icon={CpuIcon} />
+	<PillarUnavailable name={m.nav_compute()} />
 {:else if env}
 	<PageHeader title={m.nav_compute()}>
 		{#snippet meta()}

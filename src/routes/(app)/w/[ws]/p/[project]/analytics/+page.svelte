@@ -6,7 +6,6 @@
 	import SettingsDialog from '#lib/features/analytics/SettingsDialog.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import Icon from '@lucide/svelte/icons/chart-no-axes-column';
 
 	const shell = useShell();
 	const project = $derived(shell.project!);
@@ -17,7 +16,7 @@
 </script>
 
 {#if !shell.has('analytics')}
-	<PillarUnavailable name={m.nav_analytics()} icon={Icon} />
+	<PillarUnavailable name={m.nav_analytics()} />
 {:else}
 	<PageHeader title={m.nav_analytics()}>
 		{#snippet actions()}

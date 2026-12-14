@@ -17,7 +17,6 @@
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
-	import FileQuestionIcon from '@lucide/svelte/icons/file-question';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import OctagonXIcon from '@lucide/svelte/icons/octagon-x';
 	import { toast } from 'svelte-sonner';
@@ -94,7 +93,7 @@
 		<Skeleton class="h-40 rounded-xl" />
 	</div>
 {:else if query.isError && hasCode(query.error, 'not_found')}
-	<EmptyState title={m.import_missing()} icon={FileQuestionIcon}>
+	<EmptyState title={m.import_missing()}>
 		{#snippet action()}
 			<Button href={back} variant="outline">{m.import_back()}</Button>
 		{/snippet}

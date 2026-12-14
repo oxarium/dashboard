@@ -10,7 +10,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import RocketIcon from '@lucide/svelte/icons/rocket';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -100,7 +99,7 @@
 {:else if deployments.isError}
 	<QueryError error={deployments.error} retry={() => deployments.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.compute_deploy_empty()} icon={RocketIcon} />
+	<EmptyState title={m.compute_deploy_empty()} />
 {:else}
 	<ul class="divide-y divide-line overflow-hidden card" aria-label={m.compute_tab_deployments()}>
 		{#each list as deployment (deployment.id)}

@@ -13,7 +13,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
-	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -78,13 +77,13 @@
 </script>
 
 {#if !offered || notOnServer(domains.error)}
-	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} icon={GlobeIcon} />
+	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} />
 {:else if domains.isPending}
 	<RowsSkeleton rows={3} columns={3} />
 {:else if domains.isError}
 	<QueryError error={domains.error} retry={() => domains.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.compute_domain_empty_services()} icon={GlobeIcon} />
+	<EmptyState title={m.compute_domain_empty_services()} />
 {:else}
 	<ul class="divide-y divide-line overflow-hidden card" aria-label={m.compute_tab_domains()}>
 		{#each list as domain (domain.id)}

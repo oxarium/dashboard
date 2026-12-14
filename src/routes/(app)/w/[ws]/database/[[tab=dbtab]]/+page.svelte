@@ -12,7 +12,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import DatabaseIcon from '@lucide/svelte/icons/database';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
@@ -54,11 +53,7 @@
 	}}
 >
 	{#snippet empty()}
-		<EmptyState
-			title={m.wsdb_empty()}
-			icon={DatabaseIcon}
-			{...gate.allowed ? {} : { note: gate.reason }}
-		>
+		<EmptyState title={m.wsdb_empty()} {...gate.allowed ? {} : { note: gate.reason }}>
 			{#snippet action()}
 				{#if gate.allowed}
 					<Button onclick={create} disabled={creating}>{m.wsdb_create()}</Button>

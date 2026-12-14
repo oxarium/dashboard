@@ -10,9 +10,7 @@
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import LockIcon from '@lucide/svelte/icons/lock';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
-	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 	import RadioIcon from '@lucide/svelte/icons/radio';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -106,9 +104,9 @@
 </script>
 
 {#if !offered}
-	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} icon={ScrollTextIcon} />
+	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} />
 {:else if !allowed}
-	<EmptyState title={m.compute_logs_role()} icon={LockIcon} />
+	<EmptyState title={m.compute_logs_role()} />
 {:else}
 	<div class="mb-4 flex flex-wrap items-center gap-2">
 		<Button
@@ -229,7 +227,6 @@
 		{#if lines.length === 0}
 			<EmptyState
 				title={tailed.length > 0 ? m.compute_logs_empty_filtered() : m.compute_logs_live_waiting()}
-				icon={ScrollTextIcon}
 			/>
 		{:else}
 			<!-- Not a live region: a screen reader would read every request line as it arrives. -->
@@ -249,17 +246,11 @@
 			{/each}
 		</div>
 	{:else if notOnServer(logs.error)}
-		<EmptyState
-			title={m.pillar_unavailable({ name: m.compute_tab_logs() })}
-			icon={ScrollTextIcon}
-		/>
+		<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} />
 	{:else if logs.isError}
 		<QueryError error={logs.error} retry={() => logs.refetch()} />
 	{:else if lines.length === 0}
-		<EmptyState
-			title={filtered ? m.compute_logs_empty_filtered() : m.compute_logs_empty()}
-			icon={ScrollTextIcon}
-		/>
+		<EmptyState title={filtered ? m.compute_logs_empty_filtered() : m.compute_logs_empty()} />
 	{:else}
 		<div
 			class={cn(

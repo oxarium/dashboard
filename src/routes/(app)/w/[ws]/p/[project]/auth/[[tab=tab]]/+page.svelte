@@ -12,8 +12,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import Icon from '@lucide/svelte/icons/fingerprint-pattern';
-	import UsersIcon from '@lucide/svelte/icons/users';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -32,7 +30,7 @@
 </script>
 
 {#if !shell.has('auth')}
-	<PillarUnavailable name={m.nav_auth()} icon={Icon} />
+	<PillarUnavailable name={m.nav_auth()} />
 {:else}
 	<PageHeader title={m.nav_auth()}>
 		{#snippet actions()}
@@ -44,7 +42,6 @@
 	{#if off}
 		<EmptyState
 			title={m.enduser_off_title()}
-			icon={Icon}
 			{...shell.can('admin') ? {} : { note: m.enduser_off_note() }}
 		>
 			{#snippet action()}
@@ -73,7 +70,7 @@
 				{/if}
 			{:else if !shell.can('developer')}
 				<!-- Emails are personal data: the API lists people for developers and above only. -->
-				<EmptyState title={m.enduser_needs_developer()} icon={UsersIcon} />
+				<EmptyState title={m.enduser_needs_developer()} />
 			{:else}
 				<UsersView projectId={project.id} />
 			{/if}

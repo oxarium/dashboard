@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import HourglassIcon from '@lucide/svelte/icons/hourglass';
 	import EmptyState from './EmptyState.svelte';
 
 	/**
@@ -10,8 +9,4 @@
 	let { name }: { name: string } = $props();
 </script>
 
-<EmptyState
-	title={m.waiting_backend_title()}
-	note={m.waiting_backend_note({ name })}
-	icon={HourglassIcon}
-/>
+<EmptyState title={m.waiting_backend_title()} note={m.waiting_backend_note({ name })} />

@@ -14,7 +14,6 @@
 	import { cn } from '#lib/utils.js';
 	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
-	import Icon from '@lucide/svelte/icons/wallet';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -41,7 +40,7 @@
 <svelte:head><title>{m.nav_billing()} · {ws.name}</title></svelte:head>
 
 {#if !shell.has('billing')}
-	<PillarUnavailable name={m.nav_billing()} icon={Icon} />
+	<PillarUnavailable name={m.nav_billing()} />
 {:else}
 	<PageHeader title={m.nav_billing()} />
 	{#key ws.id}
@@ -56,7 +55,7 @@
 				{:else if summary.isError}
 					<BillingError error={summary.error} retry={() => summary.refetch()} />
 				{:else if projects.length === 0}
-					<EmptyState title={m.billing_ws_empty()} icon={Icon} />
+					<EmptyState title={m.billing_ws_empty()} />
 				{:else}
 					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{#each summary.data.by_currency as total (total.currency)}

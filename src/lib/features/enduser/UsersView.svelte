@@ -21,7 +21,6 @@
 	import { cn } from '#lib/utils.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import UsersIcon from '@lucide/svelte/icons/users';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { to } from '#lib/routes.js';
@@ -135,7 +134,7 @@
 {:else if users.isError}
 	<QueryError error={users.error} retry={() => users.refetch()} />
 {:else if list.length === 0 && !filtered}
-	<EmptyState title={m.enduser_empty()} icon={UsersIcon}>
+	<EmptyState title={m.enduser_empty()}>
 		{#snippet action()}
 			{#if settings.data?.login_url}
 				<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />

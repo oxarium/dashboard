@@ -11,7 +11,6 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
-	import PackageIcon from '@lucide/svelte/icons/package';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -81,11 +80,7 @@
 {:else if products.isError}
 	<QueryError error={products.error} retry={() => products.refetch()} />
 {:else if products.data.length === 0}
-	<EmptyState
-		title={m.billing_products_empty()}
-		note={m.billing_products_empty_note()}
-		icon={PackageIcon}
-	>
+	<EmptyState title={m.billing_products_empty()} note={m.billing_products_empty_note()}>
 		{#snippet action()}
 			{#if mayEdit}
 				<Button onclick={() => (adding = true)}>{m.billing_product_add()}</Button>
