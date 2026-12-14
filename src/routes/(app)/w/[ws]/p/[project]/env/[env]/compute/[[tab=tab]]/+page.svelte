@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import Lazy from '#lib/components/common/Lazy.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -43,7 +44,7 @@
 	// The dialog loads on first use: most visits only look.
 	let deploying = $state(false);
 	let deployWanted = $state(false);
-	const loadDeploy = () => import('#lib/features/compute/DeployDialog.svelte');
+	const loadDeploy = patient(() => import('#lib/features/compute/DeployDialog.svelte'), true);
 	const canDeploy = $derived((tab === '' || tab === 'deployments') && shell.can('developer'));
 	let addingDomain = $state(false);
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.

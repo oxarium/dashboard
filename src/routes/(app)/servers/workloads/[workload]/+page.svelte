@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -26,7 +27,7 @@
 	const data = $derived(workload.data);
 	const env = $derived(Object.entries(data?.spec.env ?? {}).sort(([a], [b]) => a.localeCompare(b)));
 
-	const loadSheet = () => import('#lib/features/fleet/WorkloadSheet.svelte');
+	const loadSheet = patient(() => import('#lib/features/fleet/WorkloadSheet.svelte'), true);
 	let sheetWanted = $state(false);
 	let sheetOpen = $state(false);
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { ApiToken } from '#lib/api/types.js';
@@ -36,7 +37,7 @@
 	consumeQueryFlag('create', () => (creating = true));
 
 	// The sheet loads on first use (or on hover/focus of its button) to keep this page light.
-	const loadSheet = () => import('#lib/features/tokens/CreateTokenSheet.svelte');
+	const loadSheet = patient(() => import('#lib/features/tokens/CreateTokenSheet.svelte'), true);
 	let sheetWanted = $state(false);
 	$effect(() => {
 		if (creating) sheetWanted = true;

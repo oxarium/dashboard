@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -17,6 +18,8 @@
 	import { to } from '#lib/routes.js';
 	import { toast } from 'svelte-sonner';
 
+	const loadDefinitionsCard = patient(() => import('#lib/features/compute/DefinitionsCard.svelte'));
+	const loadDeploysCard = patient(() => import('#lib/features/compute/DeploysCard.svelte'));
 	const shell = useShell();
 	const project = $derived(shell.project!);
 	const ws = $derived(shell.workspace!);
@@ -102,10 +105,10 @@
 	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
 
 	{#if shell.has('compute')}
-		{#await import('#lib/features/compute/DefinitionsCard.svelte') then { default: DefinitionsCard }}
+		{#await loadDefinitionsCard() then { default: DefinitionsCard }}
 			<DefinitionsCard projectId={project.id} />
 		{/await}
-		{#await import('#lib/features/compute/DeploysCard.svelte') then { default: DeploysCard }}
+		{#await loadDeploysCard() then { default: DeploysCard }}
 			<DeploysCard projectId={project.id} workspaceId={ws.id} />
 		{/await}
 	{/if}

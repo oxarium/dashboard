@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
@@ -38,7 +39,7 @@
 
 	let inviting = $state(false);
 	// The dialog loads on first use (or on hover/focus of its button) to keep this page light.
-	const loadInvite = () => import('#lib/features/members/InviteDialog.svelte');
+	const loadInvite = patient(() => import('#lib/features/members/InviteDialog.svelte'), true);
 	let inviteWanted = $state(false);
 	$effect(() => {
 		if (inviting) inviteWanted = true;

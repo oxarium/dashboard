@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { describeError, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -79,7 +80,7 @@
 
 	let linking = $state(false);
 	let linkWanted = $state(false);
-	const loadDialog = () => import('./LinkRepositoryDialog.svelte');
+	const loadDialog = patient(() => import('./LinkRepositoryDialog.svelte'), true);
 	function openLink() {
 		linkWanted = true;
 		linking = true;

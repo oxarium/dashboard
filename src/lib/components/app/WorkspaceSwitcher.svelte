@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -12,7 +13,7 @@
 	const shell = useShell();
 	let creating = $state(false);
 	let wanted = $state(false);
-	const loadDialog = () => import('./CreateWorkspaceDialog.svelte');
+	const loadDialog = patient(() => import('./CreateWorkspaceDialog.svelte'), true);
 </script>
 
 <DropdownMenu.Root bind:open>

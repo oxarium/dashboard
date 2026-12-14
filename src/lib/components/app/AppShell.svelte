@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMfaSetupRequired } from '#lib/api/client.js';
@@ -20,13 +21,14 @@
 	let menuOpen = $state(false);
 
 	// Rarely used, heavier pieces load on first use (or on intent: hover/focus of their trigger).
-	const loadPalette = () => import('./CommandPalette.svelte');
-	const loadMobileNav = () => import('./MobileNav.svelte');
-	const loadToaster = () => import('#lib/components/ui/sonner/sonner.svelte');
-	const loadTooltips = () => import('#lib/components/common/TooltipLayer.svelte');
-	const loadMfaDialog = () => import('./MfaSetupDialog.svelte');
+	const loadPalette = patient(() => import('./CommandPalette.svelte'));
+	const loadMobileNav = patient(() => import('./MobileNav.svelte'));
+	const loadToaster = patient(() => import('#lib/components/ui/sonner/sonner.svelte'));
+	const loadTooltips = patient(() => import('#lib/components/common/TooltipLayer.svelte'));
+	const loadMfaDialog = patient(() => import('./MfaSetupDialog.svelte'));
 	// Asks three pillars for their numbers: only inside a project, and after the page itself.
-	const loadVital = () => import('./VitalLine.svelte');
+	const loadMfaNotice = patient(() => import('./MfaNotice.svelte'));
+	const loadVital = patient(() => import('./VitalLine.svelte'));
 	let paletteWanted = $state(false);
 	let menuWanted = $state(false);
 	let toasterWanted = $state(false);
@@ -156,7 +158,7 @@
 		/>
 		{#if shell.mfaPending && !onSecurity}
 			<!-- Only accounts that still have to set up two-step verification see (and load) this. -->
-			{#await import('./MfaNotice.svelte') then { default: MfaNotice }}
+			{#await loadMfaNotice() then { default: MfaNotice }}
 				<MfaNotice />
 			{/await}
 		{/if}

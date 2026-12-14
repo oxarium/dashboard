@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import type { Component, Snippet } from 'svelte';
 
 	type MenuComponent = Component<{ open?: boolean }, object, 'open'>;
@@ -22,6 +23,9 @@
 
 	let active = $state(false);
 	let open = $state(false);
+	// Without a connection the menu's code cannot load: the trigger stays, and says why.
+	const loading = patient(() => load(), true);
+	const warm = () => void load().catch(() => {});
 
 	function activate() {
 		active = true;
@@ -43,8 +47,8 @@
 		aria-label={label}
 		aria-haspopup="menu"
 		aria-expanded={expanded}
-		onpointerenter={() => void load()}
-		onfocus={() => void load()}
+		onpointerenter={warm}
+		onfocus={warm}
 		onclick={activate}
 		{onkeydown}
 	>
@@ -53,7 +57,7 @@
 {/snippet}
 
 {#if active}
-	{#await load()}
+	{#await loading()}
 		{@render placeholder(true)}
 	{:then { default: Menu }}
 		<Menu bind:open />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import { notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -37,7 +38,7 @@
 	let editing = $state<ServiceDefinition | null>(null);
 	let dialogOpen = $state(false);
 	let dialogWanted = $state(false);
-	const loadDialog = () => import('./DefinitionDialog.svelte');
+	const loadDialog = patient(() => import('./DefinitionDialog.svelte'), true);
 	function edit(target: ServiceDefinition | null) {
 		editing = target;
 		dialogWanted = true;

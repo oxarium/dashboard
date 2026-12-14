@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { patient } from '#lib/patient.js';
 	import type { SystemWorkload } from '#lib/api/types.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -21,7 +22,7 @@
 	const list = $derived(workloads.data ?? []);
 
 	// The sheet loads on first use (or on hover/focus of its button).
-	const loadSheet = () => import('#lib/features/fleet/WorkloadSheet.svelte');
+	const loadSheet = patient(() => import('#lib/features/fleet/WorkloadSheet.svelte'), true);
 	let sheetWanted = $state(false);
 	let sheetOpen = $state(false);
 	let editing = $state<SystemWorkload | null>(null);
