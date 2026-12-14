@@ -1,0 +1,211 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
+function watch(page: Page): string[] {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		const text = message.text();
+		if (/Content Security Policy|TrustedHTML|TrustedScript|Trusted Type/i.test(text))
+			problems.push(`console: ${text}`);
+		else if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+			problems.push(`console.error: ${text}`);
+	});
+	return problems;
+}
+
+/** WCAG 2.2 AA violations inside `scope`, as "rule: target" lines, once animations ended. */
+async function axe(page: Page, scope: string): Promise<string[]> {
+	await page.evaluate(() =>
+		Promise.all(
+			document
+				.getAnimations()
+				.filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+				.map((animation) => animation.finished.catch(() => undefined))
+		)
+	);
+	const results = await new AxeBuilder({ page })
+		.include(scope)
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	return results.violations.flatMap((violation) =>
+		violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')}`)
+	);
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+		// A ledger that does not add up: the one alert only a person closes.
+		sessionStorage.setItem('oxarium-mock-alerts', 'ledger');
+		document.addEventListener('securitypolicyviolation', (event) => {
+			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
+		});
+	});
+});
+
+const tabs = (page: Page) => page.getByRole('navigation', { name: 'Alerts' });
+const details = (page: Page) => page.getByRole('complementary', { name: 'Details' });
+
+test('alerts: what fired, acknowledge one, rules and channels', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	const entry = page
+		.getByRole('navigation', { name: 'Workspace navigation' })
+		.getByRole('link', { name: 'Alerts' });
+	await expect(entry).toContainText('2');
+	await entry.click();
+	await expect(page.getByRole('heading', { name: 'Alerts', level: 1 })).toBeVisible();
+
+	// What still fires comes first.
+	const fired = page.getByTestId('alerts').getByRole('listitem');
+	const firing = fired.filter({ hasText: 'Firing' });
+	await expect(fired).toHaveCount(6);
+	await expect(fired.nth(0)).toContainText('Firing');
+	await expect(fired.nth(1)).toContainText('Firing');
+	await expect(firing).toHaveCount(2);
+
+	// One alert beside the list, in the address; a ledger alert is closed by an admin.
+	await page.getByRole('link', { name: /The ledger credits does not add up/ }).click();
+	await expect(page).toHaveURL(/\?open=/);
+	await expect(
+		details(page).getByRole('heading', { name: 'Ledger does not add up' })
+	).toBeVisible();
+	await expect(details(page).getByRole('link', { name: 'credits' })).toBeVisible();
+	expect(await axe(page, '.inspector')).toEqual([]);
+	await details(page).getByRole('button', { name: 'Acknowledge' }).click();
+	await expect(page.getByText('Alert acknowledged.')).toBeVisible();
+	await expect(firing).toHaveCount(1);
+	await expect(fired).toHaveCount(6);
+	await expect(entry).toContainText('1');
+	await page.keyboard.press('Escape');
+
+	// An alert that resolves by itself has nothing to press.
+	await page.getByRole('link', { name: /The last 10 deliveries/ }).click();
+	await expect(details(page).getByRole('heading', { name: 'Webhook failing' })).toBeVisible();
+	await expect(details(page).getByRole('link', { name: 'Checkout' })).toBeVisible();
+	await expect(details(page).getByRole('button', { name: 'Acknowledge' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(details(page)).toHaveCount(0);
+
+	// Rules: a switch each, one that cannot be turned off, and the spike's two numbers.
+	await tabs(page).getByRole('link', { name: 'Rules' }).click();
+	const rules = page.getByTestId('alert-rules').getByRole('listitem');
+	await expect(rules).toHaveCount(8);
+	await expect(rules.filter({ hasText: 'Ledger does not add up' })).toContainText('Always on');
+	const crash = page.getByRole('switch', { name: 'Crash loop' });
+	await expect(crash).toBeChecked();
+	await crash.click();
+	await expect(crash).not.toBeChecked();
+	const rate = page.getByLabel('Share of failed requests, in percent');
+	await expect(rate).toHaveValue('5');
+	await rate.fill('150');
+	await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+	await rate.fill('2.5');
+	await page.getByLabel('Failed requests, at least').fill('50');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Rule saved.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
+	expect(await axe(page, 'main')).toEqual([]);
+
+	// Channels: where alerts go. A Telegram chat is linked after the channel is made.
+	await tabs(page).getByRole('link', { name: 'Channels' }).click();
+	const channels = page.getByTestId('alert-channels').getByRole('listitem');
+	await expect(channels).toHaveCount(2);
+	await expect(channels.filter({ hasText: 'Team' })).toContainText('Owners and admins');
+	await expect(channels.filter({ hasText: 'On call' })).toContainText('Telegram, Acme on call');
+	await page.getByRole('button', { name: 'Add channel' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add channel' });
+	await dialog.getByLabel('Addresses').fill('not-an-address');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	await expect(dialog.getByText('Enter a valid email address.')).toBeVisible();
+	await dialog.locator('label').filter({ hasText: 'Telegram' }).click();
+	await dialog.getByLabel('Name').fill('Ops room');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(details(page).getByRole('heading', { name: 'Ops room' })).toBeVisible();
+	await expect(details(page)).toContainText('Waiting for confirmation');
+	await expect(details(page).getByRole('link', { name: /^https:\/\/t\.me\// })).toBeVisible();
+	await expect(channels).toHaveCount(3);
+	expect(await axe(page, '.inspector')).toEqual([]);
+
+	// A chat that has not confirmed gets nothing; fewer rules apply at once.
+	await details(page).getByRole('button', { name: 'Send test' }).click();
+	await expect(page.getByText('The test message was not delivered.')).toBeVisible();
+	const certificate = details(page).getByRole('checkbox', { name: 'Certificate expiring' });
+	await expect(certificate).toBeChecked();
+	await certificate.click();
+	await expect(certificate).not.toBeChecked();
+	await details(page).getByRole('button', { name: 'Remove' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Remove Ops room?' })
+		.getByRole('button', { name: 'Remove' })
+		.click();
+	await expect(page.getByText('Channel removed.')).toBeVisible();
+	await expect(channels).toHaveCount(2);
+	await expect(details(page)).toHaveCount(0);
+	expect(await axe(page, 'main')).toEqual([]);
+
+	expect(problems).toEqual([]);
+});
+
+test('status: components, an incident from open to resolved', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/servers');
+	await page
+		.getByRole('navigation', { name: 'Servers navigation' })
+		.getByRole('link', { name: 'Status' })
+		.click();
+	await expect(page.getByRole('heading', { name: 'Status', level: 1 })).toBeVisible();
+
+	// Every component with its last 90 days; the days that were not fine are also in words.
+	const components = page.getByTestId('status-components').getByRole('listitem');
+	await expect(components).toHaveCount(6);
+	await expect(components.filter({ hasText: 'Builds and deploys' })).toContainText('Operational');
+	await expect(
+		page.getByRole('img', { name: '90 days: 2 degraded, 0 with an outage' })
+	).toBeVisible();
+	await expect(page.getByTestId('status-incidents')).toHaveCount(0);
+
+	// An incident needs a title, what it is about and its first words.
+	await page.getByRole('button', { name: 'Open incident' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Open incident' });
+	await dialog.getByRole('button', { name: 'Open incident' }).click();
+	await expect(dialog.getByText('Required.')).toHaveCount(3);
+	await dialog.getByLabel('Title').fill('Slow builds');
+	await dialog.getByRole('checkbox', { name: 'Builds and deploys' }).click();
+	await dialog.getByLabel('Message').fill('We are looking into slow builds.');
+	await dialog.getByRole('button', { name: 'Open incident' }).click();
+	await expect(dialog).toHaveCount(0);
+
+	// It opens beside the list, with what the status page says so far.
+	const details = page.getByRole('complementary', { name: 'Details' });
+	await expect(details.getByRole('heading', { name: 'Slow builds' })).toBeVisible();
+	await expect(details).toContainText('We are looking into slow builds.');
+	const incidents = page.getByTestId('status-incidents').getByRole('listitem');
+	await expect(incidents).toHaveCount(1);
+	await expect(incidents).toContainText('Investigating');
+	expect(await axe(page, '.inspector')).toEqual([]);
+
+	await details.locator('label').filter({ hasText: 'Monitoring' }).click();
+	await details.getByLabel('Message').fill('A fix is out.');
+	await details.getByRole('button', { name: 'Post update' }).click();
+	await expect(details.getByRole('list', { name: 'Updates' }).getByRole('listitem')).toHaveCount(2);
+	await expect(incidents).toContainText('Monitoring');
+
+	// Resolved closes it and takes it off the page.
+	await details.locator('label').filter({ hasText: 'Resolved' }).click();
+	await details.getByLabel('Message').fill('Builds are back to normal.');
+	await details.getByRole('button', { name: 'Post update' }).click();
+	await expect(page.getByText('Incident resolved.')).toBeVisible();
+	await expect(details).toHaveCount(0);
+	await expect(page.getByTestId('status-incidents')).toHaveCount(0);
+	expect(await axe(page, 'main')).toEqual([]);
+
+	expect(problems).toEqual([]);
+});
