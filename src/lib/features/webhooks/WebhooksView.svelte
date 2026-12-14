@@ -171,8 +171,8 @@
 				{/snippet}
 			</EmptyState>
 		{:else}
-			<section class="card" aria-labelledby="webhook-endpoints">
-				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2.5">
+			<section aria-labelledby="webhook-endpoints">
+				<div class="flex items-center gap-3 pb-2.5">
 					<h2 id="webhook-endpoints" class="text-sm font-medium">{m.webhook_endpoints()}</h2>
 					<span class="flex-1 text-[13px] text-gray-11 tabular-nums">
 						{m.webhook_count({ count: list.length, max })}
@@ -190,9 +190,9 @@
 						</Button>
 					{/if}
 				</div>
-				<ul class="divide-y divide-line border-t border-line" aria-labelledby="webhook-endpoints">
+				<ul class="rows" aria-labelledby="webhook-endpoints">
 					{#each list as endpoint (endpoint.id)}
-						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
 							<div class="grid min-w-0 flex-1 basis-64 gap-1">
 								<span class="truncate font-mono text-[13px] font-medium">{endpoint.url}</span>
 								<span
@@ -320,7 +320,7 @@
 							title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
 						/>
 					{:else}
-						<div class="overflow-hidden card">
+						<div>
 							<Table.Root>
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
@@ -370,13 +370,13 @@
 											<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
 												<span class="font-mono text-[12.5px]">{response(delivery)}</span>
 												{#if delivery.duration_ms !== null}
-													<span class="text-[12.5px]">
-														· {formatNumber(delivery.duration_ms)} ms
+													<span class="ml-2 text-[12.5px]">
+														{formatNumber(delivery.duration_ms)} ms
 													</span>
 												{/if}
 											</Table.Cell>
 											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-												<RelativeTime iso={delivery.created_at} />
+												<RelativeTime short iso={delivery.created_at} />
 											</Table.Cell>
 											{#if developer}
 												<Table.Cell class="text-right">
@@ -417,8 +417,8 @@
 		{/if}
 
 		{#if current}
-			<section class="card" aria-labelledby="webhook-key">
-				<div class="flex items-center gap-3 px-4 pt-3.5 pb-2">
+			<section aria-labelledby="webhook-key">
+				<div class="flex items-center gap-3 pb-2">
 					<h2 id="webhook-key" class="flex-1 text-sm font-medium">{m.webhook_key()}</h2>
 					{#if admin}
 						<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
@@ -426,12 +426,12 @@
 						</Button>
 					{/if}
 				</div>
-				<dl class="divide-y divide-line">
-					<div class="flex items-center gap-3 px-4 py-2">
+				<dl class="rows">
+					<div class="flex items-center gap-3 py-2">
 						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_id()}</dt>
 						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{current.key_id}</dd>
 					</div>
-					<div class="flex items-center gap-3 px-4 py-2">
+					<div class="flex items-center gap-3 py-2">
 						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
 						<dd class="flex min-w-0 flex-1 items-center gap-3">
 							<span class="min-w-0 flex-1 truncate font-mono text-[13px]">
@@ -447,7 +447,7 @@
 					</div>
 				</dl>
 				{#if previous?.retires_at}
-					<p class="border-t border-line px-4 py-2.5 text-[13px] text-gray-11">
+					<p class="py-2.5 text-[13px] text-gray-11">
 						{m.webhook_key_previous({ id: previous.key_id, time: dateTime(previous.retires_at) })}
 					</p>
 				{/if}
