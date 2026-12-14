@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { page } from '$app/state';
-	import { describeError } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -49,7 +49,7 @@
 			void queryClient.invalidateQueries({ queryKey: keys.variables(data.environmentId) });
 			void queryClient.invalidateQueries({ queryKey: keys.environments(data.projectId) });
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			void list.refetch();
 		} finally {
 			creating = false;

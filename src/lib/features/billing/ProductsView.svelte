@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -68,7 +68,7 @@
 					: m.billing_product_off_toast({ name: product.name })
 			);
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			switching = undefined;
 		}

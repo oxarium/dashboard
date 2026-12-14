@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import RankedBars from '#lib/components/charts/RankedBars.svelte';
@@ -160,7 +160,7 @@
 			await queryClient.invalidateQueries({ queryKey: analyticsKeys.all(projectId) });
 			toast.success(m.analytics_turned_on());
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			turningOn = false;
 		}

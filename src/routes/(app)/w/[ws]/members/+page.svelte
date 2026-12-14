@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
-	import { describeError } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Invitation, Member, MeResponse, Role } from '#lib/api/types.js';
@@ -72,7 +72,7 @@
 			queryClient.setQueryData<Member[]>(queryKey, (list) =>
 				list?.map((x) => (x.account_id === member.account_id ? { ...x, role: previous } : x))
 			);
-			toast.error(describeError(error));
+			toastFailure(error);
 		}
 	}
 

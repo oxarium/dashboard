@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import { describeError } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Project } from '#lib/api/types.js';
@@ -64,7 +64,7 @@
 			void queryClient.invalidateQueries({ queryKey: keys.summary(workspaceId) });
 			toast.success(m.alert_acknowledged());
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			acknowledging = false;
 		}

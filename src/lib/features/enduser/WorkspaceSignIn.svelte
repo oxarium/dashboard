@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { describeError, toApiError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import { toApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
@@ -99,7 +100,7 @@
 				refused = true;
 				own = true;
 			} else {
-				toast.error(describeError(error));
+				toastFailure(error);
 			}
 		} finally {
 			turning = false;
@@ -117,7 +118,7 @@
 		try {
 			await change(update);
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			switching = undefined;
 		}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { dbKeys } from './keys';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { WorkspaceDatabaseAccess } from '#lib/api/types.js';
@@ -38,7 +38,7 @@
 			queryClient.setQueryData(dbKeys.workspaceDatabase(ws.id), created);
 			toast.success(m.wsdb_creating());
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			void database.refetch();
 		} finally {
 			creating = false;

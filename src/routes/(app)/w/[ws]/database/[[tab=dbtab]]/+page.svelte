@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { page } from '$app/state';
-	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -31,7 +31,7 @@
 			queryClient.setQueryData(dbKeys.workspaceDatabase(data.workspaceId), created);
 			toast.success(m.wsdb_creating());
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			void query.refetch();
 		} finally {
 			creating = false;

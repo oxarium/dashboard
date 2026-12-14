@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -44,7 +44,7 @@
 			queryClient.setQueryData<AlertRule[]>(alertKeys.rules(workspaceId), next);
 			return true;
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			return false;
 		} finally {
 			busy = null;

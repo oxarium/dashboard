@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
@@ -109,7 +109,7 @@
 			queryClient.setQueryData(billingKeys.settings(projectId), result);
 		} catch (error) {
 			allowTest = !next;
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			switching = false;
 		}

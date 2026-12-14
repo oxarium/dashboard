@@ -1,4 +1,5 @@
-import { describeError, hasCode } from '#lib/api/errors.js';
+import { hasCode } from '#lib/api/errors.js';
+import { toastFailure } from '#lib/components/common/failure-toast.js';
 import { toast } from 'svelte-sonner';
 
 /**
@@ -9,5 +10,6 @@ import { toast } from 'svelte-sonner';
  */
 export function actionFailed(error: unknown, copy: { conflict?: string } = {}): void {
 	if (hasCode(error, 'mfa_setup_required')) return;
-	toast.error(copy.conflict && hasCode(error, 'conflict') ? copy.conflict : describeError(error));
+	if (copy.conflict && hasCode(error, 'conflict')) toast.error(copy.conflict);
+	else toastFailure(error);
 }

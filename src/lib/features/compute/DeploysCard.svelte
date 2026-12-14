@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { describeError, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -53,7 +54,7 @@
 				await updateDeploySettings(projectId, body)
 			);
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			saving = false;
 		}

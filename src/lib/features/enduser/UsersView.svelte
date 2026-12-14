@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
-	import { describeError, notOnServer } from '#lib/api/errors.js';
+	import { notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -105,7 +106,7 @@
 			if (held) toast.info(m.enduser_held());
 			else toast.success(m.enduser_unbanned_toast({ email: user.email }));
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		}
 	}
 	async function erase(user: EndUser, typed: string) {

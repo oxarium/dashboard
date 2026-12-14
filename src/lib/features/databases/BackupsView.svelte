@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { dbKeys } from './keys';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Backup } from '#lib/api/types.js';
@@ -50,7 +50,7 @@
 			toast.success(result.kind === 'pending' ? m.db_change_pending() : m.db_backup_started());
 			void queryClient.invalidateQueries({ queryKey: dbKeys.backups(db.id) });
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			starting = false;
 		}

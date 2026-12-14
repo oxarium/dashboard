@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { goto } from '$app/navigation';
-	import { describeError, hasCode, notOnServer } from '#lib/api/errors.js';
+	import { hasCode, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -110,7 +111,7 @@
 			if (held) toast.info(m.enduser_held());
 			else toast.success(m.enduser_unbanned_toast({ email: data.email }));
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			lifting = false;
 		}
@@ -146,7 +147,7 @@
 			setTimeout(() => URL.revokeObjectURL(url), 1000);
 			toast.success(m.enduser_exported_toast({ email: data.email }));
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			exporting = false;
 		}

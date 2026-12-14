@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { hasCode, describeError } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -109,7 +110,7 @@
 			);
 			refresh();
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			refresh();
 		} finally {
 			deciding = false;

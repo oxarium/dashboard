@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { describeError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -98,7 +98,7 @@
 			await refresh();
 			void queryClient.invalidateQueries({ queryKey: computeKeys.deployment(deployment.id) });
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		}
 	}
 </script>

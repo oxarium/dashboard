@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { keys } from '#lib/api/keys.js';
 	import { dbKeys } from '#lib/features/databases/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -74,7 +74,7 @@
 				}
 			}
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			void queryClient.invalidateQueries({ queryKey: keys.approvalsAll(ws.id) });
 		} finally {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- copied and reassigned, never mutated in place

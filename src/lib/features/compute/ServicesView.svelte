@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -7,7 +8,6 @@
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { describeError } from '#lib/api/errors.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -55,7 +55,7 @@
 			toast.success(m.compute_restarting({ env: environmentName }));
 			await refresh();
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			busy = null;
 		}
@@ -69,7 +69,7 @@
 			else toast.success(m.compute_run_started({ name: service.service_name }));
 			await refresh();
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			busy = null;
 		}

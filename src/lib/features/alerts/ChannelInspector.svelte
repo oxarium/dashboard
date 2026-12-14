@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ApiError, describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import { ApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Project } from '#lib/api/types.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -52,7 +53,7 @@
 			await queryClient.invalidateQueries({ queryKey: alertKeys.channels(workspaceId) });
 			return true;
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 			return false;
 		} finally {
 			busy = false;
@@ -89,7 +90,7 @@
 			// The pace of messages is not a failure: a plain note, with when to try again.
 			if (error instanceof ApiError && error.code === 'rate_limited')
 				toast.message(tooManyMessages(error));
-			else toast.error(describeError(error));
+			else toastFailure(error);
 		} finally {
 			testing = false;
 		}

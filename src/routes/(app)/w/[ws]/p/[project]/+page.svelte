@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import { describeError } from '#lib/api/errors.js';
 	import type { Approval, AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
@@ -37,7 +37,6 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { onDestroy } from 'svelte';
-	import { toast } from 'svelte-sonner';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
 
@@ -163,7 +162,7 @@
 		try {
 			await decision();
 		} catch (error) {
-			toast.error(describeError(error));
+			toastFailure(error);
 		} finally {
 			refreshAfterDecision(ws.id, approval);
 		}

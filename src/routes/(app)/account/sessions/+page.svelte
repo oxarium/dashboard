@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { describeError } from '#lib/api/errors.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Session } from '#lib/api/types.js';
@@ -27,7 +27,7 @@
 			toast.success(m.sessions_revoked());
 		} catch (error) {
 			queryClient.setQueryData(keys.sessions, previous);
-			toast.error(describeError(error));
+			toastFailure(error);
 		}
 	}
 </script>
