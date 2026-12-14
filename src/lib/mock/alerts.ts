@@ -2,6 +2,7 @@
  * Alerts of a workspace (rules, channels, what fired) and the platform's status page with its
  * incidents, as contract/insights.md describes them (OB-02, OB-03). Development only.
  *
+ * `sessionStorage['oxarium-mock-alerts'] = '0'` is a server without alerts (./handlers, meta);
  * `sessionStorage['oxarium-mock-alerts'] = 'ledger'` adds a firing ledger alert, the one kind
  * that only a person closes.
  */
@@ -15,6 +16,7 @@ import type {
 } from '#lib/features/status/api.js';
 import {
 	EMAIL,
+	Problem,
 	audit,
 	empty,
 	fail,
@@ -207,6 +209,36 @@ function stateOf(db: MockDb, workspaceId: string): MockAlerts {
 }
 
 /** How many alerts fire in a workspace, for its summary. */
+// Messages a workspace makes the installation send on demand (insights.md "Alerts"): 20 at once,
+// then one every 3 minutes. Kept in memory: a reload starts a full bucket, like a new day.
+// sessionStorage['oxarium-mock-alert-messages'] sets how many are left (tests).
+const BUCKET = 20;
+const REFILL_S = 180;
+const buckets = new Map<string, { left: number; at: number }>();
+
+function spendMessages(workspaceId: string, count: number): void {
+	const now = Date.now();
+	const forced =
+		typeof sessionStorage === 'undefined'
+			? null
+			: sessionStorage.getItem('oxarium-mock-alert-messages');
+	const bucket = buckets.get(workspaceId) ?? { left: BUCKET, at: now };
+	if (forced !== null) bucket.left = Number(forced);
+	else {
+		const gained = Math.floor((now - bucket.at) / (REFILL_S * 1000));
+		if (gained > 0) {
+			bucket.left = Math.min(BUCKET, bucket.left + gained);
+			bucket.at += gained * REFILL_S * 1000;
+		}
+	}
+	buckets.set(workspaceId, bucket);
+	if (bucket.left < count)
+		throw new Problem(429, 'rate_limited', undefined, undefined, {
+			'retry-after': String((count - bucket.left) * REFILL_S)
+		});
+	bucket.left -= count;
+}
+
 export const firingAlerts = (db: MockDb, workspaceId: string): number =>
 	stateOf(db, workspaceId).alerts.filter((a) => a.status === 'firing').length;
 
@@ -395,6 +427,7 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 			]);
 			const telegram = type === 'telegram';
 			const listed = !telegram && addresses.length > 0;
+			if (listed) spendMessages(ws.id, addresses.length);
 			const channel: AlertChannel = {
 				id: uuid(),
 				workspace_id: ws.id,
@@ -475,6 +508,7 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 		'/v1/alert-channels/:channel/test',
 		(ctx) => {
 			const { channel } = channelOr404(ctx);
+			spendMessages(channel.workspace_id, 1);
 			// Nothing reaches a chat or an address that has not confirmed yet.
 			return json(
 				200,

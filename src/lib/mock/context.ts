@@ -37,7 +37,9 @@ export class Problem extends Error {
 		readonly code: string,
 		readonly errors?: { field: string; code: string; limit?: number | null }[],
 		/** Extra members, e.g. for query_failed: the Postgres message as `detail`, sqlstate, position. */
-		readonly extra?: { detail?: string; sqlstate?: string; position?: number }
+		readonly extra?: { detail?: string; sqlstate?: string; position?: number },
+		/** Response headers beyond the usual, e.g. `retry-after` of a 429. */
+		readonly headers?: Record<string, string>
 	) {
 		super(code);
 	}
@@ -69,7 +71,11 @@ export function problemResponse(problem: Problem): Response {
 		}),
 		{
 			status: problem.status,
-			headers: { 'content-type': 'application/problem+json', 'x-request-id': requestId }
+			headers: {
+				'content-type': 'application/problem+json',
+				'x-request-id': requestId,
+				...(problem.headers ?? {})
+			}
 		}
 	);
 }
@@ -145,12 +151,16 @@ export function requireScope(ctx: Ctx, scope: TokenScope, projectId?: string): v
 	if (projectId && p.token.project_id && p.token.project_id !== projectId) fail(404, 'not_found');
 }
 
+/** A header the caller describes itself with: trimmed, control characters stripped, cut to `max`. */
+function said(ctx: Ctx, header: string, max: number): string | null {
+	// eslint-disable-next-line no-control-regex -- stripping control characters is the point
+	const raw = (ctx.req.headers.get(header) ?? '').replace(/[\u0000-\u001f\u007f]/g, '');
+	return raw.trim().slice(0, max) || null;
+}
+
 /** X-Change-Reason (AG-05): trimmed, control characters stripped, at most 500 characters. */
 export function changeReason(ctx: Ctx): string | null {
-	// eslint-disable-next-line no-control-regex -- stripping control characters is the point
-	const raw = (ctx.req.headers.get('x-change-reason') ?? '').replace(/[\u0000-\u001f\u007f]/g, '');
-	const reason = raw.trim().slice(0, 500);
-	return reason || null;
+	return said(ctx, 'x-change-reason', 500);
 }
 
 export function audit(
@@ -173,7 +183,9 @@ export function audit(
 		ip: '127.0.0.1',
 		metadata: {
 			...(extra.metadata ?? {}),
-			...(changeReason(ctx) ? { reason: changeReason(ctx) } : {})
+			...(changeReason(ctx) ? { reason: changeReason(ctx) } : {}),
+			...(said(ctx, 'x-agent-name', 100) ? { agent: said(ctx, 'x-agent-name', 100) } : {}),
+			...(said(ctx, 'x-agent-prompt', 2000) ? { prompt: said(ctx, 'x-agent-prompt', 2000) } : {})
 		}
 	});
 }
