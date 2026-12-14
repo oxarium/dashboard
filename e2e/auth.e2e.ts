@@ -167,6 +167,42 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 	expect(problems).toEqual([]);
 });
 
+test('auth: the sign-in pages say whether they serve, and why not yet', async ({ page }) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+
+	// Ready: one word; why is beside the page, and its address can be shared.
+	const state = page.getByTestId('sign-in-state');
+	await expect(state).toHaveText('Ready');
+	await state.click();
+	await expect(page).toHaveURL(/[?&]open=sign-in-state/);
+	const details = page.getByRole('complementary', { name: 'Details' });
+	await expect(details).toContainText('The sign-in pages are serving.');
+	await page.keyboard.press('Escape');
+	await expect(details).toHaveCount(0);
+
+	// No database server has room: still preparing, and it says what it waits for.
+	await page.evaluate(() =>
+		sessionStorage.setItem('oxarium-mock-signin-state', 'preparing:unschedulable')
+	);
+	await page.reload();
+	await expect(state).toHaveText('Preparing');
+	await state.click();
+	await expect(details).toContainText('No database server has room for the workspace database.');
+	await expect(details.getByRole('link', { name: 'Open the workspace database' })).toBeVisible();
+
+	// Failed, with the reason; the workspace's own page says the same.
+	await page.evaluate(() =>
+		sessionStorage.setItem('oxarium-mock-signin-state', 'failed:schema_failed')
+	);
+	await page.goto('/w/acme/sign-in?open=sign-in-state');
+	await expect(page.getByTestId('sign-in-state')).toHaveText('Failed');
+	await expect(details).toContainText('The sign-in tables could not be added.');
+
+	expect(problems).toEqual([]);
+});
+
 test('auth: attributes: define, edit what may change, delete by typing the name', async ({
 	page
 }) => {

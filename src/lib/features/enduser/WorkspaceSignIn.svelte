@@ -29,6 +29,7 @@
 		type WorkspaceAuthUpdate
 	} from './api';
 	import { METHOD } from './labels';
+	import SignInState from './SignInState.svelte';
 
 	/**
 	 * Sign-in belongs to the workspace: one account for every app in it. Here an admin turns it
@@ -356,6 +357,7 @@
 			<div class="grid gap-1">
 				<div class="flex items-center gap-4">
 					<h2 id="signin-address" class="text-sm font-medium">{m.wsauth_address()}</h2>
+					<SignInState {workspaceId} />
 				</div>
 				<div class="flex flex-wrap items-center gap-x-1">
 					<span class="min-w-0 truncate font-mono text-[13px]">{data.login_url}</span>

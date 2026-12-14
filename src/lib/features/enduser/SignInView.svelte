@@ -30,6 +30,7 @@
 	} from './api';
 	import { HEX_COLOUR, METHOD } from './labels';
 	import LoginPreview from './LoginPreview.svelte';
+	import SignInState from './SignInState.svelte';
 	import UriList from './UriList.svelte';
 
 	/**
@@ -152,6 +153,7 @@
 						<h2 id="signin-page-heading" class="text-sm font-medium">
 							{m.enduser_signin_page()}
 						</h2>
+						{#if shell.workspace}<SignInState workspaceId={shell.workspace.id} />{/if}
 					</div>
 					<div class="flex min-w-0 flex-wrap items-center gap-x-1">
 						<span class="min-w-0 truncate font-mono text-[13px]">{url}</span>
