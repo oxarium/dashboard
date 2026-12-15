@@ -45,12 +45,12 @@
 	);
 </script>
 
-<svelte:head><title>{m.nav_billing()} · {ws.name}</title></svelte:head>
+<svelte:head><title>{m.nav_payments()} · {ws.name}</title></svelte:head>
 
 {#if !shell.has('billing')}
-	<PillarUnavailable name={m.nav_billing()} />
+	<PillarUnavailable name={m.nav_payments()} />
 {:else}
-	<PageHeader title={m.nav_billing()} />
+	<PageHeader title={m.nav_payments()} />
 	{#key ws.id}
 		<div class="grid gap-8">
 			<section class="grid gap-4" aria-labelledby="billing-revenue">

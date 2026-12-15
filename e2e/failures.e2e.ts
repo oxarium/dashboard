@@ -97,7 +97,7 @@ const READS: Record<string, Expected> = {
 		],
 		press: () => []
 	},
-	'403': { way: 'ask', line: (w) => [w.error_forbidden!], press: (w) => [w.nav_members!] }
+	'403': { way: 'ask', line: (w) => [w.error_forbidden!], press: (w) => [w.nav_team!] }
 };
 
 for (const locale of ['en', 'id'] as const) {

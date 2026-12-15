@@ -60,26 +60,20 @@ const WORKSPACE_GROUPS = {
 
 const WORKSPACE_NAV: Definition[] = [
 	{
+		// The workspace's home is its projects (the owner's six: Projects, Team, Integrations,
+		// Usage, Billing, Settings).
 		id: 'overview',
-		icon: 'house',
-		label: m.nav_overview,
+		icon: 'folders',
+		label: m.nav_projects,
 		href: to.workspace,
 		exact: true,
-		key: 'o'
-	},
-	{
-		id: 'projects',
-		icon: 'folders',
-		key: 'p',
-		label: m.nav_projects,
-		href: to.projects,
-		feature: 'projects'
+		key: 'p'
 	},
 	{
 		id: 'members',
 		icon: 'users-round',
 		key: 'm',
-		label: m.nav_members,
+		label: m.nav_team,
 		href: to.members,
 		feature: 'members'
 	},
@@ -93,10 +87,17 @@ const WORKSPACE_NAV: Definition[] = [
 		role: 'admin'
 	},
 	{
-		id: 'workspace-plan',
+		id: 'workspace-usage',
 		icon: 'gauge',
 		key: 'u',
-		label: m.nav_plan,
+		label: m.nav_usage,
+		href: to.workspaceUsage
+	},
+	{
+		id: 'workspace-plan',
+		icon: 'credit-card',
+		key: 'i',
+		label: m.nav_workspace_billing,
 		href: to.workspacePlan
 	},
 	{
@@ -132,7 +133,7 @@ const WORKSPACE_NAV: Definition[] = [
 		icon: 'credit-card',
 		tone: 'violet',
 		key: 'b',
-		label: m.nav_billing,
+		label: m.nav_payments,
 		href: to.workspaceBilling,
 		feature: 'billing'
 	},

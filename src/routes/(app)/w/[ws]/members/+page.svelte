@@ -118,7 +118,7 @@
 	}
 </script>
 
-<PageHeader title={m.nav_members()}>
+<PageHeader title={m.nav_team()}>
 	{#snippet actions()}
 		{#if isAdmin}
 			<Button

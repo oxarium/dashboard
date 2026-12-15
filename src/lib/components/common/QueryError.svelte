@@ -62,6 +62,6 @@
 	{:else if failure.way === 'back' && up}
 		<Button size="sm" variant="outline" href={up}>{m.failure_back()}</Button>
 	{:else if failure.way === 'ask' && members}
-		<Button size="sm" variant="outline" href={members}>{m.nav_members()}</Button>
+		<Button size="sm" variant="outline" href={members}>{m.nav_team()}</Button>
 	{/if}
 </div>

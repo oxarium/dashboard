@@ -313,9 +313,9 @@ test('workspace billing: revenue by project, default providers that projects inh
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page
 		.getByRole('navigation', { name: 'Workspace navigation' })
-		.getByRole('link', { name: 'Billing' })
+		.getByRole('link', { name: 'Payments' })
 		.click();
-	await expect(page.getByRole('heading', { name: 'Billing', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Payments', level: 1 })).toBeVisible();
 
 	// One row per project that sells, most revenue first; transfers to review link to the list.
 	const revenue = page.getByRole('region', { name: 'Revenue' });

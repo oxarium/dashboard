@@ -8,8 +8,8 @@
 	const ws = $derived(shell.workspace!);
 </script>
 
-<PageHeader title={m.nav_plan()} />
+<PageHeader title={m.nav_workspace_billing()} />
 
 {#key ws.id}
-	<PlanUsageView workspaceId={ws.id} />
+	<PlanUsageView workspaceId={ws.id} part="plan" />
 {/key}

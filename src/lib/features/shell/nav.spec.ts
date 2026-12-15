@@ -45,7 +45,7 @@ const keys = (place: Place) =>
 describe('placeNav', () => {
 	it('shows the project inside a project and the workspace outside', () => {
 		expect(placeNav(shell({ project: true }), '/w/acme/p/p1')?.items[1]?.id).toBe('compute');
-		expect(placeNav(shell(), '/w/acme')?.items[1]?.id).toBe('projects');
+		expect(placeNav(shell(), '/w/acme')?.items[1]?.id).toBe('members');
 		expect(placeNav(shell({ workspace: false }), '/')).toBeNull();
 	});
 
