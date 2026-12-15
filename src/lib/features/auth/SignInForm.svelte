@@ -11,13 +11,16 @@
 
 	/**
 	 * Email and password, then the code when the account has two-step verification. The sign-in
-	 * page and the panel over a page whose session ended are both this form.
+	 * page and the panel over a page whose session ended are both this form. A sign-in that
+	 * already proved who it is another way (GitHub, Google, an emailed link) starts at the code,
+	 * with the ticket it was given.
 	 */
 	let {
 		email = $bindable(''),
 		notice = '',
 		mfa = $bindable(false),
 		ids = '',
+		start = null,
 		ondone
 	}: {
 		email?: string;
@@ -27,12 +30,15 @@
 		mfa?: boolean;
 		/** Prefix for the fields' ids, where the form sits over a page with fields of its own. */
 		ids?: string;
+		/** A ticket for the second step, when the first was done elsewhere. */
+		start?: string | null;
 		ondone: () => Promise<unknown> | unknown;
 	} = $props();
 
 	let password = $state('');
 	let code = $state('');
-	let ticket = $state<string | null>(null);
+	// svelte-ignore state_referenced_locally
+	let ticket = $state<string | null>(start);
 	let useRecovery = $state(false);
 	// svelte-ignore state_referenced_locally
 	let said = $state(notice);

@@ -1,12 +1,14 @@
 import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { Workspace } from '#lib/api/types.js';
+import type { PlatformPlanName } from '#lib/features/platform/api.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
+// Typed by the draft: `edition` and `sign_in_methods` arrive with the cloud edition.
 export const metaQuery = () =>
 	queryOptions({
 		queryKey: keys.meta,
-		queryFn: () => unwrap(api.GET('/v1/meta')),
+		queryFn: () => unwrap(draftApi.GET('/v1/meta')),
 		staleTime: Infinity
 	});
 
@@ -38,6 +40,19 @@ export const summaryQuery = (workspaceId: string) =>
 export function createWorkspace(name: string): Promise<Workspace> {
 	return unwrap(api.POST('/v1/workspaces', { body: { name } }));
 }
+
+/**
+ * On the cloud a workspace starts on a plan. A paid one comes back `pending_payment` with the
+ * checkout of its first period (platform-billing.md "Prepaid plans").
+ */
+export function createWorkspaceOnPlan(name: string, plan: PlatformPlanName) {
+	return unwrap(draftApi.POST('/v1/workspaces', { body: { name, plan } }));
+}
+
+/** How far a workspace is: `pending_payment` until its first period is paid. */
+export const workspaceStatus = (workspace: Workspace) =>
+	(workspace as { status?: 'active' | 'pending_payment' | 'grace' | 'suspended' }).status ??
+	'active';
 
 export function renameWorkspace(workspaceId: string, name: string): Promise<Workspace> {
 	return unwrap(
