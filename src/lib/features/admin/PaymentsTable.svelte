@@ -2,7 +2,7 @@
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { money } from '#lib/i18n/format.js';
+	import { amountText } from '#lib/features/admin/money.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import type { AdminPayment } from './api.js';
@@ -14,6 +14,7 @@
 		creation: m.admin_pay_creation,
 		renewal: m.admin_pay_renewal,
 		upgrade: m.admin_pay_upgrade,
+		add_on: m.admin_pay_add_on,
 		credit: m.admin_pay_credit
 	};
 	const STATUS: Record<AdminPayment['status'], ['ok' | 'waiting' | 'broken', () => string]> = {
@@ -36,7 +37,9 @@
 		</Table.Header>
 		<Table.Body>
 			{#each rows as payment (payment.id)}
-				{@const [tone, label] = STATUS[payment.status]}
+				{@const [tone, label] = payment.review
+					? (['waiting', m.admin_pay_review] as const)
+					: STATUS[payment.status]}
 				<Table.Row>
 					{#if workspace}
 						<Table.Cell class="max-w-56 truncate">
@@ -46,13 +49,15 @@
 						</Table.Cell>
 					{/if}
 					<Table.Cell>
-						{KIND[payment.kind]()}
+						<a href={to.adminPayment(payment.id)} class="hover:underline">
+							{KIND[payment.kind]()}
+						</a>
 						{#if payment.duplicate}
 							<span class="text-gray-11">({m.admin_pay_duplicate()})</span>
 						{/if}
 					</Table.Cell>
 					<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-						{money(payment.amount_idr, 'IDR')}
+						{amountText(payment.amount, payment.currency)}
 					</Table.Cell>
 					<Table.Cell><StatePill {tone}>{label()}</StatePill></Table.Cell>
 					<Table.Cell class="hidden text-right text-gray-11 md:table-cell">

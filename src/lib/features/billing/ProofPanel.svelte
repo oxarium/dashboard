@@ -4,19 +4,27 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import DownloadIcon from '@lucide/svelte/icons/download';
-	import { fetchProof, ProofError, type ProofKind } from './proof';
+	import { fetchProof, fetchProofFrom, ProofError, type ProofKind } from './proof';
 
 	/**
 	 * The customer's proof of a bank transfer, shown in the page. The file comes through the API
 	 * with the session and is shown from memory (a `blob:` address): the page never loads an
 	 * image from another origin. Mount it only while it should be visible; unmounting frees it.
+	 * `source`: another API path that streams the proof, in place of the project's payment.
 	 */
 	let {
-		projectId,
-		paymentId,
+		projectId = '',
+		paymentId = '',
+		source,
 		reference,
 		id
-	}: { projectId: string; paymentId: string; reference: string; id?: string } = $props();
+	}: {
+		projectId?: string;
+		paymentId?: string;
+		source?: string;
+		reference: string;
+		id?: string;
+	} = $props();
 
 	type View =
 		| { status: 'loading' }
@@ -30,7 +38,10 @@
 		const abort = new AbortController();
 		let url: string | undefined;
 		view = { status: 'loading' };
-		fetchProof(projectId, paymentId, abort.signal).then(
+		(source
+			? fetchProofFrom(source, abort.signal)
+			: fetchProof(projectId, paymentId, abort.signal)
+		).then(
 			(proof) => {
 				if (abort.signal.aborted) return;
 				url = URL.createObjectURL(proof.blob);

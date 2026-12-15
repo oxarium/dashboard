@@ -110,6 +110,7 @@ test('someone who is not an operator gets not found', async ({ page }) => {
 		'/admin/users',
 		'/admin/projects',
 		'/admin/subscriptions',
+		'/admin/approvals',
 		'/admin/payments',
 		'/admin/invoices',
 		'/admin/plans',
@@ -172,5 +173,44 @@ test('operators see a workspace with its money, change its plan and void an invo
 	await expect(page.getByText(`Invoice ${number} is void.`)).toBeVisible();
 	await expect(row.getByText('Void', { exact: true })).toBeVisible();
 	await expect(row.getByRole('button', { name: 'Void' })).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('operators review manual transfers: the proof, then approve or reject', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+
+	// The queue holds the transfers with a proof, in their own currency.
+	await page.goto('/admin/approvals');
+	const rows = page.locator('tbody tr');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.filter({ hasText: 'Nordlys Studio' })).toContainText('$10');
+	await expect(rows.filter({ hasText: 'Toko Batik Nusantara' })).toContainText('Rp');
+
+	// Approving the add-on: the page the Telegram message links to, with the proof.
+	await rows.filter({ hasText: 'Nordlys Studio' }).getByRole('link', { name: 'Add-on' }).click();
+	await expect(page).toHaveURL(/\/admin\/payments\/[^/]+$/);
+	await expect(page.getByRole('img', { name: /PAY-/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Approve' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Approve' }).click();
+	await expect(page.getByText(/^\$10(\.00)? from Nordlys Studio is approved\.$/)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+
+	// Rejecting needs a reason.
+	await page.goto('/admin/approvals');
+	await expect(rows).toHaveCount(1);
+	await rows.getByRole('link', { name: 'Renewal' }).click();
+	await page.getByRole('button', { name: 'Reject' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('button', { name: 'Reject' })).toBeDisabled();
+	await dialog.getByLabel('Reason (kept in the audit log)').fill('No transfer in the account');
+	await dialog.getByRole('button', { name: 'Reject' }).click();
+	await expect(page.getByText(/from Toko Batik Nusantara is rejected\.$/)).toBeVisible();
+	await page.goto('/admin/approvals');
+	await expect(page.getByText('No payment waits for review.')).toBeVisible();
+
+	await page.goto('/servers/audit');
+	await expect(page.getByText('admin.platform_payment.rejected').first()).toBeVisible();
 	expect(problems).toEqual([]);
 });

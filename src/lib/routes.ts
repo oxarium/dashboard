@@ -87,7 +87,9 @@ export const to = {
 	adminWorkspace: (workspace: string) =>
 		resolve('/(app)/admin/workspaces/[workspace]', { workspace }),
 	adminSubscriptions: () => resolve('/(app)/admin/subscriptions'),
+	adminApprovals: () => resolve('/(app)/admin/approvals'),
 	adminPayments: () => resolve('/(app)/admin/payments'),
+	adminPayment: (payment: string) => resolve('/(app)/admin/payments/[payment]', { payment }),
 	adminInvoices: () => resolve('/(app)/admin/invoices'),
 	adminPlans: () => resolve('/(app)/admin/plans'),
 	adminProjects: () => resolve('/(app)/admin/projects'),

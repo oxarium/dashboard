@@ -17,19 +17,23 @@
 	import WorkspaceStatus from '#lib/features/admin/WorkspaceStatus.svelte';
 	import {
 		adminWorkspaceQuery,
+		setWorkspaceCurrency,
 		setWorkspacePlan,
+		type Currency,
 		type SettablePlan
 	} from '#lib/features/admin/api.js';
 	import { roleLabel } from '#lib/features/members/roles.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { planName } from '#lib/features/platform/text.js';
-	import { money, shortDate } from '#lib/i18n/format.js';
+	import { shortDate } from '#lib/i18n/format.js';
+	import { amountText } from '#lib/features/admin/money.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 
 	const PLANS: SettablePlan[] = ['free', 'pro', 'team', 'enterprise'];
+	const CURRENCIES: Currency[] = ['IDR', 'USD'];
 
 	const id = $derived(page.params.workspace ?? '');
 	const query = createQuery(() => adminWorkspaceQuery(id));
@@ -39,6 +43,9 @@
 	// The plan the open dialog confirms; stays while the dialog closes.
 	let target = $state<SettablePlan>();
 	let changing = $state(false);
+	let currency = $state<Currency>();
+	let currencyTarget = $state<Currency>();
+	let changingCurrency = $state(false);
 	// Without platform billing every workspace is on self_host and no plan can be set.
 	const billing = $derived(ws ? ws.plan !== 'self_host' : false);
 </script>
@@ -90,9 +97,13 @@
 					<dt class="text-gray-11">{m.admin_col_period_end()}</dt>
 					<dd class="tabular-nums">{shortDate(ws.period_end)}</dd>
 				{/if}
-				{#if ws.credit_idr > 0}
+				{#if ws.currency}
+					<dt class="text-gray-11">{m.admin_col_currency()}</dt>
+					<dd>{ws.currency}</dd>
+				{/if}
+				{#if ws.credit > 0}
 					<dt class="text-gray-11">{m.admin_col_credit()}</dt>
-					<dd class="tabular-nums">{money(ws.credit_idr, 'IDR')}</dd>
+					<dd class="tabular-nums">{amountText(ws.credit, ws.currency ?? 'IDR')}</dd>
 				{/if}
 			</dl>
 			{#if billing}
@@ -120,6 +131,33 @@
 						}}
 					>
 						{m.admin_change_plan()}
+					</Button>
+				</div>
+				<div class="mt-2 flex flex-wrap items-center gap-2">
+					<Select.Root
+						type="single"
+						value={currency ?? ''}
+						onValueChange={(v) => (currency = CURRENCIES.find((c) => c === v))}
+					>
+						<Select.Trigger size="sm" aria-label={m.admin_new_currency()} class="min-w-36">
+							{currency ?? m.admin_new_currency()}
+						</Select.Trigger>
+						<Select.Content>
+							{#each CURRENCIES.filter((c) => c !== ws.currency) as c (c)}
+								<Select.Item value={c} label={c}>{c}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={!currency}
+						onclick={() => {
+							currencyTarget = currency;
+							changingCurrency = true;
+						}}
+					>
+						{m.admin_change_currency()}
 					</Button>
 				</div>
 			{/if}
@@ -190,6 +228,22 @@
 		</Card>
 	</div>
 
+	{#if currencyTarget}
+		{@const to_ = currencyTarget}
+		<TypeToConfirm
+			bind:open={changingCurrency}
+			title={m.admin_change_currency_title({ name: ws.name, currency: to_ })}
+			description={m.admin_change_currency_what()}
+			name={ws.slug}
+			confirmLabel={m.admin_change_currency()}
+			onConfirm={async () => {
+				const done = m.admin_currency_changed({ name: ws.name, currency: to_ });
+				await setWorkspaceCurrency(ws, to_);
+				currency = undefined;
+				toast.success(done);
+			}}
+		/>
+	{/if}
 	{#if target}
 		{@const plan = target}
 		<TypeToConfirm

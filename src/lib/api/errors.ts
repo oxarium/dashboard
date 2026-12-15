@@ -107,8 +107,11 @@ export const CORE_CODES = [
 	'account_disabled',
 	'account_is_operator',
 	'project_suspended',
-	// Platform billing (compute.md "Plan limits"): a custom domain over the plan's count.
-	'plan_limit'
+	// Platform billing (compute.md "Plan limits"): a custom domain over the plan's count, a
+	// third Free project started while two run, Free compute while the servers are full.
+	'plan_limit',
+	'free_active_limit',
+	'capacity'
 ] as const satisfies readonly ErrorCode[];
 
 // Always here: what to say when nothing could be loaded at all.

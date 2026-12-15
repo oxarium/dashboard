@@ -39,19 +39,24 @@ export interface Proof {
  * the page never puts another origin's address into an image. Rejects with an `ApiError` when
  * the server refuses and with a `ProofError` when the file is not a proof it can show.
  */
-export async function fetchProof(
+export function fetchProof(
 	projectId: string,
 	paymentId: string,
 	signal?: AbortSignal
 ): Promise<Proof> {
-	const response = await fetch(
-		`${PUBLIC_API_URL}/v1/projects/${encodeURIComponent(projectId)}/payments/${encodeURIComponent(paymentId)}/proof`,
-		{
-			credentials: 'include',
-			headers: { accept: 'image/jpeg, image/png, application/pdf' },
-			...(signal ? { signal } : {})
-		}
+	return fetchProofFrom(
+		`/v1/projects/${encodeURIComponent(projectId)}/payments/${encodeURIComponent(paymentId)}/proof`,
+		signal
 	);
+}
+
+/** The same, from another API path that streams a proof (the admin console's). */
+export async function fetchProofFrom(path: string, signal?: AbortSignal): Promise<Proof> {
+	const response = await fetch(`${PUBLIC_API_URL}${path}`, {
+		credentials: 'include',
+		headers: { accept: 'image/jpeg, image/png, application/pdf' },
+		...(signal ? { signal } : {})
+	});
 	if (!response.ok) {
 		const problem: unknown = await response.json().catch(() => undefined);
 		await loadErrorCopy();

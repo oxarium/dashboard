@@ -15,6 +15,8 @@ export type AdminWorkspace = S['AdminWorkspace'];
 export type AdminWorkspaceDetail = S['AdminWorkspaceDetail'];
 export type AdminWorkspaceStatus = S['AdminWorkspaceStatus'];
 export type AdminPayment = S['AdminPlatformPayment'];
+export type AdminPaymentDetail = S['AdminPlatformPaymentDetail'];
+export type Currency = 'IDR' | 'USD';
 export type AdminInvoice = S['AdminPlatformInvoice'];
 export type PlatformInvoice = S['PlatformInvoice'];
 export type PlatformPlan = S['PlatformPlan'];
@@ -31,7 +33,12 @@ export type WorkspaceFilters = {
 	renewalDue?: boolean;
 	credit?: boolean;
 };
-export type PaymentFilters = { status?: AdminPayment['status']; kind?: AdminPayment['kind'] };
+export type PaymentFilters = {
+	status?: AdminPayment['status'];
+	kind?: AdminPayment['kind'];
+	/** The review queue: manual transfers with a proof, waiting for an operator. */
+	review?: boolean;
+};
 export type InvoiceFilters = { q?: string };
 
 export const adminKeys = {
@@ -44,6 +51,7 @@ export const adminKeys = {
 	workspaces: (f: WorkspaceFilters) => ['admin', 'workspaces', f] as const,
 	workspace: (id: string) => ['admin', 'workspace', id] as const,
 	payments: (f: PaymentFilters) => ['admin', 'payments', f] as const,
+	payment: (id: string) => ['admin', 'payment', id] as const,
 	invoices: (f: InvoiceFilters) => ['admin', 'invoices', f] as const,
 	plans: ['admin', 'plans'] as const
 };
@@ -177,6 +185,7 @@ export const adminPaymentsQuery = (f: PaymentFilters) =>
 							limit: PAGE,
 							...(f.status ? { status: f.status } : {}),
 							...(f.kind ? { kind: f.kind } : {}),
+							...(f.review ? { review: true } : {}),
 							...(pageParam ? { cursor: pageParam } : {})
 						}
 					}
@@ -185,6 +194,21 @@ export const adminPaymentsQuery = (f: PaymentFilters) =>
 		initialPageParam: '',
 		getNextPageParam: page
 	});
+
+export const adminPaymentQuery = (id: string) =>
+	queryOptions({
+		queryKey: adminKeys.payment(id),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/admin/platform-payments/{payment_id}', {
+					params: { path: { payment_id: id } }
+				})
+			)
+	});
+
+/** Where the payment's newest transfer proof streams from (for `ProofPanel`'s `source`). */
+export const paymentProofPath = (id: string) =>
+	`/v1/admin/platform-payments/${encodeURIComponent(id)}/proof`;
 
 export const adminInvoicesQuery = (f: InvoiceFilters) =>
 	infiniteQueryOptions({
@@ -291,6 +315,38 @@ export async function voidInvoice(invoice: PlatformInvoice, reason: string): Pro
 		draftApi.POST('/v1/admin/platform-invoices/{invoice_id}/void', {
 			params: { path: { invoice_id: invoice.id } },
 			body: { reason }
+		})
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+}
+
+/**
+ * Approves a manual transfer that arrived, or rejects one that did not (a reason is
+ * required to reject). Audited as `admin.platform_payment.approved|rejected`.
+ */
+export async function reviewPayment(
+	payment: AdminPayment,
+	decision: 'approve' | 'reject',
+	reason?: string
+): Promise<AdminPayment> {
+	const done = await unwrap(
+		draftApi.POST('/v1/admin/platform-payments/{payment_id}/review', {
+			params: { path: { payment_id: payment.id } },
+			body: { decision, ...(reason ? { reason } : {}) }
+		})
+	);
+	return changed(adminKeys.payment(payment.id), done);
+}
+
+/** The currency a workspace is billed in from its next payment; open checkouts expire. */
+export async function setWorkspaceCurrency(
+	workspace: AdminWorkspace,
+	currency: Currency
+): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/admin/workspaces/{workspace_id}/currency', {
+			params: { path: { workspace_id: workspace.id } },
+			body: { currency }
 		})
 	);
 	void queryClient.invalidateQueries({ queryKey: adminKeys.all });

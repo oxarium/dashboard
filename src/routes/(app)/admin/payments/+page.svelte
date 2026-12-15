@@ -26,6 +26,7 @@
 		['creation', m.admin_pay_creation],
 		['renewal', m.admin_pay_renewal],
 		['upgrade', m.admin_pay_upgrade],
+		['add_on', m.admin_pay_add_on],
 		['credit', m.admin_pay_credit]
 	];
 

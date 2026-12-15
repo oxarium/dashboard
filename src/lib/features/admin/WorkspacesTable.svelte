@@ -3,7 +3,8 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { planName } from '#lib/features/platform/text.js';
-	import { money, shortDate } from '#lib/i18n/format.js';
+	import { shortDate } from '#lib/i18n/format.js';
+	import { amountText } from '#lib/features/admin/money.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import WorkspaceStatus from './WorkspaceStatus.svelte';
@@ -60,7 +61,7 @@
 							{ws.period_end ? shortDate(ws.period_end) : ''}
 						</Table.Cell>
 						<Table.Cell class="hidden text-right tabular-nums md:table-cell">
-							{ws.credit_idr > 0 ? money(ws.credit_idr, 'IDR') : ''}
+							{ws.credit > 0 ? amountText(ws.credit, ws.currency ?? 'IDR') : ''}
 						</Table.Cell>
 					{:else}
 						<Table.Cell class="hidden text-right tabular-nums md:table-cell">

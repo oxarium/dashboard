@@ -458,6 +458,13 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			key: 'b'
 		},
 		{
+			id: 'admin-approvals',
+			icon: 'stamp',
+			label: m.admin_approvals(),
+			href: to.adminApprovals(),
+			key: 'v'
+		},
+		{
 			id: 'admin-payments',
 			icon: 'credit-card',
 			label: m.nav_payments(),
