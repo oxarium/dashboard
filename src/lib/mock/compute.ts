@@ -1144,6 +1144,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/environments/:environment/deployments',
 		(ctx) => {
 			const { env, project, state } = scope(ctx, 'developer');
+			// A deployment starts a project: on Free, not a third one (checked when it is created).
+			freeActiveLimit(ctx.db, project);
 			const source = (ctx.body.source ?? {}) as Record<string, unknown>;
 			const actor = actorOf(ctx.principal!);
 			const rand = random(Date.now() % 100_000);

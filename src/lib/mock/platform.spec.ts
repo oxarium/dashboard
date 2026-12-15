@@ -164,6 +164,16 @@ describe('mock platform billing', () => {
 		expect(refused.body.code).toBe('free_active_limit');
 		expect(refused.body.detail).toContain('Acme / Storefront');
 		expect(refused.body.detail).toContain('Acme / Checkout');
+		// A deployment would start it too, and is refused the same way.
+		const deploy = await call(
+			db,
+			'POST',
+			`/v1/environments/${search[0].environment_id}/deployments`,
+			{
+				source: { type: 'image', services: [] }
+			}
+		);
+		expect(deploy.body.code).toBe('free_active_limit');
 		// A project that already runs is never refused.
 		const storefront = services('Storefront');
 		expect((await act(storefront[0], 'pause')).status).toBe(200);
