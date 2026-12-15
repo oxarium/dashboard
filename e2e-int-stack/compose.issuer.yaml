@@ -1,0 +1,65 @@
+# A certificate authority and a DNS the walk controls, on the int stack, so a custom domain can
+# get a real certificate there (`features.walk.ts`). Added to the dashboard's overlay:
+#
+#   INT_ISSUER_DIR=$PWD/e2e-int-stack PEBBLE_CA=<file> \
+#     INT_COMPOSE_EXTRA=$PWD/e2e-int-stack/compose.dashboard.yaml:$PWD/e2e-int-stack/compose.issuer.yaml
+#
+# - pebble: Let's Encrypt's test CA, with real HTTP-01 validation on port 80 of the name's address.
+# - challtestsrv: Pebble's DNS. Every name is the edge node, where the HTTP router answers the
+#   challenge; the walk adds a CAA record or another address for the names that must fail.
+# - doh: the backend's resolver (doh.mjs): the walk says which records exist.
+# PEBBLE_CA is Pebble's root certificate, copied out of its image first:
+#   docker create --name ca <pebble image> && docker cp ca:/test/certs/pebble.minica.pem <file>
+services:
+  backend:
+    # The stack starts its services by name: these three come up with the backend.
+    depends_on: [pebble, doh]
+    environment:
+      ACME_DIRECTORY_URL: https://pebble:14000/dir
+      ACME_CA_FILE: /acme/pebble.minica.pem
+      DNS_RESOLVER_URL: http://doh:8053/dns-query
+      OUTBOUND_ALLOW_HOSTS: xendit:9101,doh:8053,pebble:14000
+    volumes:
+      - ${PEBBLE_CA:?Pebble's root certificate (a file)}:/acme/pebble.minica.pem:ro
+
+  pebble:
+    image: ghcr.io/letsencrypt/pebble@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef
+    command: ['-config', '/pebble.json', '-dnsserver', '${INT_NET_PREFIX:-172.30.158}.42:8053']
+    environment:
+      PEBBLE_VA_NOSLEEP: '1'
+      PEBBLE_WFE_NONCEREJECT: '0'
+    depends_on: [challtestsrv]
+    networks: { default: { ipv4_address: '${INT_NET_PREFIX:-172.30.158}.41' } }
+    volumes:
+      - ${INT_ISSUER_DIR:?this directory}/pebble.json:/pebble.json:ro
+
+  challtestsrv:
+    image: ghcr.io/letsencrypt/pebble-challtestsrv@sha256:0152c8cb506e2ecba2900ed47d23932e27e3e6575a7d2c8ef93c7719ee3dea4c
+    command:
+      - -defaultIPv4
+      - ${INT_NET_PREFIX:-172.30.158}.26
+      - -defaultIPv6
+      - ''
+      - -http01
+      - ''
+      - -https01
+      - ''
+      - -tlsalpn01
+      - ''
+      - -doh
+      - ''
+    networks: { default: { ipv4_address: '${INT_NET_PREFIX:-172.30.158}.42' } }
+    ports:
+      - '127.0.0.1:${INT_CHALLTESTSRV_PORT:-5595}:8055'
+
+  doh:
+    image: node:22-alpine@${INT_NODE_IMAGE_DIGEST:-sha256:0000000000000000000000000000000000000000000000000000000000000000}
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    command: ['node', '/doh.mjs']
+    networks: { default: { ipv4_address: '${INT_NET_PREFIX:-172.30.158}.43' } }
+    ports:
+      - '127.0.0.1:${INT_DOH_PORT:-5594}:8053'
+    volumes:
+      - ${INT_ISSUER_DIR:?this directory}/doh.mjs:/doh.mjs:ro
