@@ -197,11 +197,11 @@ test('operators review manual transfers: the proof, then approve or reject', asy
 	await expect(page.getByText(/^\$10(\.00)? from Nordlys Studio is approved\.$/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
 
-	// Rejecting needs a reason.
+	// Rejecting needs a reason. The Telegram message's Reject button opens the dialog at once.
 	await page.goto('/admin/approvals');
 	await expect(rows).toHaveCount(1);
 	await rows.getByRole('link', { name: 'Renewal' }).click();
-	await page.getByRole('button', { name: 'Reject' }).click();
+	await page.goto(page.url() + '?review=reject');
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('button', { name: 'Reject' })).toBeDisabled();
 	await dialog.getByLabel('Reason (kept in the audit log)').fill('No transfer in the account');

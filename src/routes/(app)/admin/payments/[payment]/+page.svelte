@@ -44,6 +44,18 @@
 
 	let approving = $state(false);
 	let rejecting = $state(false);
+
+	// The Telegram message's Approve and Reject buttons link here with `?review=approve|reject`:
+	// the matching dialog opens once, and still needs the operator's confirmation.
+	let prefilled = false;
+	$effect(() => {
+		if (prefilled || !payment) return;
+		prefilled = true;
+		if (!payment.review) return;
+		const asked = page.url.searchParams.get('review');
+		if (asked === 'approve') approving = true;
+		else if (asked === 'reject') rejecting = true;
+	});
 </script>
 
 <PageHeader
