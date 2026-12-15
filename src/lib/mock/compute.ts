@@ -40,6 +40,7 @@ import {
 	type Handler
 } from './context';
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
+import { planNameOf } from './platform';
 
 const SEC = 1_000;
 const MIN = 60 * SEC;
@@ -870,6 +871,41 @@ function buildLogs(item: Deployment): LogLine[] {
 
 // ------------------------------------------------------------------ routes
 
+/** prd.md "Cloud plans": an account runs at most this many Free projects at once. */
+const FREE_ACTIVE_PROJECTS = 2;
+
+/** A project runs while a deployed service of it with instances is not paused. */
+const runsNow = (db: MockDb, project: MockProject) =>
+	(db.compute?.[project.id]?.runtimes ?? []).some(
+		(r) => r.deployment_id !== null && r.replicas > 0 && r.status !== 'paused'
+	);
+
+/**
+ * compute.md "Plan limits", Free safety: starting one more Free project than the account may
+ * run is `409 free_active_limit`, whose `detail` names the running ones. A project already
+ * running is never refused, and Pro workspaces do not count. Cloud only.
+ */
+function freeActiveLimit(db: MockDb, project: MockProject): void {
+	if (!db.cloud || planNameOf(db, project.workspace_id) !== 'free' || runsNow(db, project)) return;
+	const owner = db.memberships.find(
+		(m) => m.workspace_id === project.workspace_id && m.role === 'owner'
+	)?.account_id;
+	const owned = db.memberships
+		.filter((m) => m.account_id === owner && m.role === 'owner')
+		.map((m) => m.workspace_id)
+		.filter((id) => planNameOf(db, id) === 'free');
+	const running = db.projects.filter(
+		(p) => owned.includes(p.workspace_id) && p.id !== project.id && runsNow(db, p)
+	);
+	if (running.length < FREE_ACTIVE_PROJECTS) return;
+	const names = running.map(
+		(p) => `${db.workspaces.find((w) => w.id === p.workspace_id)?.name} / ${p.name}`
+	);
+	throw new Problem(409, 'free_active_limit', undefined, {
+		detail: `Running now: ${names.join(', ')}`
+	});
+}
+
 function scope(ctx: Ctx, min: 'viewer' | 'developer' | 'admin' = 'viewer') {
 	const { env, project } = environmentById(ctx, ctx.params.environment ?? '');
 	requireRole(ctx, project.workspace_id, min);
@@ -1348,6 +1384,54 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				}));
 			}
 			return empty();
+		}
+	],
+	[
+		// compute.md "Plan limits": a paused service keeps its settings; visits do not wake it.
+		'POST',
+		'/v1/environments/:environment/services/:service/pause',
+		(ctx) => {
+			const { env, state } = scope(ctx, 'developer');
+			const runtime = state.runtimes.find(
+				(r) => r.environment_id === env.id && r.service_id === ctx.params.service
+			);
+			if (!runtime) return fail(404, 'not_found');
+			if (!runtime.deployment_id) return fail(409, 'conflict');
+			Object.assign(runtime, {
+				status: 'paused',
+				status_message: null,
+				instances: [],
+				pause_at: null,
+				paused_at: now()
+			});
+			return json(200, runtime);
+		}
+	],
+	[
+		'POST',
+		'/v1/environments/:environment/services/:service/resume',
+		(ctx) => {
+			const { env, project, state } = scope(ctx, 'developer');
+			const runtime = state.runtimes.find(
+				(r) => r.environment_id === env.id && r.service_id === ctx.params.service
+			);
+			if (!runtime) return fail(404, 'not_found');
+			if (runtime.status === 'paused') {
+				freeActiveLimit(ctx.db, project);
+				const used = Math.round(runtime.resources.memory_bytes * 0.3);
+				const cron = runtime.kind === 'cron';
+				runtime.status = cron ? 'scheduled' : 'starting';
+				runtime.instances = cron
+					? []
+					: Array.from({ length: Math.max(1, runtime.replicas) }, () => ({
+							...instance(runtime.deployment_id!, used, 0),
+							state: 'starting' as const,
+							healthy: null
+						}));
+			}
+			// Resuming also ends a notice that the service is about to be paused.
+			Object.assign(runtime, { pause_at: null, paused_at: null });
+			return json(200, runtime);
 		}
 	],
 	[

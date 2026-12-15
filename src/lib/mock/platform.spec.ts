@@ -136,6 +136,44 @@ describe('mock platform billing', () => {
 		expect(renamed.body).toMatchObject({ name: 'Toko Dua', currency: 'IDR' });
 	});
 
+	it('lets an account run two Free projects, and a third once one is paused', async () => {
+		const db = cloudDb();
+		as(db, 'Rani');
+		const acme = db.workspaces[0].id;
+		const services = (name: string) => {
+			const project = db.projects.find((p) => p.name === name)!;
+			return db.compute![project.id].runtimes.filter((r) => r.deployment_id !== null);
+		};
+		const act = (runtime: { environment_id: string; service_id: string }, what: string) =>
+			call(
+				db,
+				'POST',
+				`/v1/environments/${runtime.environment_id}/services/${runtime.service_id}/${what}`
+			);
+		const search = services('Search');
+		for (const runtime of search) expect((await act(runtime, 'pause')).body.status).toBe('paused');
+
+		// On Pro nothing is counted: a paused service resumes.
+		expect((await act(search[0], 'resume')).status).toBe(200);
+		expect((await act(search[0], 'pause')).status).toBe(200);
+
+		// On Free, Storefront and Checkout run: Search is the third and is refused, with their names.
+		db.platform!.periods[acme] = [{ plan: 'free', starts_at: db.workspaces[0].created_at }];
+		const refused = await act(search[0], 'resume');
+		expect(refused.status).toBe(409);
+		expect(refused.body.code).toBe('free_active_limit');
+		expect(refused.body.detail).toContain('Acme / Storefront');
+		expect(refused.body.detail).toContain('Acme / Checkout');
+		// A project that already runs is never refused.
+		const storefront = services('Storefront');
+		expect((await act(storefront[0], 'pause')).status).toBe(200);
+		expect((await act(storefront[0], 'resume')).status).toBe(200);
+
+		// Pausing everything of one of the two frees its place.
+		for (const runtime of services('Checkout')) await act(runtime, 'pause');
+		expect((await act(search[0], 'resume')).status).toBe(200);
+	});
+
 	it('meters usage, prices it on the plan and keeps the invoices', async () => {
 		const db = demoDb();
 		const ws = db.workspaces[0].id;

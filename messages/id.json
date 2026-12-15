@@ -2721,5 +2721,13 @@
 	"pay_awaiting_review": "Menunggu verifikasi",
 	"pay_rejected": "Tidak diterima",
 	"pay_new_code": "Minta rincian transfer baru",
-	"compute_status_paused": "Dijeda"
+	"compute_status_paused": "Dijeda",
+	"compute_pause": "Jeda",
+	"compute_resume": "Lanjutkan",
+	"compute_paused": "{name} dijeda",
+	"compute_resumed": "{name} sedang dimulai",
+	"compute_pause_confirm_title": "Jeda {name}?",
+	"compute_pause_confirm_body": "Kunjungan mendapat galat sampai Anda melanjutkannya. Pengaturan dan datanya tetap ada.",
+	"compute_pause_notice": "Berhari-hari tanpa permintaan: dijeda pada {date}",
+	"compute_keep_running": "Tetap jalankan"
 }

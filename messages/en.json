@@ -2721,5 +2721,13 @@
 	"pay_awaiting_review": "Waiting for verification",
 	"pay_rejected": "Not accepted",
 	"pay_new_code": "Get new transfer details",
-	"compute_status_paused": "Paused"
+	"compute_status_paused": "Paused",
+	"compute_pause": "Pause",
+	"compute_resume": "Resume",
+	"compute_paused": "{name} is paused",
+	"compute_resumed": "{name} is starting",
+	"compute_pause_confirm_title": "Pause {name}?",
+	"compute_pause_confirm_body": "Visits get an error until you resume it. Its settings and data stay.",
+	"compute_pause_notice": "No requests for days: pauses on {date}",
+	"compute_keep_running": "Keep running"
 }

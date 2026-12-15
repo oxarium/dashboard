@@ -247,6 +247,33 @@ export async function restart(environmentId: string, serviceIds?: string[]): Pro
 	);
 }
 
+const service = (environmentId: string, serviceId: string) => ({
+	params: { path: { environment_id: environmentId, service_id: serviceId } }
+});
+
+/** Pauses a deployed service: its settings stay, and visits do not wake it. */
+export function pauseService(environmentId: string, serviceId: string): Promise<ServiceRuntime> {
+	return unwrap(
+		draftApi.POST(
+			'/v1/environments/{environment_id}/services/{service_id}/pause',
+			service(environmentId, serviceId)
+		)
+	);
+}
+
+/**
+ * Resumes a paused service, or ends the notice that it is about to be paused. On Free it is
+ * `409 free_active_limit` while the account already runs its two projects.
+ */
+export function resumeService(environmentId: string, serviceId: string): Promise<ServiceRuntime> {
+	return unwrap(
+		draftApi.POST(
+			'/v1/environments/{environment_id}/services/{service_id}/resume',
+			service(environmentId, serviceId)
+		)
+	);
+}
+
 /** `held`: a production change by a token waits for approval; people get the change at once. */
 export async function updateRuntime(
 	environmentId: string,

@@ -421,3 +421,23 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 	await expect(page.getByRole('region', { name: 'oxarium-acme' })).toBeVisible();
 	expect(problems).toEqual([]);
 });
+
+test('compute: a service is paused and resumed', async ({ page }) => {
+	await openProject(page, 'Storefront');
+	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	const worker = items(page, 'Services').filter({ hasText: 'worker' });
+	await expect(worker).toContainText('Running');
+
+	// Pausing takes it off the air, so it asks first.
+	await worker.getByRole('button', { name: 'Actions: worker' }).click();
+	await page.getByRole('menuitem', { name: 'Pause' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await expect(dialog).toContainText('Pause worker?');
+	await dialog.getByRole('button', { name: 'Pause' }).click();
+	await expect(worker).toContainText('Paused');
+	// The way back is in view, not in a menu.
+	await expect(worker.getByRole('button', { name: 'Actions: worker' })).toHaveCount(0);
+	await worker.getByRole('button', { name: 'Resume: worker' }).click();
+	await expect(worker).toContainText(/Starting|Running/);
+	await expect(worker.getByRole('button', { name: 'Resume: worker' })).toHaveCount(0);
+});

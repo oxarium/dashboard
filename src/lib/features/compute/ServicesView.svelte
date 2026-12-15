@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -11,13 +12,21 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { dateTime } from '#lib/i18n/format.js';
+	import { dateTime, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { computeKeys, restart, runNow, servicesQuery, type ServiceRuntime } from './api';
+	import {
+		computeKeys,
+		pauseService,
+		restart,
+		resumeService,
+		runNow,
+		servicesQuery,
+		type ServiceRuntime
+	} from './api';
 	import ScaleDialog from './ScaleDialog.svelte';
 	import {
 		idleDuration,
@@ -69,6 +78,33 @@
 			else toast.success(m.compute_run_started({ name: service.service_name }));
 			await refresh();
 		} catch (error) {
+			toastFailure(error);
+		} finally {
+			busy = null;
+		}
+	}
+
+	// Pausing takes a service off the air until someone resumes it, so it asks first.
+	let pausing = $state<ServiceRuntime | null>(null);
+	let pauseOpen = $state(false);
+	async function pause() {
+		const service = pausing;
+		if (!service) return;
+		await pauseService(environmentId, service.service_id);
+		toast.success(m.compute_paused({ name: service.service_name }));
+		await refresh();
+	}
+
+	/** Resumes a paused service, or keeps one running that was about to be paused. */
+	async function resume(service: ServiceRuntime) {
+		busy = service.service_id;
+		try {
+			await resumeService(environmentId, service.service_id);
+			if (service.status === 'paused')
+				toast.success(m.compute_resumed({ name: service.service_name }));
+			await refresh();
+		} catch (error) {
+			// On Free, a third running project is refused: the sentence says to pause one first.
 			toastFailure(error);
 		} finally {
 			busy = null;
@@ -133,6 +169,23 @@
 				>
 					{#if problem}
 						<p class="min-w-0 text-danger-text xl:flex-1">{problem}</p>
+					{:else if service.pause_at && service.status !== 'paused'}
+						<!-- Free: no request for days. It is paused then unless someone keeps it. -->
+						<p class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 xl:flex-1" role="status">
+							<span class="text-warning-text">
+								{m.compute_pause_notice({ date: shortDate(service.pause_at) })}
+							</span>
+							{#if developer}
+								<Button
+									size="sm"
+									variant="outline"
+									disabled={busy !== null}
+									onclick={() => resume(service)}
+								>
+									{m.compute_keep_running()}
+								</Button>
+							{/if}
+						</p>
 					{:else if service.url}
 						<div class="flex min-w-0 items-center gap-0.5 xl:flex-1">
 							<a
@@ -174,6 +227,14 @@
 											<RelativeTime iso={service.last_run.started_at} class="text-gray-11" />
 										{/if}
 									</dd>
+								</div>
+							{/if}
+						{:else if service.status === 'paused'}
+							<!-- Paused: nothing runs, so the one thing to say is since when. -->
+							{#if service.paused_at}
+								<div class="text-gray-11">
+									<dt class="sr-only">{m.compute_status_paused()}</dt>
+									<dd class="whitespace-nowrap"><RelativeTime iso={service.paused_at} /></dd>
 								</div>
 							{/if}
 						{:else if service.deployment_id}
@@ -231,7 +292,18 @@
 					view={serviceStatusView(service.status)}
 					class={service.status === 'running' ? undefined : 'xl:w-24'}
 				/>
-				{#if developer && service.deployment_id}
+				{#if developer && service.status === 'paused'}
+					<!-- The one thing to do with a paused service is in view, not in a menu. -->
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={busy !== null}
+						onclick={() => resume(service)}
+						aria-label="{m.compute_resume()}: {service.service_name}"
+					>
+						{m.compute_resume()}
+					</Button>
+				{:else if developer && service.deployment_id}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
@@ -266,6 +338,15 @@
 									{m.compute_scale()}
 								</DropdownMenu.Item>
 							{/if}
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item
+								onSelect={() => {
+									pausing = service;
+									pauseOpen = true;
+								}}
+							>
+								{m.compute_pause()}
+							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{:else}
@@ -277,3 +358,11 @@
 {/if}
 
 <ScaleDialog bind:open={scaleOpen} runtime={scaling} />
+<ConfirmDialog
+	bind:open={pauseOpen}
+	title={pausing ? m.compute_pause_confirm_title({ name: pausing.service_name }) : ''}
+	description={m.compute_pause_confirm_body()}
+	confirmLabel={m.compute_pause()}
+	tone="default"
+	onConfirm={pause}
+/>
