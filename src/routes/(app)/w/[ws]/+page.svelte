@@ -2,13 +2,12 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
-	import Monogram from '#lib/components/common/Monogram.svelte';
-	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
 	import CreateProjectDialog from '#lib/features/projects/CreateProjectDialog.svelte';
+	import ProjectCard from '#lib/features/projects/ProjectCard.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { now as clockNow } from '#lib/components/common/now.svelte.js';
@@ -67,6 +66,17 @@
 								? m.stat_visitor()
 								: m.stat_visitors()
 				};
+	/** The same number on a project's card: the header already said "in 30 days". */
+	const inCard = (figure: Figure) => ({
+		id: figure.of,
+		value: said(figure).value,
+		word:
+			figure.of === 'users'
+				? said(figure).word
+				: figure.of === 'visitors'
+					? m.analytics_visitors().toLowerCase()
+					: ''
+	});
 	const leadsTo = (figure: Figure): ResolvedPathname | undefined =>
 		figure.of === 'users' && shell.has('auth')
 			? to.workspaceAuth(ws.slug)
@@ -156,7 +166,7 @@
 	{#if shell.has('projects')}
 		<section aria-labelledby="overview-projects" class="min-w-0">
 			<div class="mb-3 flex min-h-7 items-center gap-3">
-				<h2 id="overview-projects" class="text-sm font-medium">{m.nav_projects()}</h2>
+				<h2 id="overview-projects" class="text-[15px] font-semibold">{m.nav_projects()}</h2>
 				{#if list.length > SHOWN}
 					<Button variant="ghost" size="sm" class="ml-auto" href={to.projects(ws.slug)}>
 						{m.overview_all_projects()}
@@ -166,7 +176,7 @@
 			</div>
 			{#if projects.isPending}
 				<div class="grid gap-3 sm:grid-cols-2" aria-busy="true">
-					<Skeleton class="h-10" /><Skeleton class="h-10" />
+					<Skeleton class="h-28" /><Skeleton class="h-28" />
 				</div>
 			{:else if projects.isError}
 				<QueryError error={projects.error} retry={() => projects.refetch()} />
@@ -179,51 +189,15 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<ul class="grid gap-x-8 gap-y-4 sm:grid-cols-2" aria-labelledby="overview-projects">
+				<ul class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-labelledby="overview-projects">
 					{#each list.slice(0, SHOWN) as project (project.id)}
-						{@const count = waitingIn[project.id] ?? 0}
-						{@const figures = projectFigures(lines[project.id])}
-						<li>
-							<a
-								href={to.project(ws.slug, project.id)}
-								class="flex items-center gap-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								<Monogram name={project.name} seed={project.id} class="size-10 text-base" />
-								<span class="grid min-w-0 flex-1 gap-0.5">
-									<span class="flex min-w-0 items-center gap-2">
-										<span class="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-										{#if count > 0}
-											<span class="flex shrink-0 items-center gap-1.5 text-[13px]">
-												<span class="dot text-amber" aria-hidden="true"></span>
-												{m.overview_waiting_count({ count })}
-											</span>
-										{/if}
-									</span>
-									<span class="truncate text-[13px] text-gray-11">
-										<span class="mr-2 font-mono text-[13px]">{project.slug}</span>
-										<RelativeTime iso={project.updated_at} />
-									</span>
-								</span>
-								{#if figures.length > 0}
-									<span
-										class="flex shrink-0 gap-3 text-[13px] text-gray-11 max-sm:hidden"
-										data-testid="project-numbers"
-									>
-										{#each figures as figure (figure.of)}
-											{@const fact = said(figure)}
-											<span>
-												<span class="text-foreground">{fact.value}</span>
-												{figure.of === 'users'
-													? fact.word
-													: figure.of === 'visitors'
-														? m.analytics_visitors().toLowerCase()
-														: ''}
-											</span>
-										{/each}
-									</span>
-								{/if}
-							</a>
-						</li>
+						<ProjectCard
+							{project}
+							href={to.project(ws.slug, project.id)}
+							waiting={waitingIn[project.id] ?? 0}
+							firing={lines[project.id]?.firing_alerts ?? 0}
+							figures={projectFigures(lines[project.id]).map(inCard)}
+						/>
 					{/each}
 				</ul>
 			{/if}
