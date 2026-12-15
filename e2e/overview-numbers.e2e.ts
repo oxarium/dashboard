@@ -24,14 +24,17 @@ async function openOverview(page: Page, locale: Locale, ageHours: string | null)
 		},
 		[locale, ageHours] as const
 	);
-	const answer = page.waitForResponse(
-		(r) => /\/v1\/workspaces\/[^/]+\/summary/.test(r.url()) && r.status() === 200
-	);
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
-	const summary = (await (await answer).json()) as Summary;
 	await expect(page.locator('main h1')).toBeVisible();
-	return summary;
+	// The API answers inside the page (the mock), so the page is where to ask it.
+	return page.evaluate(async () => {
+		const list = (await (await fetch('/v1/workspaces')).json()) as {
+			data: { id: string; slug: string }[];
+		};
+		const id = list.data.find((workspace) => workspace.slug === 'acme')!.id;
+		return (await (await fetch(`/v1/workspaces/${id}/summary`)).json()) as Summary;
+	});
 }
 
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
