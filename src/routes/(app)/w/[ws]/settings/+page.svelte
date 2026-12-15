@@ -5,6 +5,7 @@
 	import type { MeResponse } from '#lib/api/types.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -62,11 +63,10 @@
 
 <PageHeader title={m.nav_settings()} />
 
-<div class="grid max-w-2xl gap-8">
-	<section aria-labelledby="workspace-general">
+<div class="grid max-w-2xl gap-4">
+	<Card title={m.settings_general()}>
 		<form bind:this={formEl} onsubmit={rename} novalidate>
-			<div class="grid gap-4 py-5">
-				<h2 id="workspace-general" class="text-sm font-medium">{m.settings_general()}</h2>
+			<div class="grid gap-4">
 				<FormError message={form.error} calm={form.calm} />
 				<Field id="workspace-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
@@ -88,33 +88,29 @@
 				</div>
 			</div>
 			{#if isOwner}
-				<div class="pt-4">
+				<div class="flex justify-end pt-4">
 					<Button type="submit" disabled={!dirty || form.pending}>
 						{form.pending ? m.state_saving() : m.action_save()}
 					</Button>
 				</div>
 			{/if}
 		</form>
-	</section>
+	</Card>
 
 	{#if shell.has('databases')}
 		<WorkspaceDatabaseSection />
 	{/if}
 
 	{#if isOwner}
-		<section aria-labelledby="workspace-danger">
-			<div class="flex flex-wrap items-center gap-4 py-5">
-				<div class="grid flex-1 gap-1">
-					<h2 id="workspace-danger" class="text-sm font-medium">
-						{m.workspace_delete_title()}
-					</h2>
-					<p class="text-sm text-gray-11">{m.workspace_delete_body()}</p>
-				</div>
+		<!-- What cannot be undone: the last card. -->
+		<Card title={m.workspace_delete_title()} danger>
+			<div class="flex flex-wrap items-center gap-4">
+				<p class="min-w-0 flex-1 text-sm text-gray-11">{m.workspace_delete_body()}</p>
 				<Button variant="destructive" onclick={() => (deleting = true)}>
 					{m.workspace_delete_action()}
 				</Button>
 			</div>
-		</section>
+		</Card>
 	{/if}
 </div>
 

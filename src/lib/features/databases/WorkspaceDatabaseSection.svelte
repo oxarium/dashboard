@@ -3,6 +3,7 @@
 	import { dbKeys } from './keys';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { WorkspaceDatabaseAccess } from '#lib/api/types.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -49,19 +50,19 @@
 	let editOpen = $state(false);
 </script>
 
-<section aria-labelledby="workspace-database">
-	<div class="grid gap-4 py-5">
-		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<h2 id="workspace-database" class="text-sm font-medium">{m.wsdb_title()}</h2>
-			{#if db}
+<Card title={m.wsdb_title()}>
+	{#snippet actions()}
+		{#if db}
+			<span class="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
 				<StatusBadge view={databaseStatusView(db.status)} />
 				<code class="font-mono text-[12.5px] text-gray-11">{db.ref}</code>
-				<Button variant="outline" size="sm" class="ml-auto" href={to.workspaceDatabase(ws.slug)}>
+				<Button variant="outline" size="sm" href={to.workspaceDatabase(ws.slug)}>
 					{m.wsdb_open()}
 				</Button>
-			{/if}
-		</div>
-
+			</span>
+		{/if}
+	{/snippet}
+	<div class="grid gap-4">
 		{#if database.isPending}
 			<RowsSkeleton rows={2} columns={3} />
 		{:else if database.isError}
@@ -142,6 +143,6 @@
 			</div>
 		{/if}
 	</div>
-</section>
+</Card>
 
 <GrantsDialog bind:open={editOpen} workspaceId={ws.id} access={editing} />
