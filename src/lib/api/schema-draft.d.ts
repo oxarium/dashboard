@@ -3784,6 +3784,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/databases/{database_id}/backups/{backup}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+                /** @description A backup's name (BackupList) */
+                backup: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare a download of a backup as a pg_dump (admin+; database.md "Retention by plan") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                    /** @description A backup's name (BackupList) */
+                    backup: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Preparing */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupDownload"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        /** The database's last 20 backup downloads (admin+), newest first; no links */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["BackupDownload"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/downloads/{download_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+                download_id: string;
+            };
+            cookie?: never;
+        };
+        /** A backup download (admin+); when ready, with a link valid one hour from this read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                    download_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupDownload"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/databases/{database_id}/restore": {
         parameters: {
             query?: never;
@@ -4530,6 +4661,602 @@ export interface paths {
                 422: components["responses"]["Problem"];
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every workspace (admin.md); q matches name, slug, owner email */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    q?: string;
+                    plan?: components["schemas"]["PlatformPlanName"];
+                    status?: components["schemas"]["AdminWorkspaceStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminWorkspacePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        /** A workspace with members, projects, invoices and compute (audited as admin.viewed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminWorkspaceDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every project; q matches name and ref */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    q?: string;
+                    workspace_id?: string;
+                    suspended?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProjectPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        /** A project with environments and compute (audited as admin.viewed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProjectDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/projects/{project_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a project: its routes answer 503, deployments and builds 409 (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminSuspendRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProject"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/projects/{project_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a suspended project (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminProject"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every console account; q matches email and name */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    q?: string;
+                    status?: "active" | "disabled";
+                    operator?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        /** An account with its workspaces and sessions (audited as admin.viewed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    account_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccountDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable an account: sessions end, tokens stop, sign-in answers 403 account_disabled (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    account_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminDisableAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccount"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable a disabled account (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    account_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminAccount"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/accounts/{account_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End every console session of an account (audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    account_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Signed out everywhere */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform invoices of every workspace; q matches number and workspace name */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    q?: string;
+                    workspace_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlatformInvoicePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform payments (prepaid periods, upgrades, credit) of every workspace */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    status?: "pending" | "paid" | "expired";
+                    kind?: "creation" | "renewal" | "upgrade" | "credit";
+                    workspace_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlatformPaymentPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/compute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every customer service and database with its size and nodes; q matches name, project ref, workspace name */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    q?: string;
+                    kind?: "service" | "database";
+                    workspace_id?: string;
+                    node_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminComputePage"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -10727,7 +11454,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -11471,7 +12198,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, node.requested, node.request_failed, node.released, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, node.requested, node.request_failed, node.released, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.backup_download_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -11915,6 +12642,32 @@ export interface components {
             finished_at: string;
             size_bytes: number;
         };
+        BackupDownload: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            database_id: string;
+            /** @description The backup's name */
+            backup: string;
+            /** @enum {string} */
+            status: "preparing" | "ready" | "failed" | "expired";
+            /** Format: int64 */
+            size_bytes: number | null;
+            /** @description ready only, and only from GET /downloads/{id}: a pg_dump -Fc file, link valid one hour */
+            url: string | null;
+            /** Format: date-time */
+            url_expires_at: string | null;
+            error: string | null;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            ready_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the dump is deleted (24 h after ready)
+             */
+            expires_at: string | null;
+        };
         BackupList: {
             data: components["schemas"]["Backup"][];
             /** @enum {string} */
@@ -12076,6 +12829,193 @@ export interface components {
             /** Format: uuid */
             instance_id: string | null;
             memory_bytes: number;
+        };
+        /**
+         * @description The prepaid states of platform-billing.md
+         * @enum {string}
+         */
+        AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended";
+        AdminRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        AdminWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            plan: components["schemas"]["PlatformPlanName"];
+            status: components["schemas"]["AdminWorkspaceStatus"];
+            owner: null | {
+                /** Format: uuid */
+                id: string;
+                email: string;
+                name: string;
+            };
+            members: number;
+            projects: number;
+            /** Format: date-time */
+            period_end: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminWorkspaceDetail: components["schemas"]["AdminWorkspace"] & {
+            members_list: {
+                /** Format: uuid */
+                account_id: string;
+                email: string;
+                name: string;
+                role: string;
+                disabled: boolean;
+            }[];
+            projects_list: components["schemas"]["AdminProject"][];
+            invoices: components["schemas"]["PlatformInvoice"][];
+            compute: components["schemas"]["AdminCompute"][];
+        };
+        AdminProject: {
+            /** Format: uuid */
+            id: string;
+            ref: string;
+            name: string;
+            workspace: components["schemas"]["AdminRef"];
+            environments: number;
+            services: number;
+            databases: number;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminProjectDetail: components["schemas"]["AdminProject"] & {
+            environments_list: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                kind: string;
+                /** Format: date-time */
+                suspended_at: string | null;
+            }[];
+            compute: components["schemas"]["AdminCompute"][];
+        };
+        AdminAccount: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            name: string;
+            operator: boolean;
+            mfa_enabled: boolean;
+            /** Format: date-time */
+            disabled_at: string | null;
+            workspaces: number;
+            /** Format: date-time */
+            last_seen_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminAccountDetail: components["schemas"]["AdminAccount"] & {
+            workspaces_list: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                role: string;
+            }[];
+            /** @description Active console sessions */
+            sessions: number;
+        };
+        AdminReasonRequest: {
+            reason: string;
+        };
+        AdminSuspendRequest: {
+            /** @description The project's ref */
+            confirm_name: string;
+            reason: string;
+        };
+        AdminDisableAccountRequest: {
+            /** @description The account's email */
+            confirm_name: string;
+            reason: string;
+        };
+        AdminPlatformPayment: {
+            /** Format: uuid */
+            id: string;
+            workspace: components["schemas"]["AdminRef"];
+            /** @enum {string} */
+            kind: "creation" | "renewal" | "upgrade" | "credit";
+            amount_idr: number;
+            /** @enum {string} */
+            status: "pending" | "paid" | "expired";
+            /** @description Paid for an item already paid; credited */
+            duplicate: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            paid_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        AdminPlatformInvoice: components["schemas"]["PlatformInvoice"] & {
+            workspace: components["schemas"]["AdminRef"];
+        };
+        AdminCompute: {
+            /** @enum {string} */
+            kind: "service" | "database";
+            /**
+             * Format: uuid
+             * @description The service in one environment (its runtime), or the database
+             */
+            id: string;
+            /** @description The service name */
+            name: string;
+            workspace: components["schemas"]["AdminRef"];
+            /** @description Null for a workspace database */
+            project: null | {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                ref: string;
+            };
+            environment: null | components["schemas"]["AdminRef"];
+            /** @description The catalog name of prd.md "Cloud plans" */
+            size: string | null;
+            cpu_millis: number | null;
+            memory_bytes: number | null;
+            status: string;
+            instances: {
+                /** Format: uuid */
+                id: string;
+                state: string;
+                node: {
+                    /** Format: uuid */
+                    id: string;
+                    hostname: string;
+                    pool: string;
+                };
+            }[];
+        };
+        AdminWorkspacePage: {
+            data: components["schemas"]["AdminWorkspace"][];
+            next_cursor: string | null;
+        };
+        AdminProjectPage: {
+            data: components["schemas"]["AdminProject"][];
+            next_cursor: string | null;
+        };
+        AdminAccountPage: {
+            data: components["schemas"]["AdminAccount"][];
+            next_cursor: string | null;
+        };
+        AdminPlatformInvoicePage: {
+            data: components["schemas"]["AdminPlatformInvoice"][];
+            next_cursor: string | null;
+        };
+        AdminPlatformPaymentPage: {
+            data: components["schemas"]["AdminPlatformPayment"][];
+            next_cursor: string | null;
+        };
+        AdminComputePage: {
+            data: components["schemas"]["AdminCompute"][];
+            next_cursor: string | null;
         };
         AdminDatabasePage: {
             data: components["schemas"]["AdminDatabase"][];
