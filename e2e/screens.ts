@@ -39,6 +39,7 @@ export const WORKSPACE = (workspace: string) => [
 	`${workspace}/alerts/channels`,
 	`${workspace}/plan`,
 	`${workspace}/usage`,
+	`${workspace}/integrations`,
 	`${workspace}/settings`,
 	`${workspace}/sign-in`,
 	`${workspace}/billing`,

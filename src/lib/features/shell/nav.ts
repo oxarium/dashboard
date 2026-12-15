@@ -78,13 +78,12 @@ const WORKSPACE_NAV: Definition[] = [
 		feature: 'members'
 	},
 	{
-		id: 'tokens',
-		icon: 'key-round',
-		key: 't',
-		label: m.nav_tokens,
-		href: to.tokens,
-		feature: 'tokens',
-		role: 'admin'
+		id: 'integrations',
+		icon: 'plug',
+		key: 'n',
+		label: m.nav_integrations,
+		href: to.integrations,
+		feature: 'compute'
 	},
 	{
 		id: 'workspace-usage',
@@ -224,6 +223,19 @@ export function workspaceNav(shell: Shell): NavItem[] {
 			? {
 					pages: databasePages((tab) => to.workspaceDatabase(ws.slug, tab)),
 					pagesLabel: m.db_tabs_label()
+				}
+			: {}),
+		// Settings holds what is set once: the workspace itself, and the tokens that act for it.
+		...(item.id === 'settings' && shell.has('tokens') && shell.can('admin')
+			? {
+					pages: [
+						{
+							id: 'settings-general',
+							label: m.settings_general(),
+							href: to.workspaceSettings(ws.slug)
+						},
+						{ id: 'tokens', label: m.nav_tokens(), href: to.tokens(ws.slug), key: 't' }
+					]
 				}
 			: {}),
 		...(item.id === 'alerts'

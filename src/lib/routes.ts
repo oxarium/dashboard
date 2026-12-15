@@ -28,6 +28,7 @@ export const to = {
 	workspaceBilling: (ws: string) => resolve('/(app)/w/[ws]/billing', { ws }),
 	workspacePlan: (ws: string) => resolve('/(app)/w/[ws]/plan', { ws }),
 	workspaceUsage: (ws: string) => resolve('/(app)/w/[ws]/usage', { ws }),
+	integrations: (ws: string) => resolve('/(app)/w/[ws]/integrations', { ws }),
 	ledgers: (ws: string) => resolve('/(app)/w/[ws]/ledgers', { ws }),
 	ledger: (ws: string, ledger: string) => resolve('/(app)/w/[ws]/ledgers/[ledger]', { ws, ledger }),
 	project: (ws: string, project: string) => resolve('/(app)/w/[ws]/p/[project]', { ws, project }),
