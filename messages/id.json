@@ -157,7 +157,6 @@
 	"admin_reject_what": "Pembayaran gagal; pembayar bisa memulai pembayaran baru.",
 	"admin_rejected": "{amount} dari {name} ditolak.",
 	"admin_resume": "Lanjutkan",
-	"admin_review_card": "Tinjauan",
 	"admin_search_compute": "Cari nama atau proyek",
 	"admin_search_invoices": "Cari nomor atau workspace",
 	"admin_search_projects": "Cari nama atau ref",

@@ -60,6 +60,12 @@
 			<StatePill {tone}>{label()}</StatePill>
 		{/if}
 	{/snippet}
+	{#snippet actions()}
+		{#if payment?.review}
+			<Button variant="destructive" onclick={() => (rejecting = true)}>{m.admin_reject()}</Button>
+			<Button onclick={() => (approving = true)}>{m.admin_approve()}</Button>
+		{/if}
+	{/snippet}
 </PageHeader>
 
 {#if query.isPending}
@@ -108,25 +114,17 @@
 
 		<Card title={m.admin_proof_card()}>
 			{#if payment.proof}
-				<ProofPanel
-					source={paymentProofPath(payment.id)}
-					reference={payment.reference ?? payment.id}
-				/>
+				<!-- The panel draws a rule above itself for billing's card; here it is the card's only content. -->
+				<div class="[&>div]:border-t-0 [&>div]:pt-0">
+					<ProofPanel
+						source={paymentProofPath(payment.id)}
+						reference={payment.reference ?? payment.id}
+					/>
+				</div>
 			{:else}
 				<p class="text-sm text-gray-11">{m.admin_no_proof()}</p>
 			{/if}
 		</Card>
-
-		{#if payment.review}
-			<Card title={m.admin_review_card()}>
-				<div class="flex flex-wrap items-center gap-2">
-					<Button size="sm" onclick={() => (approving = true)}>{m.admin_approve()}</Button>
-					<Button variant="destructive" size="sm" onclick={() => (rejecting = true)}>
-						{m.admin_reject()}
-					</Button>
-				</div>
-			</Card>
-		{/if}
 	</div>
 
 	<ConfirmDialog

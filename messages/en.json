@@ -157,7 +157,6 @@
 	"admin_reject_what": "The payment fails; the payer can start a new one.",
 	"admin_rejected": "{amount} from {name} is rejected.",
 	"admin_resume": "Resume",
-	"admin_review_card": "Review",
 	"admin_search_compute": "Search name or project",
 	"admin_search_invoices": "Search number or workspace",
 	"admin_search_projects": "Search name or ref",
