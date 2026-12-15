@@ -72,7 +72,7 @@ import {
 	markConfigStale,
 	tickCompute
 } from './compute';
-import { PILLAR_FEATURES, dropPillars, pillarRoutes } from './pillars';
+import { PILLAR_FEATURES, dropPillars, pillarRoutes, workspaceNumbers } from './pillars';
 import { summaryRoutes } from './summary';
 import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
@@ -545,6 +545,11 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.ws);
 			const { db } = ctx;
+			const { by_project, ...numbers } = workspaceNumbers(
+				db,
+				ws.id,
+				ctx.url.searchParams.get('range') === '7d' ? 7 : 30
+			);
 			return json(200, {
 				projects: db.projects.filter((p) => p.workspace_id === ws.id).length,
 				members: db.memberships.filter((m) => m.workspace_id === ws.id).length,
@@ -555,7 +560,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					(t) =>
 						t.workspace_id === ws.id && (!t.expires_at || Date.parse(t.expires_at) > Date.now())
 				).length,
-				firing_alerts: firingAlerts(db, ws.id)
+				firing_alerts: firingAlerts(db, ws.id),
+				...numbers,
+				// Per-project alert counts are not modelled: the workspace's count stands above.
+				by_project: by_project.map((line) => ({ ...line, firing_alerts: 0 }))
 			});
 		}
 	],

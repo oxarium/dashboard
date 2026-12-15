@@ -718,6 +718,94 @@ function analyticsView(
 }
 
 function analyticsSettings(projectId: string, state: MockPillars): AnalyticsSettings {
+/**
+ * The WS-06 parts of the workspace summary, as the backend builds them (insights.md "Workspace
+ * summary"): the workspace's users while sign-in is on, production revenue per currency over the
+ * last `days` days and the days before (largest first), and each project's production traffic.
+ * Billing numbers are as old as the last count (`as_of`).
+ */
+export function workspaceNumbers(db: MockDb, workspaceId: string, days: 7 | 30) {
+	const auth = workspaceAuthOf(db, workspaceId);
+	const edge = new Date().setHours(0, 0, 0, 0) + DAY;
+	const within = (from: number, to: number) => (iso: string | null) =>
+		iso !== null && Date.parse(iso) >= from && Date.parse(iso) < to;
+	const lines = workspaceProjects(db, workspaceId)
+		.slice()
+		.sort((a, b) => a.name.localeCompare(b.name))
+		.map((project) => {
+			const state = pillarsOf(db, project);
+			const production = db.environments.find(
+				(e) => e.project_id === project.id && e.kind === 'production'
+			);
+			const net = (from: number, to: number) =>
+				sum(
+					state.payments
+						.filter(
+							(p) =>
+								p.environment_id === production?.id &&
+								['paid', 'partially_refunded'].includes(p.status) &&
+								within(from, to)(p.paid_at)
+						)
+						.map((p) => p.amount - p.refunded_amount)
+				);
+			const amount = net(edge - days * DAY, edge);
+			const previous = net(edge - 2 * days * DAY, edge - days * DAY);
+			const traffic = production
+				? analyticsView(
+						state,
+						{ project: project.id, environment: production.id, slug: project.slug },
+						days === 7 ? '7d' : '30d'
+					).totals
+				: null;
+			return {
+				project,
+				users: state.users,
+				// A project with no paid volume has no currency of its own.
+				currency: amount !== 0 || previous !== 0 ? state.billing.currency : null,
+				amount,
+				previous,
+				visitors: traffic?.visitors ?? 0,
+				pageviews: traffic?.pageviews ?? 0
+			};
+		});
+	const people = lines.flatMap((line) => line.users);
+	const currencies = [...new Set(lines.flatMap((line) => line.currency ?? []))];
+	return {
+		range: days === 7 ? ('7d' as const) : ('30d' as const),
+		users: auth.enabled
+			? {
+					total: people.length,
+					new: people.filter((u) => within(edge - days * DAY, edge)(u.joined_at)).length,
+					active: people.filter((u) => within(edge - days * DAY, edge)(u.last_seen_at)).length
+				}
+			: null,
+		revenue: currencies
+			.map((currency) => {
+				const of = lines.filter((line) => line.currency === currency);
+				return {
+					currency,
+					amount: sum(of.map((line) => line.amount)),
+					previous: sum(of.map((line) => line.previous))
+				};
+			})
+			.sort((a, b) => b.amount - a.amount),
+		traffic: {
+			visitors: sum(lines.map((line) => line.visitors)),
+			pageviews: sum(lines.map((line) => line.pageviews))
+		},
+		as_of: countedAt('billing'),
+		by_project: lines.map((line) => ({
+			project_id: line.project.id,
+			name: line.project.name,
+			users: auth.enabled ? line.users.length : null,
+			revenue: line.amount,
+			currency: line.currency,
+			visitors: line.visitors,
+			pageviews: line.pageviews
+		}))
+	};
+}
+
 	return {
 		project_id: projectId,
 		enabled: state.analytics.enabled,
