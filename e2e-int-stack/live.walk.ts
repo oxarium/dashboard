@@ -23,6 +23,12 @@ const REGISTRY = process.env.INT_REGISTRY ?? 'http://127.0.0.1:5590';
 const XENDIT = process.env.INT_XENDIT ?? 'http://127.0.0.1:5593';
 const REPORT = process.env.WALK_REPORT ?? 'test-results/live-walk.json';
 const SHOTS = process.env.WALK_SHOTS ?? '';
+// The stack's certificate authority rig (`compose.issuer.yaml`): the resolver the backend asks,
+// and the DNS the authority asks.
+const DOH = process.env.INT_DOH ?? 'http://127.0.0.1:5594';
+const CA_DNS = process.env.INT_CHALLTESTSRV ?? 'http://127.0.0.1:5595';
+const COMPOSE = process.env.OXARIUM_INT_PROJECT ?? 'oxarium-int';
+const NET_PREFIX = process.env.INT_NET_PREFIX ?? '172.30.158';
 const STAMP = Date.now().toString(36);
 const NAME = `Live ${STAMP}`;
 const USERS = [`ana.${STAMP}@example.com`, `budi.${STAMP}@example.com`];
@@ -47,6 +53,8 @@ const made = {
 	userIds: [] as string[]
 };
 const timings: Record<string, number> = {};
+/** Answers of the real API that the mock must agree with, as they came. */
+const answers: Record<string, unknown> = {};
 
 test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ locale: 'en-US', ignoreHTTPSErrors: true });
@@ -57,7 +65,12 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const save = () =>
-	walk.save(REPORT, { features, timings, made: { ...made, userIds: made.userIds.length } });
+	walk.save(REPORT, {
+		features,
+		timings,
+		made: { ...made, userIds: made.userIds.length },
+		answers
+	});
 // After every part: a run that is cut short still leaves its rows.
 test.afterEach(save);
 test.afterAll(async () => {
@@ -741,6 +754,346 @@ test('workspace, alerts and servers with live nodes', async () => {
 	await shot('servers-node');
 	await page.goto('/servers');
 	await shot('servers');
+});
+
+type Domain = {
+	id: string;
+	hostname: string;
+	kind: string;
+	status: string;
+	status_message: string | null;
+	dns_records: { type: string; name: string; value: string; purpose: string; found: boolean }[];
+	certificate_expires_at: string | null;
+	checked_at: string | null;
+};
+
+/** Says what DNS holds for a name, to the resolver the backend asks. */
+const publish = (name: string, type: string, values: string[]) =>
+	fetch(`${DOH}/_int/records/${encodeURIComponent(name)}/${type}`, {
+		method: 'PUT',
+		body: JSON.stringify(values)
+	});
+
+/** SQL on the stack's own control-plane database: only to make a count look old. */
+const sql = (statement: string) =>
+	execFileSync(
+		'docker',
+		['exec', `${COMPOSE}-postgres-1`, 'psql', '-U', 'oxarium', '-d', 'oxarium', '-c', statement],
+		{ encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+	);
+
+test('a custom domain: its records, its certificate, and what the authority refuses', async () => {
+	test.skip(!features.includes('domains'), 'the stack has no certificate authority');
+	const names = {
+		good: `shop-${STAMP}.walk.test`,
+		wrong: `wrong-${STAMP}.walk.test`,
+		refused: `refused-${STAMP}.walk.test`,
+		caa: `caa-${STAMP}.walk.test`
+	};
+	const domainOf = async (hostname: string) =>
+		(await api<{ data: Domain[] }>(`/v1/environments/${made.envId}/domains`)).body.data.find(
+			(d) => d.hostname === hostname
+		)!;
+	const row = (hostname: string) =>
+		page
+			.getByRole('list', { name: 'Domains', exact: true })
+			.locator('> li')
+			.filter({ hasText: hostname });
+	const add = async (hostname: string) => {
+		await page.getByRole('button', { name: 'Add domain', exact: true }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByLabel('Domain').fill(hostname);
+		await dialog.getByRole('button', { name: 'Add domain', exact: true }).click();
+		await expect(dialog).toBeHidden();
+		await expect(row(hostname)).toBeVisible();
+	};
+	const check = (hostname: string) =>
+		row(hostname).getByRole('button', { name: 'Check now', exact: true }).click();
+	/** Creates the records the API asks for: the TXT record, and the CNAME unless `only` the TXT. */
+	const records = async (hostname: string, only?: 'ownership') => {
+		for (const record of (await domainOf(hostname)).dns_records)
+			if (record.type === 'TXT' || (record.type === 'CNAME' && !only))
+				await publish(record.name, record.type, [record.value]);
+	};
+	/** Presses "Check now" until the row says `status`; how many presses it took. */
+	const checkUntil = async (hostname: string, status: string) => {
+		for (let presses = 1; presses <= 3; presses++) {
+			await check(hostname);
+			try {
+				await expect(row(hostname)).toContainText(status, { timeout: 8_000 });
+				return presses;
+			} catch {
+				// One more press: a check may take one step at a time.
+			}
+		}
+		throw new Error(`${hostname} never said "${status}"`);
+	};
+
+	await screen(
+		'Compute',
+		'Domains (with a certificate authority)',
+		`${made.project}/env/production/compute/domains`
+	);
+	answers.domains_default = (
+		await api<{ data: Domain[] }>(`/v1/environments/${made.envId}/domains`)
+	).body.data;
+	await shot('domains-0-default');
+
+	await action('Domains', 'Add a domain: it waits for its TXT record', async () => {
+		await add(names.good);
+		await expect(row(names.good)).toContainText('Waiting for the TXT record');
+		await expect(row(names.good).getByRole('list')).toBeVisible();
+		answers.domain_pending_verification = await domainOf(names.good);
+		await shot('domains-1-pending-verification');
+	});
+	await action('Domains', 'The TXT record exists: it waits for DNS', async () => {
+		await records(names.good, 'ownership');
+		timings['presses to pending_dns'] = await checkUntil(names.good, 'Waiting for DNS');
+		answers.domain_pending_dns = await domainOf(names.good);
+		await shot('domains-2-pending-dns');
+	});
+	await action('Domains', 'A CNAME that points elsewhere: the row says what it sees', async () => {
+		await add(names.wrong);
+		await records(names.wrong, 'ownership');
+		await publish(names.wrong, 'CNAME', ['elsewhere.example.net']);
+		await check(names.wrong);
+		await expect(row(names.wrong)).toContainText('Waiting for DNS');
+		answers.domain_wrong_dns = await domainOf(names.wrong);
+		answers.domain_wrong_dns_row = await row(names.wrong).innerText();
+		await shot('domains-3-wrong-dns');
+	});
+	await action('Domains', 'The CNAME exists: the certificate is being issued', async () => {
+		await records(names.good);
+		timings['presses to issuing'] = await checkUntil(names.good, 'Issuing certificate');
+		await expect(row(names.good).getByRole('list')).toHaveCount(0);
+		answers.domain_issuing = await domainOf(names.good);
+		await shot('domains-4-issuing');
+	});
+	// Meanwhile two the authority will not serve: one whose address nothing answers on, and one
+	// whose CAA record names another authority.
+	await action('Domains', 'Two more domains the authority will refuse', async () => {
+		await fetch(`${CA_DNS}/add-a`, {
+			method: 'POST',
+			body: JSON.stringify({ host: `${names.refused}.`, addresses: [`${NET_PREFIX}.250`] })
+		});
+		await fetch(`${CA_DNS}/add-caa`, {
+			method: 'POST',
+			body: JSON.stringify({
+				host: `${names.caa}.`,
+				policies: [{ tag: 'issue', value: 'another-authority.example' }]
+			})
+		});
+		for (const hostname of [names.refused, names.caa]) {
+			await add(hostname);
+			await records(hostname);
+			timings[`presses to issuing (${hostname.split('-')[0]})`] = await checkUntil(
+				hostname,
+				'Issuing certificate'
+			);
+		}
+	});
+	await action('Domains', 'The certificate is issued: the row says until when', async () => {
+		const started = Date.now();
+		await expect(row(names.good)).toContainText('Active', { timeout: 600_000 });
+		timings['certificate issued'] = Math.round((Date.now() - started) / 1000);
+		await expect(row(names.good).getByTestId('certificate')).toHaveText(
+			/^Certificate until \S.*\d{4}$/
+		);
+		answers.domain_active = await domainOf(names.good);
+		await shot('domains-5-active');
+	});
+	await action('Domains', 'A refused certificate: why, and when to try again', async () => {
+		const started = Date.now();
+		await expect(row(names.refused)).toContainText('Failed', { timeout: 600_000 });
+		timings['certificate refused'] = Math.round((Date.now() - started) / 1000);
+		await expect(row(names.refused).locator('p')).toHaveText(
+			/The certificate authority did not issue the certificate\.\s+You can try again at \d{2}[:.]\d{2}\./
+		);
+		await expect(
+			row(names.refused).getByRole('button', { name: 'Try again', exact: true })
+		).toHaveCount(0);
+		const refused = await domainOf(names.refused);
+		answers.domain_failed = refused;
+		// Asking again within the hour: the API's own answer, for the mock to match.
+		const again = await page.evaluate(async (id) => {
+			const response = await fetch(`/v1/domains/${id}/verify`, {
+				method: 'POST',
+				credentials: 'include'
+			});
+			return {
+				status: response.status,
+				retry_after: response.headers.get('retry-after'),
+				body: (await response.json().catch(() => null)) as unknown
+			};
+		}, refused.id);
+		answers.domain_verify_again = again;
+		await shot('domains-6-refused');
+	});
+	await action('Domains', 'A CAA record that names another authority', async () => {
+		// The test authority may not read CAA records: the row then turns active, and the note says so.
+		await expect(row(names.caa)).toContainText(/Failed|Active/, { timeout: 600_000 });
+		answers.domain_caa = await domainOf(names.caa);
+		answers.domain_caa_row = await row(names.caa).innerText();
+		await shot('domains-7-caa');
+	});
+});
+
+type SenderDns = {
+	domain: string | null;
+	spf: { name: string; status: string; records: string[] } | null;
+	dmarc: { name: string; status: string; records: string[]; policy?: string | null } | null;
+};
+
+test('the sender domain: its SPF and DMARC records as DNS answers them', async () => {
+	const block = page.getByTestId('sender-dns');
+	const rows = block.locator('li[data-status]');
+	/** The API's answer to the next look, as the page asked for it. */
+	const answered = () =>
+		page.waitForResponse((r) => r.url().includes('/auth/sender/dns'), { timeout: 20_000 });
+	const again = async (key: string) => {
+		const next = answered();
+		await block.getByRole('button', { name: 'Check again', exact: true }).click();
+		const response = await next;
+		answers[key] = { status: response.status(), body: (await response.json()) as unknown };
+	};
+
+	const first = answered();
+	await screen('Auth', 'Workspace sign-in', `/w/${ws.slug}/sign-in`);
+	const seen = (await (await first).json()) as SenderDns;
+	answers.sender_dns_first = seen;
+	answers.sender = (await api<{ sender: unknown }>(`/v1/workspaces/${ws.id}/auth`)).body.sender;
+	const domain = seen.domain;
+	test.skip(!domain, 'the stack has no sender');
+
+	await action('Sender DNS', 'Nothing in DNS: both records are missing', async () => {
+		await expect(rows).toHaveCount(2);
+		await expect(rows.nth(0)).toHaveAttribute('data-status', 'missing');
+		await expect(rows.nth(1)).toHaveAttribute('data-status', 'missing');
+		await block.scrollIntoViewIfNeeded();
+		await shot('sender-dns-1-missing');
+	});
+	await action('Sender DNS', 'Both records exist: found, with their text', async () => {
+		await publish(domain!, 'TXT', [
+			'google-site-verification=walk',
+			'v=spf1 include:_spf.mail.example ~all'
+		]);
+		await publish(`_dmarc.${domain}`, 'TXT', [
+			`v=DMARC1; p=quarantine; rua=mailto:dmarc@${domain}`
+		]);
+		await again('sender_dns_found');
+		await expect(rows.nth(0)).toHaveAttribute('data-status', 'ok');
+		await expect(rows.nth(1)).toHaveAttribute('data-status', 'ok');
+		await expect(rows.nth(0)).toContainText('v=spf1 include:_spf.mail.example ~all');
+		await shot('sender-dns-2-found');
+	});
+	await action('Sender DNS', 'Two SPF records, one with markup: shown as text', async () => {
+		await publish(domain!, 'TXT', [
+			'v=spf1 -all',
+			"v=spf1 <img src=x onerror=document.title='pwned'> ~all"
+		]);
+		await again('sender_dns_two');
+		await expect(rows.nth(0)).toHaveAttribute('data-status', 'invalid');
+		await expect(rows.nth(0)).toContainText('<img src=x');
+		await expect(block.locator('img')).toHaveCount(0);
+		expect(await page.title()).not.toContain('pwned');
+		await shot('sender-dns-3-two-records');
+	});
+	await action(
+		'Sender DNS',
+		'A resolver that does not answer: could not be looked up',
+		async () => {
+			await fetch(`${DOH}/_int/fail/${encodeURIComponent(domain!)}`, { method: 'POST' });
+			await again('sender_dns_unknown');
+			await expect(rows.nth(0)).toHaveAttribute('data-status', 'unknown');
+			await shot('sender-dns-4-unknown');
+		}
+	);
+});
+
+test('numbers as of: the counts of users and revenue, and their age once behind', async () => {
+	type Analytics = {
+		numbers_as_of?: { auth: string | null; billing: string | null };
+		totals: Record<string, number | null>;
+		previous: Record<string, number | null>;
+		currency: string | null;
+	};
+	const analytics = `${made.project}/analytics`;
+	const ask = () => api<Analytics>(`/v1/projects/${made.projectId}/analytics?range=30d`);
+	// The job counts a workspace once an hour, a few at a pass: the first count is minutes away.
+	await action('Numbers', 'The users of the project are counted', async () => {
+		const counted = await until('first count of users', 300, ask, (a) =>
+			Boolean(a.body?.numbers_as_of?.auth)
+		);
+		answers.analytics_counted = {
+			numbers_as_of: counted.body.numbers_as_of,
+			totals: counted.body.totals,
+			previous: counted.body.previous,
+			currency: counted.body.currency
+		};
+	});
+	await screen('Analytics', 'Analytics (counts that keep up)', analytics);
+	await action('Numbers', 'A count that keeps up says nothing about its age', async () => {
+		await expect(page.locator('main dl').first()).toBeVisible();
+		await expect(page.getByTestId('numbers-as-of')).toHaveCount(0);
+		await shot('numbers-1-fresh');
+	});
+	await action('Numbers', 'Counts made hours ago say their age', async () => {
+		// The stack cannot wait hours: the stored time of the counts is moved back instead.
+		sql(
+			`UPDATE auth_numbers SET counted_at = now() - interval '5 hours' WHERE project_id = '${made.projectId}';` +
+				`UPDATE payer_numbers SET counted_at = now() - interval '3 days' WHERE environment_id = '${made.envId}';` +
+				`UPDATE billing_workspaces SET metered_at = now() - interval '3 days' WHERE workspace_id = '${ws.id}'`
+		);
+		const behind = await ask();
+		answers.analytics_behind = {
+			numbers_as_of: behind.body.numbers_as_of,
+			totals: behind.body.totals
+		};
+		await page.reload();
+		await expect(page.locator('main dl').first()).toBeVisible();
+		const ages = page.getByTestId('numbers-as-of');
+		await expect(ages).toContainText(/Users as of 5 hours ago/);
+		answers.analytics_behind_line = await ages.innerText();
+		await shot('numbers-2-behind');
+	});
+});
+
+test('the workspace summary: users, revenue and visitors, per project too', async () => {
+	const answer = page.waitForResponse(
+		(r) => /\/v1\/workspaces\/[^/]+\/summary/.test(r.url()) && r.status() === 200
+	);
+	await screen('Workspace', 'Overview (summary numbers)', `/w/${ws.slug}`);
+	type Summary = {
+		users: { total: number } | null;
+		revenue: { currency: string; amount: number }[] | null;
+		traffic: { visitors: number } | null;
+		as_of?: string | null;
+		by_project: { project_id: string; users: number | null; revenue: number | null }[];
+	};
+	const summary = (await (await answer).json()) as Summary;
+	answers.workspace_summary = summary;
+	answers.project_summary = (await api(`/v1/projects/${made.projectId}/summary`)).body;
+	await action('Summary', 'The workspace line says the users the API counted', async () => {
+		const users = page.locator('[data-fact="users"]');
+		if ((summary.users?.total ?? 0) > 0) {
+			await expect(users).toContainText(/users?$/);
+			expect((await users.locator('span').innerText()).replace(/\D/g, '')).toBe(
+				String(summary.users!.total)
+			);
+		} else await expect(users).toHaveCount(0);
+		answers.overview_facts = await page.locator('main header, main').first().innerText();
+		await shot('summary-1-overview');
+	});
+	await action(
+		'Summary',
+		'Revenue that is behind says its age, when revenue is shown',
+		async () => {
+			const shown = (summary.revenue ?? []).some((line) => line.amount > 0);
+			const age = page.getByTestId('numbers-as-of');
+			if (shown) await expect(age).toContainText(/Revenue as of 3 days ago/);
+			else await expect(age).toHaveCount(0);
+		}
+	);
 });
 
 test('report', () => {
