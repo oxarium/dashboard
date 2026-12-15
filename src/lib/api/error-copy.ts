@@ -31,7 +31,10 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	approval_invalid: m.error_approval_invalid,
 	rate_limited: m.error_rate_limited,
 	payload_too_large: m.error_payload_too_large,
-	internal: m.error_internal
+	internal: m.error_internal,
+	account_disabled: m.error_account_disabled,
+	account_is_operator: m.error_account_is_operator,
+	project_suspended: m.error_project_suspended
 };
 
 addErrorCopy(copy, {

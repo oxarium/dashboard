@@ -1,10 +1,8 @@
 // Admin console (`/v1/admin/*`, admin.md): every workspace's projects, accounts and compute.
 // Operators only; anyone else gets 404.
 import { draftApi, unwrap } from '#lib/api/client.js';
-import { addErrorCopy } from '#lib/api/errors.js';
 import { queryClient } from '#lib/api/query-client.js';
 import type { components } from '#lib/api/schema-draft.js';
-import { m } from '#lib/paraglide/messages.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
 type S = components['schemas'];
@@ -13,10 +11,6 @@ export type AdminProjectDetail = S['AdminProjectDetail'];
 export type AdminAccount = S['AdminAccount'];
 export type AdminAccountDetail = S['AdminAccountDetail'];
 export type AdminCompute = S['AdminCompute'];
-
-addErrorCopy({
-	account_is_operator: m.error_account_is_operator
-});
 
 export type ProjectFilters = { q?: string; suspended?: boolean };
 export type AccountFilters = { q?: string; status?: 'active' | 'disabled'; operator?: boolean };

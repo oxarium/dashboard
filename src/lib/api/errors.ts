@@ -101,7 +101,12 @@ export const CORE_CODES = [
 	'approval_invalid',
 	'rate_limited',
 	'payload_too_large',
-	'internal'
+	'internal',
+	// Admin console (admin.md): a disabled account signing in, a suspended project deploying,
+	// an operator someone tried to disable.
+	'account_disabled',
+	'account_is_operator',
+	'project_suspended'
 ] as const satisfies readonly ErrorCode[];
 
 // Always here: what to say when nothing could be loaded at all.
