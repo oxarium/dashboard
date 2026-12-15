@@ -3,6 +3,8 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
@@ -25,7 +27,6 @@
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
 	import type { ResolvedPathname } from '$app/types';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -120,7 +121,22 @@
 		Object.fromEntries((summary.data?.by_project ?? []).map((line) => [line.project_id, line]))
 	);
 	const behind = $derived(summary.data ? revenueAsOf(summary.data, clockNow.current) : null);
-	const SHOWN = 8;
+	// Every project of the workspace, found by name or slug and put in the chosen order.
+	let search = $state('');
+	let sort = $state('recent');
+	const SORTS: Record<string, () => string> = { recent: m.sort_recent, name: m.sort_name };
+	const shown = $derived.by(() => {
+		const term = search.trim().toLowerCase();
+		const found = term
+			? list.filter(
+					(project) =>
+						project.name.toLowerCase().includes(term) || project.slug.toLowerCase().includes(term)
+				)
+			: [...list];
+		return found.sort((a, b) =>
+			sort === 'name' ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)
+		);
+	});
 	// Beside the projects: the plan and its use, then what waits for an admin.
 	const plan = createQuery(() => planQuery(ws.id));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
@@ -166,13 +182,28 @@
 <div class={cn('grid items-start gap-8', aside && 'xl:grid-cols-[minmax(0,1fr)_20rem]')}>
 	{#if shell.has('projects')}
 		<section aria-labelledby="overview-projects" class="min-w-0">
-			<div class="mb-3 flex min-h-7 items-center gap-3">
-				<h2 id="overview-projects" class="text-[15px] font-semibold">{m.nav_projects()}</h2>
-				{#if list.length > SHOWN}
-					<Button variant="ghost" size="sm" class="ml-auto" href={to.projects(ws.slug)}>
-						{m.overview_all_projects()}
-						<ArrowRightIcon aria-hidden="true" />
-					</Button>
+			<div class="mb-3 flex min-h-8 flex-wrap items-center gap-2">
+				<h2 id="overview-projects" class="mr-auto text-[15px] font-semibold">
+					{m.nav_projects()}
+				</h2>
+				{#if list.length > 1}
+					<Input
+						type="search"
+						class="h-8 w-48"
+						aria-label={m.projects_search()}
+						placeholder={m.projects_search()}
+						bind:value={search}
+					/>
+					<Select.Root type="single" value={sort} onValueChange={(value) => (sort = value)}>
+						<Select.Trigger size="sm" aria-label={m.sort_label()} class="min-w-40">
+							{SORTS[sort]?.()}
+						</Select.Trigger>
+						<Select.Content>
+							{#each Object.entries(SORTS) as [value, label] (value)}
+								<Select.Item {value} label={label()}>{label()}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
 				{/if}
 			</div>
 			{#if projects.isPending}
@@ -191,7 +222,7 @@
 				</EmptyState>
 			{:else}
 				<ul class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-labelledby="overview-projects">
-					{#each list.slice(0, SHOWN) as project (project.id)}
+					{#each shown as project (project.id)}
 						<ProjectCard
 							{project}
 							href={to.project(ws.slug, project.id)}
@@ -201,6 +232,21 @@
 						/>
 					{/each}
 				</ul>
+				{#if shown.length === 0}
+					<p class="py-3 text-sm text-gray-11">{m.projects_none_found()}</p>
+				{/if}
+				{#if projects.hasNextPage}
+					<div class="mt-3 flex justify-center">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={projects.isFetchingNextPage}
+							onclick={() => projects.fetchNextPage()}
+						>
+							{projects.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
+						</Button>
+					</div>
+				{/if}
 			{/if}
 		</section>
 		<CreateProjectDialog bind:open={creating} workspaceId={ws.id} workspaceSlug={ws.slug} />
