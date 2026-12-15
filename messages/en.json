@@ -2751,5 +2751,9 @@
 	"db_message_node_down_hosted": "A fault on our side stopped this database. Your data is kept.",
 	"db_message_image_pull_failed_hosted": "A fault on our side kept this database from starting.",
 	"db_message_unschedulable_hosted": "No room for it on our side right now. It starts as soon as there is.",
-	"signin_reason_unschedulable_hosted": "No room for the workspace database on our side right now. It is created as soon as there is."
+	"signin_reason_unschedulable_hosted": "No room for the workspace database on our side right now. It is created as soon as there is.",
+	"db_planned_move_hosted": "Planned move",
+	"db_planned_move_effect_hosted": "The data is copied first. Open connections are closed at the switch and your app has to reconnect.",
+	"db_planned_reason_drain_hosted": "maintenance on our side",
+	"db_progress_moving_hosted": "Being moved. Changes are locked until it's ready."
 }

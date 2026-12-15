@@ -95,7 +95,7 @@
 		<div class={fill ? 'border-b px-(--edge) py-3' : 'mb-4'}>
 			{#if isTransitional(db.status)}
 				<div class="grid gap-2" role="status" data-testid="db-progress">
-					<p class="text-sm">{progressText(db.status)}</p>
+					<p class="text-sm">{progressText(db.status, shell.cloud)}</p>
 					<div
 						class="h-1 overflow-hidden rounded-full bg-gray-4"
 						role="progressbar"

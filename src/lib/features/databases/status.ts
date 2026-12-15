@@ -88,14 +88,14 @@ export function statusMessageText(code: string | null | undefined, hosted = fals
 }
 
 /** Short progress line for the transitional states. */
-export function progressText(status: DatabaseStatus): string | null {
+export function progressText(status: DatabaseStatus, hosted = false): string | null {
 	switch (status) {
 		case 'provisioning':
 			return m.db_progress_provisioning();
 		case 'restoring':
 			return m.db_progress_restoring();
 		case 'moving':
-			return m.db_progress_moving();
+			return hosted ? m.db_progress_moving_hosted() : m.db_progress_moving();
 		case 'deleting':
 			return m.db_progress_deleting();
 		default:

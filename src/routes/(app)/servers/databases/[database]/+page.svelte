@@ -133,7 +133,7 @@
 		</p>
 	{/if}
 
-	<PlannedMaintenance {db} class="mb-6" />
+	<PlannedMaintenance {db} operator class="mb-6" />
 
 	<div class="grid gap-6 md:grid-cols-2">
 		<section aria-labelledby="placement">

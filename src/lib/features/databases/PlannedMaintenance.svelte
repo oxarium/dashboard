@@ -18,13 +18,18 @@
 	 */
 	let {
 		db,
+		operator = false,
 		class: className = ''
 	}: {
 		db: Pick<Database, 'id' | 'project_id' | 'workspace_id' | 'maintenance'>;
+		/** On the operator's own page: the servers are named. */
+		operator?: boolean;
 		class?: string;
 	} = $props();
 
 	const shell = useShell();
+	// A customer of the hosted edition does not run the servers; an operator's page names them.
+	const hosted = $derived(shell.cloud && !operator);
 	const work = $derived(db.maintenance);
 	let cancelOpen = $state(false);
 
@@ -44,7 +49,7 @@
 	>
 		<div class="grid min-w-0 flex-1 gap-1 text-sm">
 			<h2 id="planned-{db.id}" class="flex flex-wrap items-center gap-2 font-medium">
-				{plannedTitle(work)}
+				{plannedTitle(work, hosted)}
 				{#if work.urgent}
 					<span class="font-normal text-danger-text">
 						{m.db_planned_urgent()}
@@ -59,9 +64,9 @@
 					(<RelativeTime iso={work.starts_at} />)
 				{/if}
 			</p>
-			<p class="text-gray-11">{plannedEffect(work)}</p>
+			<p class="text-gray-11">{plannedEffect(work, hosted)}</p>
 			{#if work.reason}
-				<p class="text-gray-11">{m.db_planned_reason({ reason: plannedReason(work) })}</p>
+				<p class="text-gray-11">{m.db_planned_reason({ reason: plannedReason(work, hosted) })}</p>
 			{/if}
 		</div>
 		{#if shell.operator && !work.started}
@@ -73,7 +78,7 @@
 
 	<ConfirmDialog
 		bind:open={cancelOpen}
-		title={m.db_planned_cancel_title({ what: plannedTitle(work) })}
+		title={m.db_planned_cancel_title({ what: plannedTitle(work, hosted) })}
 		description={m.db_planned_cancel_body()}
 		confirmLabel={m.db_planned_cancel()}
 		tone="default"

@@ -80,23 +80,26 @@ export function localWindow(
 }
 
 /** "Planned restart", "Planned Postgres update", "Planned move". */
-export function plannedTitle(work: ScheduledMaintenance): string {
+/** `hosted`: the reader does not run the servers, so none is named (all-cloud-plans.md). */
+export function plannedTitle(work: ScheduledMaintenance, hosted = false): string {
 	switch (work.kind) {
 		case 'image_update':
 			return m.db_planned_image_update();
 		case 'move':
-			return m.db_planned_move();
+			return hosted ? m.db_planned_move_hosted() : m.db_planned_move();
 		default:
 			return m.db_planned_restart();
 	}
 }
 
 /** What the database's users notice while it runs. */
-export function plannedEffect(work: ScheduledMaintenance): string {
-	return work.kind === 'move' ? m.db_planned_move_effect() : m.db_planned_restart_effect();
+export function plannedEffect(work: ScheduledMaintenance, hosted = false): string {
+	if (work.kind !== 'move') return m.db_planned_restart_effect();
+	return hosted ? m.db_planned_move_effect_hosted() : m.db_planned_move_effect();
 }
 
 /** The operator's reason; a drain is said in words. */
-export function plannedReason(work: ScheduledMaintenance): string {
-	return work.reason === 'drain' ? m.db_planned_reason_drain() : work.reason;
+export function plannedReason(work: ScheduledMaintenance, hosted = false): string {
+	if (work.reason !== 'drain') return work.reason;
+	return hosted ? m.db_planned_reason_drain_hosted() : m.db_planned_reason_drain();
 }

@@ -2751,5 +2751,9 @@
 	"db_message_node_down_hosted": "Gangguan di sisi kami menghentikan database ini. Data Anda tetap tersimpan.",
 	"db_message_image_pull_failed_hosted": "Gangguan di sisi kami membuat database ini tidak bisa mulai.",
 	"db_message_unschedulable_hosted": "Belum ada tempat di sisi kami saat ini. Database mulai begitu ada tempat.",
-	"signin_reason_unschedulable_hosted": "Belum ada tempat untuk database workspace di sisi kami saat ini. Database dibuat begitu ada tempat."
+	"signin_reason_unschedulable_hosted": "Belum ada tempat untuk database workspace di sisi kami saat ini. Database dibuat begitu ada tempat.",
+	"db_planned_move_hosted": "Pemindahan terjadwal",
+	"db_planned_move_effect_hosted": "Data disalin lebih dulu. Koneksi yang terbuka ditutup saat peralihan dan aplikasi Anda harus terhubung kembali.",
+	"db_planned_reason_drain_hosted": "pemeliharaan di sisi kami",
+	"db_progress_moving_hosted": "Sedang dipindahkan. Perubahan dikunci sampai siap."
 }
