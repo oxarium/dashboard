@@ -2213,6 +2213,8 @@
 	"stat_members": "Members",
 	"stat_pending_approvals": "Pending approvals",
 	"stat_projects": "Projects",
+	"stat_visitor": "visitor in 30 days",
+	"stat_visitors": "visitors in 30 days",
 	"state_loading": "Loading…",
 	"state_saving": "Saving…",
 	"state_signing_in": "Signing in…",

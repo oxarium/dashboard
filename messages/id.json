@@ -2213,6 +2213,8 @@
 	"stat_members": "Anggota",
 	"stat_pending_approvals": "Menunggu persetujuan",
 	"stat_projects": "Project",
+	"stat_visitor": "pengunjung dalam 30 hari",
+	"stat_visitors": "pengunjung dalam 30 hari",
 	"state_loading": "Memuat…",
 	"state_saving": "Menyimpan…",
 	"state_signing_in": "Masuk…",

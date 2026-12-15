@@ -11,8 +11,15 @@
 	import CreateProjectDialog from '#lib/features/projects/CreateProjectDialog.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { now as clockNow } from '#lib/components/common/now.svelte.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
-	import { formatNumber } from '#lib/i18n/format.js';
+	import {
+		projectFigures,
+		revenueAsOf,
+		workspaceFigures,
+		type Figure
+	} from '#lib/features/workspace/numbers.js';
+	import { compactMoney, dateTime, formatNumber, relativeTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -45,40 +52,89 @@
 		return counts;
 	});
 
-	// Quiet facts under the title; each leads to its page.
+	/** A number of the summary as the vital line writes one: the figure, then its word. */
+	const said = (figure: Figure): { value: string; word: string } =>
+		figure.of === 'revenue'
+			? { value: compactMoney(figure.value, figure.currency), word: m.vital_revenue() }
+			: {
+					value: formatNumber(figure.value),
+					word:
+						figure.of === 'users'
+							? figure.value === 1
+								? m.vital_user()
+								: m.vital_users()
+							: figure.value === 1
+								? m.stat_visitor()
+								: m.stat_visitors()
+				};
+	const leadsTo = (figure: Figure): ResolvedPathname | undefined =>
+		figure.of === 'users' && shell.has('auth')
+			? to.workspaceAuth(ws.slug)
+			: figure.of === 'revenue' && shell.has('billing')
+				? to.workspaceBilling(ws.slug)
+				: undefined;
+
+	// Quiet facts under the title; each leads to its page when it has one.
 	const facts = $derived.by(() => {
 		const s = summary.data;
-		const items: { label: string; value: number; href: ResolvedPathname }[] = [];
+		const items: { id: string; value: string; word: string; href?: ResolvedPathname }[] = [];
 		if (!s) return items;
+		for (const figure of workspaceFigures(s))
+			items.push({
+				id: figure.of === 'revenue' ? `revenue-${figure.currency}` : figure.of,
+				...said(figure),
+				href: leadsTo(figure)
+			});
 		if (shell.has('members'))
 			items.push({
-				label: s.members === 1 ? m.stat_member() : m.stat_members(),
-				value: s.members,
+				id: 'members',
+				word: (s.members === 1 ? m.stat_member() : m.stat_members()).toLowerCase(),
+				value: formatNumber(s.members),
 				href: to.members(ws.slug)
 			});
 		if (shell.has('tokens') && admin)
 			items.push({
-				label: s.active_tokens === 1 ? m.stat_active_token() : m.stat_active_tokens(),
-				value: s.active_tokens,
+				id: 'tokens',
+				word: (s.active_tokens === 1
+					? m.stat_active_token()
+					: m.stat_active_tokens()
+				).toLowerCase(),
+				value: formatNumber(s.active_tokens),
 				href: to.tokens(ws.slug)
 			});
 		return items;
 	});
+	const lines = $derived(
+		Object.fromEntries((summary.data?.by_project ?? []).map((line) => [line.project_id, line]))
+	);
+	const behind = $derived(summary.data ? revenueAsOf(summary.data, clockNow.current) : null);
 	const SHOWN = 8;
 </script>
 
 <PageHeader title={ws.name}>
 	{#snippet meta()}
 		<!-- As the vital line writes a figure: the number, then its word. -->
-		{#each facts as fact (fact.label)}
-			<a
+		{#each facts as fact (fact.id)}
+			<svelte:element
+				this={fact.href ? 'a' : 'span'}
 				href={fact.href}
-				class="ml-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				data-fact={fact.id}
+				class={cn(
+					'ml-2 rounded-sm',
+					fact.href &&
+						'underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+				)}
 			>
-				<span class="font-medium text-foreground">{formatNumber(fact.value)}</span>
-				{fact.label.toLowerCase()}
-			</a>
+				<span class="font-medium text-foreground">{fact.value}</span>
+				{fact.word}
+			</svelte:element>
 		{/each}
+		{#if behind}
+			<!-- Revenue that is behind says its age; one that keeps up says nothing. -->
+			<span class="ml-2" data-testid="numbers-as-of" data-tooltip={dateTime(behind)}>
+				{m.analytics_revenue_as_of({ time: relativeTime(behind, clockNow.current) })}
+			</span>
+		{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if shell.has('projects') && shell.can('developer') && list.length > 0}
@@ -126,6 +182,7 @@
 				<ul class="grid gap-x-8 gap-y-4 sm:grid-cols-2" aria-labelledby="overview-projects">
 					{#each list.slice(0, SHOWN) as project (project.id)}
 						{@const count = waitingIn[project.id] ?? 0}
+						{@const figures = projectFigures(lines[project.id])}
 						<li>
 							<a
 								href={to.project(ws.slug, project.id)}
@@ -147,6 +204,24 @@
 										<RelativeTime iso={project.updated_at} />
 									</span>
 								</span>
+								{#if figures.length > 0}
+									<span
+										class="flex shrink-0 gap-3 text-[13px] text-gray-11 max-sm:hidden"
+										data-testid="project-numbers"
+									>
+										{#each figures as figure (figure.of)}
+											{@const fact = said(figure)}
+											<span>
+												<span class="text-foreground">{fact.value}</span>
+												{figure.of === 'users'
+													? fact.word
+													: figure.of === 'visitors'
+														? m.analytics_visitors().toLowerCase()
+														: ''}
+											</span>
+										{/each}
+									</span>
+								{/if}
 							</a>
 						</li>
 					{/each}
