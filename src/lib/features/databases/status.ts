@@ -69,12 +69,21 @@ const MESSAGE: Record<DatabaseStatusMessage, () => string> = {
 	archive_failing: m.db_message_archive_failing
 };
 
+/** The hosted edition: a fault of our servers is said as ours, with no server in the words. */
+const HOSTED_MESSAGE: Partial<Record<DatabaseStatusMessage, () => string>> = {
+	node_down: m.db_message_node_down_hosted,
+	image_pull_failed: m.db_message_image_pull_failed_hosted,
+	unschedulable: m.db_message_unschedulable_hosted
+};
+
 export const STATUS_MESSAGES = Object.keys(MESSAGE) as DatabaseStatusMessage[];
 
 /** One actionable sentence for `status_message`; a code newer than this dashboard stays honest. */
-export function statusMessageText(code: string | null | undefined): string | null {
+export function statusMessageText(code: string | null | undefined, hosted = false): string | null {
 	if (!code) return null;
-	const text = MESSAGE[code as DatabaseStatusMessage];
+	const text =
+		(hosted && HOSTED_MESSAGE[code as DatabaseStatusMessage]) ||
+		MESSAGE[code as DatabaseStatusMessage];
 	return text ? text() : m.db_message_unknown();
 }
 

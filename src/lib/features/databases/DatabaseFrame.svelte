@@ -55,7 +55,7 @@
 		}
 		lastStatus = status;
 	});
-	const message = $derived(db ? statusMessageText(db.status_message) : null);
+	const message = $derived(db ? statusMessageText(db.status_message, shell.cloud) : null);
 
 	const TITLE: Record<string, () => string> = {
 		tables: m.db_tab_tables,

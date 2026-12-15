@@ -45,8 +45,18 @@ const PROBLEM: Record<NonNullable<ServiceRuntime['status_message']>, () => strin
 	node_down: m.compute_problem_node_down,
 	sandbox_unavailable: m.compute_problem_sandbox_unavailable
 };
-export const serviceProblem = (code: ServiceRuntime['status_message']): string | null =>
-	code ? PROBLEM[code]() : null;
+/**
+ * On the hosted edition the servers are ours, not the reader's: a fault of them is said as a
+ * fault on our side, never as a server, a node or its room (owner, all-cloud-plans.md).
+ */
+const HOSTED_PROBLEM: Partial<Record<keyof typeof PROBLEM, () => string>> = {
+	unschedulable: m.compute_problem_unschedulable_hosted,
+	node_down: m.compute_problem_node_down_hosted
+};
+export const serviceProblem = (
+	code: ServiceRuntime['status_message'],
+	hosted = false
+): string | null => (code ? ((hosted && HOSTED_PROBLEM[code]) || PROBLEM[code])() : null);
 
 const DEPLOYMENT: Record<DeploymentStatus, () => StatusView> = {
 	awaiting_upload: () => ({ label: m.compute_deploy_status_awaiting_upload(), tone: 'neutral' }),
@@ -84,8 +94,13 @@ const FAILURE: Record<NonNullable<Deployment['status_message']>, () => string> =
 	approval_expired: m.compute_deploy_failure_approval_expired,
 	internal: m.compute_deploy_failure_internal
 };
-export const deploymentFailure = (code: Deployment['status_message']): string | null =>
-	code ? FAILURE[code]() : null;
+const HOSTED_FAILURE: Partial<Record<keyof typeof FAILURE, () => string>> = {
+	insufficient_capacity: m.compute_deploy_failure_insufficient_capacity_hosted
+};
+export const deploymentFailure = (
+	code: Deployment['status_message'],
+	hosted = false
+): string | null => (code ? ((hosted && HOSTED_FAILURE[code]) || FAILURE[code])() : null);
 
 /** The stages a deployment walks through, in order (compute.md, "Status"). */
 export const STAGES = ['queued', 'building', 'migrating', 'releasing', 'ready'] as const;

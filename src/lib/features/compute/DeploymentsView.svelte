@@ -11,6 +11,7 @@
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
@@ -41,6 +42,7 @@
 		production
 	}: { environmentId: string; environmentName: string; production: boolean } = $props();
 
+	const shell = useShell();
 	const deployments = createInfiniteQuery(() => deploymentsQuery(environmentId));
 	const services = createQuery(() => servicesQuery(environmentId));
 	const list = $derived(deployments.data?.pages.flatMap((each) => each.data) ?? []);
@@ -113,7 +115,7 @@
 {:else}
 	<ul class="rows" aria-label={m.compute_tab_deployments()}>
 		{#each list as deployment (deployment.id)}
-			{@const failure = deploymentFailure(deployment.status_message)}
+			{@const failure = deploymentFailure(deployment.status_message, shell.cloud)}
 			{@const active = IN_FLIGHT.has(deployment.status)}
 			<li class="row gap-x-4 text-[13px]">
 				<a

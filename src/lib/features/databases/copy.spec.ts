@@ -84,6 +84,19 @@ describe('iteration 3 copy', () => {
 		});
 	});
 
+	it('names no server, node or operator on the hosted edition', () => {
+		eachLocale(() => {
+			for (const code of ['node_down', 'image_pull_failed', 'unschedulable']) {
+				const text = statusMessageText(code, true) ?? '';
+				expect(text).not.toBe(statusMessageText(code));
+				expect(text).not.toMatch(/server|node|operator/i);
+				expect(text).toMatch(/\.$/);
+			}
+			// What is the reader's own to fix reads the same on both.
+			expect(statusMessageText('over_quota', true)).toBe(statusMessageText('over_quota'));
+		});
+	});
+
 	it('labels the database scopes', () => {
 		expect(TOKEN_SCOPES).toContain('databases:read');
 		eachLocale(() => {

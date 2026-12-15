@@ -80,7 +80,11 @@
 					<dd><StatusBadge {view} class="text-sm" /></dd>
 					{#if reason && REASON[reason]}
 						<dt class={TERM}>{m.field_reason()}</dt>
-						<dd>{REASON[reason]()}</dd>
+						<dd>
+							{reason === 'unschedulable' && shell.cloud
+								? m.signin_reason_unschedulable_hosted()
+								: REASON[reason]()}
+						</dd>
 					{/if}
 				</dl>
 			</Inspector>

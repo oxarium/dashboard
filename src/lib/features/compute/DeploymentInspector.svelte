@@ -68,7 +68,7 @@
 			: null
 	);
 	const staged = $derived(moving || current.status === 'awaiting_approval');
-	const failure = $derived(deploymentFailure(current.status_message));
+	const failure = $derived(deploymentFailure(current.status_message, shell.cloud));
 	const acts = $derived(
 		developer &&
 			(CANCELLABLE.has(current.status) || canRollback || canPromote || Boolean(current.approval_id))

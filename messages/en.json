@@ -2744,5 +2744,12 @@
 	"compute_size_pending": "{size} starts when it is paid.",
 	"compute_size_pay": "Pay",
 	"platform_addon_due": "A larger compute size starts when {amount} is paid.",
-	"nav_admin_console": "Admin console"
+	"nav_admin_console": "Admin console",
+	"compute_problem_unschedulable_hosted": "No room for it on our side right now",
+	"compute_problem_node_down_hosted": "A fault on our side stopped it",
+	"compute_deploy_failure_insufficient_capacity_hosted": "No room on our side. Try again shortly.",
+	"db_message_node_down_hosted": "A fault on our side stopped this database. Your data is kept.",
+	"db_message_image_pull_failed_hosted": "A fault on our side kept this database from starting.",
+	"db_message_unschedulable_hosted": "No room for it on our side right now. It starts as soon as there is.",
+	"signin_reason_unschedulable_hosted": "No room for the workspace database on our side right now. It is created as soon as there is."
 }

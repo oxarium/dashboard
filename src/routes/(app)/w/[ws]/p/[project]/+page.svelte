@@ -121,13 +121,16 @@
 	} {
 		switch (need.kind) {
 			case 'database':
-				return { text: m.today_database_failed(), detail: statusMessageText(need.message) };
+				return {
+					text: m.today_database_failed(),
+					detail: statusMessageText(need.message, shell.cloud)
+				};
 			case 'services':
 				return { text: m.today_services_failed({ count: need.count }), detail: null };
 			case 'deploy':
 				return {
 					text: m.today_deploy_failed({ number: need.number }),
-					detail: deploymentFailure(need.message as DeploymentFailure)
+					detail: deploymentFailure(need.message as DeploymentFailure, shell.cloud)
 				};
 			case 'payments':
 				return { text: m.overview_next_review({ count: need.count }), detail: null };

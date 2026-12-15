@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { Deployment, Domain, ServiceRuntime } from './api';
 import { CANCELLABLE, IN_FLIGHT } from './api';
 import {
+	deploymentFailure,
 	deploymentTitle,
 	idleDuration,
 	memoryUsed,
 	needsRecords,
 	refusedByCa,
 	retryAt,
+	serviceProblem,
 	shortSha,
 	stageIndex,
 	STAGES
@@ -35,6 +37,25 @@ const deployment = (over: Partial<Deployment>): Deployment => ({
 	started_at: null,
 	finished_at: null,
 	...over
+});
+
+describe('faults of our servers on the hosted edition', () => {
+	it('are said as ours, with no server or node in the words', () => {
+		for (const locale of ['en', 'id'] as const) {
+			overwriteGetLocale(() => locale);
+			const hosted = [
+				serviceProblem('unschedulable', true),
+				serviceProblem('node_down', true),
+				deploymentFailure('insufficient_capacity', true)
+			];
+			for (const text of hosted) expect(text).not.toMatch(/server|node/i);
+			expect(serviceProblem('node_down', true)).not.toBe(serviceProblem('node_down'));
+			// What is the reader's own to fix reads the same on both.
+			expect(serviceProblem('crash_loop', true)).toBe(serviceProblem('crash_loop'));
+			expect(deploymentFailure('build_failed', true)).toBe(deploymentFailure('build_failed'));
+		}
+		overwriteGetLocale(() => 'en');
+	});
 });
 
 describe('deployment stages', () => {

@@ -155,7 +155,7 @@
 	{/if}
 	<ul class="rows" aria-label={m.compute_tab_services()}>
 		{#each services.data as service (service.service_id)}
-			{@const problem = serviceProblem(service.status_message)}
+			{@const problem = serviceProblem(service.status_message, shell.cloud)}
 			{@const used = memoryUsed(service)}
 			{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
 			{@const ready = service.instances.filter((one) => one.state === 'running').length}
