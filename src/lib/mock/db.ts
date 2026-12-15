@@ -298,6 +298,8 @@ export type MockCloud = {
 		string,
 		{ plan: PlatformPlanName; checkout: PlatformCheckout; created_at: number }
 	>;
+	/** An upgrade asked for and not paid yet, by workspace id: the plan switches when it is paid. */
+	upgrades?: Record<string, { plan: PlatformPlanName; checkout: PlatformCheckout }>;
 };
 
 export type MockDb = {

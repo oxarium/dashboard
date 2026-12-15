@@ -27,7 +27,7 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
-import { uuid, type MockDb } from './db';
+import { randomToken, uuid, type MockDb } from './db';
 
 const GIB = 1024 ** 3;
 const HOUR = 3_600_000;
@@ -80,10 +80,8 @@ const PLANS: PlatformPlan[] = [
 	}
 ];
 const RANK: PlatformPlanName[] = ['free', 'pro', 'team', 'enterprise'];
-const SELF_SERVE: PlatformPlanName[] = ['free', 'pro', 'team'];
-// What a new workspace may start on. `team` is a hidden row now (platform-billing.md "Plans"):
-// kept for workspaces already on it. Changing a plan above still offers it until that flow is
-// rebuilt as prepaid.
+// What an owner may choose. `team` is a hidden row now (platform-billing.md "Plans"): kept for
+// workspaces already on it, never offered.
 const OFFERED: PlatformPlanName[] = ['free', 'pro'];
 
 const LIMITS: Record<'free' | 'paid', WorkspacePlan['limits']> = {
@@ -166,6 +164,31 @@ export const planNameOf = (db: MockDb, workspaceId: string): PlatformPlanName =>
 const planRow = (state: MockPlatform, name: PlatformPlanName) =>
 	state.plans.find((p) => p.plan === name)!;
 
+/** The paid period `at` falls in: months counted from the day the plan was first paid. */
+function periodOf(since: number, at: number): [start: number, end: number] {
+	const from = new Date(since);
+	const step = (n: number) =>
+		Date.UTC(
+			from.getUTCFullYear(),
+			from.getUTCMonth() + n,
+			from.getUTCDate(),
+			from.getUTCHours(),
+			from.getUTCMinutes()
+		);
+	let n = 0;
+	while (step(n + 1) <= at) n++;
+	return [step(n), step(n + 1)];
+}
+
+/** An upgrade was paid: the plan switches now, and the period's end stays. */
+export function applyUpgrade(db: MockDb, workspaceId: string, plan: PlatformPlanName): void {
+	const state = stateOf(db);
+	const at = Date.now();
+	const periods = (state.periods[workspaceId] ?? []).filter((p) => Date.parse(p.starts_at) <= at);
+	periods.push({ plan, starts_at: new Date(at).toISOString() });
+	state.periods[workspaceId] = periods;
+}
+
 function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 	const state = stateOf(ctx.db);
 	const at = Date.now();
@@ -193,18 +216,37 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 				amount_idr: unpaid.checkout.amount_idr,
 				checkout: unpaid.checkout
 			},
-			choices: state.plans.filter((p) => SELF_SERVE.includes(p.plan))
+			choices: state.plans.filter((p) => OFFERED.includes(p.plan))
 		};
 	}
+	const since = started.at(-1)?.starts_at ?? ws.created_at;
+	// Prepaid (cloud): a paid plan runs in periods of a month from the day it was paid.
+	const period = ctx.db.cloud && plan.price_idr > 0 ? periodOf(Date.parse(since), at) : null;
+	const upgrade = ctx.db.cloud?.upgrades?.[workspaceId];
 	return {
 		workspace_id: workspaceId,
 		enabled: true,
 		status: 'active',
 		plan,
-		since: started.at(-1)?.starts_at ?? ws.created_at,
+		since,
+		...(ctx.db.cloud
+			? {
+					period_start: period ? new Date(period[0]).toISOString() : null,
+					period_end: period ? new Date(period[1]).toISOString() : null,
+					credit_idr: 0,
+					due: upgrade
+						? {
+								purpose: 'upgrade' as const,
+								plan: upgrade.plan,
+								amount_idr: upgrade.checkout.amount_idr,
+								checkout: upgrade.checkout
+							}
+						: null
+				}
+			: {}),
 		limits: LIMITS[plan.tier],
 		pending: next ? { plan: next.plan, at: next.starts_at } : null,
-		choices: state.plans.filter((p) => SELF_SERVE.includes(p.plan))
+		choices: state.plans.filter((p) => OFFERED.includes(p.plan))
 	};
 }
 
@@ -383,7 +425,7 @@ export const platformRoutes: [method: string, pattern: string, handler: Handler]
 			const ws = workspaceById(ctx, ctx.params.workspace);
 			requireRole(ctx, ws.id, 'owner');
 			const wanted = str(ctx.body, 'plan') as PlatformPlanName;
-			validate([['plan', SELF_SERVE.includes(wanted), 'invalid']]);
+			validate([['plan', OFFERED.includes(wanted), 'invalid']]);
 			const state = stateOf(ctx.db);
 			const at = Date.now();
 			const current = planAt(state, ws.id, at);
@@ -392,15 +434,43 @@ export const platformRoutes: [method: string, pattern: string, handler: Handler]
 			state.periods[ws.id] = (state.periods[ws.id] ?? []).filter(
 				(p) => Date.parse(p.starts_at) <= at
 			);
+			if (ctx.db.cloud?.upgrades) delete ctx.db.cloud.upgrades[ws.id];
 			if (wanted === current) return json(200, planView(ctx, ws.id));
 			const resource = { type: 'workspace', id: ws.id, name: ws.name };
+			if (ctx.db.cloud && RANK.indexOf(wanted) > RANK.indexOf(current)) {
+				// Prepaid: the difference for the rest of the period is paid first (a full first
+				// period from Free); the plan switches when the checkout is paid.
+				const view = planView(ctx, ws.id);
+				const price = planRow(state, wanted).price_idr - planRow(state, current).price_idr;
+				const [start, end] = [view.period_start, view.period_end].map((iso) =>
+					iso ? Date.parse(iso) : null
+				);
+				const amount =
+					start && end ? Math.ceil((price * Math.max(end - at, 0)) / (end - start)) : price;
+				(ctx.db.cloud.upgrades ??= {})[ws.id] = {
+					plan: wanted,
+					checkout: {
+						purpose: 'upgrade',
+						plan: wanted,
+						checkout_url: `https://pay.oxarium.app/pay/${randomToken(16)}`,
+						amount_idr: Math.max(amount, 1),
+						expires_at: new Date(at + 24 * HOUR).toISOString()
+					}
+				};
+				audit(ctx, ws.id, 'workspace.payment_due', resource, {
+					metadata: { purpose: 'upgrade', plan: wanted }
+				});
+				return json(202, planView(ctx, ws.id));
+			}
 			if (RANK.indexOf(wanted) > RANK.indexOf(current)) {
 				setPlan(ctx, ws.id, wanted, at);
 				audit(ctx, ws.id, 'workspace.plan_changed', resource, {
 					metadata: { from: current, to: wanted }
 				});
 			} else {
-				const next = bounds(monthOf(at))[1];
+				// Downwards: at the end of what is paid for (prepaid), else at the next month.
+				const paidUntil = planView(ctx, ws.id).period_end;
+				const next = paidUntil ? Date.parse(paidUntil) : bounds(monthOf(at))[1];
 				state.periods[ws.id].push({ plan: wanted, starts_at: new Date(next).toISOString() });
 				audit(ctx, ws.id, 'workspace.plan_change_scheduled', resource, {
 					metadata: { from: current, to: wanted, at: Math.floor(next / 1000) }

@@ -37,7 +37,7 @@ describe('mock platform billing', () => {
 		expect(monthOf(Date.parse('2026-11-30T17:00:00Z'))).toBe('2026-12');
 	});
 
-	it('changes the plan up at once and down next month, for owners only', async () => {
+	it('offers Free and Pro, and changes the plan down next month, for owners only', async () => {
 		const db = demoDb();
 		const ws = db.workspaces[0].id;
 		const path = `/v1/workspaces/${ws}/plan`;
@@ -46,27 +46,21 @@ describe('mock platform billing', () => {
 		const seen = await call(db, 'GET', path);
 		expect(seen.status).toBe(200);
 		expect((seen.body.plan as { plan: string }).plan).toBe('pro');
-		expect((seen.body.choices as { plan: string }[]).map((p) => p.plan)).toEqual([
-			'free',
-			'pro',
-			'team'
-		]);
-		expect((await call(db, 'POST', path, { plan: 'team' })).status).toBe(403);
+		// `team` is hidden: only Free and Pro are offered.
+		expect((seen.body.choices as { plan: string }[]).map((p) => p.plan)).toEqual(['free', 'pro']);
+		expect((await call(db, 'POST', path, { plan: 'free' })).status).toBe(403);
 		expect((await call(db, 'GET', `/v1/workspaces/${ws}/invoices`)).status).toBe(403);
 
 		as(db, 'Rani');
 		expect((await call(db, 'POST', path, { plan: 'enterprise' })).status).toBe(422);
-		const up = await call(db, 'POST', path, { plan: 'team' });
-		expect((up.body.plan as { plan: string }).plan).toBe('team');
+		expect((await call(db, 'POST', path, { plan: 'team' })).status).toBe(422);
 		const down = await call(db, 'POST', path, { plan: 'free' });
-		expect((down.body.plan as { plan: string }).plan).toBe('team');
+		expect((down.body.plan as { plan: string }).plan).toBe('pro');
 		expect((down.body.pending as { plan: string }).plan).toBe('free');
-		const kept = await call(db, 'POST', path, { plan: 'team' });
+		expect(db.audit[0].action).toBe('workspace.plan_change_scheduled');
+		// Choosing the current plan withdraws the change.
+		const kept = await call(db, 'POST', path, { plan: 'pro' });
 		expect(kept.body.pending).toBeNull();
-		expect(db.audit.slice(0, 2).map((e) => e.action)).toEqual([
-			'workspace.plan_change_scheduled',
-			'workspace.plan_changed'
-		]);
 	});
 
 	it('meters usage, prices it on the plan and keeps the invoices', async () => {

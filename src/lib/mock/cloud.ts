@@ -23,7 +23,7 @@ import {
 	type Handler
 } from './context';
 import { randomToken, uuid, type MockAccount, type MockDb } from './db';
-import { offeredPlans, planNameOf, plansOf, startPlan } from './platform';
+import { applyUpgrade, offeredPlans, planNameOf, plansOf, startPlan } from './platform';
 
 const HOUR = 3_600_000;
 /** auth.md: a link lives 15 minutes and works once. */
@@ -149,7 +149,18 @@ export function payCheckout(db: MockDb, url: string): string | null {
 	const found = Object.entries(db.cloud?.unpaid ?? {}).find(
 		([, entry]) => entry.checkout.checkout_url === url
 	);
-	if (!found) return null;
+	if (!found) {
+		// The difference of an upgrade: the plan switches, back on the billing page.
+		const upgrade = Object.entries(db.cloud?.upgrades ?? {}).find(
+			([, entry]) => entry.checkout.checkout_url === url
+		);
+		if (!upgrade) return null;
+		const ws = db.workspaces.find((w) => w.id === upgrade[0]);
+		delete db.cloud!.upgrades![upgrade[0]];
+		if (!ws) return '/';
+		applyUpgrade(db, ws.id, upgrade[1].plan);
+		return `/w/${ws.slug}/plan`;
+	}
 	const [workspaceId, entry] = found;
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	delete db.cloud!.unpaid[workspaceId];

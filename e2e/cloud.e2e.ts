@@ -34,6 +34,7 @@ async function github(page: Page, w: Words) {
 	await expect(page).not.toHaveURL(/mfa_ticket/);
 	// Six digits send themselves.
 	await page.getByLabel(w.login_totp_label!).fill(totp(DEMO_TOTP_SECRET).code);
+	await expect(page).toHaveURL(/\/workspaces$/);
 }
 
 const stored = (page: Page) =>
@@ -89,6 +90,88 @@ for (const locale of ['en', 'id'] as const) {
 		// Its home says the plan and this month's use of it.
 		await expect(page.getByTestId('plan-usage').locator('li').first()).toBeVisible();
 		await expect(page.locator('main').getByTestId('plan-pill')).toHaveText(w.platform_plan_pro!);
+	});
+
+	test(`cloud (${locale}): the workspace's sidebar is the owner's six, then the groups`, async ({
+		page
+	}) => {
+		await open(page, locale);
+		await github(page, w);
+		await page.goto('/w/acme');
+		const rail = page.getByRole('navigation', { name: w.nav_workspace_label! });
+		const six = [
+			w.nav_projects!,
+			w.nav_team!,
+			w.nav_integrations!,
+			w.nav_usage!,
+			w.nav_workspace_billing!,
+			w.nav_settings!
+		];
+		await expect(rail.getByRole('link').first()).toBeVisible();
+		const links = (await rail.getByRole('link').allTextContents()).map((text) => text.trim());
+		expect(links.slice(0, 6)).toEqual(six);
+		// Users never see servers.
+		await expect(rail.getByRole('link', { name: w.nav_servers!, exact: true })).toHaveCount(0);
+
+		// API tokens are a section of Settings.
+		await rail.getByRole('link', { name: w.nav_settings!, exact: true }).click();
+		const sections = page.getByRole('navigation', { name: w.nav_settings!, exact: true });
+		await sections.getByRole('link', { name: w.nav_tokens!, exact: true }).click();
+		await expect(page).toHaveURL(/\/w\/acme\/tokens$/);
+		await expect(rail.getByRole('link', { name: w.nav_settings!, exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+
+		await rail.getByRole('link', { name: w.nav_integrations!, exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'GitHub' })).toBeVisible();
+		// Usage and Billing are two pages.
+		await rail.getByRole('link', { name: w.nav_usage!, exact: true }).click();
+		await expect(page.getByTestId('platform-meters')).toBeVisible();
+		await rail.getByRole('link', { name: w.nav_workspace_billing!, exact: true }).click();
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'pro');
+	});
+
+	test(`cloud (${locale}): billing offers Free and Pro, and an upgrade is paid first`, async ({
+		page
+	}) => {
+		await open(page, locale);
+		await page.getByRole('link', { name: w.login_continue_google! }).click();
+		await page.getByLabel(w.field_name!).fill('Warung Putri');
+		await page.getByRole('button', { name: w.workspace_create_submit! }).click();
+		await expect(page).toHaveURL(/\/w\/warung-putri$/);
+		// A new owner has no two-step verification yet; the mock lets changes through here.
+		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-require-mfa', '0'));
+		// The first entry passes by the security page, once.
+		await page.goto('/w/warung-putri/plan');
+		await expect(page).toHaveURL(/\/account\/security/);
+		await page.goto('/w/warung-putri/plan');
+		await expect(page).toHaveURL(/\/w\/warung-putri\/plan$/);
+
+		const choices = page.locator('[data-testid="platform-choices"] > li');
+		await expect(choices).toHaveCount(2);
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'free');
+		const pro = page.locator('[data-plan="pro"]');
+		for (const fact of ['compute', 'pitr', 'backups'])
+			await expect(pro.locator(`[data-fact="${fact}"]`)).toBeVisible();
+
+		await pro.getByRole('button').click();
+		await page
+			.getByRole('alertdialog')
+			.getByRole('button', { name: w.platform_confirm!.replace('{plan}', w.platform_plan_pro!) })
+			.click();
+		// Still on Free until the payment is in; what is due says so, with the way to pay.
+		const due = page.getByTestId('platform-due');
+		await expect(due).toHaveAttribute('data-purpose', 'upgrade');
+		const price = (await plans(page)).find((plan) => plan.plan === 'pro')!.price_idr;
+		expect(digits(await due.textContent())).toContain(String(price));
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'free');
+
+		await due.getByRole('link', { name: w.workspace_pay_now! }).click();
+		await expect(page).toHaveURL(/\/w\/warung-putri\/plan$/);
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'pro');
+		await expect(page.getByTestId('platform-paid-until')).toBeVisible();
+		await expect(page.getByTestId('platform-due')).toHaveCount(0);
 	});
 
 	test(`cloud (${locale}): a refused GitHub sign-in says why`, async ({ page }) => {

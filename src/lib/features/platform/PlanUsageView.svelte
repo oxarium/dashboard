@@ -3,16 +3,20 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import StatePill from '#lib/components/common/StatePill.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { formatNumber, money, shortDate } from '#lib/i18n/format.js';
+	import { money, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
+	import PlanFacts from './PlanFacts.svelte';
+	import PlanPill from './PlanPill.svelte';
 	import {
 		changePlan,
+		planCheckout,
 		isSelfServe,
 		invoicesQuery,
 		isUpgrade,
@@ -65,6 +69,21 @@
 		const [year, monthIndex] = wibMonth().split('-').map(Number);
 		return new Date(Date.UTC(year, monthIndex, 1) - 7 * 3600_000).toISOString();
 	});
+	// A paid plan is paid before the period it covers: a change downwards waits for its end.
+	const periodEnd = $derived(plan.data?.period_end ?? null);
+	const due = $derived(plan.data?.due ?? null);
+	let paying = $state(false);
+
+	/** The checkout of what is due: the open one, or a new one when there is none. */
+	async function pay() {
+		paying = true;
+		try {
+			const checkout = due?.checkout ?? (await planCheckout(workspaceId));
+			location.assign(checkout.checkout_url);
+		} finally {
+			paying = false;
+		}
+	}
 
 	function choose(choice: PlatformPlan) {
 		choosing = choice;
@@ -75,6 +94,8 @@
 		const target = choosing;
 		if (!target || !isSelfServe(target.plan)) return;
 		const updated = await changePlan(workspaceId, target.plan);
+		// An upgrade is paid first: what is due shows on the page, with its way to pay.
+		if (updated.due?.purpose === 'upgrade') return;
 		toast.success(
 			updated.pending
 				? m.platform_change_scheduled({
@@ -96,28 +117,30 @@
 	);
 	const confirmBody = $derived.by(() => {
 		if (!choosing) return '';
-		return isUpgrade(current, choosing.plan)
-			? m.platform_confirm_upgrade({ price: priceText(choosing) })
-			: m.platform_confirm_downgrade({ date: shortDate(nextMonthStart) });
+		const name = planName(choosing.plan);
+		if (isUpgrade(current, choosing.plan))
+			return periodEnd
+				? m.platform_confirm_upgrade_prepaid({ plan: name })
+				: m.platform_confirm_upgrade_first({ plan: name, price: money(choosing.price_idr, 'IDR') });
+		return m.platform_confirm_downgrade_period({
+			plan: name,
+			date: shortDate(periodEnd ?? nextMonthStart)
+		});
 	});
-
-	const TIER_TEXT = {
-		free: m.platform_tier_free,
-		paid: m.platform_tier_paid
-	} as const;
 
 	const lineTotal = (lines: PlatformInvoiceLine[]) =>
 		lines.reduce((sum, line) => sum + line.amount_idr, 0);
 
 	const projectMeters = ['compute', 'database_compute', 'database_storage', 'egress'] as const;
-	const section = 'grid gap-3';
+	// One card per concern: the plan, what it allows, the invoices; on its own page, the usage.
+	const section = 'grid gap-4 rounded-lg border border-line bg-sheet p-4';
 </script>
 
-<div class="grid max-w-4xl gap-8">
+<div class="grid max-w-4xl gap-4">
 	<!-- The plan -->
 	{#if part === 'plan'}
 		<section aria-labelledby="platform-plan" class={section}>
-			<h2 id="platform-plan" class="text-sm font-medium">{m.platform_plan()}</h2>
+			<h2 id="platform-plan" class="text-sm font-semibold">{m.platform_plan()}</h2>
 			{#if plan.isPending}
 				<RowsSkeleton rows={2} columns={2} />
 			{:else if plan.isError}
@@ -130,16 +153,60 @@
 			{:else if plan.data}
 				{@const data = plan.data}
 				<div class="grid gap-2" data-testid="platform-current">
-					<p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-						<span class="text-base font-semibold">
-							{m.platform_plan_named({ plan: planName(data.plan.plan) })}
-						</span>
+					<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<PlanPill plan={data.plan.plan} />
 						<span class="text-sm text-gray-11">{priceText(data.plan)}</span>
+						{#if data.status === 'grace'}
+							<StatePill tone="waiting">{m.platform_status_grace()}</StatePill>
+						{:else if data.status === 'suspended'}
+							<StatePill tone="broken">{m.platform_status_suspended()}</StatePill>
+						{/if}
 					</p>
-					<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-						<span>{m.platform_since({ date: shortDate(data.since) })}</span>
-						<span>{TIER_TEXT[data.plan.tier]()}</span>
-					</p>
+					{#if data.period_end || data.credit_idr !== undefined}
+						<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+							{#if data.period_end}
+								<span data-testid="platform-paid-until">
+									{m.platform_paid_until({ date: shortDate(data.period_end) })}
+								</span>
+							{/if}
+							{#if data.credit_idr !== undefined}
+								<span>{m.platform_credit({ amount: money(data.credit_idr, 'IDR') })}</span>
+							{/if}
+						</p>
+					{/if}
+					{#if data.due && data.due.purpose !== 'creation'}
+						<!-- What must be paid now: the next period, or the difference of an upgrade. -->
+						<div
+							class="notice flex flex-wrap items-center gap-3 text-sm"
+							role="status"
+							data-testid="platform-due"
+							data-purpose={data.due.purpose}
+						>
+							<span class="min-w-0 flex-1">
+								{data.due.purpose === 'upgrade' && data.due.plan
+									? m.platform_upgrade_due({
+											plan: planName(data.due.plan),
+											amount: money(data.due.amount_idr, 'IDR')
+										})
+									: m.platform_renewal_due({ amount: money(data.due.amount_idr, 'IDR') })}
+							</span>
+							{#if owner}
+								{#if data.due.checkout}
+									<Button size="sm" href={data.due.checkout.checkout_url} rel="external">
+										{data.due.purpose === 'upgrade'
+											? m.workspace_pay_now()
+											: m.platform_pay_renewal()}
+									</Button>
+								{:else}
+									<Button size="sm" disabled={paying} onclick={pay}>
+										{data.due.purpose === 'upgrade'
+											? m.workspace_pay_now()
+											: m.platform_pay_renewal()}
+									</Button>
+								{/if}
+							{/if}
+						</div>
+					{/if}
 					{#if data.pending}
 						<div class="notice flex flex-wrap items-center gap-3 text-sm" role="status">
 							<span class="min-w-0 flex-1">
@@ -160,27 +227,34 @@
 				{#if data.plan.plan === 'enterprise'}
 					<p class="text-sm text-gray-11">{m.platform_enterprise_note()}</p>
 				{:else if data.choices.length > 0}
-					<ul class="grid gap-3 sm:grid-cols-3" data-testid="platform-choices">
+					<ul class="grid gap-3 sm:grid-cols-2" data-testid="platform-choices">
 						{#each data.choices as choice (choice.plan)}
 							{@const isCurrent = choice.plan === current}
 							{@const isPending = data.pending?.plan === choice.plan}
-							<li class={cn('grid content-start gap-2', isCurrent && 'border-foreground')}>
-								<p class="font-semibold">{planName(choice.plan)}</p>
-								<p class="text-sm">{priceText(choice)}</p>
-								<p class="text-xs text-gray-11">{TIER_TEXT[choice.tier]()}</p>
-								{#if choice.fee_rate > 0}
-									<p class="text-xs text-gray-11">
-										{m.platform_fee_rate({ rate: formatNumber(choice.fee_rate * 100) })}
-									</p>
-								{/if}
-								<div class="mt-1">
+							{@const isDue = data.due?.purpose === 'upgrade' && data.due.plan === choice.plan}
+							<li
+								class={cn(
+									'grid content-start gap-4 rounded-lg border p-4',
+									isCurrent ? 'border-accent-9 bg-accent-subtle' : 'border-line'
+								)}
+								data-plan={choice.plan}
+								data-current={isCurrent}
+							>
+								<p class="flex items-center justify-between gap-3">
+									<span class="font-semibold">{planName(choice.plan)}</span>
 									{#if isCurrent}
-										<span class="text-xs font-medium">{m.platform_current()}</span>
-									{:else if isPending}
-										<span class="text-xs text-warning-text">
-											{m.platform_from({ date: shortDate(data.pending?.at ?? nextMonthStart) })}
-										</span>
-									{:else if owner}
+										<span class="text-xs font-medium text-accent-text">{m.platform_current()}</span>
+									{/if}
+								</p>
+								<PlanFacts plan={choice} />
+								{#if isPending}
+									<span class="text-xs text-warning-text">
+										{m.platform_from({ date: shortDate(data.pending?.at ?? nextMonthStart) })}
+									</span>
+								{:else if isDue}
+									<span class="text-xs text-warning-text">{m.platform_upgrade_waiting()}</span>
+								{:else if owner && !isCurrent}
+									<div>
 										<Button
 											size="sm"
 											variant={isUpgrade(current, choice.plan) ? 'default' : 'outline'}
@@ -190,8 +264,8 @@
 												? m.platform_upgrade({ plan: planName(choice.plan) })
 												: m.platform_switch({ plan: planName(choice.plan) })}
 										</Button>
-									{/if}
-								</div>
+									</div>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -206,7 +280,7 @@
 	<!-- What the plan allows: the tier's limits -->
 	{#if part === 'plan' && plan.data}
 		<section aria-labelledby="platform-limits" class={section}>
-			<h2 id="platform-limits" class="text-sm font-medium">{m.platform_limits()}</h2>
+			<h2 id="platform-limits" class="text-sm font-semibold">{m.platform_limits()}</h2>
 			<div class="grid gap-3 md:grid-cols-2">
 				{#each limitsRows(plan.data.limits) as group (group.title)}
 					<div>
@@ -228,7 +302,7 @@
 		<section aria-labelledby="platform-usage" class={section}>
 			<div class="flex flex-wrap items-end gap-3">
 				<div class="grid min-w-0 flex-1 gap-0.5">
-					<h2 id="platform-usage" class="text-sm font-medium">{m.platform_usage()}</h2>
+					<h2 id="platform-usage" class="text-sm font-semibold">{m.platform_usage()}</h2>
 					<p class="text-xs text-gray-11">
 						{#if usage.data?.as_of}
 							{m.platform_as_of()} <RelativeTime iso={usage.data.as_of} />.
@@ -305,7 +379,7 @@
 						{/each}
 						<p class="mt-1 flex gap-3 border-t pt-2 font-semibold">
 							<span class="min-w-0 flex-1">
-								{data.estimate ? m.platform_total_so_far() : m.platform_total()}
+								{m.platform_above_included()}
 							</span>
 							<span class="tabular-nums">{money(data.total_idr, 'IDR')}</span>
 						</p>
@@ -349,7 +423,7 @@
 	<!-- The platform's invoices (admins and owners) -->
 	{#if part === 'plan' && admin && plan.data?.enabled}
 		<section aria-labelledby="platform-invoices" class={section}>
-			<h2 id="platform-invoices" class="text-sm font-medium">{m.platform_invoices()}</h2>
+			<h2 id="platform-invoices" class="text-sm font-semibold">{m.platform_invoices()}</h2>
 			{#if invoices.isPending}
 				<RowsSkeleton rows={2} columns={4} />
 			{:else if invoices.isError}
