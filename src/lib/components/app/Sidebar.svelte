@@ -134,8 +134,5 @@
 				{/each}
 			</div>
 		{/each}
-		{#if nav.foot}
-			<div class="mt-auto grid pt-4">{@render entry(nav.foot)}</div>
-		{/if}
 	</nav>
 </div>

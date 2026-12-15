@@ -408,13 +408,6 @@ export function projectNav(shell: Shell): NavItem[] {
 	];
 }
 
-/** Entry point to the Servers area (instance operators on a server with the fleet). */
-export function serversEntry(shell: Shell): NavItem | null {
-	return shell.operator
-		? { id: 'servers', label: m.nav_servers(), href: to.servers(), key: 'f', icon: 'server' }
-		: null;
-}
-
 /** Sections of the Servers area, for the sidebar and the command palette. */
 export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
@@ -522,8 +515,6 @@ export type Place = {
 	/** Named on top of the list when the place is not a workspace (servers, account). */
 	place?: { label: string; href: ResolvedPathname };
 	items: NavItem[];
-	/** Kept at the bottom: the way out of the workspace into another area. */
-	foot?: NavItem;
 };
 
 /**
@@ -546,8 +537,10 @@ export function placeNav(shell: Shell, pathname: string): Place | null {
 			items: accountNav()
 		};
 	if (!shell.workspace) return null;
-	const foot = serversEntry(shell);
-	return { label: m.nav_workspace_label(), items: workspaceNav(shell), ...(foot ? { foot } : {}) };
+	// Not paid yet: the workspace has no places, only its payment.
+	if ((shell.workspace as { status?: string }).status === 'pending_payment') return null;
+	// The servers are the operators' business: their way in is the account menu, not this list.
+	return { label: m.nav_workspace_label(), items: workspaceNav(shell) };
 }
 
 /** The section of an area the current URL is on: the deepest one whose address it starts with. */
@@ -572,9 +565,8 @@ export function activeItem(place: Place | null, pathname: string): NavItem | und
 /** Where `G` then `key` leads from here: an area, or a section that has its own key. */
 export function shortcutTarget(place: Place | null, key: string): ResolvedPathname | undefined {
 	if (!place) return undefined;
-	const items = [...place.items, ...(place.foot ? [place.foot] : [])];
 	return (
-		items.find((item) => item.key === key)?.href ??
-		items.flatMap((item) => item.pages ?? []).find((page) => page.key === key)?.href
+		place.items.find((item) => item.key === key)?.href ??
+		place.items.flatMap((item) => item.pages ?? []).find((page) => page.key === key)?.href
 	);
 }

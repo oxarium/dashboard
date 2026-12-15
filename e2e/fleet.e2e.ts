@@ -81,11 +81,14 @@ test('fleet: add server, it joins, run a workload, drain it, remove it', async (
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
 
-	// Servers area from the navigation rail.
-	await page
-		.getByRole('navigation', { name: 'Workspace navigation' })
-		.getByRole('link', { name: 'Servers' })
-		.click();
+	// The servers are the operators' area: not in the workspace's list, reached from the account menu.
+	await expect(
+		page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', {
+			name: 'Servers'
+		})
+	).toHaveCount(0);
+	await page.getByRole('button', { name: /^Account menu/ }).click();
+	await page.getByRole('menuitem', { name: 'Servers' }).click();
 	await expect(page.getByRole('heading', { name: 'Servers', level: 1 })).toBeVisible();
 	await expect(page.getByText("Workloads that can't be placed: 1")).toBeVisible();
 	// The scheduler's reason code, in words, with what to do about it.

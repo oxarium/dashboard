@@ -39,7 +39,6 @@ function shell(at: { project?: boolean; operator?: boolean; workspace?: boolean 
 const keys = (place: Place) =>
 	[
 		...place.items,
-		...(place.foot ? [place.foot] : []),
 		...place.items.flatMap((item) => (item.pages ?? []).filter((page) => page.key))
 	].map((item) => item.key);
 
