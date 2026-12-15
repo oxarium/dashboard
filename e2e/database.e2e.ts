@@ -37,7 +37,8 @@ async function storefront(page: Page): Promise<string> {
 	return new URL(page.url()).pathname;
 }
 
-const header = (page: Page) => page.locator('main header');
+// The page's own header: a card on the page has a header too.
+const header = (page: Page) => page.locator('main header').first();
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Database sections' });
 
 test('database: create, tables, SQL error then results, one-time login, managed variable', async ({
