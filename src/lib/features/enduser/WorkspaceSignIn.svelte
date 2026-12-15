@@ -3,6 +3,7 @@
 	import { toApiError } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
@@ -355,281 +356,289 @@
 	{/if}
 {:else if auth.data}
 	{@const data = auth.data}
-	<div class="grid max-w-2xl gap-9">
-		<section class="grid gap-3" aria-labelledby="signin-address">
-			<div class="grid gap-1">
-				<div class="flex items-center gap-4">
-					<h2 id="signin-address" class="text-sm font-medium">{m.wsauth_address()}</h2>
-					<SignInState {workspaceId} />
+	<div class="grid max-w-2xl gap-4">
+		<Card title={m.wsauth_address()}>
+			{#snippet actions()}
+				<SignInState {workspaceId} />
+			{/snippet}
+			<div class="grid gap-3">
+				<div class="grid gap-1">
+					<div class="flex flex-wrap items-center gap-x-1">
+						<span class="min-w-0 truncate font-mono text-[13px]">{data.login_url}</span>
+						{#if data.login_url}
+							<CopyButton value={data.login_url} variant="ghost" size="icon-sm" />
+						{/if}
+						<span class="w-full text-[13px] text-gray-11">
+							{m.wsauth_users({ count: formatNumber(data.users.total) })}
+						</span>
+					</div>
 				</div>
-				<div class="flex flex-wrap items-center gap-x-1">
-					<span class="min-w-0 truncate font-mono text-[13px]">{data.login_url}</span>
-					{#if data.login_url}
-						<CopyButton value={data.login_url} variant="ghost" size="icon-sm" />
-					{/if}
-					<span class="w-full text-[13px] text-gray-11">
-						{m.wsauth_users({ count: formatNumber(data.users.total) })}
-					</span>
-				</div>
-			</div>
-			{#if locked}
-				<div class="grid gap-1.5 text-[13px] text-gray-11">
-					{#if data.custom_domain}
-						<p class="font-mono text-foreground">{data.custom_domain.hostname}</p>
-					{/if}
-					<p>{m.wsauth_domain_in_use()}</p>
-				</div>
-			{:else}
-				<form
-					bind:this={domainEl}
-					novalidate
-					class="grid gap-2"
-					onsubmit={(event) => {
-						event.preventDefault();
-						void saveDomain(domain.trim().toLowerCase());
-					}}
-				>
-					<Label for="signin-domain">{m.wsauth_domain()}</Label>
-					<div class="flex flex-wrap gap-2">
-						<Input
-							id="signin-domain"
-							bind:value={domain}
-							placeholder="login.example.com"
-							readonly={!admin}
-							inputmode="url"
-							autocomplete="off"
-							autocapitalize="none"
-							spellcheck={false}
-							maxlength={253}
-							class="min-w-48 flex-1 font-mono text-[13px]"
-							aria-invalid={custom.fields.custom_domain ? true : undefined}
-							aria-describedby={custom.fields.custom_domain ? 'signin-domain-error' : undefined}
-							oninput={() => custom.clear('custom_domain')}
-						/>
-						{#if admin}
-							<Button
-								type="submit"
-								variant="outline"
-								disabled={custom.pending ||
-									!domain.trim() ||
-									domain.trim() === data.custom_domain?.hostname}
-							>
-								{m.action_save()}
-							</Button>
-							{#if data.custom_domain}
+				{#if locked}
+					<div class="grid gap-1.5 text-[13px] text-gray-11">
+						{#if data.custom_domain}
+							<p class="font-mono text-foreground">{data.custom_domain.hostname}</p>
+						{/if}
+						<p>{m.wsauth_domain_in_use()}</p>
+					</div>
+				{:else}
+					<form
+						bind:this={domainEl}
+						novalidate
+						class="grid gap-2"
+						onsubmit={(event) => {
+							event.preventDefault();
+							void saveDomain(domain.trim().toLowerCase());
+						}}
+					>
+						<Label for="signin-domain">{m.wsauth_domain()}</Label>
+						<div class="flex flex-wrap gap-2">
+							<Input
+								id="signin-domain"
+								bind:value={domain}
+								placeholder="login.example.com"
+								readonly={!admin}
+								inputmode="url"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck={false}
+								maxlength={253}
+								class="min-w-48 flex-1 font-mono text-[13px]"
+								aria-invalid={custom.fields.custom_domain ? true : undefined}
+								aria-describedby={custom.fields.custom_domain ? 'signin-domain-error' : undefined}
+								oninput={() => custom.clear('custom_domain')}
+							/>
+							{#if admin}
 								<Button
-									type="button"
-									variant="ghost"
-									disabled={custom.pending}
-									onclick={() => saveDomain(null)}
+									type="submit"
+									variant="outline"
+									disabled={custom.pending ||
+										!domain.trim() ||
+										domain.trim() === data.custom_domain?.hostname}
 								>
-									{m.wsauth_domain_remove()}
+									{m.action_save()}
 								</Button>
+								{#if data.custom_domain}
+									<Button
+										type="button"
+										variant="ghost"
+										disabled={custom.pending}
+										onclick={() => saveDomain(null)}
+									>
+										{m.wsauth_domain_remove()}
+									</Button>
+								{/if}
 							{/if}
+						</div>
+						{#if custom.fields.custom_domain ?? custom.error}
+							<p id="signin-domain-error" class="text-sm text-danger-text" role="alert">
+								{custom.fields.custom_domain ?? custom.error}
+							</p>
+						{/if}
+					</form>
+				{/if}
+				{#if data.custom_domain}
+					<div class="grid gap-2">
+						<p class="text-[13px]">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
+						{#if data.custom_domain.status !== 'active'}
+							<ul class="grid gap-1.5">
+								{#each data.custom_domain.dns_records ?? [] as record, i (i)}
+									<li class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
+										<span class="font-medium">{record.type}</span>
+										<span class="min-w-0 truncate">{record.name}</span>
+										<span class="min-w-0 flex-1 truncate text-gray-11">{record.value}</span>
+										<CopyButton value={record.value} variant="ghost" size="icon-sm" />
+									</li>
+								{/each}
+							</ul>
 						{/if}
 					</div>
-					{#if custom.fields.custom_domain ?? custom.error}
-						<p id="signin-domain-error" class="text-sm text-danger-text" role="alert">
-							{custom.fields.custom_domain ?? custom.error}
-						</p>
-					{/if}
-				</form>
-			{/if}
-			{#if data.custom_domain}
-				<div class="grid gap-2">
-					<p class="text-[13px]">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
-					{#if data.custom_domain.status !== 'active'}
-						<ul class="grid gap-1.5">
-							{#each data.custom_domain.dns_records ?? [] as record, i (i)}
-								<li class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
-									<span class="font-medium">{record.type}</span>
-									<span class="min-w-0 truncate">{record.name}</span>
-									<span class="min-w-0 flex-1 truncate text-gray-11">{record.value}</span>
-									<CopyButton value={record.value} variant="ghost" size="icon-sm" />
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
-			{/if}
-		</section>
-
-		<section class="grid gap-2" aria-labelledby="signin-methods">
-			<h2 id="signin-methods" class="text-sm font-medium">
-				{m.enduser_methods()}
-			</h2>
-			<ul class="rows">
-				{#each SIGN_IN_METHODS as method (method)}
-					{@const checked = data.methods[method]}
-					{@const last = checked && on === 1}
-					{@const blocked = method === 'google' && !googleReady && !checked}
-					<li class="row">
-						<span id="ws-method-{method}" class="flex-1">{METHOD[method]()}</span>
-						{#if blocked}
-							<span id="ws-method-google-note" class="text-[13px] text-gray-11">
-								{m.wsauth_google_first()}
-							</span>
-						{/if}
-						<Switch
-							{checked}
-							labelledby="ws-method-{method}"
-							describedby={blocked ? 'ws-method-google-note' : last ? 'ws-method-last' : undefined}
-							disabled={!admin || last || blocked || switching !== undefined}
-							onchange={(next) => apply({ methods: { [method]: next } }, method)}
-						/>
-					</li>
-				{/each}
-			</ul>
-			{#if admin && on === 1}
-				<p id="ws-method-last" class="text-[13px] text-gray-11">
-					{m.enduser_method_last()}
-				</p>
-			{/if}
-			<div class="flex flex-wrap items-center gap-3 pt-1">
-				<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
-				<Select.Root
-					type="single"
-					value={data.signup}
-					disabled={!admin}
-					onValueChange={(next) => apply({ signup: next as WorkspaceAuth['signup'] })}
-				>
-					<Select.Trigger class="w-52" aria-labelledby="signin-signup-label">
-						{SIGNUP[data.signup]()}
-					</Select.Trigger>
-					<Select.Content>
-						{#each ['open', 'invite_only'] as const as option (option)}
-							<Select.Item value={option} label={SIGNUP[option]()}>{SIGNUP[option]()}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				{/if}
 			</div>
-		</section>
+		</Card>
 
-		<section class="grid gap-3" aria-labelledby="signin-google">
-			<h2 id="signin-google" class="text-sm font-medium">{m.wsauth_google()}</h2>
-			<form bind:this={googleEl} onsubmit={saveGoogle} novalidate class="grid gap-4">
-				<FormError message={google.error} />
-				<Field id="google-client-id" label={m.enduser_client_id()} error={google.fields.client_id}>
-					{#snippet children(props)}
-						<Input
-							{...props}
-							bind:value={clientId}
-							readonly={!admin}
-							maxlength={200}
-							autocomplete="off"
-							autocapitalize="none"
-							spellcheck={false}
-							class="font-mono text-[13px]"
-							oninput={() => google.clear('client_id')}
-						/>
-					{/snippet}
-				</Field>
-				{#if admin}
+		<Card title={m.enduser_methods()}>
+			<div class="grid gap-2">
+				<ul class="-mt-2 divide-y divide-line border-b border-line">
+					{#each SIGN_IN_METHODS as method (method)}
+						{@const checked = data.methods[method]}
+						{@const last = checked && on === 1}
+						{@const blocked = method === 'google' && !googleReady && !checked}
+						<li class="row">
+							<span id="ws-method-{method}" class="flex-1">{METHOD[method]()}</span>
+							{#if blocked}
+								<span id="ws-method-google-note" class="text-[13px] text-gray-11">
+									{m.wsauth_google_first()}
+								</span>
+							{/if}
+							<Switch
+								{checked}
+								labelledby="ws-method-{method}"
+								describedby={blocked
+									? 'ws-method-google-note'
+									: last
+										? 'ws-method-last'
+										: undefined}
+								disabled={!admin || last || blocked || switching !== undefined}
+								onchange={(next) => apply({ methods: { [method]: next } }, method)}
+							/>
+						</li>
+					{/each}
+				</ul>
+				{#if admin && on === 1}
+					<p id="ws-method-last" class="text-[13px] text-gray-11">
+						{m.enduser_method_last()}
+					</p>
+				{/if}
+				<div class="flex flex-wrap items-center gap-3 pt-1">
+					<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
+					<Select.Root
+						type="single"
+						value={data.signup}
+						disabled={!admin}
+						onValueChange={(next) => apply({ signup: next as WorkspaceAuth['signup'] })}
+					>
+						<Select.Trigger class="w-52" aria-labelledby="signin-signup-label">
+							{SIGNUP[data.signup]()}
+						</Select.Trigger>
+						<Select.Content>
+							{#each ['open', 'invite_only'] as const as option (option)}
+								<Select.Item value={option} label={SIGNUP[option]()}>
+									{SIGNUP[option]()}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+			</div>
+		</Card>
+
+		<Card title={m.wsauth_google()}>
+			<div class="grid gap-3">
+				<form bind:this={googleEl} onsubmit={saveGoogle} novalidate class="grid gap-4">
+					<FormError message={google.error} />
 					<Field
-						id="google-client-secret"
-						label={m.wsauth_google_secret()}
-						error={google.fields.client_secret}
+						id="google-client-id"
+						label={m.enduser_client_id()}
+						error={google.fields.client_id}
 					>
 						{#snippet children(props)}
 							<Input
 								{...props}
-								type="password"
-								bind:value={clientSecret}
-								placeholder={data.google.has_client_secret ? m.wsauth_secret_kept() : ''}
+								bind:value={clientId}
+								readonly={!admin}
 								maxlength={200}
-								autocomplete="new-password"
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck={false}
 								class="font-mono text-[13px]"
-								oninput={() => google.clear('client_secret')}
+								oninput={() => google.clear('client_id')}
 							/>
 						{/snippet}
 					</Field>
-				{/if}
-				{#if data.google.redirect_uri}
-					<div class="grid gap-1.5">
-						<span class="text-sm font-medium">{m.wsauth_google_redirect()}</span>
-						<div class="flex items-center gap-2">
-							<span class="min-w-0 truncate font-mono text-[13px]">
-								{data.google.redirect_uri}
-							</span>
-							<CopyButton value={data.google.redirect_uri} />
+					{#if admin}
+						<Field
+							id="google-client-secret"
+							label={m.wsauth_google_secret()}
+							error={google.fields.client_secret}
+						>
+							{#snippet children(props)}
+								<Input
+									{...props}
+									type="password"
+									bind:value={clientSecret}
+									placeholder={data.google.has_client_secret ? m.wsauth_secret_kept() : ''}
+									maxlength={200}
+									autocomplete="new-password"
+									class="font-mono text-[13px]"
+									oninput={() => google.clear('client_secret')}
+								/>
+							{/snippet}
+						</Field>
+					{/if}
+					{#if data.google.redirect_uri}
+						<div class="grid gap-1.5">
+							<span class="text-sm font-medium">{m.wsauth_google_redirect()}</span>
+							<div class="flex items-center gap-2">
+								<span class="min-w-0 truncate font-mono text-[13px]">
+									{data.google.redirect_uri}
+								</span>
+								<CopyButton value={data.google.redirect_uri} />
+							</div>
 						</div>
-					</div>
-				{/if}
-				{#if admin}
-					<div>
-						<Button
-							type="submit"
-							disabled={google.pending ||
-								(clientId.trim() === (data.google.client_id ?? '') && !clientSecret)}
-						>
-							{google.pending ? m.state_saving() : m.action_save()}
-						</Button>
-					</div>
-				{/if}
-			</form>
-		</section>
+					{/if}
+					{#if admin}
+						<div>
+							<Button
+								type="submit"
+								disabled={google.pending ||
+									(clientId.trim() === (data.google.client_id ?? '') && !clientSecret)}
+							>
+								{google.pending ? m.state_saving() : m.action_save()}
+							</Button>
+						</div>
+					{/if}
+				</form>
+			</div>
+		</Card>
 
-		<section class="grid gap-3" aria-labelledby="signin-sender">
-			<h2 id="signin-sender" class="text-sm font-medium">{m.wsauth_sender()}</h2>
-			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
-				<FormError message={sender.error} />
-				<div role="radiogroup" aria-labelledby="signin-sender" class="grid gap-2 sm:grid-cols-2">
-					{#each [{ value: false, label: m.wsauth_sender_instance() }, { value: true, label: m.wsauth_sender_own() }] as option (option.value)}
-						<label
-							class={cn(
-								'flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
-								admin && 'cursor-pointer',
-								own === option.value
-									? 'border-accent-line bg-accent-subtle font-medium'
-									: 'border-line text-gray-11'
-							)}
-						>
-							<input
-								type="radio"
-								name="sender-source"
-								class="sr-only"
-								checked={own === option.value}
-								disabled={!admin || (!option.value && noSender)}
-								onchange={() => (own = option.value)}
-							/>
-							{option.label}
-						</label>
-					{/each}
-				</div>
-				{#if noSender}
-					<p class="text-sm text-warning-text">{m.wsauth_sender_none_note()}</p>
-				{/if}
-				{#if own}{@render ownSender(data.sender.has_smtp_password)}{/if}
-				{#if admin}
-					<div>
-						<Button
-							type="submit"
-							disabled={sender.pending || (!own && data.sender.source === 'instance')}
-						>
-							{sender.pending ? m.state_saving() : m.action_save()}
-						</Button>
+		<Card title={m.wsauth_sender()}>
+			<div class="grid gap-3">
+				<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
+					<FormError message={sender.error} />
+					<div role="radiogroup" aria-label={m.wsauth_sender()} class="grid gap-2 sm:grid-cols-2">
+						{#each [{ value: false, label: m.wsauth_sender_instance() }, { value: true, label: m.wsauth_sender_own() }] as option (option.value)}
+							<label
+								class={cn(
+									'flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
+									admin && 'cursor-pointer',
+									own === option.value
+										? 'border-accent-line bg-accent-subtle font-medium'
+										: 'border-line text-gray-11'
+								)}
+							>
+								<input
+									type="radio"
+									name="sender-source"
+									class="sr-only"
+									checked={own === option.value}
+									disabled={!admin || (!option.value && noSender)}
+									onchange={() => (own = option.value)}
+								/>
+								{option.label}
+							</label>
+						{/each}
 					</div>
+					{#if noSender}
+						<p class="text-sm text-warning-text">{m.wsauth_sender_none_note()}</p>
+					{/if}
+					{#if own}{@render ownSender(data.sender.has_smtp_password)}{/if}
+					{#if admin}
+						<div>
+							<Button
+								type="submit"
+								disabled={sender.pending || (!own && data.sender.source === 'instance')}
+							>
+								{sender.pending ? m.state_saving() : m.action_save()}
+							</Button>
+						</div>
+					{/if}
+				</form>
+				{#if admin && !noSender}
+					<SenderDns {workspaceId} from={data.sender.from} />
 				{/if}
-			</form>
-			{#if admin && !noSender}
-				<SenderDns {workspaceId} from={data.sender.from} />
-			{/if}
-		</section>
+			</div>
+		</Card>
 
 		{#if admin}
-			<section aria-labelledby="signin-danger">
+			<!-- What cannot be undone lightly: the last card. -->
+			<Card title={m.wsauth_turn_off_title()} danger>
 				<div class="flex flex-wrap items-center gap-4">
-					<div class="grid flex-1 gap-1">
-						<h2 id="signin-danger" class="text-sm font-medium">
-							{m.wsauth_turn_off_title()}
-						</h2>
-						<p class="text-sm text-gray-11">{m.wsauth_turn_off_body()}</p>
-					</div>
+					<p class="min-w-0 flex-1 text-sm text-gray-11">{m.wsauth_turn_off_body()}</p>
 					<Button variant="destructive" onclick={() => (offOpen = true)}>
 						{m.wsauth_turn_off_action()}
 					</Button>
 				</div>
-			</section>
+			</Card>
 			<ConfirmDialog
 				bind:open={offOpen}
 				title="{m.wsauth_turn_off_title()}: {shell.workspace?.name ?? ''}"
