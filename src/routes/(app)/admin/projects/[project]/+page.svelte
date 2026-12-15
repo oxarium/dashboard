@@ -77,7 +77,7 @@
 			{#if project.compute.length === 0}
 				<div class="p-4"><EmptyState title={m.admin_compute_empty()} /></div>
 			{:else}
-				<ComputeTable rows={project.compute} project={false} />
+				<div class="px-4"><ComputeTable rows={project.compute} project={false} /></div>
 			{/if}
 		</Card>
 

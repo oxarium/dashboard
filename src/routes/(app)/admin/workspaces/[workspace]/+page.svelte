@@ -206,7 +206,7 @@
 			{#if ws.payments.length === 0}
 				<p class="p-4 text-sm text-gray-11">{m.admin_payments_empty()}</p>
 			{:else}
-				<PaymentsTable rows={ws.payments} workspace={false} />
+				<div class="px-4"><PaymentsTable rows={ws.payments} workspace={false} /></div>
 			{/if}
 		</Card>
 
@@ -214,7 +214,7 @@
 			{#if ws.invoices.length === 0}
 				<p class="p-4 text-sm text-gray-11">{m.admin_invoices_empty()}</p>
 			{:else}
-				<InvoicesTable rows={ws.invoices} />
+				<div class="px-4"><InvoicesTable rows={ws.invoices} /></div>
 			{/if}
 		</Card>
 
@@ -222,7 +222,7 @@
 			{#if ws.compute.length === 0}
 				<div class="p-4"><EmptyState title={m.admin_compute_empty()} /></div>
 			{:else}
-				<ComputeTable rows={ws.compute} />
+				<div class="px-4"><ComputeTable rows={ws.compute} /></div>
 			{/if}
 		</Card>
 	</div>
