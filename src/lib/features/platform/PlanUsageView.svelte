@@ -402,7 +402,7 @@
 
 				{#if data.projects.length > 0}
 					<h3 class="mt-2 text-xs font-medium text-gray-11">{m.platform_by_project()}</h3>
-					<div>
+					<div class="overflow-x-auto">
 						<table class="w-full text-sm" data-testid="platform-projects">
 							<thead class="text-left text-xs text-gray-11">
 								<tr>
