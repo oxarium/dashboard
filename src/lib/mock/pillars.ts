@@ -718,7 +718,6 @@ function analyticsView(
 	};
 }
 
-function analyticsSettings(projectId: string, state: MockPillars): AnalyticsSettings {
 /**
  * The WS-06 parts of the workspace summary, as the backend builds them (insights.md "Workspace
  * summary"): the workspace's users while sign-in is on, production revenue per currency over the
@@ -807,6 +806,7 @@ export function workspaceNumbers(db: MockDb, workspaceId: string, days: 7 | 30) 
 	};
 }
 
+function analyticsSettings(projectId: string, state: MockPillars): AnalyticsSettings {
 	return {
 		project_id: projectId,
 		enabled: state.analytics.enabled,
