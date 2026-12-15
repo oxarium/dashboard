@@ -37,6 +37,8 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	project_suspended: m.error_project_suspended,
 	plan_limit: m.error_plan_limit,
 	free_active_limit: m.error_free_active_limit,
+	mail_quota_exceeded: m.error_mail_quota_exceeded,
+	workspace_pending_deletion: m.error_workspace_pending_deletion,
 	capacity: m.error_capacity
 };
 

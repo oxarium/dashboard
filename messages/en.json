@@ -1435,6 +1435,7 @@
 	"error_page_not_found_title": "Page not found",
 	"error_page_title": "Something went wrong",
 	"error_payload_too_large": "That's too large.",
+	"error_mail_quota_exceeded": "This workspace sent its emails for this hour. Try again later, or set up its own mail sender.",
 	"error_plan_limit": "The workspace's plan has reached this limit. Upgrade the plan or remove one first.",
 	"error_plan_required": "The workspace's plan doesn't include this. Upgrade the plan first.",
 	"error_preview_limit": "This project has reached its limit of preview environments. Delete one first.",
@@ -1458,6 +1459,7 @@
 	"error_validation_failed": "Check the highlighted fields.",
 	"error_variable_managed": "This variable is managed by the platform. Change it from the database page.",
 	"error_webhook_limit_reached": "This environment already has the most webhook endpoints allowed.",
+	"error_workspace_pending_deletion": "This workspace is being deleted. Restore it first to make changes.",
 	"error_wrong_password": "Incorrect password.",
 	"failure_back": "Back to the list",
 	"field_actions": "Actions",
@@ -2755,5 +2757,6 @@
 	"db_planned_move_hosted": "Planned move",
 	"db_planned_move_effect_hosted": "The data is copied first. Open connections are closed at the switch and your app has to reconnect.",
 	"db_planned_reason_drain_hosted": "maintenance on our side",
-	"db_progress_moving_hosted": "Being moved. Changes are locked until it's ready."
+	"db_progress_moving_hosted": "Being moved. Changes are locked until it's ready.",
+	"workspace_suspended_notice": "Suspended: nothing new starts until the renewal is paid."
 }

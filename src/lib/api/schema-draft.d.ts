@@ -706,7 +706,36 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete the account (type its email; leaving.md "Account deletion")
+         * @description Refused while it owns a workspace with other members or any workspace not pending deletion, or is an operator. Sessions, identities and tokens go; the row is anonymised.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        confirm_email: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Deleted; the session cookie is cleared */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
         /** Update profile */
@@ -1078,7 +1107,10 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** Delete (owner). Requires typing the workspace name. */
+        /**
+         * Schedule deletion (owner; type the workspace name). Purged after 30 days (leaving.md)
+         * @description The workspace becomes `pending_deletion` with `purge_at`; its projects stop serving and renewals stop (a paid period is not refunded). Restorable until `purge_at`. Refused while a manual transfer of it waits for review.
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -1094,12 +1126,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Deleted */
-                204: {
+                /** @description Scheduled */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["Workspace"];
+                    };
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
@@ -1145,6 +1179,154 @@ export interface paths {
                 422: components["responses"]["Problem"];
             };
         };
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled deletion (owner), before purge_at */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Workspace"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled deletion (operators; audited) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Workspace"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The workspace's data exports, newest first (owner) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["WorkspaceExport"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Export the workspace's data (owner; one a day; leaving.md "Data export") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Preparing */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceExport"];
+                    };
+                };
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/summary": {
@@ -1531,6 +1713,120 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform-invoices/{invoice_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The invoice as a printable HTML page (admin+ of its workspace)
+         * @description Self-contained (inline styles, no scripts, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`), made to be printed or saved as PDF by the browser. The same page is mailed to the owners when the invoice is issued.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoice_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/invoice-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** Whom the platform's next invoices name as the customer (admin+) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceDetails"];
+                    };
+                };
+            };
+        };
+        /**
+         * Replace the invoice details (owner; audited workspace.invoice_details_updated)
+         * @description Issued invoices keep the details they were issued with.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetails"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvoiceDetails"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -10135,7 +10431,7 @@ export interface paths {
         };
         /**
          * The uploaded proof of a manual transfer, streamed by the API
-         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited.
+         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, platform-billing.md "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
          */
         get: {
             parameters: {
@@ -11877,14 +12173,26 @@ export interface components {
             total_idr: number;
         };
         PlatformInvoiceLine: {
-            /** @enum {string} */
-            kind: "plan" | "usage" | "fee";
+            /**
+             * @description upgrade, add_on and credit only on the invoice of a prepaid payment
+             * @enum {string}
+             */
+            kind: "plan" | "usage" | "fee" | "upgrade" | "add_on" | "credit";
+            /** @description Minor units of the invoice's currency (prepaid invoices; monthly ones have amount_idr only) */
+            amount?: number;
             meter?: components["schemas"]["PlatformMeter"];
             plan?: components["schemas"]["PlatformPlanName"];
             description: string;
             quantity: number;
             unit_price: number;
-            amount_idr: number;
+            /** @description The IDR copy; null on a USD invoice */
+            amount_idr: number | null;
+        };
+        InvoiceDetails: {
+            /** @description Null: the workspace's name */
+            name: string | null;
+            address: string | null;
+            tax_id: string | null;
         };
         PlatformInvoice: {
             /** Format: uuid */
@@ -11897,7 +12205,19 @@ export interface components {
             month: string;
             /** @enum {string} */
             status: "open" | "paid" | "void";
-            total_idr: number;
+            /** @enum {string} */
+            currency: "IDR" | "USD";
+            /** @description Minor units of currency */
+            total: number;
+            /** @description The IDR copy; null on a USD invoice */
+            total_idr: number | null;
+            /**
+             * Format: uuid
+             * @description The platform payment it records; null on a monthly invoice
+             */
+            payment_id: string | null;
+            seller: components["schemas"]["InvoiceParty"];
+            customer: components["schemas"]["InvoiceParty"];
             lines: components["schemas"]["PlatformInvoiceLine"][];
             /** Format: date-time */
             issued_at: string;
@@ -11922,7 +12242,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -11995,10 +12315,15 @@ export interface components {
              */
             currency?: "IDR" | "USD" | null;
             /**
-             * @description platform-billing.md "Prepaid plans"; always `active` with platform billing off
+             * @description platform-billing.md "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
              * @enum {string}
              */
-            status?: "active" | "pending_payment" | "grace" | "suspended";
+            status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
+            /**
+             * Format: date-time
+             * @description When a workspace pending deletion is purged (leaving.md)
+             */
+            purge_at?: string | null;
             /** @description Only in the answer of creating a workspace on a paid plan (the first period's payment) */
             checkout?: null | components["schemas"]["PlatformCheckout"];
         };
@@ -12032,6 +12357,11 @@ export interface components {
             members: number;
             pending_approvals: number;
             active_tokens: number;
+            /**
+             * @description The workspace's status, as Workspace.status, so the overview can say why nothing new starts (suspended: pay the renewal; pending_deletion: restore before purge_at).
+             * @enum {string}
+             */
+            status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
             /** @enum {string} */
             range?: "7d" | "30d";
             firing_alerts?: number;
@@ -12231,7 +12561,7 @@ export interface components {
             name: string;
             plan?: components["schemas"]["PlatformPlanName"];
             /**
-             * @description Default: IDR for an Indonesian Accept-Language, else USD (platform-billing.md "Currencies")
+             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (platform-billing.md "Currencies")
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -13478,6 +13808,41 @@ export interface components {
             transfer_amount: number | null;
             /** @description A transfer proof can be fetched */
             proof: boolean;
+        };
+        /** @description Copied when issued; null on monthly invoices issued before prepaid plans */
+        InvoiceParty: {
+            name: string;
+            address: string | null;
+            tax_id: string | null;
+        } | null;
+        WorkspaceExport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            /** @enum {string} */
+            status: "preparing" | "ready" | "failed" | "expired";
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            ready_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            files: {
+                /** @example workspace.json */
+                name: string;
+                /** @enum {string} */
+                kind: "metadata" | "database";
+                /** Format: uuid */
+                database_id?: string;
+                /**
+                 * Format: uri
+                 * @description Presigned GET until expires_at; null when not ready or failed
+                 */
+                url: string | null;
+                size_bytes: number | null;
+                error: string | null;
+            }[];
         };
         AdminPlatformInvoice: components["schemas"]["PlatformInvoice"] & {
             workspace: components["schemas"]["AdminRef"];

@@ -242,11 +242,12 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 			enabled: true,
 			status: 'pending_payment',
 			currency,
-			plan: seen(planRow(state, unpaid.plan)),
+			// As the server answers: the plan in force is still Free; `due.plan` is the one paid for.
+			plan: seen(planRow(state, 'free')),
 			since: ws.created_at,
 			period_start: null,
 			period_end: null,
-			limits: LIMITS[planRow(state, unpaid.plan).tier],
+			limits: LIMITS[planRow(state, 'free').tier],
 			pending: null,
 			due: dueOf('creation', unpaid),
 			choices
@@ -391,7 +392,7 @@ function usageOf(ctx: Ctx, workspaceId: string, month: string): WorkspaceUsage {
 		meters,
 		projects: rows,
 		lines,
-		total_idr: lines.reduce((sum, line) => sum + line.amount_idr, 0)
+		total_idr: lines.reduce((sum, line) => sum + (line.amount_idr ?? 0), 0)
 	};
 }
 
@@ -418,10 +419,61 @@ export function seedPlatformDemo(db: MockDb, workspaceId: string): void {
 		number: `OXA-${last}-000001`,
 		month: last,
 		status: 'paid',
+		currency: 'IDR',
+		total: usage.total_idr,
 		total_idr: usage.total_idr,
+		payment_id: null,
+		seller: null,
+		customer: null,
 		lines: usage.lines,
 		issued_at: new Date(issued).toISOString(),
 		paid_at: new Date(issued + 2 * 24 * HOUR).toISOString(),
+		voided_at: null,
+		void_reason: null
+	});
+}
+
+/**
+ * A prepaid payment is in (platform-billing.md "Invoices"): its invoice, in the currency it was
+ * paid in. The IDR copies are null on a USD invoice.
+ */
+export function recordPayment(
+	db: MockDb,
+	workspaceId: string,
+	checkout: PlatformCheckout,
+	plan: PlatformPlanName,
+	at = Date.now()
+): void {
+	const state = stateOf(db);
+	const kind =
+		checkout.purpose === 'upgrade' || checkout.purpose === 'add_on' ? checkout.purpose : 'plan';
+	const idr = checkout.currency === 'IDR' ? checkout.amount : null;
+	const month = monthOf(at);
+	state.invoices.push({
+		id: uuid(),
+		workspace_id: workspaceId,
+		number: `OXA-${month}-${String(state.invoices.length + 1).padStart(6, '0')}`,
+		month,
+		status: 'paid',
+		currency: checkout.currency,
+		total: checkout.amount,
+		total_idr: idr,
+		payment_id: uuid(),
+		seller: null,
+		customer: null,
+		lines: [
+			{
+				kind,
+				plan,
+				description: kind === 'add_on' ? 'Compute size, one month' : `${plan}, one month`,
+				quantity: 1,
+				unit_price: checkout.amount,
+				amount: checkout.amount,
+				amount_idr: idr
+			}
+		],
+		issued_at: new Date(at).toISOString(),
+		paid_at: new Date(at).toISOString(),
 		voided_at: null,
 		void_reason: null
 	});

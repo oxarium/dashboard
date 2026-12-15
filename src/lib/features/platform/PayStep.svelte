@@ -35,6 +35,10 @@
 			void queryClient.invalidateQueries({ queryKey: keys.me });
 	});
 
+	// What is being paid for: the plan that is due. The plan in force is still Free until then.
+	const duePlan = $derived(
+		plan.data?.choices?.find((choice) => choice.plan === due?.plan) ?? plan.data?.plan
+	);
 	const checkout = $derived((due?.checkout ?? null) as PlatformCheckout | null);
 	const expired = $derived(!checkout || Date.parse(checkout.expires_at) <= Date.now());
 	let opening = $state(false);
@@ -64,12 +68,14 @@
 	<RowsSkeleton rows={3} />
 {:else if plan.isError}
 	<QueryError error={plan.error} retry={() => plan.refetch()} />
-{:else if due && plan.data}
+{:else if due && plan.data && duePlan}
 	<div class="grid max-w-xl gap-4">
 		<Card title={m.workspace_pay_title()}>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.workspace_pay_plan()}</dt>
-				<dd>{planName(plan.data.plan.plan)} · {priceText(plan.data.plan, due.currency)}</dd>
+				<dd data-testid="pay-plan">
+					{planName(duePlan.plan)} · {priceText(duePlan, due.currency)}
+				</dd>
 				{#if !checkout?.manual}
 					<dt class="text-gray-11">{m.workspace_pay_amount()}</dt>
 					<dd class="font-semibold" data-testid="pay-amount">

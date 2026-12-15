@@ -2,7 +2,7 @@
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { money } from '#lib/i18n/format.js';
+	import { minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { toast } from 'svelte-sonner';
@@ -54,7 +54,7 @@
 						{invoice.month}
 					</Table.Cell>
 					<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-						{money(invoice.total_idr, 'IDR')}
+						{minorMoney(invoice.total, invoice.currency)}
 					</Table.Cell>
 					<Table.Cell><StatePill {tone}>{label()}</StatePill></Table.Cell>
 					<Table.Cell class="text-right">

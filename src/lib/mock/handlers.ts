@@ -618,6 +618,9 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 						t.workspace_id === ws.id && (!t.expires_at || Date.parse(t.expires_at) > Date.now())
 				).length,
 				firing_alerts: firingAlerts(db, ws.id),
+				...(isCloud(db)
+					? { status: ws.status ?? (db.cloud?.unpaid[ws.id] ? 'pending_payment' : 'active') }
+					: {}),
 				...numbers,
 				// Per-project alert counts are not modelled: the workspace's count stands above.
 				by_project: by_project.map((line) => ({ ...line, firing_alerts: 0 }))

@@ -154,8 +154,15 @@
 		});
 	});
 
+	/**
+	 * A line's amount in minor units: of the invoice's currency on a prepaid invoice (`amount`),
+	 * in Rupiah on a monthly one (`amount_idr`).
+	 */
+	const lineAmount = (line: PlatformInvoiceLine) => line.amount ?? line.amount_idr ?? 0;
+	const lineMoney = (line: PlatformInvoiceLine, currency: string) =>
+		minorMoney(lineAmount(line), line.amount === undefined ? 'IDR' : currency);
 	const lineTotal = (lines: PlatformInvoiceLine[]) =>
-		lines.reduce((sum, line) => sum + line.amount_idr, 0);
+		lines.reduce((sum, line) => sum + lineAmount(line), 0);
 
 	const projectMeters = ['compute', 'database_compute', 'database_storage', 'egress'] as const;
 	// One card per concern: the plan, what it allows, the invoices; on its own page, the usage.
@@ -413,7 +420,7 @@
 						{#each data.lines as line, index (index)}
 							<p class="flex gap-3">
 								<span class="min-w-0 flex-1">{lineText(line)}</span>
-								<span class="tabular-nums">{money(line.amount_idr, 'IDR')}</span>
+								<span class="tabular-nums">{money(line.amount_idr ?? 0, 'IDR')}</span>
 							</p>
 						{:else}
 							<p class="text-gray-11">{m.platform_no_charges()}</p>
@@ -497,16 +504,18 @@
 												? m.platform_invoice_void()
 												: m.platform_invoice_open()}
 									</span>
-									<span class="ml-auto tabular-nums">{money(invoice.total_idr, 'IDR')}</span>
+									<span class="ml-auto tabular-nums" data-testid="invoice-total">
+										{minorMoney(invoice.total, invoice.currency)}
+									</span>
 								</summary>
 								<div class="mt-2 grid gap-1 text-sm">
 									{#each invoice.lines as line, index (index)}
 										<p class="flex gap-3">
 											<span class="min-w-0 flex-1 text-gray-11">{lineText(line)}</span>
-											<span class="tabular-nums">{money(line.amount_idr, 'IDR')}</span>
+											<span class="tabular-nums">{lineMoney(line, invoice.currency)}</span>
 										</p>
 									{/each}
-									{#if lineTotal(invoice.lines) !== invoice.total_idr}
+									{#if lineTotal(invoice.lines) !== invoice.total}
 										<p class="text-xs text-gray-11">{m.platform_invoice_rounded()}</p>
 									{/if}
 									<p class="text-xs text-gray-11">

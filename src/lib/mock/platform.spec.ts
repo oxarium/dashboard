@@ -100,8 +100,18 @@ describe('mock platform billing', () => {
 		const id = made.body.id as string;
 		const view = await call(db, 'GET', `/v1/workspaces/${id}/plan`);
 		expect(view.body).toMatchObject({ status: 'pending_payment', currency: 'USD' });
-		expect(view.body.plan).toMatchObject({ plan: 'pro', price: 2_000, currency: 'USD' });
-		expect(view.body.due).toMatchObject({ purpose: 'creation', amount: 2_000, currency: 'USD' });
+		// Until it is paid the plan in force is Free; what is due names the plan paid for.
+		expect(view.body.plan).toMatchObject({ plan: 'free' });
+		expect(view.body.due).toMatchObject({
+			purpose: 'creation',
+			plan: 'pro',
+			amount: 2_000,
+			currency: 'USD'
+		});
+		// The overview's numbers say the workspace's status.
+		expect((await call(db, 'GET', `/v1/workspaces/${id}/summary`)).body.status).toBe(
+			'pending_payment'
+		);
 
 		// Until the first payment the owner may change the currency: what is due is asked again.
 		const changed = await call(db, 'PATCH', `/v1/workspaces/${id}`, { currency: 'IDR' });
@@ -130,6 +140,10 @@ describe('mock platform billing', () => {
 		entry.checkout.manual!.proof_at = new Date(Date.now() - 60_000).toISOString();
 		const paid = await call(db, 'GET', `/v1/workspaces/${id}/plan`);
 		expect(paid.body).toMatchObject({ status: 'active', currency: 'IDR', due: null });
+		// Its invoice is in the currency it was paid in, with the IDR copy beside it.
+		const invoices = (await call(db, 'GET', `/v1/workspaces/${id}/invoices`)).body.data!;
+		expect(invoices[0]).toMatchObject({ currency: 'IDR', total: 60_000, total_idr: 60_000 });
+		expect((await call(db, 'GET', `/v1/workspaces/${id}/summary`)).body.status).toBe('active');
 		expect((await call(db, 'PATCH', `/v1/workspaces/${id}`, { currency: 'USD' })).status).toBe(409);
 		// A workspace keeps its name when only the currency is asked for, and the other way round.
 		const renamed = await call(db, 'PATCH', `/v1/workspaces/${id}`, { name: 'Toko Dua' });

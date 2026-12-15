@@ -111,7 +111,10 @@ export const CORE_CODES = [
 	// third Free project started while two run, Free compute while the servers are full.
 	'plan_limit',
 	'free_active_limit',
-	'capacity'
+	'capacity',
+	// Instance mail over its hourly quota (auth.md); a workspace being deleted (leaving.md).
+	'mail_quota_exceeded',
+	'workspace_pending_deletion'
 ] as const satisfies readonly ErrorCode[];
 
 // Always here: what to say when nothing could be loaded at all.

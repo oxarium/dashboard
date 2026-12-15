@@ -1435,6 +1435,7 @@
 	"error_page_not_found_title": "Halaman tidak ditemukan",
 	"error_page_title": "Terjadi kesalahan",
 	"error_payload_too_large": "Data terlalu besar.",
+	"error_mail_quota_exceeded": "Workspace ini sudah mengirim semua email untuk jam ini. Coba lagi nanti, atau pasang pengirim email sendiri.",
 	"error_plan_limit": "Paket workspace ini sudah mencapai batasnya. Naikkan paket atau hapus salah satu dulu.",
 	"error_plan_required": "Paket workspace ini belum mencakupnya. Naikkan paketnya dulu.",
 	"error_preview_limit": "Project ini sudah mencapai batas environment preview. Hapus satu dulu.",
@@ -1458,6 +1459,7 @@
 	"error_validation_failed": "Periksa kembali isian yang ditandai.",
 	"error_variable_managed": "Variabel ini dikelola platform. Ubah lewat halaman database.",
 	"error_webhook_limit_reached": "Environment ini sudah mencapai batas endpoint webhook.",
+	"error_workspace_pending_deletion": "Workspace ini sedang dihapus. Pulihkan dulu untuk membuat perubahan.",
 	"error_wrong_password": "Kata sandi salah.",
 	"failure_back": "Kembali ke daftar",
 	"field_actions": "Aksi",
@@ -2755,5 +2757,6 @@
 	"db_planned_move_hosted": "Pemindahan terjadwal",
 	"db_planned_move_effect_hosted": "Data disalin lebih dulu. Koneksi yang terbuka ditutup saat peralihan dan aplikasi Anda harus terhubung kembali.",
 	"db_planned_reason_drain_hosted": "pemeliharaan di sisi kami",
-	"db_progress_moving_hosted": "Sedang dipindahkan. Perubahan dikunci sampai siap."
+	"db_progress_moving_hosted": "Sedang dipindahkan. Perubahan dikunci sampai siap.",
+	"workspace_suspended_notice": "Ditangguhkan: tidak ada yang baru bisa dimulai sampai perpanjangan dibayar."
 }

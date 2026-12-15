@@ -97,7 +97,8 @@ const UNIT_OF: Record<PlatformMeter, MeterUsage['unit']> = {
 
 /** One invoice line in the reader's language (the server's description is English). */
 export function lineText(line: PlatformInvoiceLine): string {
-	if (line.kind === 'plan' && line.plan) {
+	// A monthly invoice counts the plan in days; a prepaid one (`amount`) says its own line.
+	if (line.kind === 'plan' && line.plan && line.amount === undefined) {
 		// The line does not carry the plan's price unit; the server's description names it.
 		const per = line.description.includes('project-days');
 		const n = decimals(line.quantity).format(line.quantity);

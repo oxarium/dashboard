@@ -24,7 +24,15 @@ import {
 } from './context';
 import { randomToken, uuid, type MockAccount, type MockDb } from './db';
 import { CHECKOUT_ORIGIN, newCheckout } from './pay';
-import { applyUpgrade, currencyOf, offeredPlans, planNameOf, plansOf, startPlan } from './platform';
+import {
+	applyUpgrade,
+	currencyOf,
+	offeredPlans,
+	planNameOf,
+	plansOf,
+	recordPayment,
+	startPlan
+} from './platform';
 
 const HOUR = 3_600_000;
 /** auth.md: a link lives 15 minutes and works once. */
@@ -197,6 +205,7 @@ export function payCheckout(db: MockDb, url: string): string | null {
 		delete db.cloud!.upgrades![upgrade[0]];
 		if (!ws) return '/';
 		(db.cloud!.paid ??= []).push(ws.id);
+		recordPayment(db, ws.id, upgrade[1].checkout, upgrade[1].plan);
 		applyUpgrade(db, ws.id, upgrade[1].plan);
 		return `/w/${ws.slug}/plan`;
 	}
@@ -205,6 +214,7 @@ export function payCheckout(db: MockDb, url: string): string | null {
 	delete db.cloud!.unpaid[workspaceId];
 	if (!ws) return '/';
 	(db.cloud!.paid ??= []).push(ws.id);
+	recordPayment(db, ws.id, entry.checkout, entry.plan);
 	startPlan(db, workspaceId, entry.plan);
 	return `/w/${ws.slug}`;
 }
@@ -220,6 +230,7 @@ function payAddOn(db: MockDb, url: string): string | null {
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	if (!ws) return '/';
 	(db.cloud!.paid ??= []).push(ws.id);
+	recordPayment(db, ws.id, entry.checkout, entry.plan);
 	const runtime = db.compute?.[entry.project_id]?.runtimes.find(
 		(r) => r.environment_id === entry.environment_id && r.service_id === entry.service_id
 	);

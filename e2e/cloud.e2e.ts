@@ -289,6 +289,11 @@ for (const locale of ['en', 'id'] as const) {
 		await expect(page.getByText(w.workspace_waiting_payment!)).toBeVisible();
 		// The price in the workspace's currency, and what to transfer: the price plus a unique code.
 		await expect(page.getByTestId('pay-amount')).toBeVisible();
+		// The plan being paid for, not the Free one still in force.
+		await expect(page.getByTestId('pay-plan')).toContainText('Pro');
+		expect(digits(await page.getByTestId('pay-plan').textContent())).toContain(
+			shown(pro.prices[currency], currency)
+		);
 		expect(digits(await page.getByTestId('pay-amount').textContent())).toBe(
 			shown(pro.prices[currency], currency)
 		);
@@ -325,6 +330,29 @@ for (const locale of ['en', 'id'] as const) {
 		await expect(page.getByText(w.workspace_waiting_payment!)).toHaveCount(0, { timeout: 15_000 });
 		await expect(page).toHaveURL(/\/w\/toko-baru$/);
 		await expect(page.getByRole('navigation', { name: w.nav_workspace_label! })).toBeVisible();
+
+		// Its invoice is in the currency it was paid in.
+		await page.goto('/w/toko-baru/plan');
+		const total = page.getByTestId('invoice-total').first();
+		await expect(total).toBeVisible();
+		expect(digits(await total.textContent())).toBe(shown(pro.prices[currency], currency));
+		await expect(total).toContainText(currency === 'USD' ? '$' : 'Rp');
+
+		// Suspended (a renewal not paid): the overview says so and nothing new is made.
+		await page.evaluate(() => {
+			const db = JSON.parse(sessionStorage.getItem('oxarium-mock-db')!) as {
+				workspaces: { slug: string; status?: string }[];
+			};
+			db.workspaces.find((one) => one.slug === 'toko-baru')!.status = 'suspended';
+			sessionStorage.setItem('oxarium-mock-db', JSON.stringify(db));
+		});
+		await page.goto('/w/toko-baru');
+		await expect(page.getByTestId('workspace-suspended')).toContainText(
+			w.workspace_suspended_notice!
+		);
+		await expect(page.getByRole('button', { name: w.projects_create! })).toBeDisabled();
+		await page.getByTestId('workspace-suspended').getByRole('link').click();
+		await expect(page).toHaveURL(/\/w\/toko-baru\/plan$/);
 	});
 
 	test(`cloud (${locale}): a service runs on a size of the plan; a larger one is paid first`, async ({

@@ -137,6 +137,8 @@
 			sort === 'name' ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)
 		);
 	});
+	// Suspended (its renewal was not paid): nothing new starts, so no project is made here.
+	const suspended = $derived(summary.data?.status === 'suspended');
 	// Beside the projects: the plan and its use, then what waits for an admin.
 	const plan = createQuery(() => planQuery(ws.id));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
@@ -170,13 +172,27 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if shell.has('projects') && shell.can('developer') && list.length > 0}
-			<Button onclick={() => (creating = true)}>{m.projects_create()}</Button>
+			<Button disabled={suspended} onclick={() => (creating = true)}>
+				{m.projects_create()}
+			</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
 {#if summary.isError}
 	<div class="mb-6"><QueryError error={summary.error} retry={() => summary.refetch()} /></div>
+{/if}
+{#if suspended}
+	<div
+		class="notice mb-6 flex flex-wrap items-center gap-3 text-sm"
+		role="status"
+		data-testid="workspace-suspended"
+	>
+		<span class="min-w-0 flex-1">{m.workspace_suspended_notice()}</span>
+		<Button size="sm" variant="outline" href={to.workspacePlan(ws.slug)}>
+			{m.nav_billing()}
+		</Button>
+	</div>
 {/if}
 
 <div class={cn('grid items-start gap-8', aside && 'xl:grid-cols-[minmax(0,1fr)_20rem]')}>
@@ -216,7 +232,9 @@
 				<EmptyState title={m.projects_empty()}>
 					{#snippet action()}
 						{#if shell.can('developer')}
-							<Button onclick={() => (creating = true)}>{m.projects_create()}</Button>
+							<Button disabled={suspended} onclick={() => (creating = true)}>
+								{m.projects_create()}
+							</Button>
 						{/if}
 					{/snippet}
 				</EmptyState>

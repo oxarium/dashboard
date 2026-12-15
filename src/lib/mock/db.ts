@@ -65,6 +65,8 @@ export type MockWorkspace = {
 	created_at: string;
 	/** What the workspace pays in (cloud); IDR where it was never chosen. */
 	currency?: Currency;
+	/** Set by hand (a test, the console): e.g. `suspended`, its renewal was not paid. */
+	status?: 'active' | 'pending_payment' | 'grace' | 'suspended' | 'pending_deletion';
 };
 export type MockMembership = {
 	workspace_id: string;
