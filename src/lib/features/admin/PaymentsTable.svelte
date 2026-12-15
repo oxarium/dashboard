@@ -2,7 +2,7 @@
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { amountText } from '#lib/features/admin/money.js';
+	import { minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import type { AdminPayment } from './api.js';
@@ -57,7 +57,7 @@
 						{/if}
 					</Table.Cell>
 					<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-						{amountText(payment.amount, payment.currency)}
+						{minorMoney(payment.amount, payment.currency)}
 					</Table.Cell>
 					<Table.Cell><StatePill {tone}>{label()}</StatePill></Table.Cell>
 					<Table.Cell class="hidden text-right text-gray-11 md:table-cell">

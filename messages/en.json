@@ -161,7 +161,7 @@
 	"admin_search_invoices": "Search number or workspace",
 	"admin_search_projects": "Search name or ref",
 	"admin_search_users": "Search name or email",
-	"admin_search_workspaces": "Search name, slug or owner email",
+	"admin_search_workspaces": "Search",
 	"admin_sessions_card": "Sessions",
 	"admin_sessions_live": "Signed in sessions: {count}",
 	"admin_sign_out": "Sign out everywhere",

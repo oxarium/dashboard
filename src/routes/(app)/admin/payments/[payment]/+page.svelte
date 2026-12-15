@@ -17,7 +17,7 @@
 	} from '#lib/features/admin/api.js';
 	import ProofPanel from '#lib/features/billing/ProofPanel.svelte';
 	import { planName } from '#lib/features/platform/text.js';
-	import { amountText } from '#lib/features/admin/money.js';
+	import { minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -85,7 +85,7 @@
 {:else if query.isError}
 	<QueryError error={query.error} retry={() => query.refetch()} />
 {:else if payment}
-	{@const amount = amountText(payment.amount, payment.currency)}
+	{@const amount = minorMoney(payment.amount, payment.currency)}
 	<div class="grid max-w-3xl gap-4">
 		<Card title={m.admin_payment_card()}>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
@@ -104,7 +104,7 @@
 				{#if payment.transfer_amount !== null}
 					<dt class="text-gray-11">{m.admin_col_transfer()}</dt>
 					<dd class="font-medium tabular-nums">
-						{amountText(payment.transfer_amount, payment.currency)}
+						{minorMoney(payment.transfer_amount, payment.currency)}
 					</dd>
 				{/if}
 				{#if payment.reference}

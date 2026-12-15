@@ -6,11 +6,21 @@
 	import { adminPlansQuery } from '#lib/features/admin/api.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { priceText } from '#lib/features/platform/text.js';
-	import { formatNumber } from '#lib/i18n/format.js';
+	import { formatNumber, minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	const plans = createQuery(() => adminPlansQuery());
+
+	type Plan = Parameters<typeof priceText>[0];
+	// Operators see both prices of a paid plan: "Rp 60,000 · $20 per month for the workspace".
+	const bothPrices = (plan: Plan): string => {
+		if (plan.plan === 'enterprise' || plan.prices.IDR === 0) return priceText(plan, 'IDR');
+		const price = `${minorMoney(plan.prices.IDR, 'IDR')} · ${minorMoney(plan.prices.USD, 'USD')}`;
+		return plan.price_per === 'project'
+			? m.platform_price_per_project({ price })
+			: m.platform_price_per_workspace({ price });
+	};
 </script>
 
 <PageHeader title={m.admin_plans()} />
@@ -37,7 +47,7 @@
 						<Table.Cell class="text-gray-11">
 							{plan.tier === 'paid' ? m.admin_tier_paid() : m.admin_tier_free()}
 						</Table.Cell>
-						<Table.Cell>{priceText(plan)}</Table.Cell>
+						<Table.Cell>{bothPrices(plan)}</Table.Cell>
 						<Table.Cell class="text-right tabular-nums">
 							{plan.fee_rate > 0 ? `${formatNumber(plan.fee_rate * 100)} %` : ''}
 						</Table.Cell>

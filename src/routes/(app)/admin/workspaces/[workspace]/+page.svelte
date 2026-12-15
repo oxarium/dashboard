@@ -25,8 +25,7 @@
 	import { roleLabel } from '#lib/features/members/roles.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { planName } from '#lib/features/platform/text.js';
-	import { shortDate } from '#lib/i18n/format.js';
-	import { amountText } from '#lib/features/admin/money.js';
+	import { minorMoney, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -103,7 +102,7 @@
 				{/if}
 				{#if ws.credit > 0}
 					<dt class="text-gray-11">{m.admin_col_credit()}</dt>
-					<dd class="tabular-nums">{amountText(ws.credit, ws.currency ?? 'IDR')}</dd>
+					<dd class="tabular-nums">{minorMoney(ws.credit, ws.currency ?? 'IDR')}</dd>
 				{/if}
 			</dl>
 			{#if billing}

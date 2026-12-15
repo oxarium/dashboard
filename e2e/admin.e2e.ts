@@ -132,7 +132,7 @@ test('operators see a workspace with its money, change its plan and void an invo
 	// The console opens on the workspaces; search matches the owner's email too.
 	await page.goto('/admin');
 	await expect(page).toHaveURL(/\/admin\/workspaces$/);
-	await page.getByRole('searchbox', { name: 'Search name, slug or owner email' }).fill('ayu@');
+	await page.getByRole('searchbox', { name: 'Search' }).fill('ayu@');
 	await expect(page.locator('tbody tr')).toHaveCount(1);
 	await page.getByRole('link', { name: 'Warung Digital' }).click();
 	await expect(page.getByRole('heading', { name: 'Warung Digital', level: 1 })).toBeVisible();

@@ -161,7 +161,7 @@
 	"admin_search_invoices": "Cari nomor atau workspace",
 	"admin_search_projects": "Cari nama atau ref",
 	"admin_search_users": "Cari nama atau email",
-	"admin_search_workspaces": "Cari nama, slug, atau email pemilik",
+	"admin_search_workspaces": "Cari",
 	"admin_sessions_card": "Sesi",
 	"admin_sessions_live": "Sesi yang masuk: {count}",
 	"admin_sign_out": "Keluarkan dari semua perangkat",
