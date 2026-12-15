@@ -279,12 +279,13 @@ function workspaceView(db: MockDb, ws: MockWorkspace): S['AdminWorkspace'] {
 		name: ws.name,
 		slug: ws.slug,
 		plan: planNameOf(db, ws.id),
-		status: money.status,
+		status: ws.status === 'pending_deletion' ? 'pending_deletion' : money.status,
 		owner: owner ? { id: owner.id, email: owner.email, name: owner.name } : null,
 		members: members.length,
 		projects: db.projects.filter((p) => p.workspace_id === ws.id).length,
 		period_end: money.period_end,
 		pending_plan: money.pending_plan,
+		purge_at: ws.purge_at ?? null,
 		currency: currencyOf(ws),
 		credit: money.credit,
 		...(currencyOf(ws) === 'IDR' ? { credit_idr: money.credit } : {}),
@@ -308,7 +309,7 @@ function matches(ctx: Ctx, ...texts: string[]): boolean {
 }
 
 const PLANS = ['free', 'pro', 'team', 'enterprise', 'self_host'] as const;
-const STATUSES = ['pending_payment', 'active', 'grace', 'suspended'] as const;
+const STATUSES = ['pending_payment', 'active', 'grace', 'suspended', 'pending_deletion'] as const;
 
 function renewalDue(w: S['AdminWorkspace']): boolean {
 	if (w.status === 'grace') return true;

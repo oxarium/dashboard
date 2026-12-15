@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { describeError } from '#lib/api/errors.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -17,6 +18,7 @@
 	import WorkspaceStatus from '#lib/features/admin/WorkspaceStatus.svelte';
 	import {
 		adminWorkspaceQuery,
+		restoreAdminWorkspace,
 		setWorkspaceCurrency,
 		setWorkspacePlan,
 		type Currency,
@@ -45,6 +47,21 @@
 	let currency = $state<Currency>();
 	let currencyTarget = $state<Currency>();
 	let changingCurrency = $state(false);
+	let restoring = $state(false);
+
+	async function restore() {
+		if (!ws) return;
+		restoring = true;
+		try {
+			await restoreAdminWorkspace(ws);
+			toast.success(m.workspace_restored({ name: ws.name }));
+		} catch (error) {
+			toast.error(describeError(error));
+		} finally {
+			restoring = false;
+		}
+	}
+
 	// Without platform billing every workspace is on self_host and no plan can be set.
 	const billing = $derived(ws ? ws.plan !== 'self_host' : false);
 </script>
@@ -78,6 +95,17 @@
 				</dd>
 				<dt class="text-gray-11">{m.field_created()}</dt>
 				<dd><RelativeTime iso={ws.created_at} /></dd>
+				{#if ws.purge_at}
+					<dt class="text-gray-11">{m.admin_ws_pending_deletion()}</dt>
+					<dd class="flex flex-wrap items-center gap-3" data-testid="admin-purge-at">
+						<span class="tabular-nums">
+							{m.admin_ws_purge_at({ date: shortDate(ws.purge_at) })}
+						</span>
+						<Button size="sm" variant="outline" disabled={restoring} onclick={restore}>
+							{m.workspace_restore_action()}
+						</Button>
+					</dd>
+				{/if}
 			</dl>
 		</Card>
 

@@ -15,7 +15,8 @@
 		description,
 		name,
 		confirmLabel,
-		onConfirm
+		onConfirm,
+		failure
 	}: {
 		open?: boolean;
 		title: string;
@@ -23,6 +24,8 @@
 		name: string;
 		confirmLabel: string;
 		onConfirm: (typed: string) => Promise<unknown>;
+		/** The page's own words for a refusal it knows (e.g. a 409), else the general copy. */
+		failure?: (error: unknown) => string | undefined;
 	} = $props();
 
 	let typed = $state('');
@@ -46,7 +49,7 @@
 			await onConfirm(typed);
 			open = false;
 		} catch (err) {
-			error = describeError(err);
+			error = failure?.(err) ?? describeError(err);
 			// Turned on two-step verification in the dialog on top: this message is stale now.
 			if (hasCode(err, 'mfa_setup_required')) onceMfaEnabled(() => (error = undefined));
 		} finally {

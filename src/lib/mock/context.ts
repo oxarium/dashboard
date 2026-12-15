@@ -222,7 +222,13 @@ export function workspaceView(ctx: Ctx, wsId: string) {
 		slug: ws.slug,
 		role: roleIn(ctx, ws.id),
 		created_at: ws.created_at,
-		status: ctx.db.cloud?.unpaid[ws.id] ? ('pending_payment' as const) : ('active' as const),
+		status:
+			ws.status === 'pending_deletion'
+				? ('pending_deletion' as const)
+				: ctx.db.cloud?.unpaid[ws.id]
+					? ('pending_payment' as const)
+					: ('active' as const),
+		purge_at: ws.purge_at ?? null,
 		// platform-billing.md "Currencies": null with platform billing off.
 		currency: ctx.db.cloud ? (ws.currency ?? 'IDR') : null
 	};

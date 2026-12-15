@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import PendingDeletion from '#lib/features/workspace/PendingDeletion.svelte';
 	import { workspaceStatus } from '#lib/features/workspace/api.js';
 	import type { LayoutProps } from './$types';
 
@@ -23,5 +24,8 @@
 		<PayStep workspace={shell.workspace} />
 	{/await}
 {:else if shell.workspace}
+	{#if workspaceStatus(shell.workspace) === 'pending_deletion'}
+		<PendingDeletion workspace={shell.workspace} owner={shell.can('owner')} />
+	{/if}
 	{@render children()}
 {/if}

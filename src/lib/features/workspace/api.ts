@@ -1,6 +1,8 @@
 import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
-import type { Workspace } from '#lib/api/types.js';
+import { queryClient } from '#lib/api/query-client.js';
+import type { MeResponse, Workspace } from '#lib/api/types.js';
+import type { components } from '#lib/api/schema-draft.js';
 import type { Currency, PlatformPlanName } from '#lib/features/platform/api.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
@@ -49,10 +51,30 @@ export function createWorkspaceOnPlan(name: string, plan: PlatformPlanName, curr
 	return unwrap(draftApi.POST('/v1/workspaces', { body: { name, plan, currency } }));
 }
 
-/** How far a workspace is: `pending_payment` until its first period is paid. */
+type WorkspaceState = 'active' | 'pending_payment' | 'grace' | 'suspended' | 'pending_deletion';
+
+/**
+ * How far a workspace is: `pending_payment` until its first period is paid, `pending_deletion`
+ * from its deletion until it is restored or purged (leaving.md).
+ */
 export const workspaceStatus = (workspace: Workspace) =>
-	(workspace as { status?: 'active' | 'pending_payment' | 'grace' | 'suspended' }).status ??
-	'active';
+	(workspace as { status?: WorkspaceState }).status ?? 'active';
+
+/** When a workspace pending deletion is purged (leaving.md); null otherwise. */
+export const purgeAt = (workspace: Workspace) =>
+	(workspace as { purge_at?: string | null }).purge_at ?? null;
+
+/** Puts a workspace the API answered with into the signed-in account's list. */
+export function rememberWorkspace(updated: Workspace) {
+	queryClient.setQueryData<MeResponse>(keys.me, (me) =>
+		me
+			? {
+					...me,
+					workspaces: me.workspaces.map((w) => (w.id === updated.id ? { ...w, ...updated } : w))
+				}
+			: me
+	);
+}
 
 export function renameWorkspace(workspaceId: string, name: string): Promise<Workspace> {
 	return unwrap(
@@ -63,11 +85,51 @@ export function renameWorkspace(workspaceId: string, name: string): Promise<Work
 	);
 }
 
-export async function deleteWorkspace(workspaceId: string, confirmName: string): Promise<void> {
-	await unwrap(
-		api.DELETE('/v1/workspaces/{workspace_id}', {
+/**
+ * Schedules the deletion (leaving.md): the workspace comes back `pending_deletion` with
+ * `purge_at`, its projects stop serving, and it can be restored until then.
+ */
+export function deleteWorkspace(workspaceId: string, confirmName: string): Promise<Workspace> {
+	return unwrap(
+		draftApi.DELETE('/v1/workspaces/{workspace_id}', {
 			params: { path: { workspace_id: workspaceId } },
 			body: { confirm_name: confirmName }
+		})
+	);
+}
+
+/** Cancels a scheduled deletion (owner), before `purge_at`. */
+export function restoreWorkspace(workspaceId: string): Promise<Workspace> {
+	return unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/restore', {
+			params: { path: { workspace_id: workspaceId } }
+		})
+	);
+}
+
+export type WorkspaceExport = components['schemas']['WorkspaceExport'];
+
+/** The workspace's data exports, newest first (owner); polled while one is being prepared. */
+export const exportsQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: keys.workspaceExports(workspaceId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/workspaces/{workspace_id}/exports', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				)
+			).data,
+		refetchInterval: (query) =>
+			query.state.data?.some((e) => e.status === 'preparing') ? 10_000 : false
+	});
+
+/** One export a day (`429 rate_limited`); `501 not_supported` without backup storage. */
+export function requestExport(workspaceId: string): Promise<WorkspaceExport> {
+	return unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/exports', {
+			params: { path: { workspace_id: workspaceId } }
 		})
 	);
 }

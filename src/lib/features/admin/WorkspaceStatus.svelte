@@ -10,7 +10,8 @@
 		active: ['ok', m.admin_state_active],
 		pending_payment: ['waiting', m.admin_ws_pending_payment],
 		grace: ['waiting', m.admin_ws_grace],
-		suspended: ['broken', m.admin_state_suspended]
+		suspended: ['broken', m.admin_state_suspended],
+		pending_deletion: ['broken', m.admin_ws_pending_deletion]
 	};
 	const [tone, label] = $derived(STATES[status]);
 </script>

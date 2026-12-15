@@ -18,6 +18,7 @@ export const keys = {
 	sessions: ['me', 'sessions'] as const,
 	workspace: (workspaceId: string) => ['workspace', workspaceId] as const,
 	summary: (workspaceId: string) => ['workspace', workspaceId, 'summary'] as const,
+	workspaceExports: (workspaceId: string) => ['workspace', workspaceId, 'exports'] as const,
 	projects: (workspaceId: string) => ['workspace', workspaceId, 'projects'] as const,
 	members: (workspaceId: string) => ['workspace', workspaceId, 'members'] as const,
 	invitations: (workspaceId: string) => ['workspace', workspaceId, 'invitations'] as const,

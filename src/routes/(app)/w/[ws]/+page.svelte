@@ -139,6 +139,8 @@
 	});
 	// Suspended (its renewal was not paid): nothing new starts, so no project is made here.
 	const suspended = $derived(summary.data?.status === 'suspended');
+	// Nothing new starts in a suspended workspace or one pending deletion (its banner says why).
+	const halted = $derived(suspended || summary.data?.status === 'pending_deletion');
 	// Beside the projects: the plan and its use, then what waits for an admin.
 	const plan = createQuery(() => planQuery(ws.id));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
@@ -172,7 +174,7 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if shell.has('projects') && shell.can('developer') && list.length > 0}
-			<Button disabled={suspended} onclick={() => (creating = true)}>
+			<Button disabled={halted} onclick={() => (creating = true)}>
 				{m.projects_create()}
 			</Button>
 		{/if}
@@ -232,7 +234,7 @@
 				<EmptyState title={m.projects_empty()}>
 					{#snippet action()}
 						{#if shell.can('developer')}
-							<Button disabled={suspended} onclick={() => (creating = true)}>
+							<Button disabled={halted} onclick={() => (creating = true)}>
 								{m.projects_create()}
 							</Button>
 						{/if}

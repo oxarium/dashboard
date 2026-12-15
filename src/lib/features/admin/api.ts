@@ -351,3 +351,13 @@ export async function setWorkspaceCurrency(
 	);
 	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
 }
+
+/** leaving.md: cancels a workspace's scheduled deletion, before `purge_at` (audited). */
+export async function restoreAdminWorkspace(workspace: AdminWorkspace): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/admin/workspaces/{workspace_id}/restore', {
+			params: { path: { workspace_id: workspace.id } }
+		})
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+}

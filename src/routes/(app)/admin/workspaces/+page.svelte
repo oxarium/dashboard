@@ -25,7 +25,8 @@
 		['active', m.admin_state_active],
 		['pending_payment', m.admin_ws_pending_payment],
 		['grace', m.admin_ws_grace],
-		['suspended', m.admin_state_suspended]
+		['suspended', m.admin_state_suspended],
+		['pending_deletion', m.admin_ws_pending_deletion]
 	];
 
 	const params = $derived(page.url.searchParams);

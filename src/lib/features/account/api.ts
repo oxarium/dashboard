@@ -1,4 +1,4 @@
-import { api, unwrap } from '#lib/api/client.js';
+import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { Account, TotpEnrollment } from '#lib/api/types.js';
 import { queryOptions } from '@tanstack/svelte-query';
@@ -37,4 +37,12 @@ export async function revokeSession(sessionId: string): Promise<void> {
 	await unwrap(
 		api.DELETE('/v1/me/sessions/{session_id}', { params: { path: { session_id: sessionId } } })
 	);
+}
+
+/**
+ * leaving.md "Account deletion": the email typed exactly. Refused (409) while the account owns a
+ * workspace that is not pending deletion or has other members, or is an operator.
+ */
+export async function deleteAccount(confirmEmail: string): Promise<void> {
+	await unwrap(draftApi.DELETE('/v1/me', { body: { confirm_email: confirmEmail } }));
 }

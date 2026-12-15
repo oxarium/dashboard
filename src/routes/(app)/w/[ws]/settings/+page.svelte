@@ -1,8 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { keys } from '#lib/api/keys.js';
-	import { queryClient } from '#lib/api/query-client.js';
-	import type { MeResponse } from '#lib/api/types.js';
+	import { hasCode } from '#lib/api/errors.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import Card from '#lib/components/common/Card.svelte';
@@ -13,9 +10,16 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import WorkspaceDatabaseSection from '#lib/features/databases/WorkspaceDatabaseSection.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { deleteWorkspace, renameWorkspace } from '#lib/features/workspace/api.js';
+	import ExportsCard from '#lib/features/workspace/ExportsCard.svelte';
+	import {
+		deleteWorkspace,
+		purgeAt,
+		rememberWorkspace,
+		renameWorkspace,
+		workspaceStatus
+	} from '#lib/features/workspace/api.js';
+	import { shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to } from '#lib/routes.js';
 	import { toast } from 'svelte-sonner';
 
 	const shell = useShell();
@@ -34,30 +38,23 @@
 		await form.run(async () => {
 			// The slug stays the same on rename, so links and the current URL keep working.
 			const updated = await renameWorkspace(ws.id, name.trim());
-			queryClient.setQueryData<MeResponse>(keys.me, (me) =>
-				me
-					? { ...me, workspaces: me.workspaces.map((w) => (w.id === updated.id ? updated : w)) }
-					: me
-			);
+			rememberWorkspace(updated);
 			name = updated.name;
 			toast.success(m.settings_saved());
 		});
 	}
 
+	// leaving.md: deletion is scheduled, not done. The workspace stays, pending deletion, with
+	// its banner and the way back, until purge_at.
+	const pendingDeletion = $derived(workspaceStatus(ws) === 'pending_deletion');
+
 	async function remove(typed: string) {
-		const target = { id: ws.id, name: ws.name };
-		await deleteWorkspace(target.id, typed);
-		try {
-			localStorage.removeItem('last-workspace');
-		} catch {
-			// Storage unavailable.
-		}
-		toast.success(m.workspace_deleted({ name: target.name }));
-		queryClient.setQueryData<MeResponse>(keys.me, (me) =>
-			me ? { ...me, workspaces: me.workspaces.filter((w) => w.id !== target.id) } : me
+		const updated = await deleteWorkspace(ws.id, typed);
+		rememberWorkspace(updated);
+		const when = purgeAt(updated);
+		toast.success(
+			m.workspace_deletion_scheduled({ name: updated.name, date: when ? shortDate(when) : '' })
 		);
-		queryClient.removeQueries({ queryKey: ['workspace', target.id] });
-		await goto(to.home(), { replace: true });
 	}
 </script>
 
@@ -102,6 +99,10 @@
 	{/if}
 
 	{#if isOwner}
+		<ExportsCard workspaceId={ws.id} />
+	{/if}
+
+	{#if isOwner && !pendingDeletion}
 		<!-- What cannot be undone: the last card. -->
 		<Card title={m.workspace_delete_title()} danger>
 			<div class="flex flex-wrap items-center gap-4">
@@ -121,4 +122,5 @@
 	name={ws.name}
 	confirmLabel={m.workspace_delete_action()}
 	onConfirm={remove}
+	failure={(error) => (hasCode(error, 'conflict') ? m.workspace_delete_blocked() : undefined)}
 />

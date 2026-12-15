@@ -90,6 +90,7 @@ import { webhookRoutes } from './webhooks';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 import { adminConsoleRoutes } from './admin';
+import { leavingRoutes } from './leaving';
 
 // ------------------------------------------------------------------ routes
 
@@ -571,32 +572,6 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 		}
 	],
 	[
-		'DELETE',
-		'/v1/workspaces/:ws',
-		(ctx) => {
-			const ws = workspaceById(ctx, ctx.params.ws);
-			requireRole(ctx, ws.id, 'owner');
-			if (str(ctx.body, 'confirm_name') !== ws.name) fail(422, 'confirmation_mismatch');
-			const { db } = ctx;
-			const projectIds = new Set(
-				db.projects.filter((p) => p.workspace_id === ws.id).map((p) => p.id)
-			);
-			const envIds = new Set(
-				db.environments.filter((e) => projectIds.has(e.project_id)).map((e) => e.id)
-			);
-			dropDatabases(db, (d) => d.workspace_id === ws.id);
-			db.workspaces = db.workspaces.filter((w) => w !== ws);
-			db.memberships = db.memberships.filter((m) => m.workspace_id !== ws.id);
-			db.projects = db.projects.filter((p) => !projectIds.has(p.id));
-			db.environments = db.environments.filter((e) => !envIds.has(e.id));
-			db.variables = db.variables.filter((v) => !envIds.has(v.environment_id));
-			db.tokens = db.tokens.filter((t) => t.workspace_id !== ws.id);
-			db.approvals = db.approvals.filter((a) => a.workspace_id !== ws.id);
-			db.invitations = db.invitations.filter((i) => i.workspace_id !== ws.id);
-			return empty();
-		}
-	],
-	[
 		'GET',
 		'/v1/workspaces/:ws/summary',
 		(ctx) => {
@@ -618,9 +593,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 						t.workspace_id === ws.id && (!t.expires_at || Date.parse(t.expires_at) > Date.now())
 				).length,
 				firing_alerts: firingAlerts(db, ws.id),
-				...(isCloud(db)
+				...(isCloud(db) || ws.status === 'pending_deletion'
 					? { status: ws.status ?? (db.cloud?.unpaid[ws.id] ? 'pending_payment' : 'active') }
 					: {}),
+				purge_at: ws.purge_at ?? null,
 				...numbers,
 				// Per-project alert counts are not modelled: the workspace's count stands above.
 				by_project: by_project.map((line) => ({ ...line, firing_alerts: 0 }))
@@ -1678,6 +1654,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	// ------------------------------------------- compute (./compute, the iteration-4 draft)
 	...computeRoutes,
 	...adminConsoleRoutes,
+	...leavingRoutes,
 	...summaryRoutes,
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)

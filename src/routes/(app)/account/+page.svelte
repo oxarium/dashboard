@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { hasCode } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { MeResponse } from '#lib/api/types.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { updateProfile } from '#lib/features/account/api.js';
+	import { deleteAccount, updateProfile } from '#lib/features/account/api.js';
+	import { signOut } from '#lib/features/auth/session.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
@@ -28,6 +32,14 @@
 			name = account.name;
 			toast.success(m.settings_saved());
 		});
+	}
+
+	let deleting = $state(false);
+
+	async function remove(typed: string) {
+		await deleteAccount(typed);
+		toast.success(m.account_deleted());
+		await signOut();
 	}
 </script>
 
@@ -67,3 +79,25 @@
 		</div>
 	</form>
 </section>
+
+<!-- What cannot be undone: the last group. -->
+<section class="mt-8 max-w-2xl">
+	<Card title={m.account_delete_title()} danger>
+		<div class="flex flex-wrap items-center gap-4">
+			<p class="min-w-0 flex-1 text-sm text-gray-11">{m.account_delete_body()}</p>
+			<Button variant="destructive" onclick={() => (deleting = true)}>
+				{m.account_delete_action()}
+			</Button>
+		</div>
+	</Card>
+</section>
+
+<TypeToConfirm
+	bind:open={deleting}
+	title={m.account_delete_title()}
+	description={m.account_delete_body()}
+	name={shell.account.email}
+	confirmLabel={m.account_delete_action()}
+	onConfirm={remove}
+	failure={(error) => (hasCode(error, 'conflict') ? m.account_delete_blocked() : undefined)}
+/>

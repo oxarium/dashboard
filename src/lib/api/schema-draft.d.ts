@@ -6107,7 +6107,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change tier or sizing; a tier change moves the database */
+        /**
+         * Change tier or sizing; a tier change resizes in place or moves the database
+         * @description A tier change stays on the database's node when that node also serves the new tier's pool and has room (a `system` node on a one-node install): new limits and settings on the same volume, no move. Otherwise it moves to a node of the new pool. With no node that fits, `503 capacity` and nothing changes: the database keeps serving where it is (database.md "Tiers, placement and sizing").
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -6133,6 +6136,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -6148,7 +6152,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Move to another node (rebuilt from backup storage) */
+        /**
+         * Move to another node (rebuilt from backup storage)
+         * @description Without `force`, a move that no other node has room for is refused up front with `503 capacity`; the source is never stopped first.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6175,6 +6182,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -12362,6 +12370,11 @@ export interface components {
              * @enum {string}
              */
             status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
+            /**
+             * Format: date-time
+             * @description When a workspace pending_deletion is purged
+             */
+            purge_at?: string | null;
             /** @enum {string} */
             range?: "7d" | "30d";
             firing_alerts?: number;
@@ -13655,10 +13668,10 @@ export interface components {
             memory_bytes: number;
         };
         /**
-         * @description The prepaid states of platform-billing.md
+         * @description The prepaid states of platform-billing.md, and `pending_deletion` until restored or purged (leaving.md)
          * @enum {string}
          */
-        AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended";
+        AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended" | "pending_deletion";
         AdminRef: {
             /** Format: uuid */
             id: string;
@@ -13681,6 +13694,11 @@ export interface components {
             projects: number;
             /** Format: date-time */
             period_end: string | null;
+            /**
+             * Format: date-time
+             * @description When a workspace pending_deletion is purged (leaving.md)
+             */
+            purge_at: string | null;
             pending_plan: null | components["schemas"]["PlatformPlanName"];
             /**
              * @deprecated
@@ -13828,6 +13846,8 @@ export interface components {
             ready_at: string | null;
             /** Format: date-time */
             expires_at: string | null;
+            /** @description Why a failed export failed */
+            error: string | null;
             files: {
                 /** @example workspace.json */
                 name: string;

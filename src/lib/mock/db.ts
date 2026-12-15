@@ -67,6 +67,9 @@ export type MockWorkspace = {
 	currency?: Currency;
 	/** Set by hand (a test, the console): e.g. `suspended`, its renewal was not paid. */
 	status?: 'active' | 'pending_payment' | 'grace' | 'suspended' | 'pending_deletion';
+	/** leaving.md: while pending deletion, when it is purged and the status it returns to. */
+	purge_at?: string;
+	status_before?: MockWorkspace['status'];
 };
 export type MockMembership = {
 	workspace_id: string;
