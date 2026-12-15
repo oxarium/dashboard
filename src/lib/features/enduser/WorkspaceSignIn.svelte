@@ -234,7 +234,8 @@
 		seen = stamp;
 		clientId = data.google.client_id ?? '';
 		own = data.sender.source !== 'instance';
-		from = data.sender.from ?? '';
+		// The instance's address is not the workspace's to send from: its own form starts empty.
+		from = data.sender.source === 'workspace' ? (data.sender.from ?? '') : '';
 		host = data.sender.smtp_host ?? '';
 		port = PORTS.find((p) => p === data.sender.smtp_port) ?? 587;
 		username = data.sender.smtp_username ?? '';

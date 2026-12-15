@@ -564,7 +564,8 @@ function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 			? { source: 'workspace', ...auth.sender }
 			: {
 					source: 'instance',
-					from: null,
+					// The instance's own address, as the backend says it.
+					from: `Oxarium <no-reply@${INSTANCE_MAIL_DOMAIN}>`,
 					smtp_host: null,
 					smtp_port: null,
 					smtp_username: null,
