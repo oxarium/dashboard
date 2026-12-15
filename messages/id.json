@@ -2672,5 +2672,6 @@
 	"wsdb_table": "Tabel",
 	"wsdb_table_duplicate": "Tercantum dua kali.",
 	"wsdb_table_invalid": "Gunakan huruf kecil, angka, dan garis bawah, maksimal 63.",
-	"wsdb_title": "Database workspace"
+	"wsdb_title": "Database workspace",
+	"plan_usage_over": "Di atas jumlah yang termasuk, diambil dari saldo"
 }

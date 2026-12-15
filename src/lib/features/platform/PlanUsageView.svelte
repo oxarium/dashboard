@@ -13,9 +13,11 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import PlanFacts from './PlanFacts.svelte';
+	import { CLOUD_LIMITS } from './cloud-limits.js';
 	import PlanPill from './PlanPill.svelte';
 	import {
 		changePlan,
+		computeSizesQuery,
 		planCheckout,
 		isSelfServe,
 		invoicesQuery,
@@ -68,6 +70,14 @@
 	const nextMonthStart = $derived.by(() => {
 		const [year, monthIndex] = wibMonth().split('-').map(Number);
 		return new Date(Date.UTC(year, monthIndex, 1) - 7 * 3600_000).toISOString();
+	});
+	// The size the plan includes, by the server's numbers: the limits below say the same as the
+	// plan's card.
+	const sizes = createQuery(() => computeSizesQuery());
+	const includedSize = $derived.by(() => {
+		const limits = CLOUD_LIMITS[current];
+		const size = limits && sizes.data?.data.find((s) => s.name === limits.size);
+		return size ? { ...size, fixed: !limits.selectable } : undefined;
 	});
 	// A paid plan is paid before the period it covers: a change downwards waits for its end.
 	const periodEnd = $derived(plan.data?.period_end ?? null);
@@ -133,10 +143,12 @@
 
 	const projectMeters = ['compute', 'database_compute', 'database_storage', 'egress'] as const;
 	// One card per concern: the plan, what it allows, the invoices; on its own page, the usage.
-	const section = 'grid gap-4 rounded-lg border border-line bg-sheet p-4';
+	// One column that may shrink: a wide table scrolls inside its card, not the page.
+	const section =
+		'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-line bg-sheet p-4';
 </script>
 
-<div class="grid max-w-4xl gap-4">
+<div class="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
 	<!-- The plan -->
 	{#if part === 'plan'}
 		<section aria-labelledby="platform-plan" class={section}>
@@ -155,7 +167,9 @@
 				<div class="grid gap-2" data-testid="platform-current">
 					<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<PlanPill plan={data.plan.plan} />
-						<span class="text-sm text-gray-11">{priceText(data.plan)}</span>
+						{#if data.plan.price_idr > 0 || data.plan.plan === 'enterprise'}
+							<span class="text-sm text-gray-11">{priceText(data.plan)}</span>
+						{/if}
 						{#if data.status === 'grace'}
 							<StatePill tone="waiting">{m.platform_status_grace()}</StatePill>
 						{:else if data.status === 'suspended'}
@@ -282,7 +296,7 @@
 		<section aria-labelledby="platform-limits" class={section}>
 			<h2 id="platform-limits" class="text-sm font-semibold">{m.platform_limits()}</h2>
 			<div class="grid gap-3 md:grid-cols-2">
-				{#each limitsRows(plan.data.limits) as group (group.title)}
+				{#each limitsRows(plan.data.limits, includedSize) as group (group.title)}
 					<div>
 						<h3 class="mb-2 text-xs font-medium text-gray-11">{group.title}</h3>
 						<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm">

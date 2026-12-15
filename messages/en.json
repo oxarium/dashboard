@@ -2672,5 +2672,6 @@
 	"wsdb_table": "Table",
 	"wsdb_table_duplicate": "Listed twice.",
 	"wsdb_table_invalid": "Use lowercase letters, digits and underscores, up to 63.",
-	"wsdb_title": "Workspace database"
+	"wsdb_title": "Workspace database",
+	"plan_usage_over": "Above the included amount, drawn from credit"
 }

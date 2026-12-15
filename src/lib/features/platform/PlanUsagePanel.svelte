@@ -69,6 +69,15 @@
 					</li>
 				{/each}
 			</ul>
+			{#if rows.some((row) => row.included > 0 && row.quantity > row.included)}
+				<p
+					class="mt-4 flex items-center gap-2 text-[13px] text-gray-11"
+					data-testid="plan-usage-over"
+				>
+					<span class="dot text-amber" aria-hidden="true"></span>
+					{m.plan_usage_over()}
+				</p>
+			{/if}
 		{/if}
 	</Card>
 {/if}

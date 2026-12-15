@@ -85,19 +85,21 @@ const RANK: PlatformPlanName[] = ['free', 'pro', 'team', 'enterprise'];
 const OFFERED: PlatformPlanName[] = ['free', 'pro'];
 
 const LIMITS: Record<'free' | 'paid', WorkspacePlan['limits']> = {
+	// prd.md "Cloud plans": Free is the `nano` size for a database and a service alike; a service
+	// sleeps after 300 s idle, a database after 600 s.
 	free: {
 		database: {
-			cpu_millis: 250,
-			memory_bytes: 256 * 1024 ** 2,
+			cpu_millis: 500,
+			memory_bytes: 512 * 1024 ** 2,
 			quota_bytes: GIB,
-			sleep_after_s: 300,
+			sleep_after_s: 600,
 			backup: 'daily'
 		},
 		compute: {
 			max_cpu_millis: 500,
 			max_memory_bytes: 512 * 1024 ** 2,
 			max_replicas: 1,
-			sleep_after_s: 900,
+			sleep_after_s: 300,
 			max_concurrent_requests: 200
 		}
 	},

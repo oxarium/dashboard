@@ -122,10 +122,20 @@ const sleep = (seconds: number | null) =>
 
 /** The tier's limits as two groups of rows. */
 export function limitsRows(
-	limits: TierLimits
+	limits: TierLimits,
+	/**
+	 * The compute size the plan includes (`GET /v1/compute/sizes`), on cloud: a database runs on
+	 * it, and so does a service when the size is `fixed`. The same source as the plan's card, so
+	 * the two never disagree.
+	 */
+	size?: { cpu_millis: number; memory_bytes: number; fixed: boolean }
 ): { title: string; rows: { label: string; value: string }[] }[] {
-	const db = limits.database;
-	const app = limits.compute;
+	const db = size
+		? { ...limits.database, cpu_millis: size.cpu_millis, memory_bytes: size.memory_bytes }
+		: limits.database;
+	const app = size?.fixed
+		? { ...limits.compute, max_cpu_millis: size.cpu_millis, max_memory_bytes: size.memory_bytes }
+		: limits.compute;
 	return [
 		{
 			title: m.platform_limits_databases(),
