@@ -321,6 +321,18 @@ export const restoreInPlace = (
 /** The environment a restore into a new database creates when it is not named. */
 export const defaultRestoreEnvironment = (ref: string) => `restore-${ref.slice(0, 8)}`;
 
+/**
+ * Pauses a project database now (database.md "Archive on request"): it is archived, and
+ * nothing connects until it is resumed. On Free this frees one of the account's two running
+ * projects.
+ */
+export const archiveDatabase = (databaseId: string) =>
+	unwrap(draftApi.POST('/v1/databases/{database_id}/archive', dbPath(databaseId)));
+
+/** Resumes a paused database from its latest backup; on Free `409 free_active_limit`. */
+export const unarchiveDatabase = (databaseId: string) =>
+	unwrap(draftApi.POST('/v1/databases/{database_id}/unarchive', dbPath(databaseId)));
+
 export const rotateCredentials = (
 	databaseId: string,
 	role: 'app' | 'migration'

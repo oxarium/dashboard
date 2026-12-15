@@ -341,3 +341,22 @@ test('operators: database list, detail and move', async ({ page }) => {
 
 	expect(problems).toEqual([]);
 });
+
+test('database: paused and resumed from its settings', async ({ page }) => {
+	const project = await storefront(page);
+	await page.goto(`${project}/env/production/database/settings`);
+	await page.getByRole('button', { name: 'Pause database' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await expect(dialog).toContainText('Nothing can connect until you resume it');
+	await dialog.getByRole('button', { name: 'Pause database' }).click();
+	// Paused: the state says so, and the way back takes the place of the way in.
+	await expect(header(page)).toContainText('Paused');
+	await expect(page.getByRole('button', { name: 'Pause database' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Resume database' }).click();
+	// It comes back from its latest backup; ready again is the calm case and has no word.
+	await expect(header(page)).not.toContainText('Paused');
+	await expect(page.getByRole('button', { name: 'Pause database' })).toBeVisible({
+		timeout: 30_000
+	});
+	await expect(header(page)).not.toContainText('Restoring');
+});

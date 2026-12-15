@@ -2729,5 +2729,14 @@
 	"compute_pause_confirm_title": "Jeda {name}?",
 	"compute_pause_confirm_body": "Kunjungan mendapat galat sampai Anda melanjutkannya. Pengaturan dan datanya tetap ada.",
 	"compute_pause_notice": "Berhari-hari tanpa permintaan: dijeda pada {date}",
-	"compute_keep_running": "Tetap jalankan"
+	"compute_keep_running": "Tetap jalankan",
+	"db_status_paused": "Dijeda",
+	"db_pause": "Jeda database",
+	"db_pause_title": "Jeda",
+	"db_pause_body": "Tidak ada yang bisa terhubung sampai Anda melanjutkannya. Data dan cadangan tetap ada.",
+	"db_pause_confirm_title": "Jeda {ref}?",
+	"db_paused": "{ref} sedang dijeda",
+	"db_resume": "Lanjutkan database",
+	"db_resume_body": "Dijeda. Melanjutkan memulihkannya dari cadangan terbaru.",
+	"db_resumed": "{ref} sedang dipulihkan"
 }

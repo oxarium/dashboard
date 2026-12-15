@@ -874,10 +874,17 @@ function buildLogs(item: Deployment): LogLine[] {
 /** prd.md "Cloud plans": an account runs at most this many Free projects at once. */
 const FREE_ACTIVE_PROJECTS = 2;
 
-/** A project runs while a deployed service of it with instances is not paused. */
+/**
+ * A project runs while a deployed service of it with instances is not paused, or a database
+ * of it is not archived.
+ */
 const runsNow = (db: MockDb, project: MockProject) =>
 	(db.compute?.[project.id]?.runtimes ?? []).some(
 		(r) => r.deployment_id !== null && r.replicas > 0 && r.status !== 'paused'
+	) ||
+	db.databases.some(
+		(d) =>
+			d.kind === 'project' && d.project_id === project.id && (d.status as string) !== 'archived'
 	);
 
 /**
@@ -885,7 +892,7 @@ const runsNow = (db: MockDb, project: MockProject) =>
  * run is `409 free_active_limit`, whose `detail` names the running ones. A project already
  * running is never refused, and Pro workspaces do not count. Cloud only.
  */
-function freeActiveLimit(db: MockDb, project: MockProject): void {
+export function freeActiveLimit(db: MockDb, project: MockProject): void {
 	if (!db.cloud || planNameOf(db, project.workspace_id) !== 'free' || runsNow(db, project)) return;
 	const owner = db.memberships.find(
 		(m) => m.workspace_id === project.workspace_id && m.role === 'owner'

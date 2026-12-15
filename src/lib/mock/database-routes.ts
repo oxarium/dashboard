@@ -23,6 +23,7 @@ import {
 	GRANT_PRIVILEGES
 } from '#lib/features/databases/constants.js';
 import { catalogFor } from './catalog';
+import { freeActiveLimit } from './compute';
 import { metricsOf } from './database-metrics';
 import {
 	DAY,
@@ -767,6 +768,42 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 					{ kind: 'restore', target: target! }
 				);
 			doRestore(ctx, database, target!);
+			return json(200, databaseView(ctx.db, database));
+		}
+	],
+	[
+		// database.md "Archive on request": a pause, at once and without a warning.
+		'POST',
+		'/v1/databases/:database/archive',
+		(ctx) => {
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'write', false);
+			if (database.kind !== 'project') return fail(404, 'not_found');
+			if (database.status !== 'ready' && database.status !== 'sleeping')
+				return fail(409, 'database_busy');
+			Object.assign(database, { status: 'archived', status_message: null, since: Date.now() });
+			auditDatabase(ctx, database, 'database.archive_requested');
+			return json(200, databaseView(ctx.db, database));
+		}
+	],
+	[
+		'POST',
+		'/v1/databases/:database/unarchive',
+		(ctx) => {
+			const database = databaseOr404(ctx);
+			authorize(ctx, database, 'write', false);
+			if ((database.status as string) !== 'archived') return fail(409, 'database_busy');
+			// On Free it starts a project: not a third one (compute.md "Plan limits").
+			const project = ctx.db.projects.find((p) => p.id === database.project_id);
+			if (project) freeActiveLimit(ctx.db, project);
+			// Restored from its latest backup onto an instance, then ready (`tickDatabases`).
+			Object.assign(
+				database,
+				database.instance
+					? { status: 'restoring', next: { ...database.instance }, since: Date.now() }
+					: { status: 'ready', since: Date.now() }
+			);
+			auditDatabase(ctx, database, 'database.unarchived');
 			return json(200, databaseView(ctx.db, database));
 		}
 	],

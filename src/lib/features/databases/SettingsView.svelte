@@ -15,13 +15,17 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { documentVisible } from '#lib/features/fleet/live.js';
-	import { tierLabel } from './status';
+	import { isArchived, tierLabel } from './status';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
 		applyDatabase,
+		archiveDatabase,
 		deleteDatabase,
 		dropExtension,
 		extensionsQuery,
@@ -29,6 +33,7 @@
 		refreshDatabase,
 		rotateCredentials,
 		setMaintenanceWindow,
+		unarchiveDatabase,
 		updateDatabase
 	} from './api';
 	import { useDatabase } from './context.svelte';
@@ -172,6 +177,38 @@
 		const result = await rotateCredentials(db.id, role);
 		toast.success(result.kind === 'pending' ? m.db_change_pending() : m.db_rotated({ role }));
 		void refreshDatabase(db);
+	}
+
+	// ----------------------------------------------------------------------------- pause
+	// A project database can be paused and resumed (developers; the workspace's own cannot).
+	const shell = useShell();
+	const archived = $derived(isArchived(db));
+	const mayPause = $derived(
+		shell.can('developer') &&
+			db.kind === 'project' &&
+			(archived || db.status === 'ready' || db.status === 'sleeping')
+	);
+	let pauseOpen = $state(false);
+	let resuming = $state(false);
+
+	async function pause() {
+		await archiveDatabase(db.id);
+		toast.success(m.db_paused({ ref: db.ref }));
+		void refreshDatabase(db);
+	}
+
+	async function resume() {
+		resuming = true;
+		try {
+			await unarchiveDatabase(db.id);
+			toast.success(m.db_resumed({ ref: db.ref }));
+			void refreshDatabase(db);
+		} catch (error) {
+			// On Free, a third running project is refused: the sentence says to pause one first.
+			toastFailure(error);
+		} finally {
+			resuming = false;
+		}
 	}
 
 	// ---------------------------------------------------------------------------- delete
@@ -366,6 +403,22 @@
 		</ul>
 	</section>
 
+	{#if mayPause}
+		<section aria-labelledby="db-pause" class={section}>
+			<h2 id="db-pause" class="text-sm font-medium">{m.db_pause_title()}</h2>
+			<div class="flex flex-wrap items-center gap-3">
+				<p class="min-w-0 flex-1 text-sm text-gray-11">
+					{archived ? m.db_resume_body() : m.db_pause_body()}
+				</p>
+				{#if archived}
+					<Button variant="outline" disabled={resuming} onclick={resume}>{m.db_resume()}</Button>
+				{:else}
+					<Button variant="outline" onclick={() => (pauseOpen = true)}>{m.db_pause()}</Button>
+				{/if}
+			</div>
+		</section>
+	{/if}
+
 	<section aria-labelledby="db-delete" class={section}>
 		<h2 id="db-delete" class="text-sm font-medium text-danger-text">{m.db_delete()}</h2>
 		<div class="flex flex-wrap items-center gap-3">
@@ -379,6 +432,14 @@
 	</section>
 </div>
 
+<ConfirmDialog
+	bind:open={pauseOpen}
+	title={m.db_pause_confirm_title({ ref: db.ref })}
+	description={m.db_pause_body()}
+	confirmLabel={m.db_pause()}
+	tone="default"
+	onConfirm={pause}
+/>
 <ConfirmDialog
 	bind:open={rotateOpen}
 	title={m.db_rotate_title({ role: rotating ?? '' })}

@@ -19,8 +19,18 @@ const STATUS: Record<DatabaseStatus, () => StatusView> = {
 	deleting: () => ({ label: m.db_status_deleting(), tone: 'progress' })
 };
 
+/** The draft's state the released types do not know yet (#44): archived, said as paused. */
+const DRAFT_STATUS: Record<string, () => StatusView> = {
+	archived: () => ({ label: m.db_status_paused(), tone: 'idle' })
+};
+export const isArchived = (database: { status: string }) => database.status === 'archived';
+
 export const databaseStatusView = (status: DatabaseStatus): StatusView =>
-	(STATUS[status] ?? (() => ({ label: status, tone: 'neutral' as const })))();
+	(
+		STATUS[status] ??
+		DRAFT_STATUS[status] ??
+		(() => ({ label: status, tone: 'neutral' as const }))
+	)();
 
 /** States that change on their own: the page polls only while the database is in one. */
 const TRANSITIONAL: ReadonlySet<string> = new Set([

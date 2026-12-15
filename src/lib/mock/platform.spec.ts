@@ -179,9 +179,23 @@ describe('mock platform billing', () => {
 		expect((await act(storefront[0], 'pause')).status).toBe(200);
 		expect((await act(storefront[0], 'resume')).status).toBe(200);
 
-		// Pausing everything of one of the two frees its place.
+		// A project runs while a database of it is not paused: Checkout's services alone do not
+		// free its place, its databases must be paused too.
 		for (const runtime of services('Checkout')) await act(runtime, 'pause');
+		expect((await act(search[0], 'resume')).status).toBe(409);
+		const checkout = db.projects.find((p) => p.name === 'Checkout')!;
+		const databases = db.databases.filter((d) => d.project_id === checkout.id);
+		expect(databases.length).toBeGreaterThan(0);
+		for (const database of databases) {
+			// One that is busy or broken cannot be paused: here they are all ready.
+			database.status = 'ready';
+			const paused = await call(db, 'POST', `/v1/databases/${database.id}/archive`);
+			expect(paused.body.status).toBe('archived');
+		}
 		expect((await act(search[0], 'resume')).status).toBe(200);
+		// Now Storefront and Search run: Checkout's database is the third and stays paused.
+		const back = await call(db, 'POST', `/v1/databases/${databases[0].id}/unarchive`);
+		expect(back.body.code).toBe('free_active_limit');
 	});
 
 	it('meters usage, prices it on the plan and keeps the invoices', async () => {

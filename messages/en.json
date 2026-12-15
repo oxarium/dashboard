@@ -2729,5 +2729,14 @@
 	"compute_pause_confirm_title": "Pause {name}?",
 	"compute_pause_confirm_body": "Visits get an error until you resume it. Its settings and data stay.",
 	"compute_pause_notice": "No requests for days: pauses on {date}",
-	"compute_keep_running": "Keep running"
+	"compute_keep_running": "Keep running",
+	"db_status_paused": "Paused",
+	"db_pause": "Pause database",
+	"db_pause_title": "Pause",
+	"db_pause_body": "Nothing can connect until you resume it. Data and backups stay.",
+	"db_pause_confirm_title": "Pause {ref}?",
+	"db_paused": "{ref} is being paused",
+	"db_resume": "Resume database",
+	"db_resume_body": "Paused. Resuming restores it from its latest backup.",
+	"db_resumed": "{ref} is being restored"
 }
