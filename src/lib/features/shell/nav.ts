@@ -94,7 +94,8 @@ const WORKSPACE_NAV: Definition[] = [
 	},
 	{
 		id: 'workspace-plan',
-		icon: 'credit-card',
+		// What the workspace pays: a receipt. The card is Payments, what its customers pay.
+		icon: 'receipt',
 		key: 'i',
 		label: m.nav_workspace_billing,
 		href: to.workspacePlan

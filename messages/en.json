@@ -2743,5 +2743,6 @@
 	"compute_size_addon": "+{price} per month",
 	"compute_size_pending": "{size} starts when it is paid.",
 	"compute_size_pay": "Pay",
-	"platform_addon_due": "A larger compute size starts when {amount} is paid."
+	"platform_addon_due": "A larger compute size starts when {amount} is paid.",
+	"nav_admin_console": "Admin console"
 }

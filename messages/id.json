@@ -2743,5 +2743,6 @@
 	"compute_size_addon": "+{price} per bulan",
 	"compute_size_pending": "{size} mulai setelah dibayar.",
 	"compute_size_pay": "Bayar",
-	"platform_addon_due": "Ukuran compute yang lebih besar mulai setelah {amount} dibayar."
+	"platform_addon_due": "Ukuran compute yang lebih besar mulai setelah {amount} dibayar.",
+	"nav_admin_console": "Konsol admin"
 }

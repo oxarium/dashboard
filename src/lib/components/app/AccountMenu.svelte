@@ -38,7 +38,9 @@
 		<DropdownMenu.Item onSelect={() => goto(to.sessions())}>{m.nav_sessions()}</DropdownMenu.Item>
 		{#if shell.operator}
 			<DropdownMenu.Separator />
-			<DropdownMenu.Item onSelect={() => goto(to.servers())}>{m.nav_servers()}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => goto(to.adminWorkspaces())}>
+				{m.nav_admin_console()}
+			</DropdownMenu.Item>
 		{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Group>

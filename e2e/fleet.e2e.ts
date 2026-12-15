@@ -88,7 +88,11 @@ test('fleet: add server, it joins, run a workload, drain it, remove it', async (
 		})
 	).toHaveCount(0);
 	await page.getByRole('button', { name: /^Account menu/ }).click();
-	await page.getByRole('menuitem', { name: 'Servers' }).click();
+	await page.getByRole('menuitem', { name: 'Admin console' }).click();
+	await page
+		.getByRole('navigation', { name: 'Admin console navigation' })
+		.getByRole('link', { name: 'Capacity' })
+		.click();
 	await expect(page.getByRole('heading', { name: 'Capacity', level: 1 })).toBeVisible();
 	await expect(page.getByText("Workloads that can't be placed: 1")).toBeVisible();
 	// The scheduler's reason code, in words, with what to do about it.
