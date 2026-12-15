@@ -35,7 +35,9 @@ addErrorCopy({
 	query_failed: m.error_query_failed,
 	extension_not_allowed: m.error_extension_not_allowed,
 	extension_in_use: m.error_extension_in_use,
-	restore_target_out_of_range: m.error_restore_target_out_of_range
+	restore_target_out_of_range: m.error_restore_target_out_of_range,
+	// An operator's move to a node of another architecture (database.md): data files are not portable.
+	restore_arch_mismatch: m.error_restore_arch_mismatch
 });
 
 /** Status is polled every 5 s while it is changing and the tab is visible; otherwise not at all. */

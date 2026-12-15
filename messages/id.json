@@ -1306,6 +1306,7 @@
 	"error_rate_limited": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
 	"error_rate_limited_wait": "Terlalu banyak percobaan. Coba lagi dalam {wait}.",
 	"error_repository_not_linked": "Project ini belum ditautkan ke repository.",
+	"error_restore_arch_mismatch": "Node itu memakai arsitektur CPU lain. Pilih node yang sejenis.",
 	"error_restore_target_out_of_range": "Titik itu di luar rentang pemulihan. Pilih yang ada di dalamnya.",
 	"error_session_attributes_too_large": "Terlalu banyak data yang disalin ke tiap sesi. Kurangi atribut yang disalin.",
 	"error_session_expired": "Sesi Anda berakhir. Silakan masuk lagi.",

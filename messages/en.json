@@ -1306,6 +1306,7 @@
 	"error_rate_limited": "Too many attempts. Wait a moment and try again.",
 	"error_rate_limited_wait": "Too many attempts. Try again in {wait}.",
 	"error_repository_not_linked": "This project has no repository linked.",
+	"error_restore_arch_mismatch": "That node has another CPU architecture. Pick one of the same kind.",
 	"error_restore_target_out_of_range": "That point is outside the restore window. Pick one inside it.",
 	"error_session_attributes_too_large": "Too much data would be copied into each session. Copy fewer attributes.",
 	"error_session_expired": "Your session ended. Please sign in again.",
