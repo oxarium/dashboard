@@ -156,7 +156,8 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-sm">
+	<!-- The size rows carry a price: a little wider, so none wraps. -->
+	<Dialog.Content class={sized ? 'sm:max-w-md' : 'sm:max-w-sm'}>
 		{#if runtime}
 			<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
 				<Dialog.Header>
