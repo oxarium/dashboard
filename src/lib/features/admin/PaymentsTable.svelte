@@ -1,0 +1,65 @@
+<script lang="ts">
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import StatePill from '#lib/components/common/StatePill.svelte';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { money } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
+	import type { AdminPayment } from './api.js';
+
+	/** Platform payments, newest first. `workspace`: show whose they are. */
+	let { rows, workspace = true }: { rows: AdminPayment[]; workspace?: boolean } = $props();
+
+	const KIND: Record<AdminPayment['kind'], () => string> = {
+		creation: m.admin_pay_creation,
+		renewal: m.admin_pay_renewal,
+		upgrade: m.admin_pay_upgrade,
+		credit: m.admin_pay_credit
+	};
+	const STATUS: Record<AdminPayment['status'], ['ok' | 'waiting' | 'broken', () => string]> = {
+		paid: ['ok', m.admin_pay_paid],
+		pending: ['waiting', m.admin_pay_pending],
+		expired: ['broken', m.admin_pay_expired]
+	};
+</script>
+
+<div class="overflow-x-auto">
+	<Table.Root>
+		<Table.Header>
+			<Table.Row class="hover:bg-transparent">
+				{#if workspace}<Table.Head>{m.field_workspace()}</Table.Head>{/if}
+				<Table.Head>{m.field_kind()}</Table.Head>
+				<Table.Head class="text-right">{m.billing_col_amount()}</Table.Head>
+				<Table.Head>{m.field_state()}</Table.Head>
+				<Table.Head class="hidden text-right md:table-cell">{m.field_created()}</Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each rows as payment (payment.id)}
+				{@const [tone, label] = STATUS[payment.status]}
+				<Table.Row>
+					{#if workspace}
+						<Table.Cell class="max-w-56 truncate">
+							<a href={to.adminWorkspace(payment.workspace.id)} class="hover:underline">
+								{payment.workspace.name}
+							</a>
+						</Table.Cell>
+					{/if}
+					<Table.Cell>
+						{KIND[payment.kind]()}
+						{#if payment.duplicate}
+							<span class="text-gray-11">({m.admin_pay_duplicate()})</span>
+						{/if}
+					</Table.Cell>
+					<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+						{money(payment.amount_idr, 'IDR')}
+					</Table.Cell>
+					<Table.Cell><StatePill {tone}>{label()}</StatePill></Table.Cell>
+					<Table.Cell class="hidden text-right text-gray-11 md:table-cell">
+						<RelativeTime iso={payment.paid_at ?? payment.created_at} />
+					</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+</div>

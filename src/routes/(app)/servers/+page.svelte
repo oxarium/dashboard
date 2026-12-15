@@ -43,7 +43,7 @@
 	);
 </script>
 
-<PageHeader title={m.nav_servers()}>
+<PageHeader title={m.nav_capacity()}>
 	{#snippet actions()}
 		<Button href={to.addServer()}>{m.servers_add()}</Button>
 	{/snippet}

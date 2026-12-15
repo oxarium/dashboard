@@ -106,7 +106,9 @@ export const CORE_CODES = [
 	// an operator someone tried to disable.
 	'account_disabled',
 	'account_is_operator',
-	'project_suspended'
+	'project_suspended',
+	// Platform billing (compute.md "Plan limits"): a custom domain over the plan's count.
+	'plan_limit'
 ] as const satisfies readonly ErrorCode[];
 
 // Always here: what to say when nothing could be loaded at all.

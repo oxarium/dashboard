@@ -29,7 +29,7 @@ test('operators find an account, disable it with the typed email and a reason, e
 
 	const nav = page.getByRole('navigation', { name: 'Admin console navigation' });
 	await expect(nav.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
-	for (const name of ['Projects', 'Compute', 'Nodes', 'Operators'])
+	for (const name of ['Workspaces', 'Projects', 'Subscriptions', 'Capacity', 'Nodes', 'Operators'])
 		await expect(nav.getByRole('link', { name })).toBeVisible();
 
 	// Search lives in the URL.
@@ -105,9 +105,72 @@ test('someone who is not an operator gets not found', async ({ page }) => {
 	await page.getByLabel('Password', { exact: true }).fill('password1234');
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).not.toHaveURL(/\/login/);
-	for (const path of ['/admin/users', '/admin/projects', '/admin/compute']) {
+	for (const path of [
+		'/admin/workspaces',
+		'/admin/users',
+		'/admin/projects',
+		'/admin/subscriptions',
+		'/admin/payments',
+		'/admin/invoices',
+		'/admin/plans',
+		'/admin/compute'
+	]) {
 		await page.goto(path);
 		await expect(page.getByRole('navigation', { name: 'Admin console navigation' })).toHaveCount(0);
 		await expect(page.getByText(/not found/i).first()).toBeVisible();
 	}
+});
+
+test('operators see a workspace with its money, change its plan and void an invoice', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+
+	// The console opens on the workspaces; search matches the owner's email too.
+	await page.goto('/admin');
+	await expect(page).toHaveURL(/\/admin\/workspaces$/);
+	await page.getByRole('searchbox', { name: 'Search name, slug or owner email' }).fill('ayu@');
+	await expect(page.locator('tbody tr')).toHaveCount(1);
+	await page.getByRole('link', { name: 'Warung Digital' }).click();
+	await expect(page.getByRole('heading', { name: 'Warung Digital', level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Ayu Kartika/ })).toBeVisible();
+	await expect(page.getByText('paid twice, kept as credit')).toBeVisible();
+
+	// A plan change needs the workspace's slug typed.
+	await page.getByRole('combobox', { name: 'New plan' }).click();
+	await page.getByRole('option', { name: 'Team' }).click();
+	await page.getByRole('button', { name: 'Change plan' }).click();
+	const dialog = page.getByRole('dialog');
+	const confirm = dialog.getByRole('button', { name: 'Change plan' });
+	await expect(confirm).toBeDisabled();
+	await dialog.getByLabel(/^Type /).fill('warung-digital');
+	await confirm.click();
+	await expect(page.getByText('Warung Digital is on Team now.')).toBeVisible();
+
+	// Money: renewals due include the one in grace; expired payments; plans.
+	await page.goto('/admin/subscriptions?view=renewal_due');
+	await expect(page.getByRole('link', { name: 'Toko Batik Nusantara' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Warung Digital' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Bank Mitra' })).toHaveCount(0);
+	await page.goto('/admin/payments?status=expired');
+	await expect(page.locator('tbody tr')).toHaveCount(1);
+	await expect(page.getByRole('link', { name: 'Klinik Sehat' })).toBeVisible();
+	await page.goto('/admin/plans');
+	await expect(page.locator('tbody tr')).toHaveCount(4);
+
+	// Voiding an open invoice needs its number typed and a reason.
+	await page.goto('/admin/invoices?q=batik');
+	const row = page.locator('tbody tr');
+	await expect(row).toHaveCount(1);
+	const number = (await row.locator('td').first().textContent())!.trim();
+	await row.getByRole('button', { name: 'Void' }).click();
+	await dialog.getByLabel('Reason (kept in the audit log)').fill('Billed twice by mistake');
+	await dialog.getByLabel(/^Type /).fill(number);
+	await dialog.getByRole('button', { name: 'Void' }).click();
+	await expect(page.getByText(`Invoice ${number} is void.`)).toBeVisible();
+	await expect(row.getByText('Void', { exact: true })).toBeVisible();
+	await expect(row.getByRole('button', { name: 'Void' })).toHaveCount(0);
+	expect(problems).toEqual([]);
 });

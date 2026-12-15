@@ -46,7 +46,11 @@
 				<dt class="text-gray-11">{m.field_ref()}</dt>
 				<dd class="font-mono">{project.ref}</dd>
 				<dt class="text-gray-11">{m.field_workspace()}</dt>
-				<dd>{project.workspace.name}</dd>
+				<dd>
+					<a href={to.adminWorkspace(project.workspace.id)} class="hover:underline">
+						{project.workspace.name}
+					</a>
+				</dd>
 				<dt class="text-gray-11">{m.field_created()}</dt>
 				<dd><RelativeTime iso={project.created_at} /></dd>
 				{#if project.suspended_at}

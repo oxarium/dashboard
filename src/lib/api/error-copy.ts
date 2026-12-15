@@ -34,7 +34,8 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	internal: m.error_internal,
 	account_disabled: m.error_account_disabled,
 	account_is_operator: m.error_account_is_operator,
-	project_suspended: m.error_project_suspended
+	project_suspended: m.error_project_suspended,
+	plan_limit: m.error_plan_limit
 };
 
 addErrorCopy(copy, {

@@ -82,6 +82,14 @@ export const to = {
 	serversStatus: () => resolve('/(app)/servers/status'),
 	serversAudit: () => resolve('/(app)/servers/audit'),
 	// Admin console (operators): customers, money and compute across all workspaces
+	admin: () => resolve('/(app)/admin'),
+	adminWorkspaces: () => resolve('/(app)/admin/workspaces'),
+	adminWorkspace: (workspace: string) =>
+		resolve('/(app)/admin/workspaces/[workspace]', { workspace }),
+	adminSubscriptions: () => resolve('/(app)/admin/subscriptions'),
+	adminPayments: () => resolve('/(app)/admin/payments'),
+	adminInvoices: () => resolve('/(app)/admin/invoices'),
+	adminPlans: () => resolve('/(app)/admin/plans'),
 	adminProjects: () => resolve('/(app)/admin/projects'),
 	adminProject: (project: string) => resolve('/(app)/admin/projects/[project]', { project }),
 	adminUsers: () => resolve('/(app)/admin/users'),

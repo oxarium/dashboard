@@ -422,15 +422,22 @@ export function projectNav(shell: Shell): NavItem[] {
 }
 
 /**
- * The admin console (operators, admin.md): every customer, then the infrastructure, then the
- * console's own settings. For the sidebar and the command palette.
+ * The admin console (operators, admin.md): every customer, their money, then the
+ * infrastructure, then the console's own settings. For the sidebar and the command palette.
  */
 export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
 		{
+			id: 'admin-workspaces',
+			icon: 'building',
+			group: m.nav_group_customers(),
+			label: m.admin_workspaces(),
+			href: to.adminWorkspaces(),
+			key: 'k'
+		},
+		{
 			id: 'admin-projects',
 			icon: 'folders',
-			group: m.nav_group_customers(),
 			label: m.nav_projects(),
 			href: to.adminProjects(),
 			key: 'r'
@@ -443,10 +450,39 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			key: 'u'
 		},
 		{
+			id: 'admin-subscriptions',
+			icon: 'repeat',
+			group: m.nav_group_money(),
+			label: m.admin_subscriptions(),
+			href: to.adminSubscriptions(),
+			key: 'b'
+		},
+		{
+			id: 'admin-payments',
+			icon: 'credit-card',
+			label: m.nav_payments(),
+			href: to.adminPayments(),
+			key: 'y'
+		},
+		{
+			id: 'admin-invoices',
+			icon: 'receipt',
+			label: m.platform_invoices(),
+			href: to.adminInvoices(),
+			key: 'i'
+		},
+		{
+			id: 'admin-plans',
+			icon: 'tag',
+			label: m.admin_plans(),
+			href: to.adminPlans(),
+			key: 'l'
+		},
+		{
 			id: 'servers-overview',
-			icon: 'house',
+			icon: 'gauge',
 			group: m.nav_group_infrastructure(),
-			label: m.nav_overview(),
+			label: m.nav_capacity(),
 			href: to.servers(),
 			exact: true,
 			key: 'o'
@@ -568,7 +604,7 @@ export function placeNav(shell: Shell, pathname: string): Place | null {
 	if (shell.operator && (isActive(pathname, to.servers()) || isActive(pathname, ADMIN)))
 		return {
 			label: m.nav_admin_label(),
-			place: { label: m.nav_admin(), href: to.adminProjects() },
+			place: { label: m.nav_admin(), href: to.adminWorkspaces() },
 			items: serversNav(shell)
 		};
 	if (isActive(pathname, to.account()))

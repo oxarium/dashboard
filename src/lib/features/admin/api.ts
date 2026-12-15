@@ -1,5 +1,5 @@
-// Admin console (`/v1/admin/*`, admin.md): every workspace's projects, accounts and compute.
-// Operators only; anyone else gets 404.
+// Admin console (`/v1/admin/*`, admin.md): every customer's workspaces, projects, accounts,
+// money and compute. Operators only; anyone else gets 404.
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { queryClient } from '#lib/api/query-client.js';
 import type { components } from '#lib/api/schema-draft.js';
@@ -11,10 +11,28 @@ export type AdminProjectDetail = S['AdminProjectDetail'];
 export type AdminAccount = S['AdminAccount'];
 export type AdminAccountDetail = S['AdminAccountDetail'];
 export type AdminCompute = S['AdminCompute'];
+export type AdminWorkspace = S['AdminWorkspace'];
+export type AdminWorkspaceDetail = S['AdminWorkspaceDetail'];
+export type AdminWorkspaceStatus = S['AdminWorkspaceStatus'];
+export type AdminPayment = S['AdminPlatformPayment'];
+export type AdminInvoice = S['AdminPlatformInvoice'];
+export type PlatformInvoice = S['PlatformInvoice'];
+export type PlatformPlan = S['PlatformPlan'];
+export type PlatformPlanName = S['PlatformPlanName'];
 
 export type ProjectFilters = { q?: string; suspended?: boolean };
 export type AccountFilters = { q?: string; status?: 'active' | 'disabled'; operator?: boolean };
 export type ComputeFilters = { q?: string; kind?: 'service' | 'database'; nodeId?: string };
+export type WorkspaceFilters = {
+	q?: string;
+	plan?: PlatformPlanName;
+	status?: AdminWorkspaceStatus;
+	paid?: boolean;
+	renewalDue?: boolean;
+	credit?: boolean;
+};
+export type PaymentFilters = { status?: AdminPayment['status']; kind?: AdminPayment['kind'] };
+export type InvoiceFilters = { q?: string };
 
 export const adminKeys = {
 	all: ['admin'] as const,
@@ -22,7 +40,12 @@ export const adminKeys = {
 	project: (id: string) => ['admin', 'project', id] as const,
 	accounts: (f: AccountFilters) => ['admin', 'accounts', f] as const,
 	account: (id: string) => ['admin', 'account', id] as const,
-	compute: (f: ComputeFilters) => ['admin', 'compute', f] as const
+	compute: (f: ComputeFilters) => ['admin', 'compute', f] as const,
+	workspaces: (f: WorkspaceFilters) => ['admin', 'workspaces', f] as const,
+	workspace: (id: string) => ['admin', 'workspace', id] as const,
+	payments: (f: PaymentFilters) => ['admin', 'payments', f] as const,
+	invoices: (f: InvoiceFilters) => ['admin', 'invoices', f] as const,
+	plans: ['admin', 'plans'] as const
 };
 
 const PAGE = 50;
@@ -108,6 +131,86 @@ export const adminComputeQuery = (f: ComputeFilters) =>
 		getNextPageParam: page
 	});
 
+export const adminWorkspacesQuery = (f: WorkspaceFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.workspaces(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/workspaces', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.q ? { q: f.q } : {}),
+							...(f.plan ? { plan: f.plan } : {}),
+							...(f.status ? { status: f.status } : {}),
+							...(f.paid ? { paid: true } : {}),
+							...(f.renewalDue ? { renewal_due: true } : {}),
+							...(f.credit ? { credit: true } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+export const adminWorkspaceQuery = (id: string) =>
+	queryOptions({
+		queryKey: adminKeys.workspace(id),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/admin/workspaces/{workspace_id}', {
+					params: { path: { workspace_id: id } }
+				})
+			)
+	});
+
+export const adminPaymentsQuery = (f: PaymentFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.payments(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/platform-payments', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.status ? { status: f.status } : {}),
+							...(f.kind ? { kind: f.kind } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+export const adminInvoicesQuery = (f: InvoiceFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.invoices(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/platform-invoices', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.q ? { q: f.q } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+export const adminPlansQuery = () =>
+	queryOptions({
+		queryKey: adminKeys.plans,
+		queryFn: () => unwrap(draftApi.GET('/v1/admin/plans'))
+	});
+
 /** After a change: the item's own page gets the answer, the lists load again. */
 function changed<T extends { id: string }>(key: readonly unknown[], item: T): T {
 	queryClient.setQueryData(key, (current: T | undefined) =>
@@ -164,4 +267,31 @@ export async function signOutAccount(account: AdminAccount): Promise<void> {
 		})
 	);
 	void queryClient.invalidateQueries({ queryKey: adminKeys.account(account.id) });
+}
+
+/** Any plan, `enterprise` included; audited as `workspace.plan_changed`. */
+export type SettablePlan = Exclude<PlatformPlanName, 'self_host'>;
+
+export async function setWorkspacePlan(
+	workspace: AdminWorkspace,
+	plan: SettablePlan
+): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/admin/workspaces/{workspace_id}/plan', {
+			params: { path: { workspace_id: workspace.id } },
+			body: { plan }
+		})
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+}
+
+/** An open invoice is voided with a reason; audited as `platform.invoice_voided`. */
+export async function voidInvoice(invoice: PlatformInvoice, reason: string): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/admin/platform-invoices/{invoice_id}/void', {
+			params: { path: { invoice_id: invoice.id } },
+			body: { reason }
+		})
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
 }

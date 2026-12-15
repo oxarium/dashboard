@@ -1,6 +1,7 @@
 // Admin console (`/v1/admin/projects|accounts|compute`, admin.md): every workspace's projects,
 // the console accounts and what runs where. Operators only; anyone else gets 404.
 import type { components } from '#lib/api/schema-draft.js';
+import { adminMoneyRoutes, seedCustomers } from './admin-money';
 import { computeOf } from './compute';
 import {
 	audit,
@@ -26,6 +27,9 @@ function state(db: MockDb): AdminState {
 	const holder = db as MockDb & { admin_console?: AdminState };
 	return (holder.admin_console ??= { suspended: {}, disabled: {} });
 }
+
+export const disabledAt = (db: MockDb, accountId: string): string | null =>
+	state(db).disabled[accountId] ?? null;
 
 const REASON_MAX = 500;
 
@@ -58,7 +62,7 @@ function flag(ctx: Ctx, name: string): boolean | undefined {
 
 // ------------------------------------------------------------------ projects
 
-function projectView(db: MockDb, p: MockProject): S['AdminProject'] {
+export function projectView(db: MockDb, p: MockProject): S['AdminProject'] {
 	const ws = db.workspaces.find((w) => w.id === p.workspace_id);
 	return {
 		id: p.id,
@@ -80,7 +84,10 @@ function project(ctx: Ctx): MockProject {
 
 // ------------------------------------------------------------------ compute
 
-function computeRows(db: MockDb, only?: (row: S['AdminCompute']) => boolean): S['AdminCompute'][] {
+export function computeRows(
+	db: MockDb,
+	only?: (row: S['AdminCompute']) => boolean
+): S['AdminCompute'][] {
 	const appNodes = db.nodes.filter((n) => n.pool === 'compute');
 	const rows: S['AdminCompute'][] = [];
 	for (const p of db.projects) {
@@ -175,7 +182,7 @@ function account(ctx: Ctx): MockAccount {
 const newestFirst = <T extends { created_at: string }>(items: T[]) =>
 	[...items].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-export const adminConsoleRoutes: [method: string, pattern: string, handler: Handler][] = [
+const routes: [method: string, pattern: string, handler: Handler][] = [
 	[
 		'GET',
 		'/v1/admin/projects',
@@ -372,3 +379,16 @@ export const adminConsoleRoutes: [method: string, pattern: string, handler: Hand
 		}
 	]
 ];
+
+/** The customers' workspaces exist for every admin view, not only once Money was opened. */
+export const adminConsoleRoutes: [method: string, pattern: string, handler: Handler][] = [
+	...routes,
+	...adminMoneyRoutes
+].map(([method, pattern, handler]) => [
+	method,
+	pattern,
+	(ctx: Ctx) => {
+		seedCustomers(ctx.db);
+		return handler(ctx);
+	}
+]);

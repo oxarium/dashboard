@@ -15,6 +15,7 @@ const ICONS = [
 	'bell',
 	'book-open',
 	'box',
+	'building',
 	'chart-column',
 	'container',
 	'credit-card',
@@ -26,12 +27,15 @@ const ICONS = [
 	'log-in',
 	'monitor-smartphone',
 	'plug',
+	'receipt',
+	'repeat',
 	'scroll-text',
 	'server',
 	'settings',
 	'shield-check',
 	'stamp',
 	'sun',
+	'tag',
 	'user-round',
 	'users-round'
 ];

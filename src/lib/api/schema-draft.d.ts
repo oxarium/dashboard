@@ -492,6 +492,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
         };
@@ -1032,6 +1033,7 @@ export interface paths {
                         "application/json": components["schemas"]["Workspace"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -1210,6 +1212,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -1254,10 +1258,53 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The plan's limits and what is over them (compute.md "Plan limits"); messages in the caller's language */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspaceLimits"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2421,6 +2468,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -4684,6 +4732,12 @@ export interface paths {
                     q?: string;
                     plan?: components["schemas"]["PlatformPlanName"];
                     status?: components["schemas"]["AdminWorkspaceStatus"];
+                    /** @description true: on a paid plan (the subscriptions) */
+                    paid?: boolean;
+                    /** @description true: the period ends within 7 days, or in grace */
+                    renewal_due?: boolean;
+                    /** @description true: prepaid credit above zero */
+                    credit?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -11331,6 +11385,46 @@ export interface components {
                 max_concurrent_requests: number | null;
             };
         };
+        WorkspaceLimits: {
+            plan: string;
+            limits: {
+                /** @description The fixed size (Free) or the one a new service or database gets */
+                size: string;
+                size_selectable: boolean;
+                replicas_max: number;
+                /** @description null: no limit */
+                concurrent_requests_per_service: number | null;
+                service_sleep_after_s: number | null;
+                database_sleep_after_s: number | null;
+                /** Format: int64 */
+                database_disk_bytes: number;
+                database_pool: number;
+                pitr_days: number;
+                backup_download_days: number;
+                custom_domains_per_environment: number;
+                previews_per_project: number;
+            };
+            /** @description What a downgrade left over a limit; nothing was deleted and it cannot grow */
+            over_limit: {
+                /** @enum {string} */
+                kind: "custom_domains" | "previews" | "database_disk";
+                /**
+                 * Format: uuid
+                 * @description The environment, project or database
+                 */
+                id: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description A count, or bytes for database_disk
+                 */
+                limit: number;
+                /** Format: int64 */
+                used: number | null;
+                /** @description What to remove or do, in the caller's language */
+                message: string;
+            }[];
+        };
         WorkspacePlan: {
             /** Format: uuid */
             workspace_id: string;
@@ -11454,7 +11548,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -11475,6 +11569,11 @@ export interface components {
              * @enum {string}
              */
             edition?: "self_host" | "cloud";
+            /**
+             * @description `CONSOLE_SIGNUPS`: whether a first sign-in may create an account without an invitation (cloud edition; auth.md)
+             * @enum {string}
+             */
+            signups?: "open" | "invite_only";
             /** @description How console accounts may sign in on this instance; `github`, `google` and `email_link` only in the cloud edition */
             sign_in_methods?: ("password" | "github" | "google" | "email_link")[];
             setup_required: boolean;
@@ -12857,6 +12956,8 @@ export interface components {
             projects: number;
             /** Format: date-time */
             period_end: string | null;
+            pending_plan: null | components["schemas"]["PlatformPlanName"];
+            credit_idr: number;
             /** Format: date-time */
             created_at: string;
         };
@@ -12871,6 +12972,7 @@ export interface components {
             }[];
             projects_list: components["schemas"]["AdminProject"][];
             invoices: components["schemas"]["PlatformInvoice"][];
+            payments: components["schemas"]["AdminPlatformPayment"][];
             compute: components["schemas"]["AdminCompute"][];
         };
         AdminProject: {

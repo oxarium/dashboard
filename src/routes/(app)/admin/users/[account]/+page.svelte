@@ -84,7 +84,9 @@
 				<ul class="divide-y divide-line">
 					{#each account.workspaces_list as ws (ws.id)}
 						<li class="flex h-10 items-center justify-between gap-3 px-4 text-sm">
-							<span class="truncate font-medium">{ws.name}</span>
+							<a href={to.adminWorkspace(ws.id)} class="truncate font-medium hover:underline">
+								{ws.name}
+							</a>
 							<span class="text-gray-11">{roleLabel(ws.role as Role)}</span>
 						</li>
 					{/each}

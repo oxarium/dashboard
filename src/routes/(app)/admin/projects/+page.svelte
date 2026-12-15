@@ -90,7 +90,11 @@
 							</a>
 							<span class="block font-mono text-xs text-gray-11">{project.ref}</span>
 						</Table.Cell>
-						<Table.Cell class="max-w-56 truncate">{project.workspace.name}</Table.Cell>
+						<Table.Cell class="max-w-56 truncate">
+							<a href={to.adminWorkspace(project.workspace.id)} class="hover:underline">
+								{project.workspace.name}
+							</a>
+						</Table.Cell>
 						<Table.Cell class="hidden text-right tabular-nums md:table-cell">
 							{project.services}
 						</Table.Cell>
