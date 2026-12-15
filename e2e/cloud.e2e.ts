@@ -40,6 +40,15 @@ const stored = (page: Page) =>
 	page.evaluate(() => JSON.parse(sessionStorage.getItem('oxarium-mock-db')!) as Stored);
 const plans = (page: Page) =>
 	page.evaluate(async () => ((await (await fetch('/v1/plans')).json()) as { data: Plan[] }).data);
+const sizes = (page: Page) =>
+	page.evaluate(
+		async () =>
+			(
+				(await (await fetch('/v1/compute/sizes')).json()) as {
+					data: { name: string; label: string }[];
+				}
+			).data
+	);
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
 
 for (const locale of ['en', 'id'] as const) {
@@ -68,7 +77,7 @@ for (const locale of ['en', 'id'] as const) {
 
 		const acme = cards.filter({ hasText: 'Acme' });
 		await expect(acme).toHaveAttribute('data-status', 'active');
-		await expect(acme).toContainText(w.platform_plan_pro!);
+		await expect(acme.getByTestId('plan-pill')).toHaveText(w.platform_plan_pro!);
 		// A workspace not paid yet says so and offers to pay.
 		const waiting = cards.filter({ hasText: 'Kopi Senja' });
 		await expect(waiting).toHaveAttribute('data-status', 'pending_payment');
@@ -77,6 +86,9 @@ for (const locale of ['en', 'id'] as const) {
 
 		await acme.getByRole('link', { name: 'Acme' }).click();
 		await expect(page).toHaveURL(/\/w\/acme$/);
+		// Its home says the plan and this month's use of it.
+		await expect(page.getByTestId('plan-usage').locator('li').first()).toBeVisible();
+		await expect(page.locator('main').getByTestId('plan-pill')).toHaveText(w.platform_plan_pro!);
 	});
 
 	test(`cloud (${locale}): a refused GitHub sign-in says why`, async ({ page }) => {
@@ -96,10 +108,23 @@ for (const locale of ['en', 'id'] as const) {
 		for (const plan of offered)
 			await expect(page.locator(`[data-plan="${plan.plan}"]`)).toBeVisible();
 		// Each card says the server's price; the free plan is chosen.
-		const paid = offered.find((plan) => plan.price_idr > 0)!;
-		expect(digits(await page.locator(`[data-plan="${paid.plan}"]`).textContent())).toContain(
-			String(paid.price_idr)
+		for (const plan of offered)
+			expect(
+				digits(
+					await page.locator(`[data-plan="${plan.plan}"]`).getByTestId('plan-price').textContent()
+				)
+			).toBe(String(plan.price_idr));
+		// And what it comes with: the size by the server's label, restore and backups.
+		const nano = (await sizes(page)).find((size) => size.name === 'nano')!;
+		const free = page.locator('[data-plan="free"]');
+		await expect(free.locator('[data-fact="compute"]')).toContainText(
+			nano.label.replace(/ RAM$/, '')
 		);
+		for (const fact of ['pitr', 'backups'])
+			for (const plan of offered)
+				await expect(
+					page.locator(`[data-plan="${plan.plan}"] [data-fact="${fact}"]`)
+				).toBeVisible();
 		await expect(page.locator('[data-plan="free"] input')).toBeChecked();
 
 		await page.getByLabel(w.field_name!).fill('Warung Putri');

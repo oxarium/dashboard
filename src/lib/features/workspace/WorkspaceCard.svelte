@@ -3,7 +3,7 @@
 	import Monogram from '#lib/components/common/Monogram.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { planQuery } from '#lib/features/platform/api.js';
-	import { planName } from '#lib/features/platform/text.js';
+	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { summaryQuery, workspaceStatus } from '#lib/features/workspace/api.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -37,7 +37,7 @@
 			{workspace.name}
 		</a>
 		<p class="flex flex-wrap items-center gap-x-2 text-sm text-gray-11">
-			{#if plan.data}<span>{planName(plan.data.plan.plan)}</span>{/if}
+			{#if plan.data}<PlanPill plan={plan.data.plan.plan} />{/if}
 			{#if waiting}
 				<span class="flex items-center gap-1.5 font-medium text-warning-text">
 					<span class="dot text-amber" aria-hidden="true"></span>

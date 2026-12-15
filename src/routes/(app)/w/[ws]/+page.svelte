@@ -6,6 +6,8 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
+	import PlanUsagePanel from '#lib/features/platform/PlanUsagePanel.svelte';
+	import { planQuery } from '#lib/features/platform/api.js';
 	import CreateProjectDialog from '#lib/features/projects/CreateProjectDialog.svelte';
 	import ProjectCard from '#lib/features/projects/ProjectCard.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
@@ -119,6 +121,10 @@
 	);
 	const behind = $derived(summary.data ? revenueAsOf(summary.data, clockNow.current) : null);
 	const SHOWN = 8;
+	// Beside the projects: the plan and its use, then what waits for an admin.
+	const plan = createQuery(() => planQuery(ws.id));
+	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
+	const aside = $derived(planned || (admin && shell.has('approvals')));
 </script>
 
 <PageHeader title={ws.name}>
@@ -157,12 +163,7 @@
 	<div class="mb-6"><QueryError error={summary.error} retry={() => summary.refetch()} /></div>
 {/if}
 
-<div
-	class={cn(
-		'grid items-start gap-8',
-		admin && shell.has('approvals') && 'xl:grid-cols-[minmax(0,1fr)_20rem]'
-	)}
->
+<div class={cn('grid items-start gap-8', aside && 'xl:grid-cols-[minmax(0,1fr)_20rem]')}>
 	{#if shell.has('projects')}
 		<section aria-labelledby="overview-projects" class="min-w-0">
 			<div class="mb-3 flex min-h-7 items-center gap-3">
@@ -205,12 +206,23 @@
 		<CreateProjectDialog bind:open={creating} workspaceId={ws.id} workspaceSlug={ws.slug} />
 	{/if}
 
-	{#if admin && shell.has('approvals')}
-		<WaitingList
-			approvals={approvals.isPending ? undefined : (waiting ?? [])}
-			href={to.approvals(ws.slug)}
-			headingId="overview-waiting"
-			project
-		/>
+	{#if aside}
+		<div class="grid min-w-0 gap-8">
+			{#if planned}
+				<PlanUsagePanel
+					workspaceId={ws.id}
+					href={to.workspacePlan(ws.slug)}
+					owner={shell.can('owner')}
+				/>
+			{/if}
+			{#if admin && shell.has('approvals')}
+				<WaitingList
+					approvals={approvals.isPending ? undefined : (waiting ?? [])}
+					href={to.approvals(ws.slug)}
+					headingId="overview-waiting"
+					project
+				/>
+			{/if}
+		</div>
 	{/if}
 </div>
