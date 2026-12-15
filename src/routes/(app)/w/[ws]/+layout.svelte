@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { workspaceStatus } from '#lib/features/workspace/api.js';
 	import type { LayoutProps } from './$types';
 
 	let { children, params }: LayoutProps = $props();
@@ -16,6 +17,11 @@
 </script>
 
 <!-- Pages below may assume the workspace exists; it can disappear (deleted, membership removed). -->
-{#if shell.workspace}
+{#if shell.workspace && workspaceStatus(shell.workspace) === 'pending_payment'}
+	<!-- Made on a paid plan and not paid yet: only the payment exists (it loads only then). -->
+	{#await import('#lib/features/platform/PayStep.svelte') then { default: PayStep }}
+		<PayStep workspace={shell.workspace} />
+	{/await}
+{:else if shell.workspace}
 	{@render children()}
 {/if}

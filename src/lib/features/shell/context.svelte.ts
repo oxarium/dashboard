@@ -15,6 +15,8 @@ export type ShellState = {
 	readonly environments: Environment[];
 	readonly environment: Environment | undefined;
 	readonly features: ReadonlySet<string>;
+	/** The hosted edition: workspaces start on a plan, and nobody but operators sees servers. */
+	readonly cloud?: boolean;
 };
 
 export class Shell {
@@ -44,6 +46,9 @@ export class Shell {
 	}
 	get environment() {
 		return this.#get().environment;
+	}
+	get cloud(): boolean {
+		return this.#get().cloud === true;
 	}
 	get role(): Role | undefined {
 		return this.workspace?.role;

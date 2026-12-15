@@ -48,7 +48,8 @@
 			projectGone: Boolean(projectId) && hasCode(project.error, 'not_found'),
 			environments: envList,
 			environment,
-			features
+			features,
+			cloud: meta.data?.edition === 'cloud'
 		}))
 	);
 </script>

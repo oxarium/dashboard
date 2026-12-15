@@ -1,5 +1,5 @@
 import { queryClient } from '#lib/api/query-client.js';
-import { meQuery } from '#lib/features/workspace/api.js';
+import { meQuery, metaQuery } from '#lib/features/workspace/api.js';
 import { to } from '#lib/routes.js';
 import { redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
@@ -15,6 +15,11 @@ export const load: PageLoad = async () => {
 	} catch {
 		preferred = null;
 	}
-	const target = me.workspaces.find((w) => w.slug === preferred) ?? me.workspaces[0];
-	if (target) redirect(307, to.workspace(target.slug));
+	const last = me.workspaces.find((w) => w.slug === preferred);
+	if (last) redirect(307, to.workspace(last.slug));
+	// On the cloud the start is the list of your workspaces, or making the first one.
+	const meta = await queryClient.ensureQueryData(metaQuery());
+	if (meta.edition === 'cloud')
+		redirect(307, me.workspaces.length > 0 ? to.workspaces() : to.newWorkspace());
+	if (me.workspaces[0]) redirect(307, to.workspace(me.workspaces[0].slug));
 };

@@ -36,8 +36,15 @@
 			{/each}
 		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
+		{#if shell.cloud}
+			<DropdownMenu.Item onSelect={() => goto(to.workspaces())}>
+				{m.workspaces_all()}
+			</DropdownMenu.Item>
+		{/if}
 		<DropdownMenu.Item
 			onSelect={() => {
+				// On the cloud a workspace starts on a plan: that is a page, not a dialog.
+				if (shell.cloud) return void goto(to.newWorkspace());
 				wanted = true;
 				creating = true;
 			}}
