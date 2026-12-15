@@ -708,7 +708,8 @@ function analyticsView(
 		estimated: !hourly && state.traffic >= 400 && buckets >= 30,
 		series,
 		totals: current,
-		previous: totals(sum(before), edge - 2 * span, edge - span),
+		// Active users of an earlier period are not kept (insights.md, AN-02): always null.
+		previous: { ...totals(sum(before), edge - 2 * span, edge - span), active_users: null },
 		pages: share(current.visitors, PAGES, rand),
 		referrers: share(current.visitors, SOURCES, rand),
 		campaigns: share(Math.round(current.visitors * 0.22), CAMPAIGNS, rand),
