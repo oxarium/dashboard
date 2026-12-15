@@ -159,6 +159,10 @@ function planAt(state: MockPlatform, workspaceId: string, at: number): PlatformP
 	return plan;
 }
 
+/** The plan a workspace is on now. */
+export const planNameOf = (db: MockDb, workspaceId: string): PlatformPlanName =>
+	planAt(stateOf(db), workspaceId, Date.now());
+
 const planRow = (state: MockPlatform, name: PlatformPlanName) =>
 	state.plans.find((p) => p.plan === name)!;
 

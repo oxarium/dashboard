@@ -23,7 +23,7 @@ import {
 	type Handler
 } from './context';
 import { randomToken, uuid, type MockAccount, type MockDb } from './db';
-import { offeredPlans, plansOf, startPlan } from './platform';
+import { offeredPlans, planNameOf, plansOf, startPlan } from './platform';
 
 const HOUR = 3_600_000;
 /** auth.md: a link lives 15 minutes and works once. */
@@ -167,7 +167,78 @@ const cloudOnly = (ctx: Ctx) => {
 	return ctx.db.cloud!;
 };
 
+// compute.md "Compute sizes": the catalog, and what each is on a workspace's plan. Free is fixed
+// on `nano`; Pro includes `micro` and sells the larger ones (placeholder prices).
+const MIB = 1024 ** 2;
+const SIZES: {
+	name: string;
+	cpu_millis: number;
+	memory_bytes: number;
+	label: string;
+	price: number;
+}[] = [
+	{
+		name: 'nano',
+		cpu_millis: 500,
+		memory_bytes: 512 * MIB,
+		label: '0.5 vCPU · 512 MB RAM',
+		price: 0
+	},
+	{
+		name: 'micro',
+		cpu_millis: 1000,
+		memory_bytes: 1024 * MIB,
+		label: '1 vCPU · 1 GB RAM',
+		price: 0
+	},
+	{
+		name: 'small',
+		cpu_millis: 2000,
+		memory_bytes: 2048 * MIB,
+		label: '2 vCPU · 2 GB RAM',
+		price: 150_000
+	},
+	{
+		name: 'medium',
+		cpu_millis: 2000,
+		memory_bytes: 4096 * MIB,
+		label: '2 vCPU · 4 GB RAM',
+		price: 300_000
+	},
+	{
+		name: 'large',
+		cpu_millis: 4000,
+		memory_bytes: 8192 * MIB,
+		label: '4 vCPU · 8 GB RAM',
+		price: 600_000
+	}
+];
+
+function sizesFor(plan: string | null) {
+	return SIZES.map(({ price, ...size }, index) => {
+		const availability =
+			plan === null
+				? null
+				: plan === 'free'
+					? index === 0
+						? ('included' as const)
+						: ('not_allowed' as const)
+					: index <= 1
+						? ('included' as const)
+						: ('add_on' as const);
+		return { ...size, availability, monthly_price: availability === 'add_on' ? price : null };
+	});
+}
+
 export const cloudRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/compute/sizes',
+		(ctx) => {
+			const workspaceId = ctx.url.searchParams.get('workspace_id');
+			return json(200, { data: sizesFor(workspaceId ? planNameOf(ctx.db, workspaceId) : null) });
+		}
+	],
 	[
 		'GET',
 		'/v1/plans',

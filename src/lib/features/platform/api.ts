@@ -32,7 +32,8 @@ export const platformKeys = {
 	usage: (workspaceId: string, month: string) =>
 		['workspace', workspaceId, 'platform', 'usage', month] as const,
 	invoices: (workspaceId: string) => ['workspace', workspaceId, 'platform', 'invoices'] as const,
-	plans: ['platform', 'plans'] as const
+	plans: ['platform', 'plans'] as const,
+	sizes: ['platform', 'compute-sizes'] as const
 };
 
 const wsPath = (workspaceId: string) => ({ params: { path: { workspace_id: workspaceId } } });
@@ -42,6 +43,14 @@ export const plansQuery = () =>
 	queryOptions({
 		queryKey: platformKeys.plans,
 		queryFn: () => unwrap(draftApi.GET('/v1/plans')),
+		staleTime: 5 * 60_000
+	});
+
+/** The compute sizes by name, each with its label ("1 vCPU · 1 GB RAM"). */
+export const computeSizesQuery = () =>
+	queryOptions({
+		queryKey: platformKeys.sizes,
+		queryFn: () => unwrap(draftApi.GET('/v1/compute/sizes')),
 		staleTime: 5 * 60_000
 	});
 
