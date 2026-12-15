@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { patient } from '#lib/patient.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { describeError, notOnServer } from '#lib/api/errors.js';
@@ -97,133 +98,133 @@
 
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(settings.error)}
-	<section aria-labelledby="project-deploys">
-		<h2 id="project-deploys" class="pb-3 text-sm font-medium">{m.deploys_title()}</h2>
-
-		{#if github}
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
-				{#if repository.isPending}
-					<Skeleton class="h-5 w-48" />
-				{:else if repository.isError}
-					<p class="flex-1 text-sm text-danger-text">{describeError(repository.error)}</p>
-				{:else if repository.data}
-					{@const link = repository.data}
-					<div class="grid min-w-0 flex-1 leading-tight">
-						<a
-							href="https://github.com/{link.repository}"
-							target="_blank"
-							rel="noreferrer"
-							class="w-fit max-w-full truncate rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							{link.repository}
-						</a>
-						<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-							<span>{m.deploys_branch_to_production({ branch: link.production_branch })}</span>
-							<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
-						</span>
-					</div>
-					{#if admin}
-						<div class="flex gap-2">
-							<Button variant="outline" size="sm" onpointerenter={loadDialog} onclick={openLink}>
-								{m.deploys_repository_change()}
-							</Button>
-							<Button variant="outline" size="sm" onclick={() => (unlinkOpen = true)}>
-								{m.deploys_repository_unlink()}
-							</Button>
+	<Card title={m.deploys_title()} flush>
+		<div class="px-4 [&>*:first-child]:border-t-0">
+			{#if github}
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
+					{#if repository.isPending}
+						<Skeleton class="h-5 w-48" />
+					{:else if repository.isError}
+						<p class="flex-1 text-sm text-danger-text">{describeError(repository.error)}</p>
+					{:else if repository.data}
+						{@const link = repository.data}
+						<div class="grid min-w-0 flex-1 leading-tight">
+							<a
+								href="https://github.com/{link.repository}"
+								target="_blank"
+								rel="noreferrer"
+								class="w-fit max-w-full truncate rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{link.repository}
+							</a>
+							<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+								<span>{m.deploys_branch_to_production({ branch: link.production_branch })}</span>
+								<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
+							</span>
 						</div>
-					{/if}
-				{:else}
-					<p class="min-w-0 flex-1 text-sm text-gray-11">{m.deploys_repository_none()}</p>
-					{#if admin}
-						<Button variant="outline" size="sm" onpointerenter={loadDialog} onclick={openLink}>
-							{m.deploys_repository_connect()}
-						</Button>
-					{/if}
-				{/if}
-			</div>
-		{/if}
-
-		{#if settings.isPending}
-			<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
-				<Skeleton class="h-6" /><Skeleton class="h-6" /><Skeleton class="h-6" />
-			</div>
-		{:else if settings.isError}
-			<div class="border-t border-line py-5">
-				<QueryError error={settings.error} retry={() => settings.refetch()} />
-			</div>
-		{:else}
-			{@const data = settings.data}
-			<div class="flex items-center gap-4 border-t border-line py-3.5">
-				<span id="deploys-approval" class="flex-1 text-sm">{m.deploys_approval()}</span>
-				<Switch
-					checked={data.production_deploys === 'approval'}
-					labelledby="deploys-approval"
-					disabled={!admin || saving}
-					onchange={(on) => change({ production_deploys: on ? 'approval' : 'auto' })}
-				/>
-			</div>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3">
-				<span id="deploys-variables" class="min-w-40 flex-1 text-sm">
-					{m.deploys_preview_variables()}
-				</span>
-				<Select.Root
-					type="single"
-					value={data.preview_variables_from ?? ''}
-					disabled={!admin || saving}
-					onValueChange={(value) => change({ preview_variables_from: value || null })}
-				>
-					<Select.Trigger class="w-auto" aria-labelledby="deploys-variables">
-						{#if source}
-							<span class="font-mono text-[13px]">{source.name}</span>
-						{:else}
-							{m.deploys_preview_variables_none()}
+						{#if admin}
+							<div class="flex gap-2">
+								<Button variant="outline" size="sm" onpointerenter={loadDialog} onclick={openLink}>
+									{m.deploys_repository_change()}
+								</Button>
+								<Button variant="outline" size="sm" onclick={() => (unlinkOpen = true)}>
+									{m.deploys_repository_unlink()}
+								</Button>
+							</div>
 						{/if}
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="" label={m.deploys_preview_variables_none()}>
-							{m.deploys_preview_variables_none()}
-						</Select.Item>
-						{#each shell.environments as env (env.id)}
-							<Select.Item value={env.id} label={env.name}>
-								<span class="font-mono text-[13px]">{env.name}</span>
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
-			<div class="grid gap-1.5 border-t border-line py-3">
-				<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-					<label for="deploys-ttl" class="min-w-40 flex-1 text-sm font-medium">
-						{m.deploys_preview_ttl()}
-					</label>
-					<div class="flex items-center gap-2">
-						<Input
-							id="deploys-ttl"
-							bind:value={ttl}
-							inputmode="numeric"
-							maxlength={2}
-							autocomplete="off"
-							disabled={!admin || saving}
-							aria-invalid={ttlError ? true : undefined}
-							aria-describedby={ttlError ? 'deploys-ttl-error' : 'deploys-ttl-unit'}
-							class="w-14 text-right tabular-nums"
-							onchange={commitTtl}
-							oninput={() => (ttlError = undefined)}
-						/>
-						<span id="deploys-ttl-unit" class="text-sm text-gray-11">{m.deploys_days()}</span>
-					</div>
+					{:else}
+						<p class="min-w-0 flex-1 text-sm text-gray-11">{m.deploys_repository_none()}</p>
+						{#if admin}
+							<Button variant="outline" size="sm" onpointerenter={loadDialog} onclick={openLink}>
+								{m.deploys_repository_connect()}
+							</Button>
+						{/if}
+					{/if}
 				</div>
-				{#if ttlError}
-					<p id="deploys-ttl-error" class="text-right text-sm text-danger-text" role="alert">
-						{ttlError}
+			{/if}
+
+			{#if settings.isPending}
+				<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
+					<Skeleton class="h-6" /><Skeleton class="h-6" /><Skeleton class="h-6" />
+				</div>
+			{:else if settings.isError}
+				<div class="border-t border-line py-5">
+					<QueryError error={settings.error} retry={() => settings.refetch()} />
+				</div>
+			{:else}
+				{@const data = settings.data}
+				<div class="flex items-center gap-4 border-t border-line py-3.5">
+					<span id="deploys-approval" class="flex-1 text-sm">{m.deploys_approval()}</span>
+					<Switch
+						checked={data.production_deploys === 'approval'}
+						labelledby="deploys-approval"
+						disabled={!admin || saving}
+						onchange={(on) => change({ production_deploys: on ? 'approval' : 'auto' })}
+					/>
+				</div>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3">
+					<span id="deploys-variables" class="min-w-40 flex-1 text-sm">
+						{m.deploys_preview_variables()}
+					</span>
+					<Select.Root
+						type="single"
+						value={data.preview_variables_from ?? ''}
+						disabled={!admin || saving}
+						onValueChange={(value) => change({ preview_variables_from: value || null })}
+					>
+						<Select.Trigger class="w-auto" aria-labelledby="deploys-variables">
+							{#if source}
+								<span class="font-mono text-[13px]">{source.name}</span>
+							{:else}
+								{m.deploys_preview_variables_none()}
+							{/if}
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="" label={m.deploys_preview_variables_none()}>
+								{m.deploys_preview_variables_none()}
+							</Select.Item>
+							{#each shell.environments as env (env.id)}
+								<Select.Item value={env.id} label={env.name}>
+									<span class="font-mono text-[13px]">{env.name}</span>
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+				<div class="grid gap-1.5 border-t border-line py-3">
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+						<label for="deploys-ttl" class="min-w-40 flex-1 text-sm font-medium">
+							{m.deploys_preview_ttl()}
+						</label>
+						<div class="flex items-center gap-2">
+							<Input
+								id="deploys-ttl"
+								bind:value={ttl}
+								inputmode="numeric"
+								maxlength={2}
+								autocomplete="off"
+								disabled={!admin || saving}
+								aria-invalid={ttlError ? true : undefined}
+								aria-describedby={ttlError ? 'deploys-ttl-error' : 'deploys-ttl-unit'}
+								class="w-14 text-right tabular-nums"
+								onchange={commitTtl}
+								oninput={() => (ttlError = undefined)}
+							/>
+							<span id="deploys-ttl-unit" class="text-sm text-gray-11">{m.deploys_days()}</span>
+						</div>
+					</div>
+					{#if ttlError}
+						<p id="deploys-ttl-error" class="text-right text-sm text-danger-text" role="alert">
+							{ttlError}
+						</p>
+					{/if}
+					<p class="text-[13px] text-gray-11">
+						{m.deploys_preview_limit({ count: formatNumber(data.preview_limit) })}
 					</p>
-				{/if}
-				<p class="text-[13px] text-gray-11">
-					{m.deploys_preview_limit({ count: formatNumber(data.preview_limit) })}
-				</p>
-			</div>
-		{/if}
-	</section>
+				</div>
+			{/if}
+		</div>
+	</Card>
 {/if}
 
 <RegistriesCard {projectId} />

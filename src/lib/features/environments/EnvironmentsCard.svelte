@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Environment } from '#lib/api/types.js';
@@ -35,16 +36,15 @@
 	}
 </script>
 
-<section aria-labelledby="project-environments">
-	<div class="flex items-center gap-3 pb-3">
-		<h2 id="project-environments" class="text-sm font-medium">{m.nav_environments()}</h2>
+<Card title={m.nav_environments()} flush>
+	{#snippet actions()}
 		{#if editable}
-			<Button variant="outline" size="sm" class="ml-auto" onclick={() => (creating = true)}>
+			<Button variant="outline" size="sm" onclick={() => (creating = true)}>
 				{m.environments_create()}
 			</Button>
 		{/if}
-	</div>
-	<ul class="rows">
+	{/snippet}
+	<ul class="divide-y divide-line px-4">
 		{#each shell.environments as env (env.id)}
 			<li class="flex min-h-12 items-center gap-3 py-2">
 				<span class="truncate font-mono text-[13px] font-medium">{env.name}</span>
@@ -80,7 +80,7 @@
 			</li>
 		{/each}
 	</ul>
-</section>
+</Card>
 
 <CreateEnvironmentDialog bind:open={creating} {projectId} />
 <ConfirmDialog

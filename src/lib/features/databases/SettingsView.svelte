@@ -332,7 +332,7 @@
 			{:else if extensions.isError}
 				<QueryError error={extensions.error} retry={() => extensions.refetch()} />
 			{:else}
-				<ul class="rows" data-testid="db-extensions">
+				<ul class="-my-2.5 divide-y divide-line" data-testid="db-extensions">
 					{#each EXTENSIONS as name (name)}
 						{@const state = stateOf(name, extensions.data)}
 						{@const on = state === 'on' || state === 'installing'}
@@ -390,7 +390,7 @@
 
 	<Card title={m.db_credentials()}>
 		<div class="grid gap-3">
-			<ul class="rows">
+			<ul class="-my-2.5 divide-y divide-line">
 				{#each ROTATABLE as role (role)}
 					<li class="flex flex-wrap items-center gap-3 py-2.5">
 						<span class="font-mono text-[13px]">{role}</span>

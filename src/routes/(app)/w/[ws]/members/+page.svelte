@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { patient } from '#lib/patient.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
@@ -132,132 +133,84 @@
 	{/snippet}
 </PageHeader>
 
-{#if members.isPending}
-	<RowsSkeleton rows={4} columns={4} />
-{:else if members.isError}
-	<QueryError error={members.error} retry={() => members.refetch()} />
-{:else}
-	<div>
-		<Table.Root>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.field_name()}</Table.Head>
-					<Table.Head>{m.field_role()}</Table.Head>
-					<Table.Head class="hidden text-right sm:table-cell">{m.field_joined()}</Table.Head>
-					<Table.Head class="w-28"><span class="sr-only">{m.field_actions()}</span></Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each members.data ?? [] as member (member.account_id)}
-					<Table.Row>
-						<Table.Cell>
-							<div class="flex min-w-0 items-center gap-3">
-								<Monogram name={member.name} seed={member.account_id} class="size-8 text-[13px]" />
-								<div class="grid min-w-0 leading-tight">
-									<span class="font-medium">
-										{member.name}
-										{#if member.account_id === shell.account.id}
-											<span class="text-sm font-normal text-gray-11">({m.members_you()})</span>
-										{/if}
-									</span>
-									<span class="text-sm text-gray-11">{member.email}</span>
-								</div>
-							</div>
-						</Table.Cell>
-						<Table.Cell>
-							{#if canManage(member)}
-								<RoleSelect
-									value={member.role}
-									{roles}
-									label={m.members_role_for({ name: member.name })}
-									onchange={(role) => setRole(member, role)}
-								/>
-							{:else}
-								{roleLabel(member.role)}
-							{/if}
-						</Table.Cell>
-						<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-							<RelativeTime iso={member.joined_at} />
-						</Table.Cell>
-						<Table.Cell class="text-right">
-							{#if member.account_id === shell.account.id}
-								<Button
-									variant="ghost"
-									size="sm"
-									onclick={() => {
-										removing = member;
-										removeOpen = true;
-									}}
-								>
-									{m.members_leave()}
-								</Button>
-							{:else if canManage(member)}
-								<Button
-									variant="ghost"
-									size="sm"
-									class="text-danger-text"
-									onclick={() => {
-										removing = member;
-										removeOpen = true;
-									}}
-								>
-									{m.action_remove()}
-								</Button>
-							{/if}
-						</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
-{/if}
-
-{#if isAdmin}
-	<section class="mt-8" aria-labelledby="invitations-heading">
-		<h2 id="invitations-heading" class="mb-3 text-sm font-medium">{m.members_invitations()}</h2>
-		{#if invitations.isPending}
-			<RowsSkeleton rows={2} columns={4} />
-		{:else if invitations.isError}
-			<QueryError error={invitations.error} retry={() => invitations.refetch()} />
-		{:else if (invitations.data ?? []).length === 0}
-			<p class="text-sm text-gray-11">
-				{m.members_invitations_empty()}
-			</p>
+<div class="grid gap-4">
+	<Card title={m.nav_members()}>
+		{#if members.isPending}
+			<RowsSkeleton rows={4} columns={4} />
+		{:else if members.isError}
+			<QueryError error={members.error} retry={() => members.refetch()} />
 		{:else}
-			<div>
+			<div class="-my-2 overflow-x-auto [&_tbody_tr:last-child]:border-0">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
-							<Table.Head>{m.field_email()}</Table.Head>
+							<Table.Head>{m.field_name()}</Table.Head>
 							<Table.Head>{m.field_role()}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{m.members_invited_by()}</Table.Head>
-							<Table.Head class="hidden text-right sm:table-cell">{m.field_expires()}</Table.Head>
+							<Table.Head class="hidden text-right sm:table-cell">{m.field_joined()}</Table.Head>
 							<Table.Head class="w-28"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
-						{#each invitations.data ?? [] as invitation (invitation.id)}
+						{#each members.data ?? [] as member (member.account_id)}
 							<Table.Row>
-								<Table.Cell class="font-medium">{invitation.email}</Table.Cell>
-								<Table.Cell>{roleLabel(invitation.role)}</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">
-									<ActorLabel actor={invitation.invited_by} />
+								<Table.Cell>
+									<div class="flex min-w-0 items-center gap-3">
+										<Monogram
+											name={member.name}
+											seed={member.account_id}
+											class="size-8 text-[13px]"
+										/>
+										<div class="grid min-w-0 leading-tight">
+											<span class="font-medium">
+												{member.name}
+												{#if member.account_id === shell.account.id}
+													<span class="text-sm font-normal text-gray-11">({m.members_you()})</span>
+												{/if}
+											</span>
+											<span class="text-sm text-gray-11">{member.email}</span>
+										</div>
+									</div>
+								</Table.Cell>
+								<Table.Cell>
+									{#if canManage(member)}
+										<RoleSelect
+											value={member.role}
+											{roles}
+											label={m.members_role_for({ name: member.name })}
+											onchange={(role) => setRole(member, role)}
+										/>
+									{:else}
+										{roleLabel(member.role)}
+									{/if}
 								</Table.Cell>
 								<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-									<RelativeTime iso={invitation.expires_at} />
+									<RelativeTime iso={member.joined_at} />
 								</Table.Cell>
 								<Table.Cell class="text-right">
-									<Button
-										variant="ghost"
-										size="sm"
-										class="text-danger-text"
-										onclick={() => {
-											revoking = invitation;
-											revokeOpen = true;
-										}}
-									>
-										{m.action_revoke()}
-									</Button>
+									{#if member.account_id === shell.account.id}
+										<Button
+											variant="ghost"
+											size="sm"
+											onclick={() => {
+												removing = member;
+												removeOpen = true;
+											}}
+										>
+											{m.members_leave()}
+										</Button>
+									{:else if canManage(member)}
+										<Button
+											variant="ghost"
+											size="sm"
+											class="text-danger-text"
+											onclick={() => {
+												removing = member;
+												removeOpen = true;
+											}}
+										>
+											{m.action_remove()}
+										</Button>
+									{/if}
 								</Table.Cell>
 							</Table.Row>
 						{/each}
@@ -265,7 +218,67 @@
 				</Table.Root>
 			</div>
 		{/if}
-	</section>
+	</Card>
+
+	{#if isAdmin}
+		<Card title={m.members_invitations()}>
+			{#if invitations.isPending}
+				<RowsSkeleton rows={2} columns={4} />
+			{:else if invitations.isError}
+				<QueryError error={invitations.error} retry={() => invitations.refetch()} />
+			{:else if (invitations.data ?? []).length === 0}
+				<p class="text-sm text-gray-11">
+					{m.members_invitations_empty()}
+				</p>
+			{:else}
+				<div class="-my-2 overflow-x-auto [&_tbody_tr:last-child]:border-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row class="hover:bg-transparent">
+								<Table.Head>{m.field_email()}</Table.Head>
+								<Table.Head>{m.field_role()}</Table.Head>
+								<Table.Head class="hidden md:table-cell">{m.members_invited_by()}</Table.Head>
+								<Table.Head class="hidden text-right sm:table-cell">{m.field_expires()}</Table.Head>
+								<Table.Head class="w-28">
+									<span class="sr-only">{m.field_actions()}</span>
+								</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each invitations.data ?? [] as invitation (invitation.id)}
+								<Table.Row>
+									<Table.Cell class="font-medium">{invitation.email}</Table.Cell>
+									<Table.Cell>{roleLabel(invitation.role)}</Table.Cell>
+									<Table.Cell class="hidden md:table-cell">
+										<ActorLabel actor={invitation.invited_by} />
+									</Table.Cell>
+									<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
+										<RelativeTime iso={invitation.expires_at} />
+									</Table.Cell>
+									<Table.Cell class="text-right">
+										<Button
+											variant="ghost"
+											size="sm"
+											class="text-danger-text"
+											onclick={() => {
+												revoking = invitation;
+												revokeOpen = true;
+											}}
+										>
+											{m.action_revoke()}
+										</Button>
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
+			{/if}
+		</Card>
+	{/if}
+</div>
+
+{#if isAdmin}
 	{#if inviteWanted}
 		{#await loadInvite() then { default: InviteDialog }}
 			<InviteDialog bind:open={inviting} workspaceId={ws.id} {roles} />

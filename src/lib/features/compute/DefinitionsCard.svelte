@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { patient } from '#lib/patient.js';
 	import { notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -72,11 +73,8 @@
 
 <!-- Nothing to define on a server whose compute is not set up. -->
 {#if !notOnServer(definitions.error)}
-	<section aria-labelledby="project-definitions">
-		<div class="flex flex-wrap items-center gap-3 pb-3">
-			<h2 id="project-definitions" class="min-w-0 flex-1 text-sm font-medium">
-				{m.definitions_title()}
-			</h2>
+	<Card title={m.definitions_title()} flush>
+		{#snippet actions()}
 			{#if developer}
 				<Button
 					variant="outline"
@@ -88,62 +86,64 @@
 					{m.definitions_add()}
 				</Button>
 			{/if}
-		</div>
-		{#if definitions.isPending}
-			<div class="border-t border-line py-4" aria-busy="true"><Skeleton class="h-6" /></div>
-		{:else if definitions.isError}
-			<div class="border-t border-line py-5">
-				<QueryError error={definitions.error} retry={() => definitions.refetch()} />
-			</div>
-		{:else if definitions.data.length === 0}
-			<p class="border-t border-line py-4 text-sm text-gray-11">{m.definitions_empty()}</p>
-		{:else}
-			<ul aria-labelledby="project-definitions">
-				{#each definitions.data as definition (definition.id)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
-						<div class="grid min-w-0 flex-1 leading-tight">
-							<span class="flex items-center gap-2">
-								<span class="truncate font-mono text-[13px] font-medium">{definition.name}</span>
-								<span class="text-[13px] text-gray-11">
-									{KIND[definition.kind]()}
+		{/snippet}
+		<div class="px-4 [&>*:first-child]:border-t-0 [&>ul>li:first-child]:border-t-0">
+			{#if definitions.isPending}
+				<div class="border-t border-line py-4" aria-busy="true"><Skeleton class="h-6" /></div>
+			{:else if definitions.isError}
+				<div class="border-t border-line py-5">
+					<QueryError error={definitions.error} retry={() => definitions.refetch()} />
+				</div>
+			{:else if definitions.data.length === 0}
+				<p class="border-t border-line py-4 text-sm text-gray-11">{m.definitions_empty()}</p>
+			{:else}
+				<ul aria-label={m.definitions_title()}>
+					{#each definitions.data as definition (definition.id)}
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
+							<div class="grid min-w-0 flex-1 leading-tight">
+								<span class="flex items-center gap-2">
+									<span class="truncate font-mono text-[13px] font-medium">{definition.name}</span>
+									<span class="text-[13px] text-gray-11">
+										{KIND[definition.kind]()}
+									</span>
 								</span>
-							</span>
-							<span class="truncate font-mono text-[12.5px] text-gray-11">
-								{summary(definition)}
-							</span>
-						</div>
-						{#if developer}
-							<div class="flex items-center gap-1">
-								<Button
-									variant="outline"
-									size="sm"
-									aria-label="{m.action_edit()} {definition.name}"
-									onpointerenter={loadDialog}
-									onfocus={loadDialog}
-									onclick={() => edit(definition)}
-								>
-									{m.action_edit()}
-								</Button>
-								{#if admin}
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label="{m.action_delete()} {definition.name}"
-										onclick={() => {
-											removing = definition;
-											removeOpen = true;
-										}}
-									>
-										<Trash2Icon aria-hidden="true" />
-									</Button>
-								{/if}
+								<span class="truncate font-mono text-[12.5px] text-gray-11">
+									{summary(definition)}
+								</span>
 							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+							{#if developer}
+								<div class="flex items-center gap-1">
+									<Button
+										variant="outline"
+										size="sm"
+										aria-label="{m.action_edit()} {definition.name}"
+										onpointerenter={loadDialog}
+										onfocus={loadDialog}
+										onclick={() => edit(definition)}
+									>
+										{m.action_edit()}
+									</Button>
+									{#if admin}
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label="{m.action_delete()} {definition.name}"
+											onclick={() => {
+												removing = definition;
+												removeOpen = true;
+											}}
+										>
+											<Trash2Icon aria-hidden="true" />
+										</Button>
+									{/if}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</Card>
 {/if}
 
 {#if dialogWanted && developer}

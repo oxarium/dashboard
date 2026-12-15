@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
@@ -67,11 +68,10 @@
 
 <PageHeader title={m.nav_project_settings()} />
 
-<div class="grid max-w-2xl gap-10">
-	<section aria-labelledby="project-general">
+<div class="grid max-w-2xl gap-4">
+	<Card title={m.settings_general()}>
 		<form bind:this={formEl} onsubmit={rename} novalidate>
 			<div class="grid gap-4">
-				<h2 id="project-general" class="sr-only">{m.settings_general()}</h2>
 				<FormError message={form.error} calm={form.calm} />
 				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
@@ -93,14 +93,14 @@
 				</div>
 			</div>
 			{#if shell.can('developer')}
-				<div class="pt-4">
+				<div class="flex justify-end pt-4">
 					<Button type="submit" disabled={!dirty || form.pending}>
 						{form.pending ? m.state_saving() : m.action_save()}
 					</Button>
 				</div>
 			{/if}
 		</form>
-	</section>
+	</Card>
 
 	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
 
@@ -114,17 +114,15 @@
 	{/if}
 
 	{#if shell.can('admin')}
-		<section aria-labelledby="project-danger">
+		<!-- What cannot be undone: the last card. -->
+		<Card title={m.projects_delete_title()} danger>
 			<div class="flex flex-wrap items-center gap-4">
-				<div class="grid flex-1 gap-1">
-					<h2 id="project-danger" class="text-sm font-medium">{m.projects_delete_title()}</h2>
-					<p class="text-sm text-gray-11">{m.projects_delete_body()}</p>
-				</div>
+				<p class="min-w-0 flex-1 text-sm text-gray-11">{m.projects_delete_body()}</p>
 				<Button variant="destructive" onclick={() => (deleting = true)}>
 					{m.projects_delete_action()}
 				</Button>
 			</div>
-		</section>
+		</Card>
 	{/if}
 </div>
 
