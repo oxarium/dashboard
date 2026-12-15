@@ -78,7 +78,32 @@ const PAIRS = [
 	['--red', '--paper', 3],
 	['--moss', '--sheet', 3],
 	['--amber', '--sheet', 3],
-	['--red', '--sheet', 3]
+	['--red', '--sheet', 3],
+	// Blue: links and the selected item, on every ground they sit on.
+	['--accent-text', '--sheet', 4.5],
+	['--accent-text', '--gray-2', 4.5],
+	['--accent-text', '--gray-3', 4.5],
+	['--gray-12', '--accent-subtle', 4.5],
+	['--gray-11', '--accent-subtle', 4.5],
+	['--blue', '--paper', 3],
+	['--blue', '--sheet', 3],
+	['--accent-9', '--paper', 3],
+	// Identity hues: a monogram's letter on its own tint, an icon on the ground.
+	['--id-sea-text', '--id-sea-subtle', 4.5],
+	['--id-sea-text', '--paper', 4.5],
+	['--id-sea-text', '--sheet', 4.5],
+	['--id-sea', '--paper', 3],
+	['--id-sea', '--sheet', 3],
+	['--id-violet-text', '--id-violet-subtle', 4.5],
+	['--id-violet-text', '--paper', 4.5],
+	['--id-violet-text', '--sheet', 4.5],
+	['--id-violet', '--paper', 3],
+	['--id-violet', '--sheet', 3],
+	['--id-magenta-text', '--id-magenta-subtle', 4.5],
+	['--id-magenta-text', '--paper', 4.5],
+	['--id-magenta-text', '--sheet', 4.5],
+	['--id-magenta', '--paper', 3],
+	['--id-magenta', '--sheet', 3]
 ];
 
 let failed = 0;

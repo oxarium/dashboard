@@ -82,6 +82,21 @@
 	--red-text: #bc3c28;
 	--red-subtle: #f5e7e3;
 	--red-button: #c2412d;
+	--blue: #1f4fd1;
+	--blue-text: #1f4fd1;
+	--blue-subtle: #e5eaf4;
+	--blue-line: #a1baed;
+	--blue-button: #1f4fd1;
+	--blue-button-hover: #123ec0;
+	--id-sea: #0b6f78;
+	--id-sea-text: #0b6f78;
+	--id-sea-subtle: #e5ebea;
+	--id-violet: #6541c9;
+	--id-violet-text: #6541c9;
+	--id-violet-subtle: #eae9f3;
+	--id-magenta: #a82a70;
+	--id-magenta-text: #a82a70;
+	--id-magenta-subtle: #f3e7ea;
 }
 .dark {
 	color-scheme: dark;
@@ -116,6 +131,21 @@
 	--red-text: #f17f6b;
 	--red-subtle: #332e31;
 	--red-button: #c84632;
+	--blue: #77a2fe;
+	--blue-text: #77a2fe;
+	--blue-subtle: #2b303b;
+	--blue-line: #425885;
+	--blue-button: #3569ed;
+	--blue-button-hover: #2759db;
+	--id-sea: #6eb2b9;
+	--id-sea-text: #6eb2b9;
+	--id-sea-subtle: #2b3035;
+	--id-violet: #a392fd;
+	--id-violet-text: #a392fd;
+	--id-violet-subtle: #2e2f3a;
+	--id-magenta: #e97aaf;
+	--id-magenta-text: #e97aaf;
+	--id-magenta-subtle: #332e35;
 }
 /* theme:end */
 
@@ -126,11 +156,12 @@
 	--line: var(--hairline);
 	--placeholder: var(--graphite);
 
-	--accent-9: var(--ink);
-	--accent-10: var(--ink-hover);
-	--accent-text: var(--ink);
-	--accent-subtle: var(--gray-3);
-	--accent-line: var(--line-strong);
+	/* Blue: what can be pressed, and what is selected. */
+	--accent-9: var(--blue-button);
+	--accent-10: var(--blue-button-hover);
+	--accent-text: var(--blue-text);
+	--accent-subtle: var(--blue-subtle);
+	--accent-line: var(--blue-line);
 
 	--danger: var(--red-button);
 	--danger-text: var(--red-text);
@@ -143,8 +174,11 @@
 	--warning-line: var(--amber-line);
 	--warning-solid: var(--amber);
 
-	/* Charts: one series, drawn in ink. */
-	--chart-1: var(--ink);
+	/* Charts: the first series in blue, the next in the identity hues. */
+	--chart-1: var(--blue);
+	--chart-2: var(--id-sea);
+	--chart-3: var(--id-violet);
+	--chart-4: var(--id-magenta);
 
 	/* One shadow, for what floats above the surfaces. */
 	--shade: 27 29 33;
@@ -161,8 +195,8 @@
 	--popover-foreground: var(--ink);
 	--card: var(--paper);
 	--card-foreground: var(--ink);
-	--primary: var(--ink);
-	--primary-foreground: var(--paper);
+	--primary: var(--blue-button);
+	--primary-foreground: #ffffff;
 	--secondary: var(--gray-3);
 	--secondary-foreground: var(--ink);
 	--muted: var(--gray-3);
@@ -172,7 +206,7 @@
 	--destructive: var(--red-button);
 	--border: var(--hairline);
 	--input: var(--control);
-	--ring: var(--ink);
+	--ring: var(--blue);
 }
 .dark {
 	--shade: 0 0 0;
@@ -236,6 +270,16 @@
 	--color-sheet: var(--sheet);
 	--color-ink: var(--ink);
 	--color-graphite: var(--graphite);
+	--color-blue: var(--blue);
+	--color-id-sea: var(--id-sea);
+	--color-id-sea-text: var(--id-sea-text);
+	--color-id-sea-subtle: var(--id-sea-subtle);
+	--color-id-violet: var(--id-violet);
+	--color-id-violet-text: var(--id-violet-text);
+	--color-id-violet-subtle: var(--id-violet-subtle);
+	--color-id-magenta: var(--id-magenta);
+	--color-id-magenta-text: var(--id-magenta-text);
+	--color-id-magenta-subtle: var(--id-magenta-subtle);
 	--color-moss: var(--moss);
 	--color-amber: var(--amber);
 	--color-red: var(--red);

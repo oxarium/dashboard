@@ -2,14 +2,20 @@
 //   node scripts/theme.mjs          rewrite the block
 //   node scripts/theme.mjs --check  fail when the block is out of date
 //
-// Three inputs: the base pair (paper and ink), the three state colours, and the contrast of the
-// dark theme. Everything else is a step between paper and ink in OKLCH, so light and dark hold
-// the same roles: dark swaps the two ends (ink becomes the ground, paper the text) and mirrors
-// every lightness in between. Colour means state and nothing else: there is no brand colour.
+// Inputs: the base pair (paper and ink), the three state colours, the brand blue, the identity
+// hues, and the contrast of the dark theme. Everything else is a step between paper and ink in
+// OKLCH, so light and dark hold the same roles: dark swaps the two ends (ink becomes the ground,
+// paper the text) and mirrors every lightness in between.
+//
+// One colour, one meaning (contract/docs/design/DIRECTION.md, v3): blue is what can be pressed
+// or is selected; moss, amber and red are state; the identity hues say which thing something is
+// and never sit on a control.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const BASE = { paper: '#f7f7f5', ink: '#1b1d21', graphite: '#6b6f76', hairline: '#e4e4e0' };
 const STATE = { moss: '#2f7a4f', amber: '#b7791f', red: '#c2412d' };
+const BRAND = { blue: '#1f4fd1' };
+const IDENTITY = { sea: '#0b6f78', violet: '#6541c9', magenta: '#a82a70' };
 /** OKLCH lightness of the dark ground and of the dark text: their distance is the contrast. */
 const DARK = { ground: 0.275, text: 0.94 };
 
@@ -142,6 +148,27 @@ function theme(dark) {
 		if (ratio('#ffffff', hex(button)) < 4.5) throw new Error('no red for the solid button');
 	}
 
+	// The solid blue button carries white text in both themes, hovered too.
+	const blue = state(BRAND.blue);
+	let fill = lab(BRAND.blue);
+	if (dark) {
+		// 3:1 against the ground. On a dark sheet it reaches 2.8:1: with white text at 4.5:1 no blue
+		// can do both, and the label, not the edge, is what says it is a button.
+		for (let i = 0; i < 100 && ratio(hex(fill), ground) < 3.05; i++)
+			fill = withL(fill, fill[0] + 0.004);
+		if (ratio('#ffffff', hex(fill)) < 4.5) throw new Error('no blue for the solid button');
+	}
+	const identity = Object.fromEntries(
+		Object.entries(IDENTITY).flatMap(([name, source]) => {
+			const hue = state(source);
+			return [
+				[`id-${name}`, hue.solid],
+				[`id-${name}-text`, hue.text],
+				[`id-${name}-subtle`, hue.subtle]
+			];
+		})
+	);
+
 	return {
 		paper: ground,
 		sheet,
@@ -173,7 +200,14 @@ function theme(dark) {
 		red: red.solid,
 		'red-text': red.text,
 		'red-subtle': red.subtle,
-		'red-button': hex(button)
+		'red-button': hex(button),
+		blue: blue.solid,
+		'blue-text': blue.text,
+		'blue-subtle': blue.subtle,
+		'blue-line': blue.line,
+		'blue-button': hex(fill),
+		'blue-button-hover': hex(withL(fill, fill[0] - 0.05)),
+		...identity
 	};
 }
 
