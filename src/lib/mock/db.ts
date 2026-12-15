@@ -8,6 +8,7 @@ import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
 import { seedPlatformDemo, type MockPlatform } from './platform';
+import type { PlatformCheckout, PlatformPlanName } from '#lib/features/platform/api.js';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import type { MockAlerts, MockStatus } from './alerts';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
@@ -288,6 +289,17 @@ export type MockDbSession = {
 	expires_at: string;
 };
 
+/** The cloud edition's own state (see ./cloud). Absent: a self-hosted server. */
+export type MockCloud = {
+	/** Sign-in links as mailed, oldest first. */
+	links: { token: string; email: string; return_to: string; expires_at: number; used: boolean }[];
+	/** Workspaces created on a paid plan and not paid yet, by workspace id. */
+	unpaid: Record<
+		string,
+		{ plan: PlatformPlanName; checkout: PlatformCheckout; created_at: number }
+	>;
+};
+
 export type MockDb = {
 	version: 12;
 	setup_token: string;
@@ -312,6 +324,7 @@ export type MockDb = {
 	instances: MockInstance[];
 	databases: MockDatabase[];
 	db_sessions: MockDbSession[];
+	cloud?: MockCloud;
 	/** Services, deployments and domains per project id (see ./compute). */
 	compute?: Record<string, MockCompute>;
 	/** GitHub App installations by workspace id. */
@@ -736,6 +749,48 @@ export function demoDb(): MockDb {
 	seedDemoLedgers(db);
 	seedPlatformDemo(db, ws.id);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
+	return db;
+}
+
+/**
+ * The hosted edition (./cloud): the demo's people and workspace with nobody signed in and no
+ * operator among them, and a second workspace of Rani's that still waits for its first payment.
+ */
+export function cloudDb(): MockDb {
+	const db = demoDb();
+	const owner = db.accounts[0];
+	db.current_session = null;
+	db.operators = [];
+	const created = Date.now() - 3 * HOUR;
+	const ws: MockWorkspace = {
+		id: uuid(created),
+		name: 'Kopi Senja',
+		slug: 'kopi-senja',
+		created_at: new Date(created).toISOString()
+	};
+	db.workspaces.push(ws);
+	db.memberships.push({
+		workspace_id: ws.id,
+		account_id: owner.id,
+		role: 'owner',
+		joined_at: ws.created_at
+	});
+	db.cloud = {
+		links: [],
+		unpaid: {
+			[ws.id]: {
+				plan: 'pro',
+				created_at: created,
+				checkout: {
+					purpose: 'creation',
+					plan: 'pro',
+					checkout_url: `https://pay.oxarium.app/pay/${randomToken(16)}`,
+					amount_idr: db.platform?.plans.find((p) => p.plan === 'pro')?.price_idr ?? 300_000,
+					expires_at: new Date(created + 24 * HOUR).toISOString()
+				}
+			}
+		}
+	};
 	return db;
 }
 

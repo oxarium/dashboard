@@ -221,7 +221,8 @@ export function workspaceView(ctx: Ctx, wsId: string) {
 		name: ws.name,
 		slug: ws.slug,
 		role: roleIn(ctx, ws.id),
-		created_at: ws.created_at
+		created_at: ws.created_at,
+		status: ctx.db.cloud?.unpaid[ws.id] ? ('pending_payment' as const) : ('active' as const)
 	};
 }
 

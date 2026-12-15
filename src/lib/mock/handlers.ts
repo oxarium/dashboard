@@ -76,7 +76,8 @@ import { PILLAR_FEATURES, dropPillars, pillarRoutes, workspaceNumbers } from './
 import { summaryRoutes } from './summary';
 import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
-import { platformRoutes } from './platform';
+import { awaitPayment, cloudRoutes, isCloud, sweepUnpaid } from './cloud';
+import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
@@ -94,6 +95,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			json(200, {
 				version: '0.1.0-mock',
 				setup_required: db.accounts.length === 0,
+				edition: isCloud(db) ? 'cloud' : 'self_host',
+				sign_in_methods: isCloud(db)
+					? ['password', 'github', 'google', 'email_link']
+					: ['password'],
 				features: [
 					'projects',
 					'environments',
@@ -460,6 +465,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 		(ctx) => {
 			const p = ctx.principal;
 			if (!p) fail(401, 'unauthenticated');
+			sweepUnpaid(ctx.db);
 			const data =
 				p!.kind === 'token'
 					? [workspaceView(ctx, p!.token.workspace_id)]
@@ -473,7 +479,19 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 		(ctx) => {
 			const account = requireAccount(ctx);
 			const name = str(ctx.body, 'name');
-			validate(nameRules('name', name, 64));
+			// With platform billing on (the cloud), a workspace starts on a chosen plan.
+			const plan = isCloud(ctx.db) ? str(ctx.body, 'plan') : '';
+			const chosen = offeredPlans(ctx.db).find((p) => p.plan === plan);
+			validate([
+				...nameRules('name', name, 64),
+				...(isCloud(ctx.db)
+					? ([
+							['plan', plan.length > 0, 'required'],
+							['plan', plan.length === 0 || chosen !== undefined, 'invalid']
+						] as [string, boolean, string][])
+					: [])
+			]);
+			if (plan === 'enterprise') fail(403, 'forbidden');
 			const ws = {
 				id: uuid(),
 				name: name.trim(),
@@ -491,6 +509,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				joined_at: now()
 			});
 			audit(ctx, ws.id, 'workspace.created', { type: 'workspace', id: ws.id, name: ws.name });
+			// Free starts at once; a paid plan is paid first (platform-billing.md "Prepaid plans").
+			if (chosen && chosen.price_idr > 0) {
+				const checkout = awaitPayment(ctx.db, ws.id, chosen.plan);
+				return json(201, { ...workspaceView(ctx, ws.id), checkout });
+			}
+			if (chosen) startPlan(ctx.db, ws.id, chosen.plan);
 			return json(201, workspaceView(ctx, ws.id));
 		}
 	],
@@ -1626,6 +1650,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...alertRoutes,
 	...billingRoutes,
 	...platformRoutes,
+	...cloudRoutes,
 
 	// ------------------------------------------- imports from Supabase and Vercel (./imports)
 	...importRoutes

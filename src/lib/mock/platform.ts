@@ -53,8 +53,9 @@ const PLANS: PlatformPlan[] = [
 	{
 		plan: 'pro',
 		tier: 'paid',
-		price_idr: 300_000,
-		price_per: 'project',
+		// A placeholder until the owner sets it (platform-billing.md "Plans").
+		price_idr: 320_000,
+		price_per: 'workspace',
 		included: { compute: 750, database_compute: 750, database_storage: 300, egress: 100 },
 		unit_prices: { compute: 250, database_compute: 300, database_storage: 50, egress: 1_500 },
 		fee_rate: 0.007
@@ -80,6 +81,10 @@ const PLANS: PlatformPlan[] = [
 ];
 const RANK: PlatformPlanName[] = ['free', 'pro', 'team', 'enterprise'];
 const SELF_SERVE: PlatformPlanName[] = ['free', 'pro', 'team'];
+// What a new workspace may start on. `team` is a hidden row now (platform-billing.md "Plans"):
+// kept for workspaces already on it. Changing a plan above still offers it until that flow is
+// rebuilt as prepaid.
+const OFFERED: PlatformPlanName[] = ['free', 'pro'];
 
 const LIMITS: Record<'free' | 'paid', WorkspacePlan['limits']> = {
 	free: {
@@ -120,6 +125,18 @@ function stateOf(db: MockDb): MockPlatform {
 	return (db.platform ??= { plans: structuredClone(PLANS), periods: {}, invoices: [] });
 }
 
+/** The plans with their prices, as the operators last set them. */
+export const plansOf = (db: MockDb): PlatformPlan[] => stateOf(db).plans;
+
+/** What a workspace may be created on. */
+export const offeredPlans = (db: MockDb): PlatformPlan[] =>
+	plansOf(db).filter((p) => OFFERED.includes(p.plan));
+
+/** A plan starts now for a workspace (its first payment was paid, or it is free). */
+export function startPlan(db: MockDb, workspaceId: string, plan: PlatformPlanName): void {
+	stateOf(db).periods[workspaceId] = [{ plan, starts_at: new Date().toISOString() }];
+}
+
 // ------------------------------------------------------------------ months (WIB)
 
 /** `YYYY-MM` of an instant in WIB. */
@@ -153,9 +170,32 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 	const next = periods.find((p) => Date.parse(p.starts_at) > at);
 	const plan = planRow(state, planAt(state, workspaceId, at));
 	const ws = ctx.db.workspaces.find((w) => w.id === workspaceId)!;
+	// Created on a paid plan and not paid yet: that plan, and its first period is due.
+	const unpaid = ctx.db.cloud?.unpaid[workspaceId];
+	if (unpaid) {
+		return {
+			workspace_id: workspaceId,
+			enabled: true,
+			status: 'pending_payment',
+			plan: planRow(state, unpaid.plan),
+			since: ws.created_at,
+			period_start: null,
+			period_end: null,
+			limits: LIMITS[planRow(state, unpaid.plan).tier],
+			pending: null,
+			due: {
+				purpose: 'creation',
+				plan: unpaid.plan,
+				amount_idr: unpaid.checkout.amount_idr,
+				checkout: unpaid.checkout
+			},
+			choices: state.plans.filter((p) => SELF_SERVE.includes(p.plan))
+		};
+	}
 	return {
 		workspace_id: workspaceId,
 		enabled: true,
+		status: 'active',
 		plan,
 		since: started.at(-1)?.starts_at ?? ws.created_at,
 		limits: LIMITS[plan.tier],

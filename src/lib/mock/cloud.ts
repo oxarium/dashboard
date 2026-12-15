@@ -1,0 +1,245 @@
+/**
+ * The cloud edition as the contract describes it (auth.md "Console accounts in the cloud
+ * edition", platform-billing.md "Plans" and "Prepaid plans"): sign in or up with GitHub, Google
+ * or an emailed link, and a workspace created on a plan, a paid one paid first.
+ *
+ * `?mock=cloud` loads it. What a browser `fetch` cannot stand in for (the provider's pages, the
+ * mail, the checkout page) is played by `./index.ts`: a press on those links lands where the
+ * real ones return to.
+ */
+import type { PlatformCheckout, PlatformPlanName } from '#lib/features/platform/api.js';
+import {
+	accountView,
+	audit,
+	EMAIL,
+	fail,
+	json,
+	requireRole,
+	startSession,
+	str,
+	validate,
+	workspaceById,
+	type Ctx,
+	type Handler
+} from './context';
+import { randomToken, uuid, type MockAccount, type MockDb } from './db';
+import { offeredPlans, plansOf, startPlan } from './platform';
+
+const HOUR = 3_600_000;
+/** auth.md: a link lives 15 minutes and works once. */
+export const LINK_MINUTES = 15;
+/** platform-billing.md: a workspace not paid 72 hours after it was created is deleted. */
+const UNPAID_HOURS = 72;
+const CHECKOUT_ORIGIN = 'https://pay.oxarium.app';
+
+export const isCloud = (db: MockDb) => db.cloud !== undefined;
+
+/** The path a sign-in may return to: on the console, or the start. */
+export function safeReturn(value: unknown): string {
+	return typeof value === 'string' &&
+		value.length <= 512 &&
+		value.startsWith('/') &&
+		!value.startsWith('//') &&
+		!value.startsWith('/\\')
+		? value
+		: '/';
+}
+
+function accountFor(ctx: Ctx, email: string, name: string, method: string) {
+	const known = ctx.db.accounts.find((a) => a.email === email);
+	if (known) return { account: known, created: false };
+	const account: MockAccount = {
+		id: uuid(),
+		email,
+		name: name || email.split('@')[0],
+		// No password: signing in with one fails like a wrong password.
+		password: '',
+		created_at: new Date().toISOString(),
+		mfa_enabled: false,
+		totp_secret: null,
+		totp_pending: null,
+		recovery_codes: []
+	};
+	ctx.db.accounts.push(account);
+	audit(
+		ctx,
+		null,
+		'account.created',
+		{ type: 'account', id: account.id, name: account.email },
+		{
+			metadata: { method }
+		}
+	);
+	return { account, created: true };
+}
+
+// ------------------------------------------------------------------ GitHub and Google
+
+/** Who the provider says is signing in, or why it fails (`sessionStorage['oxarium-mock-oauth']`). */
+const OAUTH_ERRORS = ['oauth_denied', 'oauth_failed', 'email_unverified', 'signups_closed'];
+const OAUTH_PEOPLE: Record<string, [email: string, name: string]> = {
+	github: ['rani@example.com', 'Rani Wijaya'],
+	google: ['putri@example.com', 'Putri Maharani']
+};
+
+/**
+ * The provider's round trip in one step: where the callback sends the browser. A test names
+ * another identity (an email address) or a failure code in `sessionStorage['oxarium-mock-oauth']`.
+ */
+export function oauthReturn(db: MockDb, provider: string, returnTo: string | null): string {
+	const said = sessionStorage.getItem('oxarium-mock-oauth') ?? '';
+	if (!isCloud(db) || !(provider in OAUTH_PEOPLE)) return '/login#error=oauth_failed';
+	if (OAUTH_ERRORS.includes(said)) return `/login#error=${said}`;
+	const [email, name] = EMAIL.test(said) ? [said, ''] : OAUTH_PEOPLE[provider];
+	// The callback is a page the browser opens, not a call of the console: a bare request.
+	const ctx = {
+		db,
+		principal: null,
+		req: new Request(window.location.origin),
+		url: new URL(window.location.origin),
+		params: {},
+		body: {}
+	} satisfies Ctx;
+	const { account } = accountFor(ctx, email, name, provider);
+	if (account.mfa_enabled) {
+		const ticket = randomToken(32);
+		db.mfa_tickets.push({ ticket, account_id: account.id, expires_at: Date.now() + 5 * 60_000 });
+		return `/login/mfa#mfa_ticket=${ticket}`;
+	}
+	startSession(ctx, account);
+	return safeReturn(returnTo);
+}
+
+// ------------------------------------------------------------------ checkout
+
+function checkoutFor(db: MockDb, plan: PlatformPlanName): PlatformCheckout {
+	const price = plansOf(db).find((p) => p.plan === plan)!;
+	return {
+		purpose: 'creation',
+		plan,
+		checkout_url: `${CHECKOUT_ORIGIN}/pay/${randomToken(16)}`,
+		// A per-project plan counts at least one project.
+		amount_idr: price.price_idr,
+		expires_at: new Date(Date.now() + 24 * HOUR).toISOString()
+	};
+}
+
+/** A workspace created on a paid plan waits for its first payment. */
+export function awaitPayment(db: MockDb, workspaceId: string, plan: PlatformPlanName) {
+	const checkout = checkoutFor(db, plan);
+	db.cloud!.unpaid[workspaceId] = { plan, checkout, created_at: Date.now() };
+	return checkout;
+}
+
+/** Drops the workspaces nobody paid for in time. */
+export function sweepUnpaid(db: MockDb): void {
+	for (const [id, entry] of Object.entries(db.cloud?.unpaid ?? {})) {
+		if (Date.now() - entry.created_at < UNPAID_HOURS * HOUR) continue;
+		delete db.cloud!.unpaid[id];
+		db.workspaces = db.workspaces.filter((w) => w.id !== id);
+		db.memberships = db.memberships.filter((m) => m.workspace_id !== id);
+	}
+}
+
+/**
+ * The checkout page, paid: the workspace starts its plan. Returns where the page sends the
+ * payer back to (the workspace), or null when the address is no open checkout of the mock.
+ */
+export function payCheckout(db: MockDb, url: string): string | null {
+	const found = Object.entries(db.cloud?.unpaid ?? {}).find(
+		([, entry]) => entry.checkout.checkout_url === url
+	);
+	if (!found) return null;
+	const [workspaceId, entry] = found;
+	const ws = db.workspaces.find((w) => w.id === workspaceId);
+	delete db.cloud!.unpaid[workspaceId];
+	if (!ws) return '/';
+	startPlan(db, workspaceId, entry.plan);
+	return `/w/${ws.slug}`;
+}
+
+export const isCheckoutUrl = (url: string) => url.startsWith(`${CHECKOUT_ORIGIN}/pay/`);
+
+// ------------------------------------------------------------------ routes
+
+const cloudOnly = (ctx: Ctx) => {
+	if (!isCloud(ctx.db)) fail(404, 'not_found');
+	return ctx.db.cloud!;
+};
+
+export const cloudRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/plans',
+		({ db }) =>
+			json(200, {
+				enabled: isCloud(db),
+				data: isCloud(db) ? offeredPlans(db) : []
+			})
+	],
+	[
+		'POST',
+		'/v1/auth/email-link',
+		(ctx) => {
+			const cloud = cloudOnly(ctx);
+			const email = str(ctx.body, 'email').trim().toLowerCase();
+			validate([['email', EMAIL.test(email), 'invalid']]);
+			const hour = cloud.links.filter(
+				(l) => l.email === email && l.expires_at > Date.now() + (LINK_MINUTES - 60) * 60_000
+			);
+			if (hour.length >= 5) fail(429, 'rate_limited');
+			// The mail: a test (or a person trying the mock) reads the newest link from here.
+			cloud.links.push({
+				token: randomToken(32),
+				email,
+				return_to: safeReturn(ctx.body.return_to),
+				expires_at: Date.now() + LINK_MINUTES * 60_000,
+				used: false
+			});
+			return new Response(null, { status: 202 });
+		}
+	],
+	[
+		'POST',
+		'/v1/auth/email-link/verify',
+		(ctx) => {
+			const cloud = cloudOnly(ctx);
+			const token = str(ctx.body, 'token');
+			const link = cloud.links.find((l) => l.token === token);
+			// Unknown, expired and used all answer alike.
+			if (!link || link.used || link.expires_at < Date.now()) fail(401, 'invalid_credentials');
+			link!.used = true;
+			const { account, created } = accountFor(ctx, link!.email, '', 'email_link');
+			if (account.mfa_enabled) {
+				const ticket = randomToken(32);
+				ctx.db.mfa_tickets.push({
+					ticket,
+					account_id: account.id,
+					expires_at: Date.now() + 5 * 60_000
+				});
+				return json(200, { status: 'mfa_required', mfa_ticket: ticket });
+			}
+			startSession(ctx, account);
+			return json(200, {
+				status: 'ok',
+				account: accountView(ctx.db, account),
+				return_to: link!.return_to,
+				created
+			});
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/plan/checkout',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace);
+			requireRole(ctx, ws.id, 'owner');
+			const entry = ctx.db.cloud?.unpaid[ws.id];
+			if (!entry) fail(409, 'conflict');
+			// The open checkout again, or a new one when the last expired.
+			if (Date.parse(entry!.checkout.expires_at) < Date.now())
+				entry!.checkout = checkoutFor(ctx.db, entry!.plan);
+			return json(200, entry!.checkout);
+		}
+	]
+];

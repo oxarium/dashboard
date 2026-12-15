@@ -2,7 +2,8 @@
 // build-time constant PUBLIC_API_MOCK, so production builds contain none of this code.
 // `scripts/postbuild.mjs` fails a production build if this marker string shows up in the output.
 import { APP_CODE, APP_STATE } from './compute';
-import { demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
+import { isCheckoutUrl, oauthReturn, payCheckout } from './cloud';
+import { cloudDb, demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
 import { failureFor } from './failures';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
@@ -23,14 +24,22 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Replaces `fetch` for API paths. `?mock=demo` loads a populated workspace (signed in as the owner,
- * rani@example.com / password1234); `?mock=reset` starts empty (setup token: mock-setup-token).
+ * rani@example.com / password1234); `?mock=reset` starts empty (setup token: mock-setup-token);
+ * `?mock=cloud` is the hosted edition with the same people, signed out (see ./cloud).
  * Returns the URL without the `mock` parameter when one was consumed.
  */
 export function installMock(apiBase: string, location: URL): URL | null {
 	let cleaned: URL | null = null;
 	const preset = location.searchParams.get('mock');
 	if (!installed) {
-		db = preset === 'demo' ? demoDb() : preset === 'reset' ? emptyDb() : loadDb();
+		db =
+			preset === 'demo'
+				? demoDb()
+				: preset === 'cloud'
+					? cloudDb()
+					: preset === 'reset'
+						? emptyDb()
+						: loadDb();
 		saveDb(db);
 	}
 	if (preset) {
@@ -73,6 +82,27 @@ export function installMock(apiBase: string, location: URL): URL | null {
 			event.preventDefault();
 			const back = new URLSearchParams({ code: APP_CODE, state: APP_STATE });
 			window.location.assign(`/servers/github?${back.toString()}`);
+		},
+		true
+	);
+	// The pages outside the console that a link leads to: GitHub's and Google's consent, and the
+	// checkout. A press lands where the real page sends the browser back to.
+	document.addEventListener(
+		'click',
+		(event) => {
+			const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+			if (!(link instanceof HTMLAnchorElement)) return;
+			const url = new URL(link.href);
+			const oauth = /^\/v1\/auth\/oauth\/([^/]+)\/start$/.exec(url.pathname);
+			const next = oauth
+				? oauthReturn(db, oauth[1], url.searchParams.get('return_to'))
+				: isCheckoutUrl(link.href)
+					? payCheckout(db, link.href)
+					: null;
+			if (next === null) return;
+			event.preventDefault();
+			saveDb(db);
+			window.location.assign(next);
 		},
 		true
 	);
