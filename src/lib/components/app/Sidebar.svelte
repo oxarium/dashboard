@@ -8,6 +8,7 @@
 	import { cn } from '#lib/utils.js';
 	import LazyMenu from './LazyMenu.svelte';
 	import Logo from './Logo.svelte';
+	import NavIcon from './NavIcon.svelte';
 	import { CRUMB, SWITCHER_TRIGGER, named, switcherContent } from './triggers.svelte';
 
 	/**
@@ -33,6 +34,24 @@
 	const shell = useShell();
 	const ws = $derived(shell.workspace);
 	const pathname = $derived(page.url.pathname);
+
+	/** The list as its groups: a new one starts at each item that names one. */
+	const groups = $derived.by(() => {
+		const list: { title: string; items: NavItem[] }[] = [];
+		for (const item of nav.items) {
+			if (item.group !== undefined || !list.length)
+				list.push({ title: item.group ?? '', items: [] });
+			list[list.length - 1]!.items.push(item);
+		}
+		return list;
+	});
+
+	/** An icon's hue says what kind of place it is; the open place is blue like all selection. */
+	const TONE = {
+		sea: 'text-id-sea',
+		violet: 'text-id-violet',
+		magenta: 'text-id-magenta'
+	} as const;
 </script>
 
 {#snippet entry(item: NavItem)}
@@ -41,11 +60,15 @@
 		href={item.href}
 		aria-current={inArea(item, pathname) ? 'page' : undefined}
 		onclick={onnavigate}
-		class={cn(
-			'flex h-8 items-center gap-2 rounded-md px-2 text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-semibold aria-[current=page]:text-foreground',
-			item.divider && 'mt-4'
-		)}
+		class="group/item flex h-8 items-center gap-2.5 rounded-md px-2 text-foreground outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent-subtle aria-[current=page]:font-medium aria-[current=page]:text-accent-text"
 	>
+		<NavIcon
+			name={item.icon}
+			class={cn(
+				'size-4 shrink-0 group-aria-[current=page]/item:text-accent-text',
+				item.tone ? TONE[item.tone] : 'text-gray-11'
+			)}
+		/>
 		<span class="truncate">{item.label}</span>
 		{#if broken}
 			<span class="dot text-red" aria-hidden="true"></span>
@@ -95,8 +118,21 @@
 		{/if}
 	</div>
 	<nav aria-label={nav.label} class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-2 pb-3">
-		{#each nav.items as item (item.id)}
-			{@render entry(item)}
+		{#each groups as group, i (group.items[0]?.id)}
+			<div
+				role="group"
+				aria-labelledby={group.title ? `nav-group-${i}` : undefined}
+				class={cn('grid gap-px', i > 0 && 'mt-5')}
+			>
+				{#if group.title}
+					<div id="nav-group-{i}" class="px-2 pb-1.5 text-xs font-medium text-gray-11">
+						{group.title}
+					</div>
+				{/if}
+				{#each group.items as item (item.id)}
+					{@render entry(item)}
+				{/each}
+			</div>
 		{/each}
 		{#if nav.foot}
 			<div class="mt-auto grid pt-4">{@render entry(nav.foot)}</div>

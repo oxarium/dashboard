@@ -4,7 +4,37 @@
 // Run after changing ICONS or upgrading @lucide/svelte: `node scripts/nav-icons.mjs`.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const ICONS = ['chevrons-up-down', 'menu', 'search', 'shield-exclamation-point', 'x'];
+const ICONS = [
+	'chevrons-up-down',
+	'menu',
+	'search',
+	'shield-exclamation-point',
+	'x',
+	// The sidebar: one per place.
+	'activity',
+	'bell',
+	'book-open',
+	'box',
+	'chart-column',
+	'container',
+	'credit-card',
+	'database',
+	'folders',
+	'gauge',
+	'house',
+	'key-round',
+	'log-in',
+	'monitor-smartphone',
+	'plug',
+	'scroll-text',
+	'server',
+	'settings',
+	'shield-check',
+	'stamp',
+	'sun',
+	'user-round',
+	'users-round'
+];
 
 const entries = [];
 for (const name of ICONS) {

@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { to } from '#lib/routes.js';
 import type { ResolvedPathname } from '$app/types';
 import type { Feature, Shell } from './context.svelte';
+import type { NavIconName } from './nav-icons.js';
 
 /** A section of an area: one tab in the page's row. */
 export type NavPage = {
@@ -13,6 +14,9 @@ export type NavPage = {
 	key?: string;
 };
 
+/** What a place is about, said by its icon's hue: what runs, who pays and signs in, what is measured. */
+export type NavTone = 'sea' | 'violet' | 'magenta';
+
 /** An area: one line in the sidebar. */
 export type NavItem = {
 	id: string;
@@ -21,8 +25,11 @@ export type NavItem = {
 	/** Exact match only (overview), otherwise prefix match. */
 	exact?: boolean;
 	badge?: 'approvals' | 'alerts';
-	/** Starts a new visual group (a line above it). */
-	divider?: boolean;
+	icon: NavIconName;
+	/** The hue of the icon: which kind of thing the place is. Absent: neutral. */
+	tone?: NavTone;
+	/** Starts a group under this title. Empty: a group that needs no title. */
+	group?: string;
 	/** `G` then this key goes here. Unique within one rail. */
 	key?: string;
 	/** The area's sections, shown as tabs. Absent: the area is one page. */
@@ -39,13 +46,22 @@ type Definition = {
 	role?: Role;
 	exact?: boolean;
 	badge?: 'approvals' | 'alerts';
-	divider?: boolean;
+	icon: NavIconName;
+	tone?: NavTone;
+	/** The titled group it belongs to. Absent: the workspace's own first group. */
+	section?: keyof typeof WORKSPACE_GROUPS;
 	key: string;
+};
+
+const WORKSPACE_GROUPS = {
+	shared: m.nav_group_shared,
+	activity: m.nav_group_activity
 };
 
 const WORKSPACE_NAV: Definition[] = [
 	{
 		id: 'overview',
+		icon: 'house',
 		label: m.nav_overview,
 		href: to.workspace,
 		exact: true,
@@ -53,75 +69,23 @@ const WORKSPACE_NAV: Definition[] = [
 	},
 	{
 		id: 'projects',
+		icon: 'folders',
 		key: 'p',
 		label: m.nav_projects,
 		href: to.projects,
 		feature: 'projects'
 	},
 	{
-		id: 'workspace-database',
-		key: 'd',
-		label: m.nav_workspace_database,
-		href: to.workspaceDatabase,
-		feature: 'databases'
-	},
-	{
-		id: 'workspace-auth',
-		key: 'a',
-		label: m.nav_signin,
-		href: to.workspaceAuth,
-		feature: 'auth'
-	},
-	{
-		id: 'workspace-billing',
-		key: 'b',
-		label: m.nav_billing,
-		href: to.workspaceBilling,
-		feature: 'billing'
-	},
-	{
-		id: 'ledgers',
-		label: m.nav_ledgers,
-		href: to.ledgers,
-		feature: 'ledger',
-		key: 'l'
-	},
-	{
-		id: 'approvals',
-		key: 'r',
-		label: m.nav_approvals,
-		href: to.approvals,
-		feature: 'approvals',
-		role: 'admin',
-		badge: 'approvals',
-		divider: true
-	},
-	{
-		id: 'alerts',
-		key: 'e',
-		label: m.nav_alerts,
-		href: to.alerts,
-		feature: 'alerts',
-		badge: 'alerts'
-	},
-	{
-		id: 'audit',
-		key: 'h',
-		label: m.nav_audit,
-		href: to.audit,
-		feature: 'audit',
-		role: 'admin'
-	},
-	{
 		id: 'members',
+		icon: 'users-round',
 		key: 'm',
 		label: m.nav_members,
 		href: to.members,
-		feature: 'members',
-		divider: true
+		feature: 'members'
 	},
 	{
 		id: 'tokens',
+		icon: 'key-round',
 		key: 't',
 		label: m.nav_tokens,
 		href: to.tokens,
@@ -130,15 +94,88 @@ const WORKSPACE_NAV: Definition[] = [
 	},
 	{
 		id: 'workspace-plan',
+		icon: 'gauge',
 		key: 'u',
 		label: m.nav_plan,
 		href: to.workspacePlan
 	},
 	{
 		id: 'settings',
+		icon: 'settings',
 		label: m.nav_settings,
 		href: to.workspaceSettings,
 		key: 's'
+	},
+	{
+		id: 'workspace-database',
+		section: 'shared',
+		icon: 'database',
+		tone: 'sea',
+		key: 'd',
+		label: m.nav_workspace_database,
+		href: to.workspaceDatabase,
+		feature: 'databases'
+	},
+	{
+		id: 'workspace-auth',
+		section: 'shared',
+		icon: 'log-in',
+		tone: 'violet',
+		key: 'a',
+		label: m.nav_signin,
+		href: to.workspaceAuth,
+		feature: 'auth'
+	},
+	{
+		id: 'workspace-billing',
+		section: 'shared',
+		icon: 'credit-card',
+		tone: 'violet',
+		key: 'b',
+		label: m.nav_billing,
+		href: to.workspaceBilling,
+		feature: 'billing'
+	},
+	{
+		id: 'ledgers',
+		section: 'shared',
+		icon: 'book-open',
+		tone: 'violet',
+		label: m.nav_ledgers,
+		href: to.ledgers,
+		feature: 'ledger',
+		key: 'l'
+	},
+	{
+		id: 'approvals',
+		section: 'activity',
+		icon: 'stamp',
+		key: 'r',
+		label: m.nav_approvals,
+		href: to.approvals,
+		feature: 'approvals',
+		role: 'admin',
+		badge: 'approvals'
+	},
+	{
+		id: 'alerts',
+		section: 'activity',
+		icon: 'bell',
+		key: 'e',
+		label: m.nav_alerts,
+		href: to.alerts,
+		feature: 'alerts',
+		badge: 'alerts'
+	},
+	{
+		id: 'audit',
+		section: 'activity',
+		icon: 'scroll-text',
+		key: 'h',
+		label: m.nav_audit,
+		href: to.audit,
+		feature: 'audit',
+		role: 'admin'
 	}
 ];
 
@@ -150,7 +187,8 @@ function pick(item: Definition, href: ResolvedPathname): NavItem {
 		key: item.key,
 		...(item.exact ? { exact: true } : {}),
 		...(item.badge ? { badge: item.badge } : {}),
-		...(item.divider ? { divider: true } : {})
+		icon: item.icon,
+		...(item.tone ? { tone: item.tone } : {})
 	};
 }
 
@@ -175,8 +213,12 @@ export function workspaceNav(shell: Shell): NavItem[] {
 	if (!ws) return [];
 	return WORKSPACE_NAV.filter(
 		(item) => (!item.feature || shell.has(item.feature)) && (!item.role || shell.can(item.role))
-	).map((item) => ({
+	).map((item, i, shown) => ({
 		...pick(item, item.href(ws.slug)),
+		// A group's title sits on the first of its items this person can see.
+		...(item.section && item.section !== shown[i - 1]?.section
+			? { group: WORKSPACE_GROUPS[item.section]() }
+			: {}),
 		...(item.id === 'workspace-database'
 			? {
 					pages: databasePages((tab) => to.workspaceDatabase(ws.slug, tab)),
@@ -221,9 +263,12 @@ export function projectNav(shell: Shell): NavItem[] {
 	const billing = (tab?: string) => to.projectBilling(ws.slug, project.id, tab);
 	const settings = to.projectSettings(ws.slug, project.id);
 	return [
-		{ id: 'today', label: m.nav_today(), href: today, exact: true, key: 't' },
+		{ id: 'today', label: m.nav_today(), href: today, exact: true, key: 't', icon: 'sun' },
 		{
 			id: 'compute',
+			icon: 'box',
+			tone: 'sea',
+			group: m.nav_group_build(),
 			label: m.nav_compute(),
 			href: env ? compute() : today,
 			key: 'c',
@@ -244,6 +289,8 @@ export function projectNav(shell: Shell): NavItem[] {
 		},
 		{
 			id: 'database',
+			icon: 'database',
+			tone: 'sea',
 			label: m.nav_database(),
 			href: env ? to.database(ws.slug, project.id, env) : today,
 			key: 'd',
@@ -256,6 +303,9 @@ export function projectNav(shell: Shell): NavItem[] {
 		},
 		{
 			id: 'auth',
+			icon: 'user-round',
+			tone: 'violet',
+			group: m.nav_group_customers(),
 			label: m.nav_auth(),
 			href: auth(),
 			key: 'a',
@@ -276,6 +326,8 @@ export function projectNav(shell: Shell): NavItem[] {
 		},
 		{
 			id: 'billing',
+			icon: 'credit-card',
+			tone: 'violet',
 			label: m.nav_billing(),
 			href: billing(),
 			key: 'b',
@@ -319,6 +371,9 @@ export function projectNav(shell: Shell): NavItem[] {
 		},
 		{
 			id: 'analytics',
+			icon: 'chart-column',
+			tone: 'magenta',
+			group: m.nav_group_insight(),
 			label: m.nav_analytics(),
 			href: to.projectAnalytics(ws.slug, project.id),
 			key: 'n'
@@ -327,7 +382,8 @@ export function projectNav(shell: Shell): NavItem[] {
 			id: 'project-settings',
 			label: m.nav_settings(),
 			href: settings,
-			divider: true,
+			icon: 'settings',
+			group: '',
 			key: 's',
 			pages: [
 				{ id: 'settings-general', label: m.settings_general(), href: settings },
@@ -355,7 +411,7 @@ export function projectNav(shell: Shell): NavItem[] {
 /** Entry point to the Servers area (instance operators on a server with the fleet). */
 export function serversEntry(shell: Shell): NavItem | null {
 	return shell.operator
-		? { id: 'servers', label: m.nav_servers(), href: to.servers(), key: 'f' }
+		? { id: 'servers', label: m.nav_servers(), href: to.servers(), key: 'f', icon: 'server' }
 		: null;
 }
 
@@ -364,14 +420,17 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
 		{
 			id: 'servers-overview',
+			icon: 'house',
+			group: m.nav_group_fleet(),
 			label: m.nav_overview(),
 			href: to.servers(),
 			exact: true,
 			key: 'o'
 		},
-		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes(), key: 'n' },
+		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes(), key: 'n', icon: 'server' },
 		{
 			id: 'servers-workloads',
+			icon: 'container',
 			label: m.nav_workloads(),
 			href: to.workloads(),
 			key: 'w'
@@ -380,6 +439,7 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			? [
 					{
 						id: 'servers-databases',
+						icon: 'database' as const,
 						label: m.nav_databases(),
 						href: to.adminDatabases(),
 						key: 'd'
@@ -388,6 +448,8 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			: []),
 		{
 			id: 'servers-operators',
+			icon: 'shield-check',
+			group: m.nav_group_platform(),
 			label: m.nav_operators(),
 			href: to.operators(),
 			key: 'p'
@@ -396,6 +458,7 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			? [
 					{
 						id: 'servers-github',
+						icon: 'plug' as const,
 						label: 'GitHub',
 						href: to.serversGithub(),
 						key: 'g'
@@ -404,12 +467,14 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 			: []),
 		{
 			id: 'servers-status',
+			icon: 'activity',
 			label: m.nav_status(),
 			href: to.serversStatus(),
 			key: 's'
 		},
 		{
 			id: 'servers-audit',
+			icon: 'scroll-text',
 			label: m.nav_audit(),
 			href: to.serversAudit(),
 			key: 'h'
@@ -421,6 +486,7 @@ export function accountNav(): NavItem[] {
 	return [
 		{
 			id: 'account-profile',
+			icon: 'user-round',
 			label: m.nav_profile(),
 			href: to.account(),
 			exact: true,
@@ -428,6 +494,7 @@ export function accountNav(): NavItem[] {
 		},
 		{
 			id: 'account-security',
+			icon: 'shield-check',
 			label: m.nav_security(),
 			href: to.security(),
 			exact: true,
@@ -435,6 +502,7 @@ export function accountNav(): NavItem[] {
 		},
 		{
 			id: 'account-sessions',
+			icon: 'monitor-smartphone',
 			label: m.nav_sessions(),
 			href: to.sessions(),
 			exact: true,
