@@ -10,6 +10,7 @@ export type PlatformPlanName = S['PlatformPlanName'];
 export type PlatformMeter = S['PlatformMeter'];
 export type PlatformPlan = S['PlatformPlan'];
 export type WorkspacePlan = S['WorkspacePlan'];
+export type PlatformCheckout = S['PlatformCheckout'];
 export type WorkspaceUsage = S['WorkspaceUsage'];
 export type MeterUsage = WorkspaceUsage['meters'][number];
 export type PlatformInvoice = S['PlatformInvoice'];
@@ -17,7 +18,10 @@ export type PlatformInvoiceLine = S['PlatformInvoiceLine'];
 export type TierLimits = S['TierLimits'];
 
 /** What an owner may choose; `enterprise` is set by the platform's operators. */
-export const SELF_SERVE_PLANS = ['free', 'pro', 'team'] as const satisfies PlatformPlanName[];
+export const SELF_SERVE_PLANS = ['free', 'pro'] as const satisfies PlatformPlanName[];
+/** A plan an owner may move to themselves (`team` is kept for workspaces already on it). */
+export const isSelfServe = (plan: PlatformPlanName): plan is (typeof SELF_SERVE_PLANS)[number] =>
+	(SELF_SERVE_PLANS as readonly PlatformPlanName[]).includes(plan);
 const RANK: PlatformPlanName[] = ['free', 'pro', 'team', 'enterprise'];
 export const isUpgrade = (from: PlatformPlanName, to: PlatformPlanName) =>
 	RANK.indexOf(to) > RANK.indexOf(from);
@@ -32,6 +36,19 @@ export const platformKeys = {
 };
 
 const wsPath = (workspaceId: string) => ({ params: { path: { workspace_id: workspaceId } } });
+
+/** The plans a new workspace may start on; `enabled` is false where plans do not exist. */
+export const plansQuery = () =>
+	queryOptions({
+		queryKey: platformKeys.plans,
+		queryFn: () => unwrap(draftApi.GET('/v1/plans')),
+		staleTime: 5 * 60_000
+	});
+
+/** The checkout of what a workspace owes now: the open one, or a new one when it expired. */
+export function planCheckout(workspaceId: string): Promise<PlatformCheckout> {
+	return unwrap(draftApi.POST('/v1/workspaces/{workspace_id}/plan/checkout', wsPath(workspaceId)));
+}
 
 export const planQuery = (workspaceId: string) =>
 	queryOptions({

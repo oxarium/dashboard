@@ -30,6 +30,14 @@ export function priceText(plan: Pick<PlatformPlan, 'plan' | 'price_idr' | 'price
 		: m.platform_price_per_workspace({ price });
 }
 
+/** What a plan comes with, a line each, from what the plan itself says. */
+export function planFacts(plan: Pick<PlatformPlan, 'tier' | 'fee_rate'>): string[] {
+	return [
+		plan.tier === 'paid' ? m.platform_tier_paid() : m.platform_tier_free(),
+		...(plan.fee_rate > 0 ? [m.platform_fee_rate({ rate: formatNumber(plan.fee_rate * 100) })] : [])
+	];
+}
+
 const METER: Record<PlatformMeter, [label: () => string, hint: () => string]> = {
 	compute: [m.platform_meter_compute, m.platform_meter_compute_hint],
 	database_compute: [m.platform_meter_database_compute, m.platform_meter_database_compute_hint],

@@ -550,7 +550,7 @@ export function seedDemoCompute(db: MockDb): void {
 						builds: definitions.map((d) =>
 							build(state, d, rand, {
 								state: 'pending',
-								location: 'builder',
+								location: 'platform',
 								image: null,
 								image_bytes: null,
 								duration_ms: null,
@@ -1136,7 +1136,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					builds: state.services.map((d) =>
 						build(state, d, rand, {
 							state: 'pending',
-							location: 'builder',
+							location: 'platform',
 							image: null,
 							image_bytes: null,
 							duration_ms: null,

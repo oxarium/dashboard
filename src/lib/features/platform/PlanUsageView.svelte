@@ -13,6 +13,7 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		changePlan,
+		isSelfServe,
 		invoicesQuery,
 		isUpgrade,
 		planQuery,
@@ -62,7 +63,7 @@
 
 	async function confirmChange() {
 		const target = choosing;
-		if (!target || target.plan === 'enterprise' || target.plan === 'self_host') return;
+		if (!target || !isSelfServe(target.plan)) return;
 		const updated = await changePlan(workspaceId, target.plan);
 		toast.success(
 			updated.pending
@@ -75,7 +76,7 @@
 	}
 
 	async function keepCurrent() {
-		if (current === 'enterprise' || current === 'self_host') return;
+		if (!isSelfServe(current)) return;
 		await changePlan(workspaceId, current);
 		toast.success(m.platform_kept({ plan: planName(current) }));
 	}

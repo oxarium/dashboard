@@ -325,6 +325,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "github" | "google";
+            };
+            cookie?: never;
+        };
+        /** Start a GitHub or Google sign-in or sign-up (cloud edition; auth.md "Console accounts in the cloud edition") */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description A console path; anything else becomes / */
+                    return_to?: string;
+                };
+                header?: never;
+                path: {
+                    provider: "github" | "google";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description To the provider (sets the flow cookie) */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/oauth/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "github" | "google";
+            };
+            cookie?: never;
+        };
+        /** The provider's redirect back; signs in (and signs up) and redirects to the console */
+        get: {
+            parameters: {
+                query?: {
+                    code?: string;
+                    state?: string;
+                    error?: string;
+                };
+                header?: never;
+                path: {
+                    provider: "github" | "google";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description To `return_to` (signed in, Set-Cookie), to `/login/mfa#mfa_ticket=…` (second factor needed) or to `/login#error=oauth_denied|oauth_failed|email_unverified|signups_closed`. */
+                303: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a one-time sign-in link (cloud edition); the same answer whether or not the account exists */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: email */
+                        email: string;
+                        return_to?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent when an address can receive it */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email-link/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in (and sign up) with an emailed link's token; single use, 15 minutes */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        token: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Signed in (Set-Cookie), or a second factor is required */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailLinkResponse"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/compute/sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The compute size catalog (compute.md "Compute sizes"), with availability on a workspace's plan */
+        get: {
+            parameters: {
+                query?: {
+                    workspace_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ComputeSize"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The plans a new workspace may start on (the picker of workspace creation); empty when platform billing is off */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description PLATFORM_BILLING is on; when true `plan` is required on workspace creation */
+                            enabled: boolean;
+                            data: components["schemas"]["PlatformPlan"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invitations/{token}": {
         parameters: {
             query?: never;
@@ -750,7 +1006,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a workspace (caller becomes owner) */
+        /**
+         * Create a workspace (caller becomes owner) on a plan
+         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (platform-billing.md "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -760,7 +1019,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NameRequest"];
+                    "application/json": components["schemas"]["WorkspaceCreateRequest"];
                 };
             };
             responses: {
@@ -967,8 +1226,111 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        plan: "free" | "pro" | "team";
+                        /**
+                         * @description `team` is hidden (platform-billing.md "Plans")
+                         * @enum {string}
+                         */
+                        plan: "free" | "pro";
+                    };
+                };
+            };
+            responses: {
+                /** @description A downgrade (scheduled, `pending`) or no change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                /** @description An upgrade: pay `due.checkout` first; the plan switches when it is paid */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/plan/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The checkout of what is due now (owner): the open one, or a new one when the last expired; 409 conflict when nothing is due */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlatformCheckout"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/credit/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A checkout that adds prepaid credit for usage above the plan (owner) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount_idr: number;
                     };
                 };
             };
@@ -979,10 +1341,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["WorkspacePlan"];
+                        "application/json": components["schemas"]["PlatformCheckout"];
                     };
                 };
-                403: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
@@ -10246,10 +10607,32 @@ export interface components {
         WorkspacePlan: {
             /** Format: uuid */
             workspace_id: string;
+            /** @enum {string} */
+            status?: "active" | "pending_payment" | "grace" | "suspended";
+            /**
+             * Format: date-time
+             * @description Start of the paid period (null on free and self_host)
+             */
+            period_start?: string | null;
+            /**
+             * Format: date-time
+             * @description End of the paid period; the renewal is due then
+             */
+            period_end?: string | null;
+            /** @description Prepaid credit for usage above the plan */
+            credit_idr?: number;
+            /** @description What must be paid now (creation, renewal within 7 days of the end or overdue, an upgrade), with its open checkout if one exists */
+            due?: null | {
+                /** @enum {string} */
+                purpose: "creation" | "renewal" | "upgrade";
+                plan?: components["schemas"]["PlatformPlanName"];
+                amount_idr: number;
+                checkout: null | components["schemas"]["PlatformCheckout"];
+            };
             /** @description PLATFORM_BILLING is on (false: plan is self_host) */
             enabled: boolean;
             plan: components["schemas"]["PlatformPlan"];
-            /** @description The plans an owner may choose (free, pro, team) with their prices; empty when platform billing is off */
+            /** @description The plans an owner may choose (free, pro) with their prices; empty when platform billing is off */
             choices: components["schemas"]["PlatformPlan"][];
             /** Format: date-time */
             since: string;
@@ -10344,7 +10727,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -10360,6 +10743,13 @@ export interface components {
         };
         Meta: {
             version: string;
+            /**
+             * @description `OXARIUM_EDITION` (auth.md "Console accounts in the cloud edition")
+             * @enum {string}
+             */
+            edition?: "self_host" | "cloud";
+            /** @description How console accounts may sign in on this instance; `github`, `google` and `email_link` only in the cloud edition */
+            sign_in_methods?: ("password" | "github" | "google" | "email_link")[];
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
@@ -10399,6 +10789,26 @@ export interface components {
             role: components["schemas"]["Role"];
             /** Format: date-time */
             created_at: string;
+            /**
+             * @description platform-billing.md "Prepaid plans"; always `active` with platform billing off
+             * @enum {string}
+             */
+            status?: "active" | "pending_payment" | "grace" | "suspended";
+            /** @description Only in the answer of creating a workspace on a paid plan (the first period's payment) */
+            checkout?: null | components["schemas"]["PlatformCheckout"];
+        };
+        PlatformCheckout: {
+            /** @enum {string} */
+            purpose: "creation" | "renewal" | "upgrade" | "credit";
+            /**
+             * Format: uri
+             * @description The billing pillar's /pay/<token> page
+             */
+            checkout_url: string;
+            amount_idr: number;
+            /** Format: date-time */
+            expires_at: string;
+            plan?: components["schemas"]["PlatformPlanName"];
         };
         /** @description The first four counts exist since iteration 1. The rest arrive with iteration 7 (WS-06) and are absent on older servers; a part whose feature the instance lacks is null. */
         WorkspaceSummary: {
@@ -10470,19 +10880,25 @@ export interface components {
                 enabled: boolean;
                 /** Format: uri */
                 login_url: string | null;
-                /** @description Users who consented to this project */
+                /** @description Users who consented to this project, as the counting job last counted them (insights.md, AN-02) */
                 users: number;
                 new_users_7d: number;
+                /** @description Users who signed in to this project or refreshed a session of it in the last 24 h (the counting job's 24 h active users; sign-in codes are purged after an hour, so single sign-ins are not counted) */
                 sign_ins_24h: number;
             };
             /** @description null without the `billing` feature or while the project has no payment connection */
             billing: null | {
+                /** @description The environment's largest currency over the last 30 days (IDR when nothing was paid) */
                 currency: string;
-                revenue_30d: components["schemas"]["Money"];
+                /** @description Paid minus refunded over the last 30 UTC days: 0 when nothing was paid */
+                revenue_30d: components["schemas"]["SignedAmount"];
+                /** @description Paid payments in the last 30 UTC days, from the control plane's copy of billing volume */
                 payments_30d: number;
+                /** @description Open checkouts, as the counting job last counted them (at most an hour old) */
                 pending_payments: number;
+                /** @description Subscriptions active or ending, as last counted */
                 active_subscriptions: number;
-                /** @description Payments waiting for a person: manual transfers to confirm and reconciliation mismatches */
+                /** @description Payments waiting for a person: manual transfers to confirm and reconciliation mismatches, as last counted */
                 needs_attention: number;
             };
             /** @description null without the `analytics` feature or while analytics is off for the project */
@@ -10594,6 +11010,16 @@ export interface components {
             ip?: string | null;
             user_agent?: string | null;
             current: boolean;
+        };
+        WorkspaceCreateRequest: {
+            name: string;
+            plan?: components["schemas"]["PlatformPlanName"];
+        };
+        EmailLinkResponse: components["schemas"]["LoginResponse"] & {
+            /** @description Where the console goes next (a checked console path) */
+            return_to?: string;
+            /** @description This sign-in created the account */
+            created?: boolean;
         };
         NameRequest: {
             name: string;
@@ -11327,6 +11753,8 @@ export interface components {
             kind: components["schemas"]["DatabaseKind"];
             /** Format: uuid */
             workspace_id: string;
+            /** @description The compute size (database.md "Compute sizes"); null with platform billing off */
+            size?: string | null;
             /** Format: uuid */
             project_id: string | null;
             /** Format: uuid */
@@ -11795,6 +12223,10 @@ export interface components {
             internal_host: string | null;
             replicas: number;
             resources: components["schemas"]["ServiceResources"];
+            /** @description The compute size (compute.md "Compute sizes"); null with platform billing off and for static services. resources follows it. */
+            size?: string | null;
+            /** @description A larger add-on size waiting for its payment */
+            size_pending?: string | null;
             /** @description null = never sleeps */
             sleep_after_s: number | null;
             public: boolean;
@@ -11835,11 +12267,33 @@ export interface components {
         UpdateServiceRuntimeRequest: {
             /** @description More than 1 needs the paid tier; cron is 0 or 1. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit } */
             replicas?: number;
+            /** @description Platform billing off only; with it on, 422 not_supported (set size) */
             resources?: components["schemas"]["ServiceResources"];
+            /** @description A compute size name (GET /v1/compute/sizes); platform billing on only. Free: only nano (403 plan_required). Pro: up to the included size at once; above it, 200 with size_pending set until the add-on is paid. resources is then 422 not_supported */
+            size?: string;
             /** @description null (never) needs the paid tier */
             sleep_after_s?: number | null;
             /** @description api only */
             public?: boolean;
+        };
+        ComputeSize: {
+            /** @example micro */
+            name: string;
+            cpu_millis: number;
+            /** Format: int64 */
+            memory_bytes: number;
+            /** @example 1 vCPU · 1 GB RAM */
+            label: string;
+            /**
+             * @description For ?workspace_id= on its plan; null without it
+             * @enum {string|null}
+             */
+            availability: "included" | "add_on" | "not_allowed" | null;
+            /**
+             * Format: int64
+             * @description IDR, add-ons only (placeholder until the owner sets prices)
+             */
+            monthly_price: number | null;
         };
         AdminUpdateServiceRequest: {
             tier?: components["schemas"]["ServiceTier"];
@@ -11903,10 +12357,10 @@ export interface components {
             /** @enum {string} */
             state: "pending" | "building" | "succeeded" | "failed" | "skipped";
             /**
-             * @description Where the image was or will be built
+             * @description Where the image was or will be built: platform (on Oxarium; which servers is the operators' business) or external (CI)
              * @enum {string}
              */
-            location: "external" | "builder" | "system";
+            location: "external" | "platform";
             /** @description What detection chose, e.g. nextjs */
             builder: string | null;
             /** @enum {string|null} */
@@ -12369,7 +12823,10 @@ export interface components {
             enabled?: boolean;
             /** @description Only while the workspace has no users */
             slug?: string;
-            /** Format: hostname */
+            /**
+             * Format: hostname
+             * @description Planned for v1.1 (auth.md "Sign-in host"); a non-null value answers 422 validation_failed (field code not_supported)
+             */
             custom_domain?: string | null;
             /** @enum {string} */
             signup?: "open" | "invite_only";

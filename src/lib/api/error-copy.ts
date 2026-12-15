@@ -15,6 +15,7 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	forbidden: m.error_forbidden,
 	not_found: m.error_not_found,
 	overloaded: m.error_overloaded,
+	plan_required: m.error_plan_required,
 	conflict: m.error_conflict,
 	name_taken: m.error_name_taken,
 	email_taken: m.error_email_taken,

@@ -85,6 +85,7 @@ export const CORE_CODES = [
 	'forbidden',
 	'not_found',
 	'overloaded',
+	'plan_required',
 	'conflict',
 	'name_taken',
 	'email_taken',
