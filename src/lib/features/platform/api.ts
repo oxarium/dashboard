@@ -73,6 +73,20 @@ export const computeSizesQuery = () =>
 		staleTime: 5 * 60_000
 	});
 
+/**
+ * The sizes as a workspace's plan offers them (compute.md "Compute sizes"): included, an add-on
+ * with its price a month in the workspace's currency, or not allowed.
+ */
+export const workspaceSizesQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: [...platformKeys.sizes, workspaceId] as const,
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/compute/sizes', { params: { query: { workspace_id: workspaceId } } })
+			),
+		staleTime: 60_000
+	});
+
 /** A plan's price in a currency, in minor units. */
 export const priceIn = (plan: Pick<PlatformPlan, 'prices'>, currency: Currency) =>
 	plan.prices[currency];

@@ -136,6 +136,58 @@ describe('mock platform billing', () => {
 		expect(renamed.body).toMatchObject({ name: 'Toko Dua', currency: 'IDR' });
 	});
 
+	it('runs a cloud service on a compute size; a larger one starts when it is paid', async () => {
+		const db = cloudDb();
+		as(db, 'Rani');
+		const acme = db.workspaces[0].id;
+		expect((await call(db, 'GET', `/v1/workspaces/${acme}/plan`)).body.plan).toMatchObject({
+			plan: 'pro'
+		});
+		const project = db.projects.find((p) => p.name === 'Storefront')!;
+		const api = db.compute![project.id].runtimes.find(
+			(r) => r.service_name === 'api' && r.deployment_id !== null
+		)!;
+		const path = `/v1/environments/${api.environment_id}/services/${api.service_id}`;
+		const shown = async () => (await call(db, 'GET', path)).body;
+		// The service is on a size of the catalogue; numbers of its own are not taken.
+		expect(await shown()).toMatchObject({ size: 'nano', size_pending: null });
+		const numbers = { resources: { cpu_millis: 2_000, memory_bytes: 2 * 1024 ** 3 } };
+		expect((await call(db, 'PATCH', path, numbers)).body.code).toBe('not_supported');
+		expect((await call(db, 'PATCH', path, { size: 'huge' })).status).toBe(422);
+
+		// What the plan includes applies at once, and the numbers follow the size.
+		const included = await call(db, 'PATCH', path, { size: 'micro' });
+		expect(included.body).toMatchObject({ size: 'micro', size_pending: null });
+		expect((included.body.resources as { memory_bytes: number }).memory_bytes).toBe(1024 ** 3);
+
+		// An add-on waits: the service stays as it is and the workspace's plan says what is due.
+		const larger = await call(db, 'PATCH', path, { size: 'small' });
+		expect(larger.body).toMatchObject({ size: 'micro', size_pending: 'small' });
+		const plan = async () => (await call(db, 'GET', `/v1/workspaces/${acme}/plan`)).body;
+		const due = (await plan()).due as Record<string, unknown>;
+		expect(due).toMatchObject({ purpose: 'add_on', amount: 50_000, currency: 'IDR' });
+		expect(due).not.toHaveProperty('plan');
+
+		// The transfer's proof, reviewed: the service runs on the larger size.
+		const proof = { name: 'bukti.png', content_type: 'image/png', size: 2048 };
+		expect(
+			(await call(db, 'POST', `/v1/workspaces/${acme}/plan/checkout/proof`, proof)).status
+		).toBe(200);
+		db.cloud!.addons![acme].checkout.manual!.proof_at = new Date(Date.now() - 60_000).toISOString();
+		expect((await plan()).due).toBeNull();
+		expect(await shown()).toMatchObject({ size: 'small', size_pending: null });
+
+		// Without platform billing a service has no size, and none can be set.
+		const own = demoDb();
+		as(own, 'Rani');
+		const theirs = Object.values(own.compute!)
+			.flatMap((state) => state.runtimes)
+			.find((r) => r.service_name === 'api' && r.deployment_id !== null)!;
+		const there = `/v1/environments/${theirs.environment_id}/services/${theirs.service_id}`;
+		expect((await call(own, 'GET', there)).body.size ?? null).toBeNull();
+		expect((await call(own, 'PATCH', there, { size: 'micro' })).body.code).toBe('not_supported');
+	});
+
 	it('lets an account run two Free projects, and a third once one is paused', async () => {
 		const db = cloudDb();
 		as(db, 'Rani');

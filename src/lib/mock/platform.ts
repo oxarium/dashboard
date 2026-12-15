@@ -223,11 +223,12 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 	const plan = seen(planRow(state, planAt(state, workspaceId, at)));
 	const choices = state.plans.filter((p) => OFFERED.includes(p.plan)).map(seen);
 	const dueOf = (
-		purpose: 'creation' | 'upgrade',
+		purpose: 'creation' | 'upgrade' | 'add_on',
 		entry: { plan: PlatformPlanName; checkout: PlatformCheckout }
 	) => ({
 		purpose,
-		plan: entry.plan,
+		// A larger compute size is no plan: its due names none.
+		...(purpose === 'add_on' ? {} : { plan: entry.plan }),
 		amount: entry.checkout.amount,
 		currency: entry.checkout.currency,
 		...(entry.checkout.currency === 'IDR' ? { amount_idr: entry.checkout.amount } : {}),
@@ -255,6 +256,7 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 	// Prepaid (cloud): a paid plan runs in periods of a month from the day it was paid.
 	const period = ctx.db.cloud && isPaid(plan) ? periodOf(Date.parse(since), at) : null;
 	const upgrade = ctx.db.cloud?.upgrades?.[workspaceId];
+	const addOn = ctx.db.cloud?.addons?.[workspaceId];
 	return {
 		workspace_id: workspaceId,
 		enabled: true,
@@ -268,7 +270,7 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 					period_end: period ? new Date(period[1]).toISOString() : null,
 					credit: 0,
 					...(currency === 'IDR' ? { credit_idr: 0 } : {}),
-					due: upgrade ? dueOf('upgrade', upgrade) : null
+					due: upgrade ? dueOf('upgrade', upgrade) : addOn ? dueOf('add_on', addOn) : null
 				}
 			: {}),
 		limits: LIMITS[plan.tier],

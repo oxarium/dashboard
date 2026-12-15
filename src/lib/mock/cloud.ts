@@ -138,7 +138,11 @@ export const hasPaid = (db: MockDb, workspaceId: string) =>
 
 /** The checkout a workspace has open: its first payment, or an upgrade's difference. */
 function openCheckout(db: MockDb, workspaceId: string) {
-	return db.cloud?.unpaid[workspaceId] ?? db.cloud?.upgrades?.[workspaceId];
+	return (
+		db.cloud?.unpaid[workspaceId] ??
+		db.cloud?.upgrades?.[workspaceId] ??
+		db.cloud?.addons?.[workspaceId]
+	);
 }
 
 /**
@@ -153,7 +157,8 @@ export function reviewProofs(db: MockDb): void {
 	if (said === 'hold') return;
 	const open = [
 		...Object.values(db.cloud?.unpaid ?? {}),
-		...Object.values(db.cloud?.upgrades ?? {})
+		...Object.values(db.cloud?.upgrades ?? {}),
+		...Object.values(db.cloud?.addons ?? {})
 	];
 	for (const { checkout } of open) {
 		const manual = checkout.manual;
@@ -187,7 +192,7 @@ export function payCheckout(db: MockDb, url: string): string | null {
 		const upgrade = Object.entries(db.cloud?.upgrades ?? {}).find(
 			([, entry]) => entry.checkout.checkout_url === url
 		);
-		if (!upgrade) return null;
+		if (!upgrade) return payAddOn(db, url);
 		const ws = db.workspaces.find((w) => w.id === upgrade[0]);
 		delete db.cloud!.upgrades![upgrade[0]];
 		if (!ws) return '/';
@@ -202,6 +207,24 @@ export function payCheckout(db: MockDb, url: string): string | null {
 	(db.cloud!.paid ??= []).push(ws.id);
 	startPlan(db, workspaceId, entry.plan);
 	return `/w/${ws.slug}`;
+}
+
+/** A larger size, paid: the service runs on it from now. */
+function payAddOn(db: MockDb, url: string): string | null {
+	const found = Object.entries(db.cloud?.addons ?? {}).find(
+		([, entry]) => entry.checkout.checkout_url === url
+	);
+	if (!found) return null;
+	const [workspaceId, entry] = found;
+	delete db.cloud!.addons![workspaceId];
+	const ws = db.workspaces.find((w) => w.id === workspaceId);
+	if (!ws) return '/';
+	(db.cloud!.paid ??= []).push(ws.id);
+	const runtime = db.compute?.[entry.project_id]?.runtimes.find(
+		(r) => r.environment_id === entry.environment_id && r.service_id === entry.service_id
+	);
+	if (runtime) applySize(runtime, entry.size);
+	return `/w/${ws.slug}/plan`;
 }
 
 export const isCheckoutUrl = (url: string) => url.startsWith(`${CHECKOUT_ORIGIN}/pay/`);
@@ -282,6 +305,81 @@ function sizesFor(plan: string | null, currency: Currency | null) {
 			monthly_prices: prices
 		};
 	});
+}
+
+/** What of a service its size is about. */
+type Sized = {
+	service_id: string;
+	environment_id: string;
+	runtime?: string | null;
+	resources: { cpu_millis: number; memory_bytes: number };
+	size?: string | null;
+	size_pending?: string | null;
+};
+
+/** The size a service runs on: the one chosen, or the largest its memory covers. */
+const sizeOf = (runtime: Sized) =>
+	runtime.size ??
+	([...SIZES].reverse().find((s) => s.memory_bytes <= runtime.resources.memory_bytes) ?? SIZES[0])
+		.name;
+
+function applySize(runtime: Sized, name: string): void {
+	const size = SIZES.find((s) => s.name === name)!;
+	runtime.size = name;
+	runtime.resources = { cpu_millis: size.cpu_millis, memory_bytes: size.memory_bytes };
+}
+
+/**
+ * A service as the hosted edition shows it (compute.md "Compute sizes"): on a size of the
+ * catalogue, and with the larger one that waits for its payment. A static service has none.
+ */
+export function withSize<T extends Sized>(db: MockDb, workspaceId: string, runtime: T): T {
+	if (!isCloud(db) || runtime.runtime === 'static') return runtime;
+	const addon = db.cloud!.addons?.[workspaceId];
+	const waits =
+		addon?.service_id === runtime.service_id && addon.environment_id === runtime.environment_id;
+	return { ...runtime, size: sizeOf(runtime), size_pending: waits ? addon.size : null };
+}
+
+/**
+ * `PATCH … { size }`: a size the plan includes applies at once; an add-on waits for its
+ * payment (`size_pending`, and the workspace's plan says what is due); one the plan does not
+ * allow is `403 plan_required`.
+ */
+export function chooseSize(
+	db: MockDb,
+	workspaceId: string,
+	projectId: string,
+	runtime: Sized,
+	name: unknown
+): void {
+	const plan = planNameOf(db, workspaceId);
+	const currency = currencyOf(db, workspaceId);
+	const size = sizesFor(plan, currency).find((s) => s.name === name);
+	validate([['size', size !== undefined, 'invalid']]);
+	if (!size) return;
+	if (size.availability === 'not_allowed') fail(403, 'plan_required');
+	// Asking again replaces what this service was waiting for.
+	const addons = (db.cloud!.addons ??= {});
+	const waiting = addons[workspaceId];
+	if (
+		waiting?.service_id === runtime.service_id &&
+		waiting.environment_id === runtime.environment_id
+	)
+		delete addons[workspaceId];
+	if (size.name === sizeOf(runtime)) return;
+	if (size.availability === 'add_on' && size.monthly_price !== null) {
+		addons[workspaceId] = {
+			size: size.name,
+			project_id: projectId,
+			environment_id: runtime.environment_id,
+			service_id: runtime.service_id,
+			plan,
+			checkout: newCheckout('add_on', plan, size.monthly_price, currency)
+		};
+		return;
+	}
+	applySize(runtime, size.name);
 }
 
 export const cloudRoutes: [method: string, pattern: string, handler: Handler][] = [

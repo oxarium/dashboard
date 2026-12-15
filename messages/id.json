@@ -2737,5 +2737,11 @@
 	"db_paused": "{ref} sedang dijeda",
 	"db_resume": "Lanjutkan database",
 	"db_resume_body": "Dijeda. Melanjutkan memulihkannya dari cadangan terbaru.",
-	"db_resumed": "{ref} sedang dipulihkan"
+	"db_resumed": "{ref} sedang dipulihkan",
+	"compute_size": "Ukuran",
+	"compute_size_included": "Termasuk",
+	"compute_size_addon": "+{price} per bulan",
+	"compute_size_pending": "{size} mulai setelah dibayar.",
+	"compute_size_pay": "Bayar",
+	"platform_addon_due": "Ukuran compute yang lebih besar mulai setelah {amount} dibayar."
 }

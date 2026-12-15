@@ -40,6 +40,7 @@ import {
 	type Handler
 } from './context';
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
+import { chooseSize, isCloud, withSize } from './cloud';
 import { planNameOf } from './platform';
 
 const SEC = 1_000;
@@ -1248,14 +1249,21 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'GET',
 		'/v1/environments/:environment/services',
 		(ctx) => {
-			const { env, state } = scope(ctx);
-			return json(200, { data: state.runtimes.filter((r) => r.environment_id === env.id) });
+			const { env, project, state } = scope(ctx);
+			return json(200, {
+				data: state.runtimes
+					.filter((r) => r.environment_id === env.id)
+					.map((r) => withSize(ctx.db, project.workspace_id, r))
+			});
 		}
 	],
 	[
 		'GET',
 		'/v1/environments/:environment/services/:service',
-		(ctx) => json(200, runtimeOf(ctx, 'viewer').runtime)
+		(ctx) => {
+			const { project, runtime } = runtimeOf(ctx, 'viewer');
+			return json(200, withSize(ctx.db, project.workspace_id, runtime));
+		}
 	],
 	[
 		// Stops the service in this environment; its definition and its deployments stay.
@@ -1274,8 +1282,11 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'PATCH',
 		'/v1/environments/:environment/services/:service',
 		(ctx) => {
-			const { env, runtime } = runtimeOf(ctx, env_min(ctx));
+			const { env, project, runtime } = runtimeOf(ctx, env_min(ctx));
 			const { replicas, sleep_after_s: sleep, resources } = ctx.body;
+			// With platform billing a service runs on a compute size, not on numbers of its own.
+			const sized = isCloud(ctx.db) && runtime.runtime !== 'static';
+			if (sized ? resources !== undefined : ctx.body.size !== undefined) fail(422, 'not_supported');
 			const free = runtime.tier === 'free';
 			validate([
 				[
@@ -1327,6 +1338,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				}
 			}
 			if (sleep === null || typeof sleep === 'number') runtime.sleep_after_s = sleep;
+			if (sized && ctx.body.size !== undefined)
+				chooseSize(ctx.db, project.workspace_id, project.id, runtime, ctx.body.size);
 			if (resources && typeof resources === 'object') {
 				const next = resources as { cpu_millis?: unknown; memory_bytes?: unknown };
 				if (typeof next.cpu_millis === 'number') runtime.resources.cpu_millis = next.cpu_millis;
@@ -1340,7 +1353,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					? `https://${hostname(state, env, runtime.service_name)}`
 					: null;
 			}
-			return json(200, runtime);
+			return json(200, withSize(ctx.db, project.workspace_id, runtime));
 		}
 	],
 	[

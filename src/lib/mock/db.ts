@@ -310,6 +310,18 @@ export type MockCloud = {
 	paid?: string[];
 	/** An upgrade asked for and not paid yet, by workspace id: the plan switches when it is paid. */
 	upgrades?: Record<string, { plan: PlatformPlanName; checkout: PlatformCheckout }>;
+	/** A larger compute size asked for one service and not paid yet, by workspace id. */
+	addons?: Record<
+		string,
+		{
+			size: string;
+			project_id: string;
+			environment_id: string;
+			service_id: string;
+			plan: PlatformPlanName;
+			checkout: PlatformCheckout;
+		}
+	>;
 };
 
 export type MockDb = {

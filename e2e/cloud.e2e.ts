@@ -327,6 +327,50 @@ for (const locale of ['en', 'id'] as const) {
 		await expect(page.getByRole('navigation', { name: w.nav_workspace_label! })).toBeVisible();
 	});
 
+	test(`cloud (${locale}): a service runs on a size of the plan; a larger one is paid first`, async ({
+		page
+	}) => {
+		await open(page, locale);
+		await github(page, w);
+		await review(page, 'hold');
+		await page.goto('/w/acme/projects');
+		await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+		await expect(page).toHaveURL(/\/p\/[^/]+$/);
+		const compute = `${new URL(page.url()).pathname}/env/production/compute`;
+		const dialog = page.getByRole('dialog');
+		const size = (name: string) => dialog.locator(`[data-size="${name}"]`);
+		const scale = async () => {
+			await page.goto(compute);
+			await page.getByRole('button', { name: /: api$/ }).click();
+			await page.getByRole('menuitem', { name: w.compute_scale! }).click();
+			await expect(dialog).toBeVisible();
+		};
+
+		// No numbers of its own: the plan's sizes, each included or with its price a month.
+		await scale();
+		await expect(dialog.getByText(w.compute_memory!, { exact: true })).toHaveCount(0);
+		await expect(size('nano').getByRole('radio')).toBeChecked();
+		await expect(size('micro')).toContainText(w.compute_size_included!);
+		expect(digits(await size('small').textContent())).toContain('50000');
+		await size('small').click();
+		await dialog.getByRole('button', { name: w.action_save! }).click();
+		await expect(dialog).toHaveCount(0);
+
+		// It waits for its payment: the row says so and leads to where it is paid.
+		await page.getByRole('link', { name: w.compute_size_pay!, exact: true }).click();
+		await expect(page).toHaveURL(/\/w\/acme\/plan$/);
+		const due = page.getByTestId('platform-due');
+		await expect(due).toHaveAttribute('data-purpose', 'add_on');
+		expect(digits(await due.textContent())).toContain('50000');
+		await sendProof(page, w);
+		await review(page, 'now');
+		await expect(due).toHaveCount(0, { timeout: 15_000 });
+
+		// Paid: the service runs on the larger size.
+		await scale();
+		await expect(size('small').getByRole('radio')).toBeChecked();
+	});
+
 	test(`cloud (${locale}): an emailed link signs in once`, async ({ page }) => {
 		await open(page, locale);
 		await page.getByLabel(w.field_email!).fill('sari@example.com');

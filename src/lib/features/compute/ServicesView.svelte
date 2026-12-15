@@ -12,6 +12,7 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { to } from '#lib/routes.js';
 	import { dateTime, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
@@ -185,6 +186,22 @@
 									{m.compute_keep_running()}
 								</Button>
 							{/if}
+						</p>
+					{:else if service.size_pending}
+						<!-- A larger size was asked for: it starts when the workspace has paid for it. -->
+						<p class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 xl:flex-1" role="status">
+							<span class="text-warning-text">
+								{m.compute_size_pending({
+									size: service.size_pending.charAt(0).toUpperCase() + service.size_pending.slice(1)
+								})}
+							</span>
+							<Button
+								size="sm"
+								variant="outline"
+								href={to.workspacePlan(shell.workspace?.slug ?? '')}
+							>
+								{m.compute_size_pay()}
+							</Button>
 						</p>
 					{:else if service.url}
 						<div class="flex min-w-0 items-center gap-0.5 xl:flex-1">

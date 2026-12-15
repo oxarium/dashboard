@@ -2737,5 +2737,11 @@
 	"db_paused": "{ref} is being paused",
 	"db_resume": "Resume database",
 	"db_resume_body": "Paused. Resuming restores it from its latest backup.",
-	"db_resumed": "{ref} is being restored"
+	"db_resumed": "{ref} is being restored",
+	"compute_size": "Size",
+	"compute_size_included": "Included",
+	"compute_size_addon": "+{price} per month",
+	"compute_size_pending": "{size} starts when it is paid.",
+	"compute_size_pay": "Pay",
+	"platform_addon_due": "A larger compute size starts when {amount} is paid."
 }

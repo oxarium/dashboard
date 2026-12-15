@@ -218,22 +218,26 @@
 											plan: planName(data.due.plan),
 											amount: minorMoney(data.due.amount, data.due.currency)
 										})
-									: m.platform_renewal_due({
-											amount: minorMoney(data.due.amount, data.due.currency)
-										})}
+									: data.due.purpose === 'add_on'
+										? m.platform_addon_due({
+												amount: minorMoney(data.due.amount, data.due.currency)
+											})
+										: m.platform_renewal_due({
+												amount: minorMoney(data.due.amount, data.due.currency)
+											})}
 							</span>
 							{#if owner && !dueCheckout?.manual}
 								{#if data.due.checkout}
 									<Button size="sm" href={data.due.checkout.checkout_url} rel="external">
-										{data.due.purpose === 'upgrade'
-											? m.workspace_pay_now()
-											: m.platform_pay_renewal()}
+										{data.due.purpose === 'renewal'
+											? m.platform_pay_renewal()
+											: m.workspace_pay_now()}
 									</Button>
 								{:else}
 									<Button size="sm" disabled={paying} onclick={pay}>
-										{data.due.purpose === 'upgrade'
-											? m.workspace_pay_now()
-											: m.platform_pay_renewal()}
+										{data.due.purpose === 'renewal'
+											? m.platform_pay_renewal()
+											: m.workspace_pay_now()}
 									</Button>
 								{/if}
 							{/if}
