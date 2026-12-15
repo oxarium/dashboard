@@ -1,20 +1,23 @@
 <script lang="ts">
-	import { money, formatNumber } from '#lib/i18n/format.js';
+	import { formatNumber, minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import CpuIcon from '@lucide/svelte/icons/cpu';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import HistoryIcon from '@lucide/svelte/icons/history';
 	import PercentIcon from '@lucide/svelte/icons/percent';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { computeSizesQuery, type PlatformPlan } from './api.js';
+	import { computeSizesQuery, type Currency, type PlatformPlan } from './api.js';
 	import { CLOUD_LIMITS } from './cloud-limits.js';
 
 	/**
 	 * What a plan costs and comes with, the same wherever a plan is shown as a card. The price
 	 * and the fee are the server's, the size's numbers too (`GET /v1/compute/sizes`); the days
-	 * are prd.md's until the plan row carries them.
+	 * are prd.md's until the plan row carries them. The price is in the currency asked for, else
+	 * the one the plan was read in.
 	 */
-	let { plan }: { plan: PlatformPlan } = $props();
+	let { plan, currency }: { plan: PlatformPlan; currency?: Currency } = $props();
+	const paysIn = $derived(currency ?? plan.currency ?? 'IDR');
+	const price = $derived(plan.prices[paysIn]);
 
 	const sizes = createQuery(() => computeSizesQuery());
 	const sizeLabel = (size: string) =>
@@ -67,9 +70,9 @@
 
 <span class="grid gap-0.5">
 	<span class="text-2xl font-semibold tracking-tight" data-testid="plan-price">
-		{money(plan.price_idr, 'IDR')}
+		{minorMoney(price, paysIn)}
 	</span>
-	{#if plan.price_idr > 0}
+	{#if price > 0}
 		<span class="text-[13px] text-gray-11">
 			{plan.price_per === 'project' ? m.plan_per_project_month() : m.plan_per_workspace_month()} · {m.plan_paid_upfront()}
 		</span>

@@ -7,11 +7,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { money, shortDate } from '#lib/i18n/format.js';
+	import { minorMoney, money, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
+	import ManualPay from './ManualPay.svelte';
 	import PlanFacts from './PlanFacts.svelte';
 	import { CLOUD_LIMITS } from './cloud-limits.js';
 	import PlanPill from './PlanPill.svelte';
@@ -26,8 +27,11 @@
 		recentMonths,
 		usageQuery,
 		wibMonth,
+		type Currency,
+		type PlatformCheckout,
 		type PlatformInvoiceLine,
-		type PlatformPlan
+		type PlatformPlan,
+		type WorkspacePlan
 	} from './api';
 	import {
 		limitsRows,
@@ -52,7 +56,14 @@
 	const owner = $derived(shell.can('owner'));
 	const admin = $derived(shell.can('admin'));
 
-	const plan = createQuery(() => planQuery(workspaceId));
+	// While something is due the page asks again: a transfer is approved by hand, at any moment.
+	const plan = createQuery(() => ({
+		...planQuery(workspaceId),
+		refetchInterval: (query: { state: { data?: WorkspacePlan } }) =>
+			query.state.data?.due ? 5_000 : false
+	}));
+	// Every platform amount is in the workspace's currency (IDR where there is none).
+	const paysIn = $derived<Currency>(plan.data?.currency ?? 'IDR');
 	const months = recentMonths(12);
 	let month = $state(wibMonth());
 	const usage = createQuery(() => ({
@@ -82,6 +93,8 @@
 	// A paid plan is paid before the period it covers: a change downwards waits for its end.
 	const periodEnd = $derived(plan.data?.period_end ?? null);
 	const due = $derived(plan.data?.due ?? null);
+	// A bank transfer checked by hand is drawn on this page; a provider's page is a link.
+	const dueCheckout = $derived((due?.checkout ?? null) as PlatformCheckout | null);
 	let paying = $state(false);
 
 	/** The checkout of what is due: the open one, or a new one when there is none. */
@@ -131,7 +144,10 @@
 		if (isUpgrade(current, choosing.plan))
 			return periodEnd
 				? m.platform_confirm_upgrade_prepaid({ plan: name })
-				: m.platform_confirm_upgrade_first({ plan: name, price: money(choosing.price_idr, 'IDR') });
+				: m.platform_confirm_upgrade_first({
+						plan: name,
+						price: minorMoney(choosing.prices[paysIn], paysIn)
+					});
 		return m.platform_confirm_downgrade_period({
 			plan: name,
 			date: shortDate(periodEnd ?? nextMonthStart)
@@ -167,8 +183,8 @@
 				<div class="grid gap-2" data-testid="platform-current">
 					<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<PlanPill plan={data.plan.plan} />
-						{#if data.plan.price_idr > 0 || data.plan.plan === 'enterprise'}
-							<span class="text-sm text-gray-11">{priceText(data.plan)}</span>
+						{#if data.plan.prices[paysIn] > 0 || data.plan.plan === 'enterprise'}
+							<span class="text-sm text-gray-11">{priceText(data.plan, paysIn)}</span>
 						{/if}
 						{#if data.status === 'grace'}
 							<StatePill tone="waiting">{m.platform_status_grace()}</StatePill>
@@ -176,15 +192,15 @@
 							<StatePill tone="broken">{m.platform_status_suspended()}</StatePill>
 						{/if}
 					</p>
-					{#if data.period_end || data.credit_idr !== undefined}
+					{#if data.period_end || data.credit !== undefined}
 						<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
 							{#if data.period_end}
 								<span data-testid="platform-paid-until">
 									{m.platform_paid_until({ date: shortDate(data.period_end) })}
 								</span>
 							{/if}
-							{#if data.credit_idr !== undefined}
-								<span>{m.platform_credit({ amount: money(data.credit_idr, 'IDR') })}</span>
+							{#if data.credit !== undefined}
+								<span>{m.platform_credit({ amount: minorMoney(data.credit, paysIn) })}</span>
 							{/if}
 						</p>
 					{/if}
@@ -200,11 +216,13 @@
 								{data.due.purpose === 'upgrade' && data.due.plan
 									? m.platform_upgrade_due({
 											plan: planName(data.due.plan),
-											amount: money(data.due.amount_idr, 'IDR')
+											amount: minorMoney(data.due.amount, data.due.currency)
 										})
-									: m.platform_renewal_due({ amount: money(data.due.amount_idr, 'IDR') })}
+									: m.platform_renewal_due({
+											amount: minorMoney(data.due.amount, data.due.currency)
+										})}
 							</span>
-							{#if owner}
+							{#if owner && !dueCheckout?.manual}
 								{#if data.due.checkout}
 									<Button size="sm" href={data.due.checkout.checkout_url} rel="external">
 										{data.due.purpose === 'upgrade'
@@ -260,7 +278,7 @@
 										<span class="text-xs font-medium text-accent-text">{m.platform_current()}</span>
 									{/if}
 								</p>
-								<PlanFacts plan={choice} />
+								<PlanFacts plan={choice} currency={paysIn} />
 								{#if isPending}
 									<span class="text-xs text-warning-text">
 										{m.platform_from({ date: shortDate(data.pending?.at ?? nextMonthStart) })}
@@ -289,6 +307,11 @@
 				{/if}
 			{/if}
 		</section>
+	{/if}
+
+	<!-- A transfer that is due, with its proof (owners): two cards of their own. -->
+	{#if part === 'plan' && owner && due && due.purpose !== 'creation' && dueCheckout?.manual}
+		<ManualPay {workspaceId} checkout={dueCheckout} manual={dueCheckout.manual} />
 	{/if}
 
 	<!-- What the plan allows: the tier's limits -->

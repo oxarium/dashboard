@@ -1,16 +1,32 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { proposedCurrency } from './api';
 import { lineText, priceText, quantityText } from './text';
 
 describe('platform billing text', () => {
 	beforeEach(() => overwriteGetLocale(() => 'en'));
 
+	it('proposes Rupiah in Indonesia and US dollars elsewhere', () => {
+		expect(proposedCurrency(['id-ID', 'en'], 'Europe/Berlin')).toBe('IDR');
+		expect(proposedCurrency(['en-ID'], 'Europe/Berlin')).toBe('IDR');
+		expect(proposedCurrency(['id'], 'America/New_York')).toBe('IDR');
+		expect(proposedCurrency(['en-US'], 'Asia/Makassar')).toBe('IDR');
+		expect(proposedCurrency(['en-US', 'de'], 'Asia/Singapore')).toBe('USD');
+		expect(proposedCurrency([], 'UTC')).toBe('USD');
+	});
+
 	it('says what a plan costs', () => {
-		expect(priceText({ plan: 'free', price_idr: 0, price_per: 'workspace' })).toBe('Free');
-		expect(priceText({ plan: 'pro', price_idr: 300_000, price_per: 'project' })).toMatch(
+		const prices = (IDR: number, USD: number) => ({ IDR, USD });
+		expect(priceText({ plan: 'free', prices: prices(0, 0), price_per: 'workspace' })).toBe('Free');
+		const pro = { plan: 'pro', prices: prices(60_000, 2_000), price_per: 'workspace' } as const;
+		expect(priceText(pro)).toMatch(/^Rp\s?60,000 per month for the workspace$/);
+		// In the currency asked for, or the one the plan was read in; whole dollars without cents.
+		expect(priceText(pro, 'USD')).toBe('$20 per month for the workspace');
+		expect(priceText({ ...pro, currency: 'USD' })).toBe('$20 per month for the workspace');
+		expect(priceText({ ...pro, prices: prices(300_000, 0), price_per: 'project' })).toMatch(
 			/^Rp\s?300,000 per project per month$/
 		);
-		expect(priceText({ plan: 'enterprise', price_idr: 0, price_per: 'workspace' })).toBe(
+		expect(priceText({ plan: 'enterprise', prices: prices(0, 0), price_per: 'workspace' })).toBe(
 			'By contract'
 		);
 	});

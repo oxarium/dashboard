@@ -1108,7 +1108,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Rename (owner). The slug does not change, so links keep working. */
+        /** Rename (owner), or change the billing currency until the first platform payment. The slug does not change, so links keep working. */
         patch: {
             parameters: {
                 query?: never;
@@ -1120,7 +1120,14 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NameRequest"];
+                    "application/json": {
+                        name?: string;
+                        /**
+                         * @description Until the first platform payment is paid (409 conflict after); platform billing on only (422 not_supported)
+                         * @enum {string}
+                         */
+                        currency?: "IDR" | "USD";
+                    };
                 };
             };
             responses: {
@@ -1134,6 +1141,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -3871,6 +3879,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4068,6 +4077,48 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive (pause) a project database now; unarchive restores it (database.md) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Archiving */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Database"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5247,8 +5298,10 @@ export interface paths {
                     limit?: components["parameters"]["Limit"];
                     cursor?: components["parameters"]["Cursor"];
                     status?: "pending" | "paid" | "expired";
-                    kind?: "creation" | "renewal" | "upgrade" | "credit";
+                    kind?: "creation" | "renewal" | "upgrade" | "add_on" | "credit";
                     workspace_id?: string;
+                    /** @description true: manual transfers waiting for an operator (the review queue) */
+                    review?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -5269,6 +5322,139 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        /** One platform payment with what an operator needs to review it (audited as admin.viewed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    payment_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlatformPaymentDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-payments/{payment_id}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        /** The newest transfer proof of a manual payment, streamed (audited as admin.viewed) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    payment_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "application/pdf": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/platform-payments/{payment_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a manual transfer waiting for review (audited admin.platform_payment.approved|rejected) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    payment_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approve" | "reject";
+                        /** @description Required to reject; the review's note */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminPlatformPayment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5427,6 +5613,55 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         plan: "free" | "pro" | "team" | "enterprise";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkspacePlan"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace_id}/currency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change a workspace's billing currency at any time (audited workspace.currency_changed); open checkouts in the old currency expire */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        currency: "IDR" | "USD";
                     };
                 };
             };
@@ -6031,6 +6266,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -6099,6 +6335,92 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/services/{service_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a deployed service; visits do not wake it (compute.md "Plan limits") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Paused */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntime"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/services/{service_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                service_id: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused service, or end a pause notice (compute.md "Plan limits") */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    service_id: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resumed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServiceRuntime"];
+                    };
                 };
                 409: components["responses"]["Problem"];
             };
@@ -6646,6 +6968,7 @@ export interface paths {
                         "application/json": components["schemas"]["Domain"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
@@ -11335,12 +11658,28 @@ export interface components {
         PlatformMeter: "compute" | "database_compute" | "database_storage" | "egress" | "projects" | "analytics_events" | "build_minutes" | "payment_volume";
         PlatformPlan: {
             plan: components["schemas"]["PlatformPlanName"];
+            /** @description Price per period by currency, in minor units (IDR none, USD cents), e.g. { IDR: 60000, USD: 2000 } */
+            prices: {
+                IDR: number;
+                USD: number;
+            };
+            /** @description In the plan view of a workspace: the price in its currency */
+            price?: number;
+            /**
+             * @description The workspace's currency (platform-billing.md "Currencies")
+             * @enum {string}
+             */
+            currency?: "IDR" | "USD";
             /**
              * @description The highest resource tier the plan allows; the limits are that tier's (database.md, compute.md)
              * @enum {string}
              */
             tier: "free" | "paid";
-            price_idr: number;
+            /**
+             * @deprecated
+             * @description Copy of prices.IDR
+             */
+            price_idr?: number;
             /** @enum {string} */
             price_per: "workspace" | "project";
             /** @description Usage included per month, by meter (absent: none) */
@@ -11355,7 +11694,13 @@ export interface components {
             fee_rate: number;
         };
         PlatformPlanUpdate: {
-            price_idr: number;
+            /** @description Required unless price_idr is given (then only IDR changes) */
+            prices?: {
+                IDR?: number;
+                USD?: number;
+            };
+            /** @deprecated */
+            price_idr?: number;
             /** @enum {string} */
             price_per: "workspace" | "project";
             included: {
@@ -11403,14 +11748,22 @@ export interface components {
                 backup_download_days: number;
                 custom_domains_per_environment: number;
                 previews_per_project: number;
+                /** @description null: no limit */
+                projects_per_workspace: number | null;
+                /** @description Free workspaces an account may own; null: no limit */
+                free_workspaces_per_account: number | null;
+                /** @description Free projects an account may run at once; null: no limit */
+                active_free_projects_per_account: number | null;
+                /** @description A Free service or database without requests this long is paused; null on Pro */
+                idle_pause_days: number | null;
             };
             /** @description What a downgrade left over a limit; nothing was deleted and it cannot grow */
             over_limit: {
                 /** @enum {string} */
-                kind: "custom_domains" | "previews" | "database_disk";
+                kind: "projects" | "custom_domains" | "previews" | "database_disk";
                 /**
                  * Format: uuid
-                 * @description The environment, project or database
+                 * @description The workspace, environment, project or database
                  */
                 id: string;
                 name: string;
@@ -11440,14 +11793,35 @@ export interface components {
              * @description End of the paid period; the renewal is due then
              */
             period_end?: string | null;
+            /**
+             * @description The workspace's currency; null with platform billing off
+             * @enum {string|null}
+             */
+            currency?: "IDR" | "USD" | null;
             /** @description Prepaid credit for usage above the plan */
+            credit?: number;
+            /**
+             * @deprecated
+             * @description Copy of credit while the currency is IDR
+             */
             credit_idr?: number;
             /** @description What must be paid now (creation, renewal within 7 days of the end or overdue, an upgrade), with its open checkout if one exists */
             due?: null | {
                 /** @enum {string} */
-                purpose: "creation" | "renewal" | "upgrade";
+                purpose: "creation" | "renewal" | "upgrade" | "add_on";
                 plan?: components["schemas"]["PlatformPlanName"];
-                amount_idr: number;
+                /** @description Minor units of currency */
+                amount: number;
+                /**
+                 * @description The workspace's currency (platform-billing.md "Currencies")
+                 * @enum {string}
+                 */
+                currency: "IDR" | "USD";
+                /**
+                 * @deprecated
+                 * @description Copy of amount while the currency is IDR
+                 */
+                amount_idr?: number;
                 checkout: null | components["schemas"]["PlatformCheckout"];
             };
             /** @description PLATFORM_BILLING is on (false: plan is self_host) */
@@ -11548,7 +11922,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -11616,6 +11990,11 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /**
+             * @description platform-billing.md "Currencies"; null with platform billing off
+             * @enum {string|null}
+             */
+            currency?: "IDR" | "USD" | null;
+            /**
              * @description platform-billing.md "Prepaid plans"; always `active` with platform billing off
              * @enum {string}
              */
@@ -11625,13 +12004,24 @@ export interface components {
         };
         PlatformCheckout: {
             /** @enum {string} */
-            purpose: "creation" | "renewal" | "upgrade" | "credit";
+            purpose: "creation" | "renewal" | "upgrade" | "add_on" | "credit";
             /**
              * Format: uri
              * @description The billing pillar's /pay/<token> page
              */
             checkout_url: string;
-            amount_idr: number;
+            /** @description Minor units of currency */
+            amount: number;
+            /**
+             * @description The workspace's currency (platform-billing.md "Currencies")
+             * @enum {string}
+             */
+            currency: "IDR" | "USD";
+            /**
+             * @deprecated
+             * @description Copy of amount while the currency is IDR
+             */
+            amount_idr?: number;
             /** Format: date-time */
             expires_at: string;
             plan?: components["schemas"]["PlatformPlanName"];
@@ -11840,6 +12230,11 @@ export interface components {
         WorkspaceCreateRequest: {
             name: string;
             plan?: components["schemas"]["PlatformPlanName"];
+            /**
+             * @description Default: IDR for an Indonesian Accept-Language, else USD (platform-billing.md "Currencies")
+             * @enum {string}
+             */
+            currency?: "IDR" | "USD";
         };
         EmailLinkResponse: components["schemas"]["LoginResponse"] & {
             /** @description Where the console goes next (a checked console path) */
@@ -12957,7 +13352,15 @@ export interface components {
             /** Format: date-time */
             period_end: string | null;
             pending_plan: null | components["schemas"]["PlatformPlanName"];
-            credit_idr: number;
+            /**
+             * @deprecated
+             * @description Copy of credit while the currency is IDR
+             */
+            credit_idr?: number;
+            /** @enum {string|null} */
+            currency: "IDR" | "USD" | null;
+            /** @description In the workspace's currency */
+            credit: number;
             /** Format: date-time */
             created_at: string;
         };
@@ -13043,10 +13446,20 @@ export interface components {
             id: string;
             workspace: components["schemas"]["AdminRef"];
             /** @enum {string} */
-            kind: "creation" | "renewal" | "upgrade" | "credit";
-            amount_idr: number;
+            kind: "creation" | "renewal" | "upgrade" | "add_on" | "credit";
+            /** @description Minor units of currency */
+            amount: number;
+            /** @enum {string} */
+            currency: "IDR" | "USD";
+            /**
+             * @deprecated
+             * @description Copy of amount while the currency is IDR
+             */
+            amount_idr?: number;
             /** @enum {string} */
             status: "pending" | "paid" | "expired";
+            /** @description A manual transfer with a proof, waiting for an operator */
+            review: boolean;
             /** @description Paid for an item already paid; credited */
             duplicate: boolean;
             /** Format: date-time */
@@ -13055,6 +13468,16 @@ export interface components {
             paid_at: string | null;
             /** Format: date-time */
             expires_at: string | null;
+        };
+        AdminPlatformPaymentDetail: components["schemas"]["AdminPlatformPayment"] & {
+            plan: null | components["schemas"]["PlatformPlanName"];
+            payer_email: string | null;
+            /** @description The billing payment's reference */
+            reference: string | null;
+            /** @description amount plus the manual unique code, minor units; null for other providers */
+            transfer_amount: number | null;
+            /** @description A transfer proof can be fetched */
+            proof: boolean;
         };
         AdminPlatformInvoice: components["schemas"]["PlatformInvoice"] & {
             workspace: components["schemas"]["AdminRef"];
@@ -13230,10 +13653,10 @@ export interface components {
             memory_bytes: number;
         };
         /**
-         * @description not_deployed: no image yet. starting: instances are coming up. running: at least one healthy instance. sleeping: stopped for idleness, wakes on a request. scheduled: a cron service between runs. degraded: fewer healthy instances than replicas. failed: none healthy (see status_message). stopped: replicas 0.
+         * @description not_deployed: no image yet. starting: instances are coming up. running: at least one healthy instance. sleeping: stopped for idleness, wakes on a request. scheduled: a cron service between runs. degraded: fewer healthy instances than replicas. failed: none healthy (see status_message). stopped: replicas 0. paused: a Free service paused for idleness or by its owner; visits do not wake it, resume does.
          * @enum {string}
          */
-        ServiceStatus: "not_deployed" | "starting" | "running" | "sleeping" | "scheduled" | "degraded" | "failed" | "stopped";
+        ServiceStatus: "not_deployed" | "starting" | "running" | "sleeping" | "scheduled" | "degraded" | "failed" | "stopped" | "paused";
         ServiceRuntime: {
             /** Format: uuid */
             service_id: string;
@@ -13277,6 +13700,16 @@ export interface components {
             instances: components["schemas"]["ServiceInstance"][];
             /** Format: date-time */
             last_request_at: string | null;
+            /**
+             * Format: date-time
+             * @description A Free service without requests is paused at this time unless one comes first
+             */
+            pause_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Paused: visits do not wake it; POST …/resume does
+             */
+            paused_at?: string | null;
             /** @description cron only */
             schedule?: string | null;
             /**
@@ -13333,9 +13766,19 @@ export interface components {
             availability: "included" | "add_on" | "not_allowed" | null;
             /**
              * Format: int64
-             * @description IDR, add-ons only (placeholder until the owner sets prices)
+             * @description Add-ons only, with ?workspace_id=: in that workspace's currency (minor units); without it, IDR (deprecated, see monthly_prices)
              */
             monthly_price: number | null;
+            /**
+             * @description The currency of monthly_price
+             * @enum {string|null}
+             */
+            currency?: "IDR" | "USD" | null;
+            /** @description The add-on price per currency in minor units (null: never an add-on), e.g. { IDR: 200000, USD: 4000 } */
+            monthly_prices?: {
+                IDR?: number;
+                USD?: number;
+            } | null;
         };
         AdminUpdateServiceRequest: {
             tier?: components["schemas"]["ServiceTier"];

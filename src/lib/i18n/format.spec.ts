@@ -7,6 +7,7 @@ import {
 	duration,
 	formatNumber,
 	inTimeZone,
+	minorMoney,
 	money,
 	relativeTime,
 	shortDate
@@ -64,6 +65,14 @@ describe('money and change', () => {
 	it('writes rupiah without cents', () => {
 		expect(money(99000, 'IDR', 'id-ID').replace(/\s/g, ' ')).toBe('Rp 99.000');
 		expect(compactMoney(7_540_000, 'IDR', 'id-ID').replace(/\s/g, ' ')).toBe('Rp 7,5 jt');
+	});
+	it('reads a platform amount in the minor units of its currency', () => {
+		const plain = (text: string) => text.replace(/\s/g, ' ');
+		expect(plain(minorMoney(60_000, 'IDR', 'id-ID'))).toBe('Rp 60.000');
+		// Cents show only when there are some.
+		expect(minorMoney(2_000, 'USD', 'en-GB')).toBe('$20');
+		expect(minorMoney(2_037, 'USD', 'en-GB')).toBe('$20.37');
+		expect(plain(minorMoney(2_037, 'USD', 'id-ID'))).toBe('$20,37');
 	});
 	it('signs a change against the earlier period', () => {
 		expect(change(120, 100, 'en-GB')).toBe('+20%');

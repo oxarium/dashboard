@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoDb, uuid, type MockDb } from './db';
+import { cloudDb, demoDb, uuid, type MockDb } from './db';
 import { handle } from './handlers';
 import { monthOf } from './platform';
 
@@ -61,6 +61,79 @@ describe('mock platform billing', () => {
 		// Choosing the current plan withdraws the change.
 		const kept = await call(db, 'POST', path, { plan: 'pro' });
 		expect(kept.body.pending).toBeNull();
+	});
+
+	it('prices a cloud workspace in its currency and asks for a transfer with a unique code', async () => {
+		const db = cloudDb();
+		as(db, 'Rani');
+		const plans = await call(db, 'GET', '/v1/plans');
+		const pro = plans.body.data!.find((p) => p.plan === 'pro')!;
+		expect(pro.prices).toEqual({ IDR: 60_000, USD: 2_000 });
+
+		const unknown = await call(db, 'POST', '/v1/workspaces', {
+			name: 'Toko',
+			plan: 'pro',
+			currency: 'EUR'
+		});
+		expect(unknown.status).toBe(422);
+		const made = await call(db, 'POST', '/v1/workspaces', {
+			name: 'Toko',
+			plan: 'pro',
+			currency: 'USD'
+		});
+		expect(made.status).toBe(201);
+		expect(made.body.currency).toBe('USD');
+		type Checkout = {
+			amount: number;
+			currency: string;
+			amount_idr?: number;
+			manual: { unique_code: number; transfer_amount: number; status: string };
+		};
+		const checkout = made.body.checkout as Checkout;
+		expect(checkout).toMatchObject({ amount: 2_000, currency: 'USD' });
+		// The deprecated copy is there only while the currency is IDR.
+		expect(checkout.amount_idr).toBeUndefined();
+		expect(checkout.manual.unique_code).toBeGreaterThanOrEqual(1);
+		expect(checkout.manual.unique_code).toBeLessThanOrEqual(99);
+		expect(checkout.manual.transfer_amount).toBe(2_000 + checkout.manual.unique_code);
+
+		const id = made.body.id as string;
+		const view = await call(db, 'GET', `/v1/workspaces/${id}/plan`);
+		expect(view.body).toMatchObject({ status: 'pending_payment', currency: 'USD' });
+		expect(view.body.plan).toMatchObject({ plan: 'pro', price: 2_000, currency: 'USD' });
+		expect(view.body.due).toMatchObject({ purpose: 'creation', amount: 2_000, currency: 'USD' });
+
+		// Until the first payment the owner may change the currency: what is due is asked again.
+		const changed = await call(db, 'PATCH', `/v1/workspaces/${id}`, { currency: 'IDR' });
+		expect(changed.body.currency).toBe('IDR');
+		const again = await call(db, 'GET', `/v1/workspaces/${id}/plan`);
+		expect(again.body.due).toMatchObject({ amount: 60_000, currency: 'IDR', amount_idr: 60_000 });
+		const code = (again.body.due as { checkout: Checkout }).checkout.manual.unique_code;
+		expect(code).toBeGreaterThanOrEqual(1);
+		expect(code).toBeLessThanOrEqual(999);
+
+		// A proof is a picture or a PDF of at most 5 MiB; then the payment waits for review.
+		const proof = (body: unknown) =>
+			call(db, 'POST', `/v1/workspaces/${id}/plan/checkout/proof`, body);
+		expect((await proof({ name: 'a.txt', content_type: 'text/plain', size: 10 })).status).toBe(422);
+		expect(
+			(await proof({ name: 'a.png', content_type: 'image/png', size: 6 * 1024 ** 2 })).status
+		).toBe(422);
+		const sent = await proof({ name: 'bukti.png', content_type: 'image/png', size: 2048 });
+		expect((sent.body.manual as Checkout['manual']).status).toBe('awaiting_review');
+		expect((await call(db, 'GET', `/v1/workspaces/${id}/plan`)).body.status).toBe(
+			'pending_payment'
+		);
+
+		// Reviewed and paid: the plan starts, and the currency is fixed for the owner.
+		const entry = db.cloud!.unpaid[id];
+		entry.checkout.manual!.proof_at = new Date(Date.now() - 60_000).toISOString();
+		const paid = await call(db, 'GET', `/v1/workspaces/${id}/plan`);
+		expect(paid.body).toMatchObject({ status: 'active', currency: 'IDR', due: null });
+		expect((await call(db, 'PATCH', `/v1/workspaces/${id}`, { currency: 'USD' })).status).toBe(409);
+		// A workspace keeps its name when only the currency is asked for, and the other way round.
+		const renamed = await call(db, 'PATCH', `/v1/workspaces/${id}`, { name: 'Toko Dua' });
+		expect(renamed.body).toMatchObject({ name: 'Toko Dua', currency: 'IDR' });
 	});
 
 	it('meters usage, prices it on the plan and keeps the invoices', async () => {

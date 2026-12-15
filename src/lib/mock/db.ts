@@ -8,7 +8,8 @@ import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
 import { seedPlatformDemo, type MockPlatform } from './platform';
-import type { PlatformCheckout, PlatformPlanName } from '#lib/features/platform/api.js';
+import type { Currency, PlatformCheckout, PlatformPlanName } from '#lib/features/platform/api.js';
+import { newCheckout } from './pay';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import type { MockAlerts, MockStatus } from './alerts';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
@@ -57,7 +58,14 @@ export type MockSession = {
 	ip: string | null;
 	user_agent: string | null;
 };
-export type MockWorkspace = { id: string; name: string; slug: string; created_at: string };
+export type MockWorkspace = {
+	id: string;
+	name: string;
+	slug: string;
+	created_at: string;
+	/** What the workspace pays in (cloud); IDR where it was never chosen. */
+	currency?: Currency;
+};
 export type MockMembership = {
 	workspace_id: string;
 	account_id: string;
@@ -298,12 +306,14 @@ export type MockCloud = {
 		string,
 		{ plan: PlatformPlanName; checkout: PlatformCheckout; created_at: number }
 	>;
+	/** Workspaces whose first platform payment is in: their currency is fixed from then on. */
+	paid?: string[];
 	/** An upgrade asked for and not paid yet, by workspace id: the plan switches when it is paid. */
 	upgrades?: Record<string, { plan: PlatformPlanName; checkout: PlatformCheckout }>;
 };
 
 export type MockDb = {
-	version: 12;
+	version: 13;
 	setup_token: string;
 	current_session: string | null;
 	accounts: MockAccount[];
@@ -390,7 +400,7 @@ export function slugify(name: string): string {
 
 export function emptyDb(): MockDb {
 	return {
-		version: 12,
+		version: 13,
 		setup_token: MOCK_SETUP_TOKEN,
 		current_session: null,
 		accounts: [],
@@ -421,7 +431,7 @@ export function loadDb(): MockDb {
 		const raw = sessionStorage.getItem(STORAGE_KEY);
 		if (raw) {
 			const parsed = JSON.parse(raw) as MockDb;
-			if (parsed.version === 12) return parsed;
+			if (parsed.version === 13) return parsed;
 		}
 	} catch {
 		// fall through to a fresh database
@@ -768,7 +778,8 @@ export function cloudDb(): MockDb {
 		id: uuid(created),
 		name: 'Kopi Senja',
 		slug: 'kopi-senja',
-		created_at: new Date(created).toISOString()
+		created_at: new Date(created).toISOString(),
+		currency: 'IDR'
 	};
 	db.workspaces.push(ws);
 	db.memberships.push({
@@ -779,17 +790,19 @@ export function cloudDb(): MockDb {
 	});
 	db.cloud = {
 		links: [],
+		// The demo's workspace is on Pro: its first payment is long in.
+		paid: [db.workspaces[0].id],
 		unpaid: {
 			[ws.id]: {
 				plan: 'pro',
 				created_at: created,
-				checkout: {
-					purpose: 'creation',
-					plan: 'pro',
-					checkout_url: `https://pay.oxarium.app/pay/${randomToken(16)}`,
-					amount_idr: db.platform?.plans.find((p) => p.plan === 'pro')?.price_idr ?? 300_000,
-					expires_at: new Date(created + 24 * HOUR).toISOString()
-				}
+				checkout: newCheckout(
+					'creation',
+					'pro',
+					db.platform?.plans.find((p) => p.plan === 'pro')?.prices.IDR ?? 60_000,
+					'IDR',
+					created
+				)
 			}
 		}
 	};

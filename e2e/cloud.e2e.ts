@@ -4,16 +4,24 @@ import { join } from 'node:path';
 import { DEMO_TOTP_SECRET, totp } from './totp';
 
 // The hosted edition (`?mock=cloud`): sign in or up with GitHub, Google or an emailed link, the
-// list of workspaces, and a workspace created on a plan, a paid one paid first.
+// list of workspaces, and a workspace created on a plan and in a currency, a paid one paid first
+// by a bank transfer whose proof an operator checks.
 
 type Locale = 'en' | 'id';
 type Words = Record<string, string | undefined>;
 const words = (locale: Locale): Words =>
 	JSON.parse(readFileSync(join(process.cwd(), 'messages', `${locale}.json`), 'utf8')) as Words;
 
-type Plan = { plan: string; price_idr: number };
+type Currency = 'IDR' | 'USD';
+type Plan = { plan: string; prices: Record<Currency, number> };
+type Open = { checkout: { amount: number; manual: { transfer_amount: number } } };
 type Stored = {
-	cloud: { links: { token: string; email: string }[] };
+	cloud: {
+		links: { token: string; email: string }[];
+		unpaid: Record<string, Open>;
+		upgrades?: Record<string, Open>;
+	};
+	workspaces: { id: string; slug: string; currency?: Currency }[];
 	accounts: { email: string }[];
 };
 
@@ -51,9 +59,28 @@ const sizes = (page: Page) =>
 			).data
 	);
 const digits = (text: string | null) => (text ?? '').replace(/\D/g, '');
+// Each language walks one currency: English pays in US dollars, Indonesian in Rupiah.
+const CURRENCY = { en: 'USD', id: 'IDR' } as const;
+/** An amount in minor units as its digits on the screen: cents only when there are some. */
+const shown = (minor: number, currency: Currency) =>
+	currency === 'IDR' || minor % 100 === 0
+		? String(currency === 'USD' ? minor / 100 : minor)
+		: String(minor);
+const pick = (page: Page, currency: Currency) =>
+	page.locator(`[data-currency="${currency}"]`).click();
+/** What the operator does with a proof: wait (`hold`) or approve at once (`now`). */
+const review = (page: Page, how: 'hold' | 'now') =>
+	page.evaluate((value) => sessionStorage.setItem('oxarium-mock-review', value), how);
+const sendProof = async (page: Page, w: Words) => {
+	await page
+		.getByLabel(w.pay_proof_file!)
+		.setInputFiles({ name: 'bukti.png', mimeType: 'image/png', buffer: Buffer.from('proof') });
+	await page.getByRole('button', { name: w.pay_proof_send! }).click();
+};
 
 for (const locale of ['en', 'id'] as const) {
 	const w = words(locale);
+	const currency = CURRENCY[locale];
 
 	test(`cloud (${locale}): one screen to sign in, and no password on it`, async ({ page }) => {
 		await open(page, locale);
@@ -138,9 +165,11 @@ for (const locale of ['en', 'id'] as const) {
 		await open(page, locale);
 		await page.getByRole('link', { name: w.login_continue_google! }).click();
 		await page.getByLabel(w.field_name!).fill('Warung Putri');
+		await pick(page, currency);
 		await page.getByRole('button', { name: w.workspace_create_submit! }).click();
 		await expect(page).toHaveURL(/\/w\/warung-putri$/);
 		// A new owner has no two-step verification yet; the mock lets changes through here.
+		await review(page, 'hold');
 		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-require-mfa', '0'));
 		// The first entry passes by the security page, once.
 		await page.goto('/w/warung-putri/plan');
@@ -163,15 +192,32 @@ for (const locale of ['en', 'id'] as const) {
 		// Still on Free until the payment is in; what is due says so, with the way to pay.
 		const due = page.getByTestId('platform-due');
 		await expect(due).toHaveAttribute('data-purpose', 'upgrade');
-		const price = (await plans(page)).find((plan) => plan.plan === 'pro')!.price_idr;
-		expect(digits(await due.textContent())).toContain(String(price));
+		const price = (await plans(page)).find((plan) => plan.plan === 'pro')!.prices[currency];
+		expect(digits(await due.textContent())).toContain(shown(price, currency));
 		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'free');
 
-		await due.getByRole('link', { name: w.workspace_pay_now! }).click();
-		await expect(page).toHaveURL(/\/w\/warung-putri\/plan$/);
-		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'pro');
+		// The way to pay is a transfer: the price plus its unique code, then the proof.
+		const db = await stored(page);
+		const ws = db.workspaces.find((workspace) => workspace.slug === 'warung-putri')!;
+		expect(ws.currency).toBe(currency);
+		const asked = db.cloud.upgrades![ws.id].checkout;
+		expect(asked.amount).toBe(price);
+		expect(digits(await page.getByTestId('pay-transfer').textContent())).toBe(
+			shown(asked.manual.transfer_amount, currency)
+		);
+		await sendProof(page, w);
+		await expect(page.getByText(w.pay_awaiting_review!)).toBeVisible();
+		await expect(page.getByTestId('pay-proof-sent')).toContainText('bukti.png');
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'free');
+
+		// The operator approves: the plan switches while the page is open.
+		await review(page, 'now');
+		await expect(page.locator('[data-current="true"]')).toHaveAttribute('data-plan', 'pro', {
+			timeout: 15_000
+		});
 		await expect(page.getByTestId('platform-paid-until')).toBeVisible();
 		await expect(page.getByTestId('platform-due')).toHaveCount(0);
+		await expect(page.getByTestId('pay-transfer')).toHaveCount(0);
 	});
 
 	test(`cloud (${locale}): a refused GitHub sign-in says why`, async ({ page }) => {
@@ -190,13 +236,21 @@ for (const locale of ['en', 'id'] as const) {
 		const offered = await plans(page);
 		for (const plan of offered)
 			await expect(page.locator(`[data-plan="${plan.plan}"]`)).toBeVisible();
-		// Each card says the server's price; the free plan is chosen.
-		for (const plan of offered)
-			expect(
-				digits(
-					await page.locator(`[data-plan="${plan.plan}"]`).getByTestId('plan-price').textContent()
-				)
-			).toBe(String(plan.price_idr));
+		// Each card says the server's price in the currency chosen; the free plan is chosen.
+		for (const paysIn of ['USD', 'IDR', currency] as const) {
+			await pick(page, paysIn);
+			for (const plan of offered)
+				await expect
+					.poll(async () =>
+						digits(
+							await page
+								.locator(`[data-plan="${plan.plan}"]`)
+								.getByTestId('plan-price')
+								.textContent()
+						)
+					)
+					.toBe(shown(plan.prices[paysIn], paysIn));
+		}
 		// And what it comes with: the size by the server's label, restore and backups.
 		const nano = (await sizes(page)).find((size) => size.name === 'nano')!;
 		const free = page.locator('[data-plan="free"]');
@@ -225,13 +279,28 @@ for (const locale of ['en', 'id'] as const) {
 		await page.getByRole('link', { name: w.workspaces_new! }).click();
 		const pro = (await plans(page)).find((plan) => plan.plan === 'pro')!;
 		await page.getByLabel(w.field_name!).fill('Toko Baru');
+		await pick(page, currency);
 		await page.locator('[data-plan="pro"]').click();
 		// The button says what comes next.
 		await page.getByRole('button', { name: w.workspace_new_continue_payment! }).click();
 
 		await expect(page).toHaveURL(/\/w\/toko-baru$/);
+		await review(page, 'hold');
 		await expect(page.getByText(w.workspace_waiting_payment!)).toBeVisible();
-		expect(digits(await page.getByTestId('pay-amount').textContent())).toBe(String(pro.price_idr));
+		// The price in the workspace's currency, and what to transfer: the price plus a unique code.
+		await expect(page.getByTestId('pay-amount')).toBeVisible();
+		expect(digits(await page.getByTestId('pay-amount').textContent())).toBe(
+			shown(pro.prices[currency], currency)
+		);
+		const db = await stored(page);
+		const ws = db.workspaces.find((workspace) => workspace.slug === 'toko-baru')!;
+		expect(ws.currency).toBe(currency);
+		const { manual } = db.cloud.unpaid[ws.id].checkout;
+		expect(manual.transfer_amount).toBeGreaterThan(pro.prices[currency]);
+		expect(digits(await page.getByTestId('pay-transfer').textContent())).toBe(
+			shown(manual.transfer_amount, currency)
+		);
+		await expect(page.getByTestId('pay-account')).toBeVisible();
 		// Not paid yet: it waits in the list too.
 		await page.goto('/workspaces');
 		await expect(
@@ -239,10 +308,22 @@ for (const locale of ['en', 'id'] as const) {
 		).toHaveAttribute('data-status', 'pending_payment');
 
 		await page.goto('/w/toko-baru');
-		await page.getByRole('link', { name: w.workspace_pay_now! }).click();
-		// The checkout returns to the workspace, which is now open.
+		// A proof must be a picture or a PDF.
+		await page
+			.getByLabel(w.pay_proof_file!)
+			.setInputFiles({ name: 'catatan.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+		await page.getByRole('button', { name: w.pay_proof_send! }).click();
+		await expect(page.getByText(w.pay_proof_type!)).toBeVisible();
+		await sendProof(page, w);
+		// Sent: it waits for the operator, and the workspace stays closed.
+		await expect(page.getByText(w.pay_awaiting_review!)).toBeVisible();
+		await expect(page.getByTestId('pay-proof-sent')).toContainText('bukti.png');
+		await expect(page.getByText(w.workspace_waiting_payment!)).toBeVisible();
+
+		// Approved: the page turns into the workspace, which is now open.
+		await review(page, 'now');
+		await expect(page.getByText(w.workspace_waiting_payment!)).toHaveCount(0, { timeout: 15_000 });
 		await expect(page).toHaveURL(/\/w\/toko-baru$/);
-		await expect(page.getByText(w.workspace_waiting_payment!)).toHaveCount(0);
 		await expect(page.getByRole('navigation', { name: w.nav_workspace_label! })).toBeVisible();
 	});
 

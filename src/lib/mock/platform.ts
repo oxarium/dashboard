@@ -5,7 +5,9 @@
  * sample of the real server; prices are the contract's placeholders.
  */
 import type {
+	Currency,
 	MeterUsage,
+	PlatformCheckout,
 	PlatformInvoice,
 	PlatformInvoiceLine,
 	PlatformMeter,
@@ -27,7 +29,8 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
-import { randomToken, uuid, type MockDb } from './db';
+import { uuid, type MockDb } from './db';
+import { newCheckout } from './pay';
 
 const GIB = 1024 ** 3;
 const HOUR = 3_600_000;
@@ -44,6 +47,7 @@ const PLANS: PlatformPlan[] = [
 	{
 		plan: 'free',
 		tier: 'free',
+		prices: { IDR: 0, USD: 0 },
 		price_idr: 0,
 		price_per: 'workspace',
 		included: {},
@@ -53,8 +57,9 @@ const PLANS: PlatformPlan[] = [
 	{
 		plan: 'pro',
 		tier: 'paid',
-		// A placeholder until the owner sets it (platform-billing.md "Plans").
-		price_idr: 320_000,
+		// Owner decision, 2026-12-15 (platform-billing.md "Currencies"): Rp60.000 or US$20.
+		prices: { IDR: 60_000, USD: 2_000 },
+		price_idr: 60_000,
 		price_per: 'workspace',
 		included: { compute: 750, database_compute: 750, database_storage: 300, egress: 100 },
 		unit_prices: { compute: 250, database_compute: 300, database_storage: 50, egress: 1_500 },
@@ -63,6 +68,7 @@ const PLANS: PlatformPlan[] = [
 	{
 		plan: 'team',
 		tier: 'paid',
+		prices: { IDR: 2_000_000, USD: 12_000 },
 		price_idr: 2_000_000,
 		price_per: 'workspace',
 		included: { compute: 5_000, database_compute: 5_000, database_storage: 3_000, egress: 1_000 },
@@ -72,6 +78,7 @@ const PLANS: PlatformPlan[] = [
 	{
 		plan: 'enterprise',
 		tier: 'paid',
+		prices: { IDR: 0, USD: 0 },
 		price_idr: 0,
 		price_per: 'workspace',
 		included: {},
@@ -166,6 +173,18 @@ export const planNameOf = (db: MockDb, workspaceId: string): PlatformPlanName =>
 const planRow = (state: MockPlatform, name: PlatformPlanName) =>
 	state.plans.find((p) => p.plan === name)!;
 
+/** The currency a workspace pays in (platform-billing.md "Currencies"); IDR where none was set. */
+export const currencyOf = (db: MockDb, workspaceId: string): Currency =>
+	db.workspaces.find((w) => w.id === workspaceId)?.currency ?? 'IDR';
+
+/** A plan as a workspace sees it: with its price in the workspace's currency. */
+const planIn = (plan: PlatformPlan, currency: Currency): PlatformPlan => ({
+	...plan,
+	price: plan.prices[currency],
+	currency
+});
+const isPaid = (plan: PlatformPlan) => plan.prices.IDR > 0 || plan.prices.USD > 0;
+
 /** The paid period `at` falls in: months counted from the day the plan was first paid. */
 function periodOf(since: number, at: number): [start: number, end: number] {
 	const from = new Date(since);
@@ -197,8 +216,23 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 	const periods = state.periods[workspaceId] ?? [];
 	const started = periods.filter((p) => Date.parse(p.starts_at) <= at);
 	const next = periods.find((p) => Date.parse(p.starts_at) > at);
-	const plan = planRow(state, planAt(state, workspaceId, at));
 	const ws = ctx.db.workspaces.find((w) => w.id === workspaceId)!;
+	// Every amount a workspace sees is in its currency; without the cloud there is none.
+	const currency = ctx.db.cloud ? currencyOf(ctx.db, workspaceId) : null;
+	const seen = (row: PlatformPlan) => (currency ? planIn(row, currency) : row);
+	const plan = seen(planRow(state, planAt(state, workspaceId, at)));
+	const choices = state.plans.filter((p) => OFFERED.includes(p.plan)).map(seen);
+	const dueOf = (
+		purpose: 'creation' | 'upgrade',
+		entry: { plan: PlatformPlanName; checkout: PlatformCheckout }
+	) => ({
+		purpose,
+		plan: entry.plan,
+		amount: entry.checkout.amount,
+		currency: entry.checkout.currency,
+		...(entry.checkout.currency === 'IDR' ? { amount_idr: entry.checkout.amount } : {}),
+		checkout: entry.checkout
+	});
 	// Created on a paid plan and not paid yet: that plan, and its first period is due.
 	const unpaid = ctx.db.cloud?.unpaid[workspaceId];
 	if (unpaid) {
@@ -206,24 +240,20 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 			workspace_id: workspaceId,
 			enabled: true,
 			status: 'pending_payment',
-			plan: planRow(state, unpaid.plan),
+			currency,
+			plan: seen(planRow(state, unpaid.plan)),
 			since: ws.created_at,
 			period_start: null,
 			period_end: null,
 			limits: LIMITS[planRow(state, unpaid.plan).tier],
 			pending: null,
-			due: {
-				purpose: 'creation',
-				plan: unpaid.plan,
-				amount_idr: unpaid.checkout.amount_idr,
-				checkout: unpaid.checkout
-			},
-			choices: state.plans.filter((p) => OFFERED.includes(p.plan))
+			due: dueOf('creation', unpaid),
+			choices
 		};
 	}
 	const since = started.at(-1)?.starts_at ?? ws.created_at;
 	// Prepaid (cloud): a paid plan runs in periods of a month from the day it was paid.
-	const period = ctx.db.cloud && plan.price_idr > 0 ? periodOf(Date.parse(since), at) : null;
+	const period = ctx.db.cloud && isPaid(plan) ? periodOf(Date.parse(since), at) : null;
 	const upgrade = ctx.db.cloud?.upgrades?.[workspaceId];
 	return {
 		workspace_id: workspaceId,
@@ -233,22 +263,17 @@ function planView(ctx: Ctx, workspaceId: string): WorkspacePlan {
 		since,
 		...(ctx.db.cloud
 			? {
+					currency,
 					period_start: period ? new Date(period[0]).toISOString() : null,
 					period_end: period ? new Date(period[1]).toISOString() : null,
-					credit_idr: 0,
-					due: upgrade
-						? {
-								purpose: 'upgrade' as const,
-								plan: upgrade.plan,
-								amount_idr: upgrade.checkout.amount_idr,
-								checkout: upgrade.checkout
-							}
-						: null
+					credit: 0,
+					...(currency === 'IDR' ? { credit_idr: 0 } : {}),
+					due: upgrade ? dueOf('upgrade', upgrade) : null
 				}
 			: {}),
 		limits: LIMITS[plan.tier],
 		pending: next ? { plan: next.plan, at: next.starts_at } : null,
-		choices: state.plans.filter((p) => OFFERED.includes(p.plan))
+		choices
 	};
 }
 
@@ -307,7 +332,8 @@ function usageOf(ctx: Ctx, workspaceId: string, month: string): WorkspaceUsage {
 
 	const plan = planRow(state, planAt(state, workspaceId, at - 1));
 	const lines: PlatformInvoiceLine[] = [];
-	if (plan.price_idr > 0) {
+	// Usage and monthly invoices stay in IDR (platform-billing.md "Currencies").
+	if (plan.prices.IDR > 0) {
 		const quantity = round3(plan.price_per === 'project' ? totals.projects : days);
 		lines.push({
 			kind: 'plan',
@@ -317,8 +343,8 @@ function usageOf(ctx: Ctx, workspaceId: string, month: string): WorkspaceUsage {
 					? `${plan.plan} plan, ${quantity} project-days`
 					: `${plan.plan} plan, ${quantity} days`,
 			quantity,
-			unit_price: plan.price_idr / monthDays,
-			amount_idr: rupiah((plan.price_idr * quantity) / monthDays)
+			unit_price: plan.prices.IDR / monthDays,
+			amount_idr: rupiah((plan.prices.IDR * quantity) / monthDays)
 		});
 	}
 	const meters: MeterUsage[] = METERS.map((meter) => {
@@ -443,21 +469,18 @@ export const platformRoutes: [method: string, pattern: string, handler: Handler]
 				// Prepaid: the difference for the rest of the period is paid first (a full first
 				// period from Free); the plan switches when the checkout is paid.
 				const view = planView(ctx, ws.id);
-				const price = planRow(state, wanted).price_idr - planRow(state, current).price_idr;
+				const currency = currencyOf(ctx.db, ws.id);
+				const price =
+					planRow(state, wanted).prices[currency] - planRow(state, current).prices[currency];
 				const [start, end] = [view.period_start, view.period_end].map((iso) =>
 					iso ? Date.parse(iso) : null
 				);
+				// Every rounding rounds up to a whole minor unit.
 				const amount =
 					start && end ? Math.ceil((price * Math.max(end - at, 0)) / (end - start)) : price;
 				(ctx.db.cloud.upgrades ??= {})[ws.id] = {
 					plan: wanted,
-					checkout: {
-						purpose: 'upgrade',
-						plan: wanted,
-						checkout_url: `https://pay.oxarium.app/pay/${randomToken(16)}`,
-						amount_idr: Math.max(amount, 1),
-						expires_at: new Date(at + 24 * HOUR).toISOString()
-					}
+					checkout: newCheckout('upgrade', wanted, Math.max(amount, 1), currency, at)
 				};
 				audit(ctx, ws.id, 'workspace.payment_due', resource, {
 					metadata: { purpose: 'upgrade', plan: wanted }
@@ -542,7 +565,14 @@ export const platformRoutes: [method: string, pattern: string, handler: Handler]
 					([key, n]) => METERS.includes(key as PlatformMeter) && typeof n === 'number' && n >= 0
 				);
 			validate([
-				['price_idr', Number.isInteger(body.price_idr) && body.price_idr! >= 0, 'invalid'],
+				['prices', body.prices !== undefined || body.price_idr !== undefined, 'required'],
+				[
+					'prices',
+					[body.prices?.IDR, body.prices?.USD, body.price_idr].every(
+						(n) => n === undefined || (Number.isInteger(n) && n >= 0)
+					),
+					'invalid'
+				],
 				['price_per', body.price_per === 'workspace' || body.price_per === 'project', 'invalid'],
 				['included', numbers(body.included), 'invalid'],
 				['unit_prices', numbers(body.unit_prices), 'invalid'],
@@ -552,8 +582,11 @@ export const platformRoutes: [method: string, pattern: string, handler: Handler]
 					'invalid'
 				]
 			]);
+			// `prices` per currency; `price_idr` alone changes only IDR (the deprecated way).
+			const prices = { ...row.prices, IDR: body.price_idr ?? row.prices.IDR, ...body.prices };
 			Object.assign(row, {
-				price_idr: body.price_idr,
+				prices,
+				price_idr: prices.IDR,
 				price_per: body.price_per,
 				included: body.included,
 				unit_prices: body.unit_prices,

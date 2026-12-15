@@ -1,8 +1,9 @@
 // Words for platform billing: plan names, prices, meters, quantities, invoice lines, limits.
 import { bytes } from '#lib/features/fleet/units.js';
-import { formatNumber, money, tag } from '#lib/i18n/format.js';
+import { formatNumber, minorMoney, money, tag } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import type {
+	Currency,
 	MeterUsage,
 	PlatformInvoiceLine,
 	PlatformMeter,
@@ -20,11 +21,17 @@ const PLAN: Record<PlatformPlanName, () => string> = {
 };
 export const planName = (plan: PlatformPlanName) => PLAN[plan]();
 
-/** "Rp300.000 per project per month", "Free", "By contract". */
-export function priceText(plan: Pick<PlatformPlan, 'plan' | 'price_idr' | 'price_per'>): string {
+/**
+ * "Rp 60.000 per month for the workspace", "$20 per month for the workspace", "Free", "By
+ * contract": in the currency asked for, else the one the plan was read in, else IDR.
+ */
+export function priceText(
+	plan: Pick<PlatformPlan, 'plan' | 'prices' | 'currency' | 'price_per'>,
+	currency: Currency = plan.currency ?? 'IDR'
+): string {
 	if (plan.plan === 'enterprise') return m.platform_price_contract();
-	if (plan.price_idr === 0) return m.platform_price_free();
-	const price = money(plan.price_idr, 'IDR');
+	if (plan.prices[currency] === 0) return m.platform_price_free();
+	const price = minorMoney(plan.prices[currency], currency);
 	return plan.price_per === 'project'
 		? m.platform_price_per_project({ price })
 		: m.platform_price_per_workspace({ price });

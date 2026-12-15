@@ -7,17 +7,19 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { planCheckout, planQuery } from '#lib/features/platform/api.js';
+	import ManualPay from '#lib/features/platform/ManualPay.svelte';
+	import { planCheckout, planQuery, type PlatformCheckout } from '#lib/features/platform/api.js';
 	import { planName, priceText } from '#lib/features/platform/text.js';
-	import { dateTime, money } from '#lib/i18n/format.js';
+	import { dateTime, minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	/**
 	 * A workspace made on a paid plan, before its first payment: what is due and the way to pay
-	 * it. Nothing else of the workspace exists until then. The page asks again while it is open,
-	 * so it turns into the workspace once the payment is in.
+	 * it (a bank transfer checked by hand is drawn here; a provider's page is a link). Nothing
+	 * else of the workspace exists until then. The page asks again while it is open, so it turns
+	 * into the workspace once the payment is in.
 	 */
 	let { workspace }: { workspace: Workspace } = $props();
 
@@ -33,15 +35,16 @@
 			void queryClient.invalidateQueries({ queryKey: keys.me });
 	});
 
-	let checkoutUrl = $state<string>();
+	const checkout = $derived((due?.checkout ?? null) as PlatformCheckout | null);
+	const expired = $derived(!checkout || Date.parse(checkout.expires_at) <= Date.now());
 	let opening = $state(false);
-	const open = $derived(checkoutUrl ?? due?.checkout?.checkout_url);
-	/** The last checkout ran out: ask for a new one, then go there. */
+	/** The last checkout ran out: ask for a new one; a provider's page is gone to at once. */
 	async function renew() {
 		opening = true;
 		try {
-			checkoutUrl = (await planCheckout(workspace.id)).checkout_url;
-			window.location.assign(checkoutUrl);
+			const next = await planCheckout(workspace.id);
+			if (next.manual) await plan.refetch();
+			else window.location.assign(next.checkout_url);
 		} finally {
 			opening = false;
 		}
@@ -62,21 +65,37 @@
 {:else if plan.isError}
 	<QueryError error={plan.error} retry={() => plan.refetch()} />
 {:else if due && plan.data}
-	<Card title={m.workspace_pay_title()} class="max-w-xl">
-		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-			<dt class="text-gray-11">{m.workspace_pay_plan()}</dt>
-			<dd>{planName(plan.data.plan.plan)} · {priceText(plan.data.plan)}</dd>
-			<dt class="text-gray-11">{m.workspace_pay_amount()}</dt>
-			<dd class="font-semibold" data-testid="pay-amount">{money(due.amount_idr, 'IDR')}</dd>
-			<dt class="text-gray-11">{m.workspace_pay_until()}</dt>
-			<dd>{dateTime(until)}</dd>
-		</dl>
-		<div class="mt-4 flex justify-end">
-			{#if open && Date.parse(due.checkout?.expires_at ?? '') > Date.now()}
-				<Button href={open} rel="external">{m.workspace_pay_now()}</Button>
-			{:else}
-				<Button onclick={renew} disabled={opening}>{m.workspace_pay_now()}</Button>
+	<div class="grid max-w-xl gap-4">
+		<Card title={m.workspace_pay_title()}>
+			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+				<dt class="text-gray-11">{m.workspace_pay_plan()}</dt>
+				<dd>{planName(plan.data.plan.plan)} · {priceText(plan.data.plan, due.currency)}</dd>
+				{#if !checkout?.manual}
+					<dt class="text-gray-11">{m.workspace_pay_amount()}</dt>
+					<dd class="font-semibold" data-testid="pay-amount">
+						{minorMoney(due.amount, due.currency)}
+					</dd>
+					<dt class="text-gray-11">{m.workspace_pay_until()}</dt>
+					<dd>{dateTime(until)}</dd>
+				{/if}
+			</dl>
+			{#if !checkout?.manual}
+				<!-- A provider's own page: the way out is its link. -->
+				<div class="mt-4 flex justify-end">
+					{#if checkout && !expired}
+						<Button href={checkout.checkout_url} rel="external">{m.workspace_pay_now()}</Button>
+					{:else}
+						<Button onclick={renew} disabled={opening}>{m.workspace_pay_now()}</Button>
+					{/if}
+				</div>
+			{:else if expired}
+				<div class="mt-4 flex justify-end">
+					<Button onclick={renew} disabled={opening}>{m.pay_new_code()}</Button>
+				</div>
 			{/if}
-		</div>
-	</Card>
+		</Card>
+		{#if checkout?.manual && !expired}
+			<ManualPay workspaceId={workspace.id} {checkout} manual={checkout.manual} {until} />
+		{/if}
+	</div>
 {/if}

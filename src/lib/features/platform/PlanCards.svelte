@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PlanFacts from './PlanFacts.svelte';
-	import type { PlatformPlan, PlatformPlanName } from './api.js';
+	import type { Currency, PlatformPlan, PlatformPlanName } from './api.js';
 	import { planName } from './text.js';
 
 	/**
@@ -10,8 +10,15 @@
 	let {
 		plans,
 		value = $bindable(),
+		currency,
 		name = 'plan'
-	}: { plans: PlatformPlan[]; value: PlatformPlanName | undefined; name?: string } = $props();
+	}: {
+		plans: PlatformPlan[];
+		value: PlatformPlanName | undefined;
+		/** The currency the prices are shown in. */
+		currency?: Currency;
+		name?: string;
+	} = $props();
 </script>
 
 <div role="radiogroup" class="grid gap-3 sm:grid-cols-2">
@@ -30,7 +37,7 @@
 					class="size-4 accent-(--accent-9) outline-none"
 				/>
 			</span>
-			<PlanFacts {plan} />
+			<PlanFacts {plan} {currency} />
 		</label>
 	{/each}
 </div>

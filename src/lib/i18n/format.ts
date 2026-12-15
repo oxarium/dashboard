@@ -78,6 +78,22 @@ export function money(amount: number, currency: string, locale = tag()): string 
 }
 
 /** "Rp 12,4 jt": totals on tiles. */
+/**
+ * A platform amount: whole minor units of its currency (platform-billing.md "Currencies": IDR
+ * has none, USD has cents). `60000, 'IDR'` reads Rp 60.000 and `2000, 'USD'` reads $20; cents
+ * show only when there are some.
+ */
+export function minorMoney(minor: number, currency: string, locale = tag()): string {
+	const major = currency === 'USD' ? minor / 100 : minor;
+	const whole = Number.isInteger(major);
+	return new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency,
+		currencyDisplay: 'narrowSymbol',
+		...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {})
+	}).format(major);
+}
+
 export function compactMoney(amount: number, currency: string, locale = tag()): string {
 	return new Intl.NumberFormat(locale, {
 		style: 'currency',

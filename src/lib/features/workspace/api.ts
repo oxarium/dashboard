@@ -1,7 +1,7 @@
 import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { Workspace } from '#lib/api/types.js';
-import type { PlatformPlanName } from '#lib/features/platform/api.js';
+import type { Currency, PlatformPlanName } from '#lib/features/platform/api.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
 // Typed by the draft: `edition` and `sign_in_methods` arrive with the cloud edition.
@@ -45,8 +45,8 @@ export function createWorkspace(name: string): Promise<Workspace> {
  * On the cloud a workspace starts on a plan. A paid one comes back `pending_payment` with the
  * checkout of its first period (platform-billing.md "Prepaid plans").
  */
-export function createWorkspaceOnPlan(name: string, plan: PlatformPlanName) {
-	return unwrap(draftApi.POST('/v1/workspaces', { body: { name, plan } }));
+export function createWorkspaceOnPlan(name: string, plan: PlatformPlanName, currency: Currency) {
+	return unwrap(draftApi.POST('/v1/workspaces', { body: { name, plan, currency } }));
 }
 
 /** How far a workspace is: `pending_payment` until its first period is paid. */

@@ -76,7 +76,15 @@ import { PILLAR_FEATURES, dropPillars, pillarRoutes, workspaceNumbers } from './
 import { summaryRoutes } from './summary';
 import { billingRoutes } from './billing';
 import { ledgerRoutes } from './ledger';
-import { awaitPayment, cloudRoutes, isCloud, sweepUnpaid } from './cloud';
+import {
+	awaitPayment,
+	cloudRoutes,
+	hasPaid,
+	isCloud,
+	reissueCheckout,
+	reviewProofs,
+	sweepUnpaid
+} from './cloud';
 import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { alertRoutes, firingAlerts } from './alerts';
@@ -483,12 +491,18 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			// With platform billing on (the cloud), a workspace starts on a chosen plan.
 			const plan = isCloud(ctx.db) ? str(ctx.body, 'plan') : '';
 			const chosen = offeredPlans(ctx.db).find((p) => p.plan === plan);
+			// Its currency (platform-billing.md "Currencies"): as asked, else by the caller's
+			// language: IDR for Indonesian, USD otherwise.
+			const language = ctx.req.headers.get('Accept-Language') ?? '';
+			const currency =
+				str(ctx.body, 'currency') || (/^id\b|^[a-z]+-ID\b/i.test(language) ? 'IDR' : 'USD');
 			validate([
 				...nameRules('name', name, 64),
 				...(isCloud(ctx.db)
 					? ([
 							['plan', plan.length > 0, 'required'],
-							['plan', plan.length === 0 || chosen !== undefined, 'invalid']
+							['plan', plan.length === 0 || chosen !== undefined, 'invalid'],
+							['currency', currency === 'IDR' || currency === 'USD', 'unknown']
 						] as [string, boolean, string][])
 					: [])
 			]);
@@ -500,7 +514,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					ctx.db.workspaces.map((w) => w.slug),
 					name
 				),
-				created_at: now()
+				created_at: now(),
+				...(isCloud(ctx.db) ? { currency: currency as 'IDR' | 'USD' } : {})
 			};
 			ctx.db.workspaces.push(ws);
 			ctx.db.memberships.push({
@@ -511,7 +526,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			});
 			audit(ctx, ws.id, 'workspace.created', { type: 'workspace', id: ws.id, name: ws.name });
 			// Free starts at once; a paid plan is paid first (platform-billing.md "Prepaid plans").
-			if (chosen && chosen.price_idr > 0) {
+			if (chosen && chosen.prices[ws.currency ?? 'IDR'] > 0) {
 				const checkout = awaitPayment(ctx.db, ws.id, chosen.plan);
 				return json(201, { ...workspaceView(ctx, ws.id), checkout });
 			}
@@ -530,11 +545,28 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 		(ctx) => {
 			const ws = workspaceById(ctx, ctx.params.ws);
 			requireRole(ctx, ws.id, 'owner');
-			const name = str(ctx.body, 'name');
-			validate(nameRules('name', name, 64));
-			// Renaming keeps the slug, so links keep working.
-			ws.name = name.trim();
-			audit(ctx, ws.id, 'workspace.renamed', { type: 'workspace', id: ws.id, name: ws.name });
+			const resource = { type: 'workspace', id: ws.id, name: ws.name };
+			if ('currency' in ctx.body) {
+				// Until the first platform payment is paid (platform-billing.md "Currencies").
+				const currency = str(ctx.body, 'currency');
+				if (!isCloud(ctx.db)) fail(422, 'not_supported');
+				validate([['currency', currency === 'IDR' || currency === 'USD', 'unknown']]);
+				if (hasPaid(ctx.db, ws.id)) fail(409, 'conflict');
+				if (ws.currency !== currency) {
+					ws.currency = currency as 'IDR' | 'USD';
+					// Open checkouts in the old currency end; what is due is asked for again.
+					reissueCheckout(ctx.db, ws.id);
+					if (ctx.db.cloud!.upgrades) delete ctx.db.cloud!.upgrades[ws.id];
+					audit(ctx, ws.id, 'workspace.currency_changed', resource, { metadata: { currency } });
+				}
+			}
+			if ('name' in ctx.body) {
+				const name = str(ctx.body, 'name');
+				validate(nameRules('name', name, 64));
+				// Renaming keeps the slug, so links keep working.
+				ws.name = name.trim();
+				audit(ctx, ws.id, 'workspace.renamed', { ...resource, name: ws.name });
+			}
 			return json(200, workspaceView(ctx, ws.id));
 		}
 	],
@@ -1761,6 +1793,8 @@ export function handles(method: string, path: string): boolean {
 }
 
 export async function handle(db: MockDb, req: Request, url: URL): Promise<Response> {
+	// The operator's review of transfer proofs happens between calls.
+	reviewProofs(db);
 	const path = url.pathname;
 	const route = compiled.find((r) => r.method === req.method && r.regex.test(path));
 	if (!route) {

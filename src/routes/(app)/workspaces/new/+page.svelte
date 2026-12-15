@@ -12,8 +12,14 @@
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import CurrencyPicker from '#lib/features/platform/CurrencyPicker.svelte';
 	import PlanCards from '#lib/features/platform/PlanCards.svelte';
-	import { plansQuery, type PlatformPlanName } from '#lib/features/platform/api.js';
+	import {
+		plansQuery,
+		proposedCurrency,
+		type Currency,
+		type PlatformPlanName
+	} from '#lib/features/platform/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { createWorkspace, createWorkspaceOnPlan } from '#lib/features/workspace/api.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -21,8 +27,9 @@
 	import { createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * A new workspace: its name and, where the server has plans, the plan it starts on. A paid
-	 * plan is paid first, so its button leads to the payment and says so.
+	 * A new workspace: its name and, where the server has plans, the plan it starts on and the
+	 * currency it pays in (proposed from where the browser is: Rupiah in Indonesia, US dollars
+	 * elsewhere). A paid plan is paid first, so its button leads to the payment and says so.
 	 */
 	const shell = useShell();
 	const plans = createQuery(() => plansQuery());
@@ -34,7 +41,10 @@
 	$effect(() => {
 		plan ??= choices[0]?.plan;
 	});
-	const paid = $derived((choices.find((choice) => choice.plan === plan)?.price_idr ?? 0) > 0);
+	let currency = $state<Currency>(proposedCurrency());
+	const paid = $derived(
+		(choices.find((choice) => choice.plan === plan)?.prices[currency] ?? 0) > 0
+	);
 
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
@@ -44,7 +54,9 @@
 		if (!form.setFields(name.trim() ? {} : { name: m.field_required() })) return;
 		await form.run(async () => {
 			const workspace = (
-				plan ? await createWorkspaceOnPlan(name.trim(), plan) : await createWorkspace(name.trim())
+				plan
+					? await createWorkspaceOnPlan(name.trim(), plan, currency)
+					: await createWorkspace(name.trim())
 			) as Workspace;
 			queryClient.setQueryData<MeResponse>(keys.me, (me) =>
 				me ? { ...me, workspaces: [...me.workspaces, workspace] } : me
@@ -87,7 +99,10 @@
 		</Card>
 		{#if choices.length > 0}
 			<Card title={m.workspace_new_plan()}>
-				<PlanCards plans={choices} bind:value={plan} />
+				{#snippet actions()}
+					<CurrencyPicker bind:value={currency} />
+				{/snippet}
+				<PlanCards plans={choices} {currency} bind:value={plan} />
 				{#if form.fields.plan}
 					<p class="mt-3 text-sm text-danger-text">{form.fields.plan}</p>
 				{/if}

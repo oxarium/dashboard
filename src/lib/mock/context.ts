@@ -222,7 +222,9 @@ export function workspaceView(ctx: Ctx, wsId: string) {
 		slug: ws.slug,
 		role: roleIn(ctx, ws.id),
 		created_at: ws.created_at,
-		status: ctx.db.cloud?.unpaid[ws.id] ? ('pending_payment' as const) : ('active' as const)
+		status: ctx.db.cloud?.unpaid[ws.id] ? ('pending_payment' as const) : ('active' as const),
+		// platform-billing.md "Currencies": null with platform billing off.
+		currency: ctx.db.cloud ? (ws.currency ?? 'IDR') : null
 	};
 }
 

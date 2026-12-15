@@ -27,6 +27,8 @@ const SERVICE: Record<ServiceStatus, () => StatusView> = {
 	starting: () => ({ label: m.compute_status_starting(), tone: 'progress' }),
 	running: () => ({ label: m.compute_status_running(), tone: 'success' }),
 	sleeping: () => ({ label: m.compute_status_sleeping(), tone: 'idle' }),
+	// Paused by its owner or after a week without requests (Free): visits do not wake it.
+	paused: () => ({ label: m.compute_status_paused(), tone: 'idle' }),
 	scheduled: () => ({ label: m.compute_status_scheduled(), tone: 'idle' }),
 	degraded: () => ({ label: m.compute_status_degraded(), tone: 'warning' }),
 	failed: () => ({ label: m.compute_status_failed(), tone: 'danger' }),
