@@ -78,7 +78,13 @@ export const to = {
 	operators: () => resolve('/(app)/servers/operators'),
 	serversGithub: () => resolve('/(app)/servers/github'),
 	serversStatus: () => resolve('/(app)/servers/status'),
-	serversAudit: () => resolve('/(app)/servers/audit')
+	serversAudit: () => resolve('/(app)/servers/audit'),
+	// Admin console (operators): customers, money and compute across all workspaces
+	adminProjects: () => resolve('/(app)/admin/projects'),
+	adminProject: (project: string) => resolve('/(app)/admin/projects/[project]', { project }),
+	adminUsers: () => resolve('/(app)/admin/users'),
+	adminUser: (account: string) => resolve('/(app)/admin/users/[account]', { account }),
+	adminCompute: () => resolve('/(app)/admin/compute')
 };
 
 // `resolve` takes a union of per-route argument tuples; with this many routes TypeScript can no

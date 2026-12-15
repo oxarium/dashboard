@@ -81,6 +81,7 @@ import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
+import { adminConsoleRoutes } from './admin';
 
 // ------------------------------------------------------------------ routes
 
@@ -1641,6 +1642,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 
 	// ------------------------------------------- compute (./compute, the iteration-4 draft)
 	...computeRoutes,
+	...adminConsoleRoutes,
 	...summaryRoutes,
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)

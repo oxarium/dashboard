@@ -1,0 +1,173 @@
+// Admin console (`/v1/admin/*`, admin.md): every workspace's projects, accounts and compute.
+// Operators only; anyone else gets 404.
+import { draftApi, unwrap } from '#lib/api/client.js';
+import { addErrorCopy } from '#lib/api/errors.js';
+import { queryClient } from '#lib/api/query-client.js';
+import type { components } from '#lib/api/schema-draft.js';
+import { m } from '#lib/paraglide/messages.js';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+
+type S = components['schemas'];
+export type AdminProject = S['AdminProject'];
+export type AdminProjectDetail = S['AdminProjectDetail'];
+export type AdminAccount = S['AdminAccount'];
+export type AdminAccountDetail = S['AdminAccountDetail'];
+export type AdminCompute = S['AdminCompute'];
+
+addErrorCopy({
+	account_is_operator: m.error_account_is_operator
+});
+
+export type ProjectFilters = { q?: string; suspended?: boolean };
+export type AccountFilters = { q?: string; status?: 'active' | 'disabled'; operator?: boolean };
+export type ComputeFilters = { q?: string; kind?: 'service' | 'database'; nodeId?: string };
+
+export const adminKeys = {
+	all: ['admin'] as const,
+	projects: (f: ProjectFilters) => ['admin', 'projects', f] as const,
+	project: (id: string) => ['admin', 'project', id] as const,
+	accounts: (f: AccountFilters) => ['admin', 'accounts', f] as const,
+	account: (id: string) => ['admin', 'account', id] as const,
+	compute: (f: ComputeFilters) => ['admin', 'compute', f] as const
+};
+
+const PAGE = 50;
+const page = <T extends { next_cursor: string | null }>(last: T) => last.next_cursor ?? undefined;
+
+export const adminProjectsQuery = (f: ProjectFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.projects(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/projects', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.q ? { q: f.q } : {}),
+							...(f.suspended !== undefined ? { suspended: f.suspended } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+export const adminProjectQuery = (id: string) =>
+	queryOptions({
+		queryKey: adminKeys.project(id),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/admin/projects/{project_id}', { params: { path: { project_id: id } } })
+			)
+	});
+
+export const adminAccountsQuery = (f: AccountFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.accounts(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/accounts', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.q ? { q: f.q } : {}),
+							...(f.status ? { status: f.status } : {}),
+							...(f.operator !== undefined ? { operator: f.operator } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+export const adminAccountQuery = (id: string) =>
+	queryOptions({
+		queryKey: adminKeys.account(id),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/admin/accounts/{account_id}', { params: { path: { account_id: id } } })
+			)
+	});
+
+export const adminComputeQuery = (f: ComputeFilters) =>
+	infiniteQueryOptions({
+		queryKey: adminKeys.compute(f),
+		queryFn: ({ pageParam }) =>
+			unwrap(
+				draftApi.GET('/v1/admin/compute', {
+					params: {
+						query: {
+							limit: PAGE,
+							...(f.q ? { q: f.q } : {}),
+							...(f.kind ? { kind: f.kind } : {}),
+							...(f.nodeId ? { node_id: f.nodeId } : {}),
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
+				})
+			),
+		initialPageParam: '',
+		getNextPageParam: page
+	});
+
+/** After a change: the item's own page gets the answer, the lists load again. */
+function changed<T extends { id: string }>(key: readonly unknown[], item: T): T {
+	queryClient.setQueryData(key, (current: T | undefined) =>
+		current ? { ...current, ...item } : current
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+	return item;
+}
+
+export async function suspendProject(project: AdminProject, reason: string): Promise<AdminProject> {
+	const done = await unwrap(
+		draftApi.POST('/v1/admin/projects/{project_id}/suspend', {
+			params: { path: { project_id: project.id } },
+			body: { confirm_name: project.ref, reason }
+		})
+	);
+	return changed(adminKeys.project(project.id), done);
+}
+
+export async function resumeProject(project: AdminProject, reason: string): Promise<AdminProject> {
+	const done = await unwrap(
+		draftApi.POST('/v1/admin/projects/{project_id}/resume', {
+			params: { path: { project_id: project.id } },
+			body: { reason }
+		})
+	);
+	return changed(adminKeys.project(project.id), done);
+}
+
+export async function disableAccount(account: AdminAccount, reason: string): Promise<AdminAccount> {
+	const done = await unwrap(
+		draftApi.POST('/v1/admin/accounts/{account_id}/disable', {
+			params: { path: { account_id: account.id } },
+			body: { confirm_name: account.email, reason }
+		})
+	);
+	return changed(adminKeys.account(account.id), done);
+}
+
+export async function enableAccount(account: AdminAccount, reason: string): Promise<AdminAccount> {
+	const done = await unwrap(
+		draftApi.POST('/v1/admin/accounts/{account_id}/enable', {
+			params: { path: { account_id: account.id } },
+			body: { reason }
+		})
+	);
+	return changed(adminKeys.account(account.id), done);
+}
+
+export async function signOutAccount(account: AdminAccount): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/admin/accounts/{account_id}/sign-out', {
+			params: { path: { account_id: account.id } }
+		})
+	);
+	void queryClient.invalidateQueries({ queryKey: adminKeys.account(account.id) });
+}

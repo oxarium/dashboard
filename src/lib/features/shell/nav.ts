@@ -408,17 +408,42 @@ export function projectNav(shell: Shell): NavItem[] {
 	];
 }
 
-/** Sections of the Servers area, for the sidebar and the command palette. */
+/**
+ * The admin console (operators, admin.md): every customer, then the infrastructure, then the
+ * console's own settings. For the sidebar and the command palette.
+ */
 export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
 		{
+			id: 'admin-projects',
+			icon: 'folders',
+			group: m.nav_group_customers(),
+			label: m.nav_projects(),
+			href: to.adminProjects(),
+			key: 'r'
+		},
+		{
+			id: 'admin-users',
+			icon: 'users-round',
+			label: m.admin_users(),
+			href: to.adminUsers(),
+			key: 'u'
+		},
+		{
 			id: 'servers-overview',
 			icon: 'house',
-			group: m.nav_group_fleet(),
+			group: m.nav_group_infrastructure(),
 			label: m.nav_overview(),
 			href: to.servers(),
 			exact: true,
 			key: 'o'
+		},
+		{
+			id: 'admin-compute',
+			icon: 'box',
+			label: m.nav_compute(),
+			href: to.adminCompute(),
+			key: 'c'
 		},
 		{ id: 'servers-nodes', label: m.nav_nodes(), href: to.nodes(), key: 'n', icon: 'server' },
 		{
@@ -440,9 +465,16 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 				]
 			: []),
 		{
+			id: 'servers-status',
+			icon: 'activity',
+			label: m.nav_status(),
+			href: to.serversStatus(),
+			key: 's'
+		},
+		{
 			id: 'servers-operators',
 			icon: 'shield-check',
-			group: m.nav_group_platform(),
+			group: m.nav_group_settings(),
 			label: m.nav_operators(),
 			href: to.operators(),
 			key: 'p'
@@ -458,13 +490,6 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 					}
 				]
 			: []),
-		{
-			id: 'servers-status',
-			icon: 'activity',
-			label: m.nav_status(),
-			href: to.serversStatus(),
-			key: 's'
-		},
 		{
 			id: 'servers-audit',
 			icon: 'scroll-text',
@@ -509,6 +534,9 @@ export function isActive(pathname: string, href: string, exact = false): boolean
 	return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** The admin console's own pages (the servers' pages are part of it too). */
+const ADMIN = '/admin';
+
 /** The list the sidebar shows for where you are, and under which name. */
 export type Place = {
 	label: string;
@@ -524,10 +552,10 @@ export type Place = {
 export function placeNav(shell: Shell, pathname: string): Place | null {
 	if (shell.project && shell.workspace)
 		return { label: m.nav_project_label(), items: projectNav(shell) };
-	if (shell.operator && isActive(pathname, to.servers()))
+	if (shell.operator && (isActive(pathname, to.servers()) || isActive(pathname, ADMIN)))
 		return {
-			label: m.nav_servers_label(),
-			place: { label: m.nav_servers(), href: to.servers() },
+			label: m.nav_admin_label(),
+			place: { label: m.nav_admin(), href: to.adminProjects() },
 			items: serversNav(shell)
 		};
 	if (isActive(pathname, to.account()))
