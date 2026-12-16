@@ -59,6 +59,19 @@
 	});
 
 	/** A number of the summary as the vital line writes one: the figure, then its word. */
+	/** How a figure reads in the line under the greeting, where the window is said once. */
+	const inLine = (figure: Figure): { value: string; word: string } =>
+		figure.of === 'revenue'
+			? { value: compactMoney(figure.value, figure.currency), word: '' }
+			: {
+					value: formatNumber(figure.value),
+					word:
+						figure.of === 'users'
+							? said(figure).word
+							: figure.value === 1
+								? m.overview_line_visitor()
+								: m.overview_line_visitors()
+				};
 	const said = (figure: Figure): { value: string; word: string } =>
 		figure.of === 'revenue'
 			? { value: compactMoney(figure.value, figure.currency), word: m.vital_revenue() }
@@ -94,12 +107,19 @@
 	// The line under the greeting: the workspace's numbers, each leading to its page.
 	const facts = $derived.by(() => {
 		const s = summary.data;
-		const items: { id: string; value: string; word: string; href?: ResolvedPathname }[] = [];
+		const items: {
+			id: string;
+			windowed: boolean;
+			value: string;
+			word: string;
+			href?: ResolvedPathname;
+		}[] = [];
 		if (!s) return items;
 		for (const figure of workspaceFigures(s))
 			items.push({
 				id: figure.of === 'revenue' ? `revenue-${figure.currency}` : figure.of,
-				...said(figure),
+				windowed: figure.of !== 'users',
+				...inLine(figure),
 				href: leadsTo(figure)
 			});
 		return items;
@@ -138,14 +158,19 @@
 	const activityOn = $derived(shell.has('analytics') || shell.has('auth') || shell.has('billing'));
 	const week = createQuery(() => ({ ...summaryQuery(ws.id, '7d'), enabled: activityOn }));
 	const usage = createQuery(() => ({ ...usageQuery(ws.id, wibMonth()), enabled: planned }));
-	const ready = $derived(
-		!summary.isPending &&
-			!plan.isPending &&
-			(!shell.has('projects') || !projects.isPending) &&
-			(!(shell.has('approvals') && admin) || !approvals.isPending) &&
-			(!activityOn || !week.isPending) &&
-			(!planned || !usage.isPending)
+	// Waits only for what is being fetched: a query that is off, or that failed, never holds it.
+	// Usage starts once the plan is known, so a known plan waits for its usage too.
+	const settled = $derived(
+		![summary, plan, projects, approvals, week, usage].some((query) => query.isLoading) &&
+			!(planned && usage.isPending)
 	);
+	// Once shown, the region stays: a query with no answer yet that is asked again counts as
+	// loading, and hiding the region would unmount the cards that asked, so they would ask again.
+	let shownFor = $state<string | null>(null);
+	$effect.pre(() => {
+		if (settled) shownFor = ws.id;
+	});
+	const ready = $derived(settled || shownFor === ws.id);
 
 	// Greeted by name, in the part of the day of the person's own clock.
 	const GREETING = {
@@ -159,11 +184,14 @@
 			name: firstName(shell.account.name)
 		})
 	);
-	/** The facts as one sentence: "87 users, Rp 9m in 30 days and 17,004 visitors in 30 days". */
+	// The line reads "87 users. Rp 9m and 17,004 visitors in 30 days.": users are counted over
+	// all time, the rest over the window, which is said once.
+	const standing = $derived(facts.filter((fact) => !fact.windowed));
+	const windowed = $derived(facts.filter((fact) => fact.windowed));
 	const joints = $derived.by(() => {
-		if (facts.length < 2) return [] as string[];
+		if (windowed.length < 2) return [] as string[];
 		const parts = new Intl.ListFormat(getLocale(), { type: 'conjunction' }).formatToParts(
-			facts.map((_, i) => `\u0000${i}`)
+			windowed.map((_, i) => `\u0000${i}`)
 		);
 		// The literal after each element (", ", " and "), indexed by the element before it.
 		const after: string[] = [];
@@ -241,7 +269,7 @@
 		class="mt-3 min-h-12 text-[15px] leading-6 text-gray-11 sm:min-h-6"
 		data-testid="overview-line"
 	>
-		{#each facts as fact, i (fact.id)}
+		{#snippet figureLink(fact: (typeof facts)[number])}
 			<svelte:element
 				this={fact.href ? 'a' : 'span'}
 				href={fact.href}
@@ -252,10 +280,20 @@
 						'underline decoration-gray-8 decoration-dotted underline-offset-4 outline-none hover:decoration-current hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring'
 				)}
 			>
-				<span class="font-medium text-foreground">{fact.value}</span>
-				{fact.word}
-			</svelte:element>{joints[i] ?? ''}
-		{/each}
+				<span class="font-medium text-foreground">{fact.value}</span>{#if fact.word}
+					{fact.word}{/if}
+			</svelte:element>
+		{/snippet}
+		{#each standing as fact (fact.id)}{@render figureLink(fact)}{windowed.length
+				? '. '
+				: '.'}{/each}
+		{#each windowed as fact, i (fact.id)}{@render figureLink(fact)}{joints[i] ?? ''}{/each}
+		{#if windowed.length}{` ${m.overview_line_window()}.`}{/if}
+		{#if summary.data && facts.length === 0}
+			<span data-testid="overview-line-empty">
+				{summary.data.projects > 0 ? m.overview_line_unseen() : m.overview_line_idle()}
+			</span>
+		{/if}
 		{#if behind}
 			<!-- Revenue that is behind says its age; one that keeps up says nothing. -->
 			<span class="ml-2" data-testid="numbers-as-of" data-tooltip={dateTime(behind)}>

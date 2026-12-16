@@ -3068,5 +3068,12 @@
 	"activity_vs_up": "Naik {percent} dari minggu lalu",
 	"activity_vs_down": "Turun {percent} dari minggu lalu",
 	"activity_vs_same": "Sama dengan minggu lalu",
-	"activity_vs_new": "Baru minggu ini"
+	"activity_vs_new": "Baru minggu ini",
+	"nav_group_workspace": "Workspace",
+	"nav_group_project": "Project",
+	"overview_line_visitors": "pengunjung",
+	"overview_line_visitor": "pengunjung",
+	"overview_line_window": "dalam 30 hari",
+	"overview_line_idle": "Belum ada yang berjalan.",
+	"overview_line_unseen": "Belum ada pengguna atau pengunjung."
 }

@@ -56,11 +56,15 @@ for (const locale of ['en', 'id'] as const) {
 		await expect(users).toHaveAttribute('href', /\/w\/acme\/sign-in$/);
 
 		const revenue = page.locator(`[data-fact="revenue-${summary.revenue![0]!.currency}"]`);
-		await expect(revenue).toContainText(w.vital_revenue!);
+		await expect(revenue).toBeVisible();
 		await expect(revenue).toHaveAttribute('href', /\/w\/acme\/billing$/);
 
 		const visitors = page.locator('[data-fact="visitors"]');
-		await expect(visitors).toContainText(w.stat_visitors!);
+		await expect(visitors).toContainText(w.overview_line_visitors!);
+		// Revenue and visitors share one window, said once at the end of the line.
+		const line = page.getByTestId('overview-line');
+		await expect(line).toContainText(`${w.overview_line_window!}.`);
+		expect((await line.textContent())!.split(w.overview_line_window!).length).toBe(2);
 		expect(digits(await visitors.locator('span').textContent())).toBe(
 			String(summary.traffic!.visitors)
 		);

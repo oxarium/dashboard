@@ -3068,5 +3068,12 @@
 	"activity_vs_up": "Up {percent} vs last week",
 	"activity_vs_down": "Down {percent} vs last week",
 	"activity_vs_same": "Same as last week",
-	"activity_vs_new": "New this week"
+	"activity_vs_new": "New this week",
+	"nav_group_workspace": "Workspace",
+	"nav_group_project": "Project",
+	"overview_line_visitors": "visitors",
+	"overview_line_visitor": "visitor",
+	"overview_line_window": "in 30 days",
+	"overview_line_idle": "Nothing running yet.",
+	"overview_line_unseen": "No users or visitors yet."
 }

@@ -74,7 +74,7 @@
 		<span class="text-[13px] text-gray-11">{m.activity_period()}</span>
 	</header>
 	{#if week.isPending}
-		<div class="grid gap-4 border-t border-line p-5 sm:grid-cols-4" aria-busy="true">
+		<div class="grid grid-cols-2 gap-4 border-t border-line p-5 lg:grid-cols-4" aria-busy="true">
 			<Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton
 				class="h-16"
 			/>
@@ -87,12 +87,12 @@
 		<p class="border-t border-line px-5 py-6 text-sm text-gray-11 sm:px-6">{m.activity_none()}</p>
 	{:else}
 		<dl
-			class="grid border-t border-line sm:grid-cols-2 lg:grid-cols-4 [&>div]:border-line max-sm:[&>div+div]:border-t lg:[&>div+div]:border-l sm:max-lg:[&>div:nth-child(2n)]:border-l sm:max-lg:[&>div:nth-child(n+3)]:border-t"
+			class="grid grid-cols-2 border-t border-line lg:grid-cols-4 [&>div]:border-line lg:[&>div+div]:border-l max-lg:[&>div:nth-child(2n)]:border-l max-lg:[&>div:nth-child(n+3)]:border-t"
 		>
 			{#each cells as cell (cell.id)}
-				<div class="grid content-start gap-1 px-5 py-4 sm:px-6" data-cell={cell.id}>
+				<div class="grid min-w-0 content-start gap-1 px-5 py-4 sm:px-6" data-cell={cell.id}>
 					<dt class="text-[13px] text-gray-11">{cell.label}</dt>
-					<dd class="font-display text-stat tabular-nums">{cell.value}</dd>
+					<dd class="font-display text-stat wrap-anywhere tabular-nums">{cell.value}</dd>
 					{#if cell.vs}
 						<dd class="text-[13px] text-gray-11">{cell.vs}</dd>
 					{/if}

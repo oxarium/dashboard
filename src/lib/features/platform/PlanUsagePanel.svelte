@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { planQuery, usageQuery, wibMonth } from './api.js';
+	import { CLOUD_LIMITS } from './cloud-limits.js';
 	import { meterLabel, planName, quantityText } from './text.js';
 
 	/**
@@ -78,6 +79,17 @@
 					{m.plan_usage_over()}
 				</p>
 			{/if}
+		{:else if CLOUD_LIMITS[current]}
+			<!-- Nothing used yet: what the plan keeps of a database, from the plan table. -->
+			{@const limits = CLOUD_LIMITS[current]!}
+			<ul class="grid gap-1.5 text-[13px] text-gray-11" data-testid="plan-includes">
+				<li>
+					{limits.pitrDays === 1
+						? m.plan_fact_pitr_one()
+						: m.plan_fact_pitr_many({ days: limits.pitrDays })}
+				</li>
+				<li>{m.plan_fact_backups({ days: limits.backupDays })}</li>
+			</ul>
 		{/if}
 	</Card>
 {/if}
