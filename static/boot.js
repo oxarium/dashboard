@@ -1,7 +1,9 @@
-// Runs before first paint. Reads only the two non-sensitive preferences kept in localStorage.
+// Runs before first paint. Reads only non-sensitive preferences kept in localStorage: the theme,
+// the language and a hidden sidebar.
 (function () {
 	var root = document.documentElement;
 	try {
+		if (localStorage.getItem('sidebar') === 'closed') root.dataset.sidebar = 'closed';
 		var theme = localStorage.getItem('theme');
 		var dark =
 			theme === 'dark' ||

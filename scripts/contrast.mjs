@@ -8,7 +8,8 @@ const css = await readFile(new URL('../src/routes/layout.css', import.meta.url),
 /** Every block of a selector, merged (the generated palette, then the roles that name it). */
 function block(selector) {
 	const tokens = {};
-	const pattern = new RegExp(`^${selector.replace('.', '\\.')} \\{\\n([\\s\\S]*?)\\n\\}`, 'gm');
+	const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const pattern = new RegExp(`^${escaped} \\{\\n([\\s\\S]*?)\\n\\}`, 'gm');
 	for (const [, body] of css.matchAll(pattern))
 		for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
 	return tokens;
@@ -79,15 +80,19 @@ const PAIRS = [
 	['--moss', '--sheet', 3],
 	['--amber', '--sheet', 3],
 	['--red', '--sheet', 3],
-	// Blue: links and the selected item, on every ground they sit on.
+	// The brand colour: links and the selected item, on every ground they sit on.
 	['--accent-text', '--sheet', 4.5],
 	['--accent-text', '--gray-2', 4.5],
 	['--accent-text', '--gray-3', 4.5],
 	['--gray-12', '--accent-subtle', 4.5],
 	['--gray-11', '--accent-subtle', 4.5],
-	['--blue', '--paper', 3],
-	['--blue', '--sheet', 3],
-	['--accent-9', '--paper', 3],
+	['--brand', '--paper', 3],
+	['--brand', '--sheet', 3],
+	['--brand', '--paper-deep', 3],
+	['--accent-text', '--paper-deep', 4.5],
+	['--gray-11', '--paper-deep', 4.5],
+	['--gray-12', '--paper-deep', 4.5],
+	['--primary-foreground', '--accent-9', 4.5],
 	// Identity hues: a monogram's letter on its own tint, an icon on the ground.
 	['--id-sea-text', '--id-sea-subtle', 4.5],
 	['--id-sea-text', '--paper', 4.5],
@@ -117,11 +122,11 @@ for (const [name, tokens] of [
 		if (!ok) failed += 1;
 		if (!ok || process.argv.includes('--all'))
 			console.log(
-				`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(5)} ${fg} on ${bg}: ${value.toFixed(2)} (min ${min})`
+				`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(10)} ${fg} on ${bg}: ${value.toFixed(2)} (min ${min})`
 			);
 	}
 }
 console.log(
-	failed ? `${failed} pair(s) below the minimum` : `contrast: ${PAIRS.length * 2} pairs pass`
+	failed ? `${failed} pair(s) below the minimum` : `contrast: ${PAIRS.length * 4} pairs pass`
 );
 process.exit(failed ? 1 : 0);

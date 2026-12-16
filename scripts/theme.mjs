@@ -2,22 +2,25 @@
 //   node scripts/theme.mjs          rewrite the block
 //   node scripts/theme.mjs --check  fail when the block is out of date
 //
-// Inputs: the base pair (paper and ink), the three state colours, the brand blue, the identity
-// hues, and the contrast of the dark theme. Everything else is a step between paper and ink in
-// OKLCH, so light and dark hold the same roles: dark swaps the two ends (ink becomes the ground,
-// paper the text) and mirrors every lightness in between.
+// Inputs: the base pair (paper and ink), the three state colours, the brand colour (the warm
+// terracotta the owner chose on 2026-12-16), the identity hues, and the contrast of the dark
+// theme. Everything else is a step between paper and ink in OKLCH, so light and dark hold the
+// same roles: dark swaps the two ends (ink becomes the ground, paper the text) and mirrors every
+// lightness in between.
 //
-// One colour, one meaning (contract/docs/design/DIRECTION.md, v3): blue is what can be pressed
-// or is selected; moss, amber and red are state; the identity hues say which thing something is
-// and never sit on a control.
+// One colour, one meaning (contract/docs/design/DIRECTION.md): the brand colour is what can be
+// pressed or is selected; moss, amber and red are state (red leans crimson and amber ochre, so
+// neither reads as the terracotta brand); the identity hues say which thing something is and
+// never sit on a control.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const BASE = { paper: '#f7f7f5', ink: '#1b1d21', graphite: '#6b6f76', hairline: '#e4e4e0' };
-const STATE = { moss: '#2f7a4f', amber: '#b7791f', red: '#c2412d' };
-const BRAND = { blue: '#1f4fd1' };
+// Warm paper: the page is uncoated stock, the cards on it are white sheets.
+const BASE = { paper: '#f4f1ea', ink: '#211d18', graphite: '#6d665c', hairline: '#e4ded3' };
+const STATE = { moss: '#2f7a4f', amber: '#a87414', red: '#b5263c' };
+const BRAND = '#c9542c';
 const IDENTITY = { sea: '#0b6f78', violet: '#6541c9', magenta: '#a82a70' };
 /** OKLCH lightness of the dark ground and of the dark text: their distance is the contrast. */
-const DARK = { ground: 0.275, text: 0.94 };
+const DARK = { ground: 0.245, text: 0.935 };
 
 // ---------------------------------------------------------------- colour maths (OKLab, sRGB)
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -102,12 +105,14 @@ function neutral(t, dark) {
 // Steps of the neutral ramp as positions between paper and ink (1 fill … 12 text).
 const STEPS = [0, 0.024, 0.05, 0.078, 0.108, 0.145, 0.2, 0.3, 0.47, 0.54];
 
-function theme(dark) {
+function theme(dark, brandSource = BRAND) {
 	const n = (t) => hex(neutral(t, dark));
 	const ground = n(0);
-	const sheet = dark ? n(0.045) : '#ffffff';
+	// The sidebar lies on deeper paper than the page; cards are a lighter sheet on top.
+	const deep = n(dark ? -0.03 : 0.028);
+	const sheet = dark ? n(0.05) : '#fffefc';
 	const ramp = STEPS.map(n);
-	const fills = [ground, sheet, ramp[1], ramp[2]];
+	const fills = [ground, deep, sheet, ramp[1], ramp[2]];
 	const text = n(1);
 	// Secondary text: graphite in its own hue, moved only as far as it takes to read on a hover fill.
 	const g = lab(BASE.graphite);
@@ -143,21 +148,16 @@ function theme(dark) {
 	// A solid red button carries white text in both themes, and still stands out from the ground.
 	let button = lab(STATE.red);
 	if (dark) {
-		for (let i = 0; i < 100 && ratio(hex(button), ground) < 3.05; i++)
+		// It stands off the page and off a card (the lighter of the two grounds in dark).
+		for (
+			let i = 0;
+			i < 100 && Math.min(ratio(hex(button), ground), ratio(hex(button), sheet)) < 3.05;
+			i++
+		)
 			button = withL(button, button[0] + 0.004);
 		if (ratio('#ffffff', hex(button)) < 4.5) throw new Error('no red for the solid button');
 	}
 
-	// The solid blue button carries white text in both themes, hovered too.
-	const blue = state(BRAND.blue);
-	let fill = lab(BRAND.blue);
-	if (dark) {
-		// 3:1 against the ground. On a dark sheet it reaches 2.8:1: with white text at 4.5:1 no blue
-		// can do both, and the label, not the edge, is what says it is a button.
-		for (let i = 0; i < 100 && ratio(hex(fill), ground) < 3.05; i++)
-			fill = withL(fill, fill[0] + 0.004);
-		if (ratio('#ffffff', hex(fill)) < 4.5) throw new Error('no blue for the solid button');
-	}
 	const identity = Object.fromEntries(
 		Object.entries(IDENTITY).flatMap(([name, source]) => {
 			const hue = state(source);
@@ -171,6 +171,7 @@ function theme(dark) {
 
 	return {
 		paper: ground,
+		'paper-deep': deep,
 		sheet,
 		ink: text,
 		graphite,
@@ -201,13 +202,37 @@ function theme(dark) {
 		'red-text': red.text,
 		'red-subtle': red.subtle,
 		'red-button': hex(button),
-		blue: blue.solid,
-		'blue-text': blue.text,
-		'blue-subtle': blue.subtle,
-		'blue-line': blue.line,
-		'blue-button': hex(fill),
-		'blue-button-hover': hex(withL(fill, fill[0] - 0.05)),
+		...brand(brandSource, dark, state, ground),
 		...identity
+	};
+}
+
+/**
+ * The brand colour's roles. `brand` marks (focus ring, a chart's first series, the current tab's
+ * line), `brand-text` reads on every ground, `brand-subtle` tints the selected, and the solid
+ * button carries white text, hovered too. Dark lifts the fill until it stands off the ground,
+ * as far as white text still reads on it.
+ */
+function brand(source, dark, state, ground) {
+	const hue = state(source);
+	let fill = lab(source);
+	for (let i = 0; i < 100 && ratio('#ffffff', hex(fill)) < 4.5; i++)
+		fill = withL(fill, fill[0] - 0.004);
+	if (dark) {
+		for (let i = 0; i < 100 && ratio(hex(fill), ground) < 3.05; i++) {
+			const next = withL(fill, fill[0] + 0.004);
+			if (ratio('#ffffff', hex(next)) < 4.5) break;
+			fill = next;
+		}
+	}
+	if (ratio('#ffffff', hex(fill)) < 4.5) throw new Error(`no solid button for ${source}`);
+	return {
+		brand: hue.solid,
+		'brand-text': hue.text,
+		'brand-subtle': hue.subtle,
+		'brand-line': hue.line,
+		'brand-button': hex(fill),
+		'brand-button-hover': hex(withL(fill, fill[0] - 0.05))
 	};
 }
 
@@ -215,7 +240,9 @@ function block(selector, tokens, scheme) {
 	const lines = Object.entries(tokens).map(([name, value]) => `\t--${name}: ${value};`);
 	return `${selector} {\n\tcolor-scheme: ${scheme};\n${lines.join('\n')}\n}`;
 }
-const generated = `${block(':root', theme(false), 'light')}\n${block('.dark', theme(true), 'dark')}`;
+const generated = [block(':root', theme(false), 'light'), block('.dark', theme(true), 'dark')].join(
+	'\n'
+);
 
 const file = new URL('../src/routes/layout.css', import.meta.url);
 const css = await readFile(file, 'utf8');

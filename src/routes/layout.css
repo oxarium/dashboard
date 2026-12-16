@@ -31,6 +31,24 @@
 	descent-override: 21.14%;
 	line-gap-override: 0%;
 }
+/* The display voice: greetings and the numbers that stand alone. Source Serif 4 (OFL), latin. */
+@font-face {
+	font-family: 'Source Serif 4';
+	src: url('/fonts/source-serif-4-400-latin.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+/* Measured against Source Serif 4 (width of a mixed Indonesian and English line, ascent and
+   descent), so the swap does not move the greeting. */
+@font-face {
+	font-family: 'Source Serif Fallback';
+	src: local('Times New Roman'), local('Liberation Serif'), local('Tinos');
+	size-adjust: 112.4%;
+	ascent-override: 92.5%;
+	descent-override: 30.2%;
+	line-gap-override: 0%;
+}
 @font-face {
 	font-family: 'JetBrains Mono';
 	src: url('/fonts/jetbrains-mono-wght-400-600-latin.woff2') format('woff2');
@@ -40,112 +58,115 @@
 }
 
 /* ------------------------------------------------------------------ tokens
-   Ink on paper. Colour carries state and nothing else: moss is alive, amber waits for you, red
-   is broken, asleep has none. So a calm screen is grey, and anything coloured is worth a look.
-   There is no brand colour: the primary button is solid ink, a link is underlined ink.
-   Three surfaces (sidebar, page, inspector) lie on the same paper, apart by a hairline. Only
-   what floats above them (a menu, a dialog) is a sheet with a shadow.
-   Type: Plus Jakarta Sans for what is read, JetBrains Mono only for what is copied or typed.
+   Warm paper with a faint grain; white sheets (cards) on it, with a soft edge and a soft shadow.
+   The sidebar lies on deeper paper, the page is a panel of lighter paper beside it.
+   The brand colour marks what you can press and what is selected (filled buttons, the open
+   place, links, focus). State keeps its own colours, always with a word: moss is alive, amber
+   waits for you, red is broken, asleep has none.
+   Type: Plus Jakarta Sans for what is read, Source Serif 4 for a greeting or a number that
+   stands alone, JetBrains Mono only for what is copied or typed.
    The colours below are generated (scripts/theme.mjs) and checked against WCAG 2.1 AA
    (scripts/contrast.mjs: text >= 4.5:1, control borders, focus rings and dots >= 3:1). */
 /* theme:start (node scripts/theme.mjs) */
 :root {
 	color-scheme: light;
-	--paper: #f7f7f5;
-	--sheet: #ffffff;
-	--ink: #1b1d21;
-	--graphite: #666a71;
-	--hairline: #e4e4e0;
-	--gray-1: #f7f7f5;
-	--gray-2: #f1f1ef;
-	--gray-3: #eaebe9;
-	--gray-4: #e3e4e2;
-	--gray-5: #dcdcdb;
-	--gray-6: #d3d3d3;
-	--gray-7: #c6c6c6;
-	--gray-8: #aeafaf;
-	--gray-9: #878889;
-	--gray-10: #77787a;
+	--paper: #f4f1ea;
+	--paper-deep: #edeae3;
+	--sheet: #fffefc;
+	--ink: #211d18;
+	--graphite: #6d665c;
+	--hairline: #e4ded3;
+	--gray-1: #f4f1ea;
+	--gray-2: #eeebe4;
+	--gray-3: #e8e5de;
+	--gray-4: #e1ded7;
+	--gray-5: #dad7d0;
+	--gray-6: #d2cec8;
+	--gray-7: #c5c2bb;
+	--gray-8: #aeaba4;
+	--gray-9: #89857f;
+	--gray-10: #7a7670;
 	--gray-11: var(--graphite);
 	--gray-12: var(--ink);
-	--line-strong: #d2d3d2;
-	--control: #8e8f90;
-	--ink-hover: #313336;
+	--line-strong: #d1cec7;
+	--control: #8f8b85;
+	--ink-hover: #36322d;
 	--moss: #2f7a4f;
-	--moss-text: #2b764c;
-	--moss-subtle: #e6ece6;
-	--amber: #b7791f;
-	--amber-text: #945f06;
-	--amber-subtle: #f1eae1;
-	--amber-line: #e0c7a9;
-	--red: #c2412d;
-	--red-text: #bc3c28;
-	--red-subtle: #f5e7e3;
-	--red-button: #c2412d;
-	--blue: #1f4fd1;
-	--blue-text: #1f4fd1;
-	--blue-subtle: #e5eaf4;
-	--blue-line: #a1baed;
-	--blue-button: #1f4fd1;
-	--blue-button-hover: #123ec0;
+	--moss-text: #287449;
+	--moss-subtle: #e3e7dc;
+	--amber: #a87414;
+	--amber-text: #8b5e02;
+	--amber-subtle: #ede5d7;
+	--amber-line: #d8c1a0;
+	--red: #b5263c;
+	--red-text: #b5263c;
+	--red-subtle: #f2e3dc;
+	--red-button: #b5263c;
+	--brand: #c9542c;
+	--brand-text: #b44116;
+	--brand-subtle: #f2e3d9;
+	--brand-line: #e9b7a3;
+	--brand-button: #c65129;
+	--brand-button-hover: #b54216;
 	--id-sea: #0b6f78;
 	--id-sea-text: #0b6f78;
-	--id-sea-subtle: #e5ebea;
+	--id-sea-subtle: #e4e7e1;
 	--id-violet: #6541c9;
 	--id-violet-text: #6541c9;
-	--id-violet-subtle: #eae9f3;
+	--id-violet-subtle: #e8e4e9;
 	--id-magenta: #a82a70;
 	--id-magenta-text: #a82a70;
-	--id-magenta-subtle: #f3e7ea;
+	--id-magenta-subtle: #f0e3e0;
 }
 .dark {
 	color-scheme: dark;
-	--paper: #26282c;
-	--sheet: #2d2f33;
-	--ink: #ebebe9;
-	--graphite: #93979e;
-	--hairline: #323538;
-	--gray-1: #26282c;
-	--gray-2: #292c30;
-	--gray-3: #2e3034;
-	--gray-4: #333539;
-	--gray-5: #383a3e;
-	--gray-6: #3e4044;
-	--gray-7: #484a4d;
-	--gray-8: #5a5c5f;
-	--gray-9: #7b7d7e;
-	--gray-10: #898a8c;
+	--paper: #24201b;
+	--paper-deep: #1f1b16;
+	--sheet: #2c2823;
+	--ink: #ece9e2;
+	--graphite: #9b9489;
+	--hairline: #312d27;
+	--gray-1: #24201b;
+	--gray-2: #28241f;
+	--gray-3: #2c2823;
+	--gray-4: #312d27;
+	--gray-5: #36322d;
+	--gray-6: #3d3933;
+	--gray-7: #47423d;
+	--gray-8: #59554f;
+	--gray-9: #7a7770;
+	--gray-10: #89857f;
 	--gray-11: var(--graphite);
 	--gray-12: var(--ink);
-	--line-strong: #3f4144;
-	--control: #77797b;
-	--ink-hover: #d5d5d4;
+	--line-strong: #3d3933;
+	--control: #75716b;
+	--ink-hover: #d6d3cc;
 	--moss: #78b58d;
 	--moss-text: #78b58d;
-	--moss-subtle: #2b3132;
-	--amber: #cf9956;
-	--amber-text: #cf9956;
-	--amber-subtle: #302f30;
-	--amber-line: #685540;
-	--red: #f17f6b;
-	--red-text: #f17f6b;
-	--red-subtle: #332e31;
-	--red-button: #c84632;
-	--blue: #77a2fe;
-	--blue-text: #77a2fe;
-	--blue-subtle: #2b303b;
-	--blue-line: #425885;
-	--blue-button: #3569ed;
-	--blue-button-hover: #2759db;
+	--moss-subtle: #2e2f27;
+	--amber: #c99c57;
+	--amber-text: #c99c57;
+	--amber-subtle: #352d22;
+	--amber-line: #645034;
+	--red: #f4797f;
+	--red-text: #f4797f;
+	--red-subtle: #3a2a26;
+	--red-button: #cd3f4f;
+	--brand: #eb8463;
+	--brand-text: #eb8463;
+	--brand-subtle: #392b23;
+	--brand-line: #714838;
+	--brand-button: #c65129;
+	--brand-button-hover: #b54216;
 	--id-sea: #6eb2b9;
 	--id-sea-text: #6eb2b9;
-	--id-sea-subtle: #2b3035;
+	--id-sea-subtle: #2d2f2b;
 	--id-violet: #a392fd;
 	--id-violet-text: #a392fd;
-	--id-violet-subtle: #2e2f3a;
+	--id-violet-subtle: #312c32;
 	--id-magenta: #e97aaf;
 	--id-magenta-text: #e97aaf;
-	--id-magenta-subtle: #332e35;
+	--id-magenta-subtle: #392a2a;
 }
 /* theme:end */
 
@@ -153,15 +174,18 @@
 :root {
 	--canvas: var(--paper);
 	--surface: var(--paper);
+	/* The paper's grain: a tile of noise, a few percent of ink. */
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 	--line: var(--hairline);
 	--placeholder: var(--graphite);
 
-	/* Blue: what can be pressed, and what is selected. */
-	--accent-9: var(--blue-button);
-	--accent-10: var(--blue-button-hover);
-	--accent-text: var(--blue-text);
-	--accent-subtle: var(--blue-subtle);
-	--accent-line: var(--blue-line);
+	/* The brand colour (warm terracotta): what can be pressed, and what is selected. One variable
+	   family, so it changes in one place (scripts/theme.mjs). */
+	--accent-9: var(--brand-button);
+	--accent-10: var(--brand-button-hover);
+	--accent-text: var(--brand-text);
+	--accent-subtle: var(--brand-subtle);
+	--accent-line: var(--brand-line);
 
 	--danger: var(--red-button);
 	--danger-text: var(--red-text);
@@ -174,16 +198,16 @@
 	--warning-line: var(--amber-line);
 	--warning-solid: var(--amber);
 
-	/* Charts: the first series in blue, the next in the identity hues. */
-	--chart-1: var(--blue);
+	/* Charts: the first series in the brand colour, the next in the identity hues. */
+	--chart-1: var(--brand);
 	--chart-2: var(--id-sea);
 	--chart-3: var(--id-violet);
 	--chart-4: var(--id-magenta);
 
-	/* One shadow, for what floats above the surfaces. */
-	--shade: 27 29 33;
-	--elev-xs: 0 0 #0000;
-	--elev-sm: 0 0 #0000;
+	/* A sheet lies on the paper (a soft, close shadow); what floats above lies higher. */
+	--shade: 41 33 24;
+	--elev-xs: 0 1px 1px rgb(var(--shade) / 0.03);
+	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.04), 0 2px 6px -2px rgb(var(--shade) / 0.05);
 	--elev-md: 0 2px 6px -2px rgb(var(--shade) / 0.1), 0 10px 24px -8px rgb(var(--shade) / 0.16);
 	--elev-lg: var(--elev-md);
 	--elev-xl: 0 4px 10px -4px rgb(var(--shade) / 0.12), 0 24px 48px -16px rgb(var(--shade) / 0.24);
@@ -193,9 +217,9 @@
 	--foreground: var(--ink);
 	--popover: var(--sheet);
 	--popover-foreground: var(--ink);
-	--card: var(--paper);
+	--card: var(--sheet);
 	--card-foreground: var(--ink);
-	--primary: var(--blue-button);
+	--primary: var(--brand-button);
 	--primary-foreground: #ffffff;
 	--secondary: var(--gray-3);
 	--secondary-foreground: var(--ink);
@@ -206,10 +230,13 @@
 	--destructive: var(--red-button);
 	--border: var(--hairline);
 	--input: var(--control);
-	--ring: var(--blue);
+	--ring: var(--brand);
 }
 .dark {
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.9 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 	--shade: 0 0 0;
+	--elev-xs: 0 1px 1px rgb(var(--shade) / 0.2);
+	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.25), 0 2px 8px -2px rgb(var(--shade) / 0.3);
 	--elev-md: 0 2px 6px -2px rgb(var(--shade) / 0.4), 0 10px 24px -8px rgb(var(--shade) / 0.5);
 	--elev-xl: 0 4px 10px -4px rgb(var(--shade) / 0.45), 0 24px 48px -16px rgb(var(--shade) / 0.6);
 }
@@ -217,6 +244,7 @@
 @theme inline {
 	--font-sans: 'Plus Jakarta Sans', 'Jakarta Fallback', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--font-display: 'Source Serif 4', 'Source Serif Fallback', ui-serif, Georgia, serif;
 
 	/* Type scale: 12 small / 13 secondary / 14 body / 16 section / 20 the vital line / 28 a title
 	   that stands alone (sign-in). Weights: 400 read, 500 what a row is about, 600 where you are. */
@@ -237,13 +265,20 @@
 	--text-3xl: 28px;
 	--text-3xl--line-height: 34px;
 	--text-3xl--letter-spacing: -0.02em;
+	/* The display steps are set in the serif: a number that stands alone, and a greeting. */
+	--text-stat: 34px;
+	--text-stat--line-height: 40px;
+	--text-stat--letter-spacing: -0.02em;
+	--text-greeting: 48px;
+	--text-greeting--line-height: 54px;
+	--text-greeting--letter-spacing: -0.025em;
 
-	/* 6 px for a control, 10 px for what floats (menu, dialog, sheet). Rows and surfaces: none. */
-	--radius-sm: 4px;
-	--radius-md: 6px;
-	--radius-lg: 6px;
-	--radius-xl: 10px;
-	--radius-2xl: 10px;
+	/* 8 px for a control, 12 px for a card, 14 px for what floats, 16 px for the page panel. */
+	--radius-sm: 6px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--radius-xl: 14px;
+	--radius-2xl: 16px;
 
 	--shadow-xs: var(--elev-xs);
 	--shadow-sm: var(--elev-sm);
@@ -270,7 +305,8 @@
 	--color-sheet: var(--sheet);
 	--color-ink: var(--ink);
 	--color-graphite: var(--graphite);
-	--color-blue: var(--blue);
+	--color-brand: var(--brand);
+	--color-paper-deep: var(--paper-deep);
 	--color-id-sea: var(--id-sea);
 	--color-id-sea-text: var(--id-sea-text);
 	--color-id-sea-subtle: var(--id-sea-subtle);
@@ -333,11 +369,37 @@
 /* ------------------------------------------------------------------ surfaces
    Pages compose these instead of restating borders and backgrounds. */
 
-/* A panel on the page: tables, forms, tiles. */
+/* A sheet on the paper: tables, forms, tiles. */
 @utility card {
 	border: 1px solid var(--line);
 	border-radius: var(--radius-lg);
 	background-color: var(--card);
+	box-shadow: var(--elev-sm);
+}
+/* Nothing here yet (EmptyState): on the page it is a card of its own; inside a card, a dialog
+   or an inspector it is a plain line, so cards never nest. */
+.empty {
+	border: 1px solid var(--line);
+	border-radius: var(--radius-lg);
+	background-color: var(--card);
+	box-shadow: var(--elev-sm);
+	padding: 1rem 1.25rem;
+	:is(.card, [data-card], [role='dialog'], .inspector, table) & {
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		padding: 0.75rem 0;
+	}
+}
+/* Paper with its grain: the page panel, the sidebar (on deeper paper), a sticky row over it. */
+@utility paper {
+	background-color: var(--paper);
+	background-image: var(--grain);
+}
+@utility paper-deep {
+	background-color: var(--paper-deep);
+	background-image: var(--grain);
 }
 /* A card that is a link or button: its line answers the pointer. */
 @utility card-lift {
@@ -386,6 +448,36 @@
 			--edge: 2rem;
 		}
 	}
+	/* The thin strip above a page: something about the whole console (offline, a step the
+	   account still owes). Centred, one line, its state as a dot. */
+	.strip {
+		display: flex;
+		flex-shrink: 0;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		column-gap: 0.5rem;
+		row-gap: 0.25rem;
+		border-bottom: 1px solid var(--line);
+		padding: 0.5rem var(--edge);
+		font-size: 0.8125rem;
+		line-height: 1.25rem;
+		text-align: center;
+		background-color: var(--accent-subtle);
+	}
+	.strip-warning {
+		border-color: var(--warning-line);
+		background-color: var(--warning-subtle);
+	}
+	/* A hidden sidebar (the header's toggle): the page takes the whole width. */
+	@media (width >= 64rem) {
+		:root[data-sidebar='closed'] .shell-sidebar {
+			display: none;
+		}
+		:root[data-sidebar='closed'] .shell-body {
+			margin-left: 0.5rem;
+		}
+	}
 	/* The third surface: what is selected, beside the page. It takes its room from the page, so
 	   the list stays in view; on a phone it is a full sheet over it. */
 	.inspector {
@@ -394,12 +486,13 @@
 		z-index: 40;
 		display: flex;
 		flex-direction: column;
-		background-color: var(--paper);
+		background-color: var(--sheet);
 		outline: none;
 		@media (width >= 64rem) {
 			left: auto;
 			width: 25rem;
 			border-left: 1px solid var(--line);
+			box-shadow: var(--elev-xl);
 		}
 	}
 	@media (width >= 64rem) {
@@ -440,6 +533,34 @@
 			padding: 0;
 		}
 	}
+	/* The page's name, set large in the display face, with its action on the right. */
+	.page > .headline {
+		display: grid;
+		flex: none;
+		gap: 0.5rem;
+		padding-block: 1rem 2rem;
+	}
+	.page-title {
+		font-family: var(--font-display);
+		font-size: 2rem;
+		font-weight: 400;
+		line-height: 2.5rem;
+		letter-spacing: -0.02em;
+		@media (width >= 40rem) {
+			font-size: 2.5rem;
+			line-height: 3rem;
+		}
+	}
+	/* A page that fills the screen (an editor, a table) keeps its name small: the room is the
+	   data's. */
+	.page:has(> .fill) > .headline {
+		padding: 0.75rem var(--edge) 0.5rem;
+		& .page-title {
+			font-size: 1.5rem;
+			line-height: 2rem;
+		}
+	}
+	/* An area's sections, under its name; the row stays on screen while the page scrolls. */
 	.page > .bar {
 		position: sticky;
 		top: 0;
@@ -451,10 +572,11 @@
 		align-items: center;
 		gap: 0 1.5rem;
 		grid-column: 1 / -1;
-		margin-block: calc(-1 * var(--top)) var(--top);
+		margin-block: -1rem var(--top);
 		/* The line is drawn inside the row, so the current section's own line can lie on it. */
 		box-shadow: inset 0 -1px 0 var(--line);
 		background-color: var(--paper);
+		background-image: var(--grain);
 		padding-inline: var(--edge);
 	}
 	.fill {
@@ -583,7 +705,7 @@
 				inset-inline: 0;
 				bottom: 0;
 				height: 2px;
-				background-color: var(--blue);
+				background-color: var(--brand);
 			}
 		}
 	}
