@@ -15,7 +15,7 @@
 	let { environmentId }: { environmentId: string } = $props();
 
 	let sql = $state(
-		'SELECT name, count(*) AS events, count(DISTINCT visitor_id) AS visitors\nFROM events\nWHERE at > now() - INTERVAL 7 DAY\nGROUP BY name\nORDER BY events DESC\nLIMIT 20'
+		'SELECT name, count(*) AS events, count(DISTINCT visitor_id) AS visitors\nFROM events\nWHERE "at" > now() - INTERVAL 7 DAY\nGROUP BY name\nORDER BY events DESC\nLIMIT 20'
 	);
 	let running = $state(false);
 	let answer = $state<SqlAnswer | null>(null);

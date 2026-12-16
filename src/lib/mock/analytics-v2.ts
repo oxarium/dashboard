@@ -521,7 +521,8 @@ function measure(store: Store, events: Event[], metric: string): number | null {
 		case 'pageviews':
 			return events.filter((e) => e.name === 'pageview').length;
 		case 'events':
-			return events.filter((e) => e.name !== 'vitals' && e.name !== 'engagement').length;
+			// Custom events only, as oxa-analytics counts them (page views are `pageviews`).
+			return events.filter((e) => !['pageview', 'vitals', 'engagement'].includes(e.name)).length;
 		case 'users':
 			return new Set(events.map((e) => e.user).filter(Boolean)).size;
 		case 'purchases':
@@ -966,6 +967,12 @@ function sql(store: Store, text: string) {
 	if (!/^(select|with)\b/i.test(statement) || statement.includes(';'))
 		throw new Problem(422, 'validation_failed', undefined, {
 			detail: 'not_read_only: only one SELECT statement can run'
+		});
+	// DuckDB parses as Postgres does: `at` is a keyword (AT TIME ZONE), so the column needs quotes.
+	const keyword = /(?<!["\w])at\s*([<>=!]+)/i.exec(statement);
+	if (keyword)
+		throw new Problem(422, 'validation_failed', undefined, {
+			detail: `not_read_only: syntax error at or near "${keyword[1]}"`
 		});
 	const missing = /\b(boom|nonexistent)\b/i.exec(statement);
 	if (missing)
