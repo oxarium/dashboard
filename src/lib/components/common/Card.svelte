@@ -8,6 +8,7 @@
 	 */
 	let {
 		title,
+		note,
 		danger = false,
 		flush = false,
 		class: className = '',
@@ -15,6 +16,8 @@
 		children
 	}: {
 		title: string;
+		/** One muted line under the title: what the card's numbers cover ("Last 30 days"). */
+		note?: string;
 		danger?: boolean;
 		/** The content brings its own rows that run edge to edge (a list). */
 		flush?: boolean;
@@ -37,9 +40,12 @@
 	]}
 >
 	<header class="flex min-h-12 items-center justify-between gap-3 border-b border-line px-5 py-2">
-		<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
-			{title}
-		</h2>
+		<div class="grid min-w-0 gap-0.5 py-1">
+			<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
+				{title}
+			</h2>
+			{#if note}<p class="text-[13px] text-gray-11">{note}</p>{/if}
+		</div>
 		{@render actions?.()}
 	</header>
 	<div class={flush ? '' : 'p-5'}>

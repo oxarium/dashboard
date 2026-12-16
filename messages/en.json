@@ -3075,5 +3075,12 @@
 	"overview_line_visitor": "visitor",
 	"overview_line_window": "in 30 days",
 	"overview_line_idle": "Nothing running yet.",
-	"overview_line_unseen": "No users or visitors yet."
+	"overview_line_unseen": "No users or visitors yet.",
+	"plan_and_billing": "Plan & billing",
+	"usage_by_meter": "By meter",
+	"usage_share": "Share",
+	"usage_of_included": "Of included",
+	"plan_resets": "Starts over on {date}",
+	"av2_per_day": "{metric} per day",
+	"av2_per_hour": "{metric} per hour"
 }

@@ -13,6 +13,8 @@
 	 * point (pointer or arrow keys), and the same numbers as a table. One series, so no legend:
 	 * `name` says what is plotted. Optional: gaps, shaded bands, event markers and a dashed
 	 * ceiling; `active` binds the crosshair so several charts of one time axis move together.
+	 * `kind`: `bars` for counts (a terracotta bar per point), `line` for money and rates (a thin
+	 * line in ink, no wash), `area` for the rest.
 	 */
 	let {
 		points,
@@ -30,6 +32,7 @@
 		ceiling,
 		binary = false,
 		gap = m.chart_no_data(),
+		kind = 'area',
 		active = $bindable()
 	}: {
 		points: ChartPoint[];
@@ -57,6 +60,7 @@
 		binary?: boolean;
 		/** Said where a point has no value and no band explains why. */
 		gap?: string;
+		kind?: 'area' | 'bars' | 'line';
 		/** Index of the point under the crosshair. */
 		active?: number;
 	} = $props();
@@ -79,8 +83,13 @@
 	const plotWidth = $derived(Math.max(0, width - LEFT - RIGHT));
 	const plotHeight = $derived(height - TOP - BOTTOM);
 	const bottom = $derived(TOP + plotHeight);
+	// Bars stand in the middle of their own slot; a line runs from the first point to the last.
+	const slot = $derived(points.length ? plotWidth / points.length : plotWidth);
 	const x = (index: number) =>
-		LEFT + (points.length > 1 ? (index / (points.length - 1)) * plotWidth : plotWidth / 2);
+		kind === 'bars'
+			? LEFT + (index + 0.5) * slot
+			: LEFT + (points.length > 1 ? (index / (points.length - 1)) * plotWidth : plotWidth / 2);
+	const barWidth = $derived(Math.max(2, Math.min(18, slot * 0.6)));
 	const y = (value: number) => TOP + (1 - value / scale.max) * plotHeight;
 
 	// Points are evenly spaced: a time maps to a fractional index between them.
@@ -164,7 +173,9 @@
 	function nearest(event: PointerEvent) {
 		const box = (event.currentTarget as SVGElement).getBoundingClientRect();
 		const ratio = plotWidth > 0 ? (event.clientX - box.left - LEFT) / plotWidth : 0;
-		active = Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1))));
+		const index =
+			kind === 'bars' ? Math.floor(ratio * points.length) : Math.round(ratio * (points.length - 1));
+		active = Math.max(0, Math.min(points.length - 1, index));
 	}
 	function onkeydown(event: KeyboardEvent) {
 		const last = points.length - 1;
@@ -273,6 +284,7 @@
 							y2={y(value)}
 							stroke="var(--line)"
 							stroke-width="1"
+							stroke-dasharray={value === 0 ? undefined : '3 4'}
 							shape-rendering="crispEdges"
 						/>
 						<text
@@ -315,20 +327,42 @@
 							{ceiling.label}
 						</text>
 					{/if}
-					{#if area}
-						<path d={area} fill="var(--chart-1)" opacity="0.1" />
+					{#if kind === 'bars'}
+						{#each points as point, index (index)}
+							{#if point.value !== null && point.value > 0}
+								{@const top = y(point.value)}
+								<rect
+									x={x(index) - barWidth / 2}
+									y={top}
+									width={barWidth}
+									height={Math.max(1, bottom - top)}
+									rx={Math.min(3, barWidth / 2)}
+									fill="var(--accent-9)"
+									opacity={active === undefined || active === index ? 1 : 0.55}
+								/>
+							{/if}
+						{/each}
+					{:else}
+						{#if area && kind === 'area'}
+							<path d={area} fill="var(--chart-1)" opacity="0.1" />
+						{/if}
+						<path
+							d={line}
+							fill="none"
+							stroke={kind === 'line' ? 'var(--gray-10)' : 'var(--chart-1)'}
+							stroke-width={kind === 'line' ? 1.5 : 2}
+							stroke-linejoin="round"
+							stroke-linecap="round"
+						/>
+						{#each lone as index (index)}
+							<circle
+								cx={x(index)}
+								cy={y(points[index]!.value!)}
+								r="3"
+								fill={kind === 'line' ? 'var(--gray-10)' : 'var(--chart-1)'}
+							/>
+						{/each}
 					{/if}
-					<path
-						d={line}
-						fill="none"
-						stroke="var(--chart-1)"
-						stroke-width="2"
-						stroke-linejoin="round"
-						stroke-linecap="round"
-					/>
-					{#each lone as index (index)}
-						<circle cx={x(index)} cy={y(points[index]!.value!)} r="3" fill="var(--chart-1)" />
-					{/each}
 					{#each marks as mark, index (index)}
 						<line
 							x1={mark.x}
@@ -358,12 +392,12 @@
 							stroke-width="1"
 							shape-rendering="crispEdges"
 						/>
-						{#if current.value !== null}
+						{#if current.value !== null && kind !== 'bars'}
 							<circle
 								cx={x(active)}
 								cy={y(current.value)}
 								r="4.5"
-								fill="var(--chart-1)"
+								fill={kind === 'line' ? 'var(--gray-11)' : 'var(--chart-1)'}
 								stroke="var(--card)"
 								stroke-width="2"
 							/>

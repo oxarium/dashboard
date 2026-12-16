@@ -398,6 +398,36 @@
 		padding: 0.75rem 0;
 	}
 }
+/* A list that is the page's content (`Table.Root card`): framed as a card, a light header row,
+   roomy rows split by hairlines; the first and last cells keep the card's padding. A utility, so
+   it outranks the table parts' own cell paddings. */
+@utility table-card {
+	border: 1px solid var(--line);
+	border-radius: var(--radius-lg);
+	background-color: var(--sheet);
+	box-shadow: var(--elev-sm);
+	& thead tr {
+		border-bottom: 1px solid var(--line);
+		background-color: var(--gray-2);
+	}
+	& th {
+		height: 2.5rem;
+		font-weight: 500;
+	}
+	& td {
+		height: 3.5rem;
+	}
+	& tbody tr:last-child {
+		border-bottom: 0;
+	}
+	& :is(th, td):first-child {
+		padding-left: 1.25rem;
+	}
+	& :is(th, td):last-child {
+		padding-right: 1.25rem;
+	}
+}
+
 /* Paper with its fibres and grain: the page panel, the sidebar (on deeper paper), a sticky row over
    it. The tiles hang from the window, so a sticky row's paper lines up with the panel's under it. */
 @utility paper-texture {
@@ -696,6 +726,58 @@
 
 	/* One of a few, in a line (radios underneath): the chosen word is ink and underlined, the
 	   others graphite. */
+	/* A table of a card (`Card flush`): a light header row, roomy rows split by hairlines, figures
+	   right-aligned in tabular numerals. The first and last cells keep the card's own padding. */
+	.data {
+		width: 100%;
+		font-size: 0.875rem;
+		& th {
+			border-block: 1px solid var(--line);
+			background-color: var(--gray-2);
+			padding: 0.625rem 0.75rem;
+			text-align: left;
+			font-size: 0.8125rem;
+			font-weight: 500;
+			white-space: nowrap;
+			color: var(--gray-11);
+		}
+		& td {
+			border-top: 1px solid var(--line);
+			padding: 0.875rem 0.75rem;
+			vertical-align: middle;
+		}
+		& thead + tbody tr:first-child td {
+			border-top: 0;
+		}
+		& :is(th, td):first-child {
+			padding-left: 1.25rem;
+		}
+		& :is(th, td):last-child {
+			padding-right: 1.25rem;
+		}
+		& .num {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
+		}
+	}
+	/* The period of a data card (7d · 30d · 90d): a light track with the chosen one lifted. */
+	.picks.segmented {
+		gap: 0.125rem;
+		border-radius: 0.625rem;
+		background-color: var(--gray-3);
+		padding: 0.1875rem;
+		& .pick {
+			border-radius: 0.5rem;
+			padding: 0.25rem 0.75rem;
+			font-size: 0.8125rem;
+			&:has(:checked) {
+				background-color: var(--sheet);
+				box-shadow: var(--elev-xs);
+				text-decoration: none;
+			}
+		}
+	}
 	.picks {
 		display: inline-flex;
 		max-width: 100%;

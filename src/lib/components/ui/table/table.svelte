@@ -5,12 +5,19 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		card = false,
 		children,
 		...restProps
-	}: WithElementRef<HTMLTableAttributes> = $props();
+	}: WithElementRef<HTMLTableAttributes> & {
+		/** A list that is the page's content: framed as a card, light header row, roomy rows. */
+		card?: boolean;
+	} = $props();
 </script>
 
-<div data-slot="table-container" class="relative w-full overflow-x-auto">
+<div
+	data-slot="table-container"
+	class={cn('relative w-full overflow-x-auto', card && 'table-card')}
+>
 	<table
 		bind:this={ref}
 		data-slot="table"

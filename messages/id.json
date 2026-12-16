@@ -3075,5 +3075,12 @@
 	"overview_line_visitor": "pengunjung",
 	"overview_line_window": "dalam 30 hari",
 	"overview_line_idle": "Belum ada yang berjalan.",
-	"overview_line_unseen": "Belum ada pengguna atau pengunjung."
+	"overview_line_unseen": "Belum ada pengguna atau pengunjung.",
+	"plan_and_billing": "Paket & tagihan",
+	"usage_by_meter": "Per meteran",
+	"usage_share": "Bagian",
+	"usage_of_included": "Dari jatah",
+	"plan_resets": "Mulai lagi {date}",
+	"av2_per_day": "{metric} per hari",
+	"av2_per_hour": "{metric} per jam"
 }
