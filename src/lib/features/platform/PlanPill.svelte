@@ -13,7 +13,7 @@
 <span
 	class={[
 		'inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap',
-		paid ? 'bg-accent-subtle text-accent-text' : 'bg-gray-3 text-gray-11'
+		paid ? 'bg-gray-3 font-medium text-foreground' : 'bg-gray-3 text-gray-11'
 	]}
 	data-testid="plan-pill"
 	data-plan={plan}

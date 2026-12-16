@@ -4,9 +4,8 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import PlanPill from './PlanPill.svelte';
 	import { planQuery, usageQuery, wibMonth } from './api.js';
-	import { meterLabel, quantityText } from './text.js';
+	import { meterLabel, planName, quantityText } from './text.js';
 
 	/**
 	 * The workspace's plan beside its projects: which plan, and this month's use of what the plan
@@ -31,13 +30,14 @@
 	{@const current = plan.data.plan.plan}
 	<Card title={m.plan_usage_title()}>
 		{#snippet actions()}
-			<span class="flex items-center gap-2">
-				<PlanPill plan={current} />
-				<Button {href} size="sm" variant={current === 'free' && owner ? 'default' : 'outline'}>
-					{current === 'free' && owner ? m.plan_usage_upgrade() : m.plan_usage_manage()}
-				</Button>
-			</span>
+			<Button {href} size="sm" variant="outline">
+				{current === 'free' && owner ? m.plan_usage_upgrade() : m.plan_usage_manage()}
+			</Button>
 		{/snippet}
+		<!-- The plan's name, set like a number that stands alone. -->
+		<p class="mb-5 font-display text-stat" data-testid="plan-pill" data-plan={current}>
+			{planName(current)}
+		</p>
 		{#if usage.isPending}
 			<div class="grid gap-3" aria-busy="true">
 				<Skeleton class="h-8" /><Skeleton class="h-8" /><Skeleton class="h-8" />
@@ -61,7 +61,7 @@
 						{#if row.included > 0}
 							<span class="h-1.5 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
 								<span
-									class={['block h-full rounded-full', over ? 'bg-amber' : 'bg-id-sea']}
+									class={['block h-full rounded-full', over ? 'bg-amber' : 'bg-gray-9']}
 									style:width="{share(row.quantity, row.included)}%"
 								></span>
 							</span>

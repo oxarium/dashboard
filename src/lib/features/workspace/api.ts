@@ -25,13 +25,17 @@ export const meQuery = () =>
  * Polled for the pending-approvals badge: every 30 s while visible, and on window focus. Since
  * WS-06 it also carries the workspace's users, revenue and traffic of the last 30 days.
  */
-export const summaryQuery = (workspaceId: string) =>
+export const summaryQuery = (workspaceId: string, range: '7d' | '30d' = '30d') =>
 	queryOptions({
-		queryKey: keys.summary(workspaceId),
+		// The 30-day answer keeps the plain key (the badges and the cards share it).
+		queryKey: range === '30d' ? keys.summary(workspaceId) : [...keys.summary(workspaceId), range],
 		queryFn: () =>
 			unwrap(
 				draftApi.GET('/v1/workspaces/{workspace_id}/summary', {
-					params: { path: { workspace_id: workspaceId } }
+					params: {
+						path: { workspace_id: workspaceId },
+						...(range === '30d' ? {} : { query: { range } })
+					}
 				})
 			),
 		staleTime: 15_000,

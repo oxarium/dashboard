@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import PageHeader from '#lib/components/common/PageHeader.svelte';
+	import NoticeBanner from '#lib/components/common/NoticeBanner.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -9,13 +9,17 @@
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import WaitingList from '#lib/features/approvals/WaitingList.svelte';
 	import PlanUsagePanel from '#lib/features/platform/PlanUsagePanel.svelte';
-	import { planQuery } from '#lib/features/platform/api.js';
+	import { planQuery, usageQuery, wibMonth } from '#lib/features/platform/api.js';
 	import CreateProjectDialog from '#lib/features/projects/CreateProjectDialog.svelte';
 	import ProjectCard from '#lib/features/projects/ProjectCard.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { now as clockNow } from '#lib/components/common/now.svelte.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
+	import ActivityCard from '#lib/features/workspace/ActivityCard.svelte';
+	import FirstSteps, { type Step } from '#lib/features/workspace/FirstSteps.svelte';
+	import { daypart, firstName } from '#lib/features/workspace/greeting.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
 		projectFigures,
 		revenueAsOf,
@@ -87,7 +91,7 @@
 				? to.workspaceBilling(ws.slug)
 				: undefined;
 
-	// Quiet facts under the title; each leads to its page when it has one.
+	// The line under the greeting: the workspace's numbers, each leading to its page.
 	const facts = $derived.by(() => {
 		const s = summary.data;
 		const items: { id: string; value: string; word: string; href?: ResolvedPathname }[] = [];
@@ -97,23 +101,6 @@
 				id: figure.of === 'revenue' ? `revenue-${figure.currency}` : figure.of,
 				...said(figure),
 				href: leadsTo(figure)
-			});
-		if (shell.has('members'))
-			items.push({
-				id: 'members',
-				word: (s.members === 1 ? m.stat_member() : m.stat_members()).toLowerCase(),
-				value: formatNumber(s.members),
-				href: to.members(ws.slug)
-			});
-		if (shell.has('tokens') && admin)
-			items.push({
-				id: 'tokens',
-				word: (s.active_tokens === 1
-					? m.stat_active_token()
-					: m.stat_active_tokens()
-				).toLowerCase(),
-				value: formatNumber(s.active_tokens),
-				href: to.tokens(ws.slug)
 			});
 		return items;
 	});
@@ -145,25 +132,129 @@
 	const plan = createQuery(() => planQuery(ws.id));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
 	const aside = $derived(planned || (admin && shell.has('approvals')));
+
+	// Everything under the greeting arrives at once, after its data, so nothing already on
+	// screen moves when an answer lands (the cards share these queries through the cache).
+	const activityOn = $derived(shell.has('analytics') || shell.has('auth') || shell.has('billing'));
+	const week = createQuery(() => ({ ...summaryQuery(ws.id, '7d'), enabled: activityOn }));
+	const usage = createQuery(() => ({ ...usageQuery(ws.id, wibMonth()), enabled: planned }));
+	const ready = $derived(
+		!summary.isPending &&
+			!plan.isPending &&
+			(!shell.has('projects') || !projects.isPending) &&
+			(!(shell.has('approvals') && admin) || !approvals.isPending) &&
+			(!activityOn || !week.isPending) &&
+			(!planned || !usage.isPending)
+	);
+
+	// Greeted by name, in the part of the day of the person's own clock.
+	const GREETING = {
+		morning: m.greeting_morning,
+		afternoon: m.greeting_afternoon,
+		evening: m.greeting_evening,
+		night: m.greeting_night
+	} as const;
+	const greeting = $derived(
+		GREETING[daypart(new Date(clockNow.current).getHours(), getLocale())]({
+			name: firstName(shell.account.name)
+		})
+	);
+	/** The facts as one sentence: "87 users, Rp 9m in 30 days and 17,004 visitors in 30 days". */
+	const joints = $derived.by(() => {
+		if (facts.length < 2) return [] as string[];
+		const parts = new Intl.ListFormat(getLocale(), { type: 'conjunction' }).formatToParts(
+			facts.map((_, i) => `\u0000${i}`)
+		);
+		// The literal after each element (", ", " and "), indexed by the element before it.
+		const after: string[] = [];
+		let last = -1;
+		for (const part of parts)
+			if (part.type === 'element') last = Number(part.value.slice(1));
+			else if (last >= 0) after[last] = part.value;
+		return after;
+	});
+
+	// What needs this person now, in one line beside the actions.
+	const firing = $derived(summary.data?.firing_alerts ?? 0);
+	const pendingApprovals = $derived(admin ? (summary.data?.pending_approvals ?? 0) : 0);
+	const NEED =
+		'flex items-center gap-2 rounded-sm underline decoration-gray-8 decoration-dotted underline-offset-4 outline-none hover:decoration-current hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring';
+
+	// A new workspace's first steps, ticked off by what it holds.
+	const steps = $derived.by((): Step[] => {
+		const s = summary.data;
+		if (!s || !admin) return [];
+		return [
+			{
+				id: 'project',
+				label: m.step_project(),
+				body: m.step_project_body(),
+				done: s.projects > 0,
+				...(halted ? {} : { onclick: () => (creating = true) })
+			},
+			...(shell.has('members')
+				? [
+						{
+							id: 'invite',
+							label: m.step_invite(),
+							body: m.step_invite_body(),
+							done: s.members > 1,
+							href: to.members(ws.slug)
+						}
+					]
+				: []),
+			...(shell.has('tokens')
+				? [
+						{
+							id: 'agent',
+							label: m.step_agent(),
+							body: m.step_agent_body(),
+							done: s.active_tokens > 0,
+							href: to.tokens(ws.slug)
+						}
+					]
+				: [])
+		];
+	});
+	// News for a workspace whose projects now have analytics v2: the newest project's sections.
+	const analyticsProject = $derived(
+		shell.has('analytics') && shell.has('analytics_v2') && list[0]
+			? [...list].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+			: undefined
+	);
 </script>
 
-<PageHeader title={ws.name}>
-	{#snippet meta()}
-		<!-- As the vital line writes a figure: the number, then its word. -->
-		{#each facts as fact (fact.id)}
+<svelte:head>
+	<title>{ws.name}</title>
+</svelte:head>
+
+<!-- The greeting, what the workspace holds in one line, the two first actions and whether
+     anything needs this person. -->
+<section class="pt-4 pb-8 sm:pt-8" aria-labelledby="overview-greeting">
+	<h1
+		id="overview-greeting"
+		class="font-display text-[34px] leading-10 tracking-[-0.02em] sm:text-greeting"
+	>
+		<span class="sr-only">{ws.name}: </span>{greeting}
+	</h1>
+	<p
+		class="mt-3 min-h-12 text-[15px] leading-6 text-gray-11 sm:min-h-6"
+		data-testid="overview-line"
+	>
+		{#each facts as fact, i (fact.id)}
 			<svelte:element
 				this={fact.href ? 'a' : 'span'}
 				href={fact.href}
 				data-fact={fact.id}
 				class={cn(
-					'ml-2 rounded-sm',
+					'rounded-sm',
 					fact.href &&
-						'underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+						'underline decoration-gray-8 decoration-dotted underline-offset-4 outline-none hover:decoration-current hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring'
 				)}
 			>
 				<span class="font-medium text-foreground">{fact.value}</span>
 				{fact.word}
-			</svelte:element>
+			</svelte:element>{joints[i] ?? ''}
 		{/each}
 		{#if behind}
 			<!-- Revenue that is behind says its age; one that keeps up says nothing. -->
@@ -171,15 +262,55 @@
 				{m.analytics_revenue_as_of({ time: relativeTime(behind, clockNow.current) })}
 			</span>
 		{/if}
-	{/snippet}
-	{#snippet actions()}
-		{#if shell.has('projects') && shell.can('developer') && list.length > 0}
-			<Button disabled={halted} onclick={() => (creating = true)}>
+	</p>
+	<div class="mt-6 flex flex-wrap items-center gap-3">
+		{#if shell.has('projects') && shell.can('developer')}
+			<Button size="lg" disabled={halted} onclick={() => (creating = true)}>
 				{m.projects_create()}
 			</Button>
 		{/if}
-	{/snippet}
-</PageHeader>
+		{#if shell.has('members') && admin}
+			<Button size="lg" variant="outline" href={to.members(ws.slug)}>
+				{m.members_invite()}
+			</Button>
+		{/if}
+		<!-- Every need on its own, each leading to where it is dealt with; calm when none. Before
+		     the answer the row holds its place. -->
+		{#if !summary.data}
+			<p class="invisible text-sm font-medium sm:ml-auto" aria-hidden="true">
+				{m.overview_status_calm()}
+			</p>
+		{:else}
+			<ul
+				class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium sm:ml-auto"
+				data-testid="overview-status"
+			>
+				{#if firing > 0}
+					<li>
+						<a href={to.alerts(ws.slug)} class={NEED}>
+							<span class="dot text-red" aria-hidden="true"></span>
+							{m.sidebar_status_firing({ count: firing })}
+						</a>
+					</li>
+				{/if}
+				{#if pendingApprovals > 0}
+					<li>
+						<a href={to.approvals(ws.slug)} class={NEED}>
+							<span class="dot text-amber" aria-hidden="true"></span>
+							{m.overview_status_waiting({ count: pendingApprovals })}
+						</a>
+					</li>
+				{/if}
+				{#if firing === 0 && pendingApprovals === 0}
+					<li class="flex items-center gap-2">
+						<span class="dot text-moss" aria-hidden="true"></span>
+						{m.overview_status_calm()}
+					</li>
+				{/if}
+			</ul>
+		{/if}
+	</div>
+</section>
 
 {#if summary.isError}
 	<div class="mb-6"><QueryError error={summary.error} retry={() => summary.refetch()} /></div>
@@ -197,98 +328,131 @@
 	</div>
 {/if}
 
-<div class={cn('grid items-start gap-8', aside && 'xl:grid-cols-[minmax(0,1fr)_20rem]')}>
-	{#if shell.has('projects')}
-		<section aria-labelledby="overview-projects" class="min-w-0">
-			<div class="mb-3 flex min-h-8 flex-wrap items-center gap-2">
-				<h2 id="overview-projects" class="mr-auto text-[15px] font-semibold">
-					{m.nav_projects()}
-				</h2>
-				{#if list.length > 1}
-					<Input
-						type="search"
-						class="h-8 w-48"
-						aria-label={m.projects_search()}
-						placeholder={m.projects_search()}
-						bind:value={search}
-					/>
-					<Select.Root type="single" value={sort} onValueChange={(value) => (sort = value)}>
-						<Select.Trigger size="sm" aria-label={m.sort_label()} class="min-w-40">
-							{SORTS[sort]?.()}
-						</Select.Trigger>
-						<Select.Content>
-							{#each Object.entries(SORTS) as [value, label] (value)}
-								<Select.Item {value} label={label()}>{label()}</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
-				{/if}
-			</div>
-			{#if projects.isPending}
-				<div class="grid gap-3 sm:grid-cols-2" aria-busy="true">
-					<Skeleton class="h-28" /><Skeleton class="h-28" />
-				</div>
-			{:else if projects.isError}
-				<QueryError error={projects.error} retry={() => projects.refetch()} />
-			{:else if list.length === 0}
-				<EmptyState title={m.projects_empty()}>
-					{#snippet action()}
-						{#if shell.can('developer')}
-							<Button disabled={halted} onclick={() => (creating = true)}>
-								{m.projects_create()}
-							</Button>
-						{/if}
-					{/snippet}
-				</EmptyState>
-			{:else}
-				<ul class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-labelledby="overview-projects">
-					{#each shown as project (project.id)}
-						<ProjectCard
-							{project}
-							href={to.project(ws.slug, project.id)}
-							waiting={waitingIn[project.id] ?? 0}
-							firing={lines[project.id]?.firing_alerts ?? 0}
-							figures={projectFigures(lines[project.id]).map(inCard)}
-						/>
-					{/each}
-				</ul>
-				{#if shown.length === 0}
-					<p class="py-3 text-sm text-gray-11">{m.projects_none_found()}</p>
-				{/if}
-				{#if projects.hasNextPage}
-					<div class="mt-3 flex justify-center">
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={projects.isFetchingNextPage}
-							onclick={() => projects.fetchNextPage()}
-						>
-							{projects.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-						</Button>
-					</div>
-				{/if}
-			{/if}
-		</section>
-		<CreateProjectDialog bind:open={creating} workspaceId={ws.id} workspaceSlug={ws.slug} />
-	{/if}
+{#if ready}
+	<div class="mb-6 grid gap-6 empty:hidden">
+		{#if analyticsProject}
+			<NoticeBanner
+				id="analytics-v2"
+				icon="chart-column"
+				title={m.notice_analytics_title()}
+				action={{
+					href: to.projectAnalytics(ws.slug, analyticsProject.id),
+					label: m.notice_analytics_go({ project: analyticsProject.name })
+				}}
+			/>
+		{/if}
+		{#if steps.length > 0}
+			<FirstSteps workspaceId={ws.id} {steps} />
+		{/if}
+	</div>
 
-	{#if aside}
+	<div class={cn('grid items-start gap-6', aside && 'xl:grid-cols-[minmax(0,1fr)_21rem]')}>
 		<div class="grid min-w-0 gap-8">
-			{#if planned}
-				<PlanUsagePanel
-					workspaceId={ws.id}
-					href={to.workspacePlan(ws.slug)}
-					owner={shell.can('owner')}
-				/>
+			{#if shell.has('analytics') || shell.has('auth') || shell.has('billing')}
+				<ActivityCard workspaceId={ws.id} />
 			{/if}
-			{#if admin && shell.has('approvals')}
-				<WaitingList
-					approvals={approvals.isPending ? undefined : (waiting ?? [])}
-					href={to.approvals(ws.slug)}
-					headingId="overview-waiting"
-					project
-				/>
+			{#if shell.has('projects')}
+				<section aria-labelledby="overview-projects" class="min-w-0">
+					<div class="mb-3 flex min-h-8 flex-wrap items-center gap-2">
+						<h2 id="overview-projects" class="mr-auto text-[15px] font-semibold">
+							{m.nav_projects()}
+						</h2>
+						{#if list.length > 8}
+							<Input
+								type="search"
+								class="h-8 w-48"
+								aria-label={m.projects_search()}
+								placeholder={m.projects_search()}
+								bind:value={search}
+							/>
+							<Select.Root type="single" value={sort} onValueChange={(value) => (sort = value)}>
+								<Select.Trigger size="sm" aria-label={m.sort_label()} class="min-w-40">
+									{SORTS[sort]?.()}
+								</Select.Trigger>
+								<Select.Content>
+									{#each Object.entries(SORTS) as [value, label] (value)}
+										<Select.Item {value} label={label()}>{label()}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/if}
+					</div>
+					{#if projects.isPending}
+						<div class="grid gap-3 sm:grid-cols-2" aria-busy="true">
+							<Skeleton class="h-28" /><Skeleton class="h-28" />
+						</div>
+					{:else if projects.isError}
+						<QueryError error={projects.error} retry={() => projects.refetch()} />
+					{:else if list.length === 0}
+						<EmptyState icon="folders" title={m.projects_empty()} />
+					{:else}
+						<ul
+							class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+							aria-labelledby="overview-projects"
+						>
+							{#each shown as project (project.id)}
+								<ProjectCard
+									{project}
+									href={to.project(ws.slug, project.id)}
+									waiting={waitingIn[project.id] ?? 0}
+									firing={lines[project.id]?.firing_alerts ?? 0}
+									figures={projectFigures(lines[project.id]).map(inCard)}
+								/>
+							{/each}
+						</ul>
+						{#if shown.length === 0}
+							<p class="py-3 text-sm text-gray-11">{m.projects_none_found()}</p>
+						{/if}
+						{#if projects.hasNextPage}
+							<div class="mt-3 flex justify-center">
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={projects.isFetchingNextPage}
+									onclick={() => projects.fetchNextPage()}
+								>
+									{projects.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
+								</Button>
+							</div>
+						{/if}
+					{/if}
+				</section>
 			{/if}
 		</div>
-	{/if}
-</div>
+
+		{#if aside}
+			<div class="grid min-w-0 gap-6">
+				<!-- What waits for this person comes before the plan; nothing shows when nothing waits. -->
+				{#if admin && shell.has('approvals') && (approvals.isPending || (waiting ?? []).length > 0)}
+					<div class="card px-5 py-4">
+						<WaitingList
+							approvals={approvals.isPending ? undefined : (waiting ?? [])}
+							href={to.approvals(ws.slug)}
+							headingId="overview-waiting"
+							project
+						/>
+					</div>
+				{/if}
+				{#if planned}
+					<PlanUsagePanel
+						workspaceId={ws.id}
+						href={to.workspacePlan(ws.slug)}
+						owner={shell.can('owner')}
+					/>
+				{/if}
+			</div>
+		{/if}
+	</div>
+{:else}
+	<div class="grid gap-6" aria-busy="true">
+		<Skeleton class="h-36 rounded-lg" />
+		<div class={cn('grid items-start gap-6', aside && 'xl:grid-cols-[minmax(0,1fr)_21rem]')}>
+			<Skeleton class="h-64 rounded-lg" />
+			{#if aside}<Skeleton class="h-64 rounded-lg" />{/if}
+		</div>
+	</div>
+{/if}
+
+{#if shell.has('projects')}
+	<CreateProjectDialog bind:open={creating} workspaceId={ws.id} workspaceSlug={ws.slug} />
+{/if}
