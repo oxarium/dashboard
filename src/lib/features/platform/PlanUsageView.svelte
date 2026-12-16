@@ -5,6 +5,7 @@
 	import ShareBar from '#lib/components/data/ShareBar.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -70,6 +71,16 @@
 		...usageQuery(workspaceId, wibMonth()),
 		enabled: part === 'usage'
 	}));
+	// The usage page arrives whole: one placeholder until the plan and both months are in, so the
+	// plan card never lands above a table already on screen. Once shown it stays (a month switch
+	// keeps its own placeholder in the table).
+	const usageSettled = $derived(
+		![plan, usage, thisMonth].map((query) => query.isLoading).includes(true)
+	);
+	let usageShown = $state(false);
+	$effect.pre(() => {
+		if (usageSettled) usageShown = true;
+	});
 	const monthNote = $derived([usage.data?.month ?? month, m.platform_usage_body()].join(' · '));
 	const invoices = createQuery(() => ({
 		...invoicesQuery(workspaceId),
@@ -342,7 +353,12 @@
 	{/if}
 
 	<!-- Usage: the plan and this month's use of it, then the month by meter and by project. -->
-	{#if part === 'usage'}
+	{#if part === 'usage' && !usageShown}
+		<div class="grid gap-4" aria-busy="true">
+			<Skeleton class="h-44 rounded-lg" />
+			<Skeleton class="h-96 rounded-lg" />
+		</div>
+	{:else if part === 'usage'}
 		{#if plan.data?.enabled}
 			<PlanSummary
 				plan={plan.data}
