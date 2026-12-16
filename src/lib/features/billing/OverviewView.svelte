@@ -94,7 +94,7 @@
 						<h2 id="revenue-heading" class="text-[13px] font-medium text-gray-11">
 							{m.billing_revenue_30d()}
 						</h2>
-						<p class="mt-1 text-3xl font-semibold wrap-anywhere">
+						<p class="mt-1 font-display text-stat wrap-anywhere tabular-nums">
 							{money(data.revenue.last_30d, data.currency)}
 						</p>
 						{#if delta}

@@ -199,7 +199,7 @@
 	--warning-solid: var(--amber);
 
 	/* Charts: the first series in the brand colour, the next in the identity hues. */
-	--chart-1: var(--brand);
+	--chart-1: var(--ink);
 	--chart-2: var(--id-sea);
 	--chart-3: var(--id-violet);
 	--chart-4: var(--id-magenta);

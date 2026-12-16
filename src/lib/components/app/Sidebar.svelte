@@ -87,7 +87,7 @@
 		<span class="truncate">{item.label}</span>
 		{#if item.fresh && !broken && !(item.badge === 'approvals' && pending > 0) && !(item.badge === 'alerts' && firing > 0)}
 			<span
-				class="ml-auto rounded-full bg-accent-9 px-1.5 py-px text-[10px] leading-4 font-semibold tracking-wide text-primary-foreground uppercase group-aria-[current=page]/item:bg-sheet group-aria-[current=page]/item:text-accent-text"
+				class="ml-auto rounded-full bg-accent-9 px-1.5 py-px text-[11px] leading-4 font-semibold tracking-wide text-primary-foreground uppercase group-aria-[current=page]/item:bg-sheet group-aria-[current=page]/item:text-accent-text"
 			>
 				{m.nav_fresh()}
 			</span>
@@ -179,7 +179,8 @@
 			</div>
 		{/each}
 	</nav>
-	<div class="grid shrink-0 gap-1 px-3 pt-2 pb-3">
+	<!-- A hairline keeps a long, scrolled list from running into the account card. -->
+	<div class="grid shrink-0 gap-1 border-t border-line px-3 pt-2 pb-3">
 		{#if ws && shell.has('alerts')}
 			<a
 				href={to.alerts(ws.slug)}
@@ -190,7 +191,7 @@
 				<span class={cn('dot', firing > 0 ? 'text-red' : 'text-moss')} aria-hidden="true"></span>
 				{firing > 0 ? m.sidebar_status_firing({ count: firing }) : m.sidebar_status_calm()}
 			</a>
-		{:else if shell.operator && nav.place}
+		{:else if shell.operator && nav.place && !nav.items.some((item) => item.href === to.serversStatus())}
 			<a
 				href={to.serversStatus()}
 				onclick={onnavigate}

@@ -69,7 +69,10 @@
 </script>
 
 <span class="grid gap-0.5">
-	<span class="text-2xl font-semibold tracking-tight" data-testid="plan-price">
+	<span
+		class="font-display text-[28px] leading-9 tracking-[-0.01em] tabular-nums"
+		data-testid="plan-price"
+	>
 		{minorMoney(price, paysIn)}
 	</span>
 	{#if price > 0}

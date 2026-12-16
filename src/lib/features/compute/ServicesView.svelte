@@ -114,7 +114,7 @@
 
 	const host = (url: string) => url.replace(/^https?:\/\//, '');
 	const meterTone = (share: number) =>
-		share >= 95 ? 'bg-danger' : share >= 85 ? 'bg-warning-solid' : 'bg-accent-9';
+		share >= 95 ? 'bg-danger' : share >= 85 ? 'bg-warning-solid' : 'bg-gray-9';
 </script>
 
 {#if services.isPending}

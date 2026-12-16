@@ -1,7 +1,8 @@
 <script lang="ts">
 	import NavIcon from '#lib/components/app/NavIcon.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import type { Place } from '#lib/features/shell/nav.js';
+	import { activeItem, type Place } from '#lib/features/shell/nav.js';
+	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { theme } from '#lib/theme.svelte.js';
@@ -49,6 +50,8 @@
 	} = $props();
 	// Search and the account live in the sidebar's top and foot where it is shown.
 	const narrowOnly = $derived(nav ? 'lg:hidden' : '');
+	// The page you are on, after the place it belongs to ("Acme / Team").
+	const here = $derived(activeItem(nav, page.url.pathname));
 
 	const shell = useShell();
 	const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform);
@@ -82,9 +85,23 @@
 		</button>
 		<span class="mx-1.5 hidden h-5 w-px bg-line lg:block" aria-hidden="true"></span>
 	{/if}
+	{#snippet current()}
+		{#if here && here.href !== nav?.place?.href && here.href !== (ws ? to.workspace(ws.slug) : '')}
+			<li class="flex min-w-0 items-center">
+				<span class="px-0.5 text-gray-8" aria-hidden="true">/</span>
+				<span class="truncate px-1.5 text-sm font-medium" aria-current="page">{here.label}</span>
+			</li>
+		{/if}
+	{/snippet}
 	<nav aria-label={m.nav_breadcrumb()} class="min-w-0">
 		<ol class="flex min-w-0 items-center gap-1">
 			{#if ws && project}
+				<li class="hidden min-w-0 items-center sm:flex">
+					<a href={to.workspace(ws.slug)} class={CRUMB}>
+						<span class="truncate">{ws.name}</span>
+					</a>
+					<span class="px-0.5 text-gray-8" aria-hidden="true">/</span>
+				</li>
 				<li class="flex min-w-0 items-center">
 					<a href={to.project(ws.slug, project.id)} class={CRUMB}>
 						<span class="truncate">{project.name}</span>
@@ -113,17 +130,19 @@
 					</li>
 				{/if}
 			{:else if nav?.place}
-				<li class="flex min-w-0 items-center lg:hidden">
+				<li class="flex min-w-0 items-center">
 					<a href={nav.place.href} class={CRUMB}>
 						<span class="truncate">{nav.place.label}</span>
 					</a>
 				</li>
+				{@render current()}
 			{:else if ws}
-				<li class="flex min-w-0 items-center lg:hidden">
+				<li class="flex min-w-0 items-center">
 					<a href={to.workspace(ws.slug)} class={CRUMB}>
 						<span class="truncate">{ws.name}</span>
 					</a>
 				</li>
+				{@render current()}
 			{:else}
 				<li class="flex min-w-0 items-center">
 					<LazyMenu
