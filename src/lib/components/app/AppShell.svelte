@@ -13,6 +13,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Snippet } from 'svelte';
 	import AppHeader from './AppHeader.svelte';
+	import PageArt from './PageArt.svelte';
 	import Sidebar from './Sidebar.svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -211,6 +212,7 @@
 			<div bind:this={content} class="page">
 				{@render children()}
 			</div>
+			<PageArt />
 		</main>
 		{#if bar.length > 0}
 			<nav
