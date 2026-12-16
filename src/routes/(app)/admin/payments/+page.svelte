@@ -92,7 +92,10 @@
 {:else if payments.isError && !payments.data}
 	<QueryError error={payments.error} retry={() => payments.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_empty_filtered() : m.admin_payments_empty()} />
+	<EmptyState
+		icon="credit-card"
+		title={filtered ? m.admin_empty_filtered() : m.admin_payments_empty()}
+	/>
 {:else}
 	<div aria-busy={payments.isPlaceholderData}>
 		<PaymentsTable rows={list} />

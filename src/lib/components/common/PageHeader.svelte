@@ -7,19 +7,22 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * The row on top of a page. In an area with sections it is the area's name and its sections
-	 * as tabs (links: each has its own address); elsewhere it is the page's name. Then a state,
-	 * a few quiet facts and the page's action. `title` is always the document's title. `back`
-	 * is the list this page is one item of.
+	 * The top of a page: its name set large, at most one plain sentence under it (`lead`), a
+	 * state, a few quiet facts, and the page's action on the right. In an area with sections the
+	 * name is the area's, and its sections follow as tabs in a row that stays on screen (links:
+	 * each has its own address). `title` is always the document's title. `back` is the list this
+	 * page is one item of.
 	 */
 	let {
 		title,
+		lead,
 		back,
 		badge,
 		actions,
 		meta
 	}: {
 		title: string;
+		lead?: string;
 		back?: { href: string; label: string };
 		badge?: Snippet;
 		actions?: Snippet;
@@ -41,33 +44,55 @@
 	<title>{title}</title>
 </svelte:head>
 
-<header class="bar">
+<header class="headline">
 	{#if back}
 		<a
 			href={back.href}
-			class="-ml-1 inline-flex h-11 items-center gap-1 rounded-sm text-sm text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			class="-ml-1 inline-flex h-9 items-center gap-1 justify-self-start rounded-sm text-sm text-gray-11 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 		>
 			<ChevronLeftIcon class="size-4" aria-hidden="true" />
 			{back.label}
 		</a>
 	{/if}
-	{#if area && tabs}
-		<h1 class={['flex h-11 items-center text-sm font-semibold', !own && 'max-sm:sr-only']}>
-			{#if own}
-				<a
-					href={area.href}
-					aria-current={current ? undefined : 'page'}
-					class="tab font-semibold! text-foreground!"
-				>
-					{area.label}
-				</a>
-			{:else}
-				{area.label}
+	<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+		<div class="grid min-w-0 flex-1 basis-72 gap-2">
+			<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+				<h1 class="page-title wrap-anywhere">
+					{#if area && tabs && own}
+						<a
+							href={area.href}
+							aria-current={current ? undefined : 'page'}
+							class="rounded-sm outline-none hover:underline hover:decoration-1 hover:underline-offset-6 focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{area.label}
+						</a>
+					{:else if area && tabs}
+						{area.label}
+					{:else}
+						{title}
+					{/if}
+				</h1>
+				{@render badge?.()}
+			</div>
+			{#if lead}
+				<p class="max-w-prose text-[15px] leading-6 text-gray-11">{lead}</p>
 			{/if}
-		</h1>
+			{#if meta}
+				<div class="flex min-w-0 flex-wrap items-center gap-x-3 text-[13px] text-gray-11">
+					{@render meta()}
+				</div>
+			{/if}
+		</div>
+		{#if actions}
+			<div class="flex min-h-10 items-center gap-2">{@render actions()}</div>
+		{/if}
+	</div>
+</header>
+{#if area && tabs}
+	<div class="bar">
 		<nav
 			aria-label={area.pagesLabel ?? area.label}
-			class="min-w-0 [scrollbar-width:none] overflow-x-auto max-sm:flex-1 max-sm:basis-40"
+			class="min-w-0 [scrollbar-width:none] overflow-x-auto max-sm:flex-1"
 		>
 			<ul class="flex gap-5">
 				{#each tabs as tab (tab.id)}
@@ -88,21 +113,8 @@
 				{/each}
 			</ul>
 		</nav>
-	{:else}
-		<h1 class="flex min-h-11 min-w-0 items-center text-sm font-semibold wrap-anywhere">
-			{title}
-		</h1>
-	{/if}
-	{@render badge?.()}
-	{#if meta}
-		<div class="flex min-w-0 flex-wrap items-center gap-x-3 text-[13px] text-gray-11">
-			{@render meta()}
-		</div>
-	{/if}
-	{#if actions}
-		<div class="ml-auto flex min-h-11 items-center gap-2">{@render actions()}</div>
-	{/if}
-</header>
+	</div>
+{/if}
 {#if below}
 	<h2 class="mb-4 text-lg font-semibold wrap-anywhere">{title}</h2>
 {/if}

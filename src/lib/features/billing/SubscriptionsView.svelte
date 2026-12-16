@@ -56,7 +56,7 @@
 {:else if subscriptions.isError}
 	<BillingError error={subscriptions.error} retry={() => subscriptions.refetch()} />
 {:else if list.length === 0 && !status}
-	<EmptyState title={m.billing_sub_empty()} />
+	<EmptyState icon="repeat" title={m.billing_sub_empty()} />
 {:else}
 	<div class="mb-3">
 		<Select.Root

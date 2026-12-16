@@ -114,7 +114,7 @@
 		{:else if pending.isError}
 			<QueryError error={pending.error} retry={() => pending.refetch()} />
 		{:else if visiblePending.length === 0}
-			<EmptyState title={m.approvals_empty()} />
+			<EmptyState icon="stamp" title={m.approvals_empty()} />
 		{:else}
 			<ul class="rows">
 				{#each visiblePending as approval (approval.id)}

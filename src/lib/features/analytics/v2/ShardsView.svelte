@@ -62,7 +62,7 @@
 {:else if shards.isError}
 	<QueryError error={shards.error} retry={() => shards.refetch()} />
 {:else if shards.data.length === 0}
-	<EmptyState title={m.av2_shards_empty()} />
+	<EmptyState icon="server" title={m.av2_shards_empty()} />
 {:else}
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		<Card title={m.av2_shards()} flush>

@@ -156,7 +156,7 @@
 	{@const [current, previous] = webhooks.data.signing_keys}
 	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		{#if list.length === 0}
-			<EmptyState title={m.webhook_empty({ env: environmentName })}>
+			<EmptyState icon="activity" title={m.webhook_empty({ env: environmentName })}>
 				{#snippet action()}
 					{#if mayEdit}
 						<Button

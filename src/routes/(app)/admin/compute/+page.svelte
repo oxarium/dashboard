@@ -103,7 +103,10 @@
 {:else if compute.isError && !compute.data}
 	<QueryError error={compute.error} retry={() => compute.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_empty_filtered() : m.admin_compute_empty()} />
+	<EmptyState
+		icon="container"
+		title={filtered ? m.admin_empty_filtered() : m.admin_compute_empty()}
+	/>
 {:else}
 	<div aria-busy={compute.isPlaceholderData}>
 		<ComputeTable rows={list} />

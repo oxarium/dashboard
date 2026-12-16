@@ -115,7 +115,7 @@
 {:else if nodes.isError && !nodes.data}
 	<QueryError error={nodes.error} retry={() => nodes.refetch()} />
 {:else if (nodes.data ?? []).length === 0}
-	<EmptyState title={filtered ? m.servers_empty_filtered() : m.servers_empty()}>
+	<EmptyState icon="server" title={filtered ? m.servers_empty_filtered() : m.servers_empty()}>
 		{#snippet action()}
 			{#if !filtered}
 				<Button href={to.addServer()}>{m.servers_add()}</Button>

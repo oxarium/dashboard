@@ -78,7 +78,10 @@
 {:else if accounts.isError && !accounts.data}
 	<QueryError error={accounts.error} retry={() => accounts.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_empty_filtered() : m.admin_users_empty()} />
+	<EmptyState
+		icon="user-round"
+		title={filtered ? m.admin_empty_filtered() : m.admin_users_empty()}
+	/>
 {:else}
 	<div class="overflow-x-auto" aria-busy={accounts.isPlaceholderData}>
 		<Table.Root>

@@ -39,7 +39,7 @@
 {:else if channels.isError}
 	<QueryError error={channels.error} retry={() => channels.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.alert_channels_empty()}>
+	<EmptyState icon="bell" title={m.alert_channels_empty()}>
 		{#snippet action()}
 			<Button onclick={() => (adding = true)}>{m.alert_channel_add()}</Button>
 		{/snippet}

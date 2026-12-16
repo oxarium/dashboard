@@ -25,7 +25,7 @@
 </PageHeader>
 
 {#if shell.workspaces.length === 0}
-	<EmptyState title={m.workspaces_empty()}>
+	<EmptyState icon="building" title={m.workspaces_empty()}>
 		{#snippet action()}
 			<Button href={to.newWorkspace()}>{m.workspaces_new()}</Button>
 		{/snippet}

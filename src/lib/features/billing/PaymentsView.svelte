@@ -76,7 +76,7 @@
 {:else if payments.isError}
 	<BillingError error={payments.error} retry={() => payments.refetch()} />
 {:else if list.length === 0 && !status && !search}
-	<EmptyState title={m.billing_no_payments()} />
+	<EmptyState icon="credit-card" title={m.billing_no_payments()} />
 {:else}
 	<div class="mb-3 flex flex-wrap gap-2">
 		<div class="relative min-w-48 flex-1 sm:max-w-xs">

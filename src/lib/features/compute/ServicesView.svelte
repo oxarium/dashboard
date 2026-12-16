@@ -122,7 +122,7 @@
 {:else if services.isError}
 	<QueryError error={services.error} retry={() => services.refetch()} />
 {:else if services.data.length === 0}
-	<EmptyState title={m.compute_empty({ env: environmentName })}>
+	<EmptyState icon="container" title={m.compute_empty({ env: environmentName })}>
 		{#snippet action()}
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<p class="text-[13px] text-gray-11">{m.compute_empty_command()}</p>

@@ -65,7 +65,10 @@
 {:else if projects.isError && !projects.data}
 	<QueryError error={projects.error} retry={() => projects.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_empty_filtered() : m.admin_projects_empty()} />
+	<EmptyState
+		icon="folders"
+		title={filtered ? m.admin_empty_filtered() : m.admin_projects_empty()}
+	/>
 {:else}
 	<div class="overflow-x-auto" aria-busy={projects.isPlaceholderData}>
 		<Table.Root>

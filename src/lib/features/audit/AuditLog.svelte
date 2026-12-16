@@ -131,7 +131,7 @@
 {:else if events.isError && list.length === 0}
 	<QueryError error={events.error} retry={() => events.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.audit_empty_filtered() : m.audit_empty()} />
+	<EmptyState icon="scroll-text" title={filtered ? m.audit_empty_filtered() : m.audit_empty()} />
 {:else}
 	<div aria-busy={events.isPlaceholderData}>
 		<div class="hidden h-9 items-center gap-4 border-b text-[13px] text-gray-11 md:flex">

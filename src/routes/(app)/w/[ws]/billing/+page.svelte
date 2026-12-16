@@ -67,7 +67,7 @@
 				{:else if summary.isError}
 					<BillingError error={summary.error} retry={() => summary.refetch()} />
 				{:else if projects.length === 0}
-					<EmptyState title={m.billing_ws_empty()} />
+					<EmptyState icon="credit-card" title={m.billing_ws_empty()} />
 				{:else}
 					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						{#each summary.data.by_currency as total (total.currency)}

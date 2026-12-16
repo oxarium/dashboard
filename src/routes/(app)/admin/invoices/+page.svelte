@@ -31,7 +31,7 @@
 {:else if invoices.isError && !invoices.data}
 	<QueryError error={invoices.error} retry={() => invoices.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={q ? m.admin_empty_filtered() : m.admin_invoices_empty()} />
+	<EmptyState icon="receipt" title={q ? m.admin_empty_filtered() : m.admin_invoices_empty()} />
 {:else}
 	<div aria-busy={invoices.isPlaceholderData}>
 		<InvoicesTable rows={list} />

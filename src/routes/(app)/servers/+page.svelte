@@ -52,7 +52,7 @@
 {#if overview.isError && !overview.data}
 	<QueryError error={overview.error} retry={() => overview.refetch()} />
 {:else if overview.data && overview.data.nodes.total === 0}
-	<EmptyState title={m.servers_empty()}>
+	<EmptyState icon="server" title={m.servers_empty()}>
 		{#snippet action()}
 			<Button href={to.addServer()}>{m.servers_add()}</Button>
 		{/snippet}

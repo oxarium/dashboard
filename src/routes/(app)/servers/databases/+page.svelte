@@ -133,7 +133,7 @@
 {:else if databases.isError && !databases.data}
 	<QueryError error={databases.error} retry={() => databases.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_db_empty_filtered() : m.admin_db_empty()} />
+	<EmptyState icon="database" title={filtered ? m.admin_db_empty_filtered() : m.admin_db_empty()} />
 {:else}
 	<div class="overflow-x-auto" aria-busy={databases.isPlaceholderData}>
 		<Table.Root>

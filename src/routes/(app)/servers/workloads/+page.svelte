@@ -61,7 +61,7 @@
 {:else if workloads.isError && !workloads.data}
 	<QueryError error={workloads.error} retry={() => workloads.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.workloads_empty()}>
+	<EmptyState icon="container" title={m.workloads_empty()}>
 		{#snippet action()}
 			<Button onclick={() => openSheet(null)} onpointerenter={() => void loadSheet()}>
 				{m.workload_create()}

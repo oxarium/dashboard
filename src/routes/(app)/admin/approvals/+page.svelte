@@ -24,7 +24,7 @@
 {:else if queue.isError && !queue.data}
 	<QueryError error={queue.error} retry={() => queue.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.admin_approvals_empty()} />
+	<EmptyState icon="stamp" title={m.admin_approvals_empty()} />
 {:else}
 	<PaymentsTable rows={list} />
 	{#if queue.hasNextPage}

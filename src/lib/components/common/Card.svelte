@@ -28,16 +28,21 @@
 </script>
 
 <section
+	data-card
 	aria-labelledby="{id}-title"
-	class={['rounded-lg border bg-sheet', danger ? 'border-red/50' : 'border-line', className]}
+	class={[
+		'rounded-lg border bg-sheet shadow-(--elev-sm)',
+		danger ? 'border-red/50' : 'border-line',
+		className
+	]}
 >
-	<header class="flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-1.5">
-		<h2 id="{id}-title" class={['text-sm font-semibold', danger && 'text-danger-text']}>
+	<header class="flex min-h-12 items-center justify-between gap-3 border-b border-line px-5 py-2">
+		<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
 			{title}
 		</h2>
 		{@render actions?.()}
 	</header>
-	<div class={flush ? '' : 'p-4'}>
+	<div class={flush ? '' : 'p-5'}>
 		{@render children()}
 	</div>
 </section>

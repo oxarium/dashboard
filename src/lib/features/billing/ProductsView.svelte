@@ -80,7 +80,7 @@
 {:else if products.isError}
 	<QueryError error={products.error} retry={() => products.refetch()} />
 {:else if products.data.length === 0}
-	<EmptyState title={m.billing_products_empty()} note={m.billing_products_empty_note()}>
+	<EmptyState icon="tag" title={m.billing_products_empty()} note={m.billing_products_empty_note()}>
 		{#snippet action()}
 			{#if mayEdit}
 				<Button onclick={() => (adding = true)}>{m.billing_product_add()}</Button>

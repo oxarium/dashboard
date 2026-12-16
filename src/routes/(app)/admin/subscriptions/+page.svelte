@@ -58,7 +58,10 @@
 {:else if subscriptions.isError && !subscriptions.data}
 	<QueryError error={subscriptions.error} retry={() => subscriptions.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={view ? m.admin_empty_filtered() : m.admin_subscriptions_empty()} />
+	<EmptyState
+		icon="repeat"
+		title={view ? m.admin_empty_filtered() : m.admin_subscriptions_empty()}
+	/>
 {:else}
 	<div aria-busy={subscriptions.isPlaceholderData}>
 		<WorkspacesTable rows={list} money />

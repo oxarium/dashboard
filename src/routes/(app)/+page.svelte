@@ -9,7 +9,7 @@
 </script>
 
 <PageHeader title={m.switcher_workspaces()} />
-<EmptyState title={m.workspaces_empty()}>
+<EmptyState icon="building" title={m.workspaces_empty()}>
 	{#snippet action()}
 		<Button onclick={() => (creating = true)}>{m.workspace_create_title()}</Button>
 	{/snippet}

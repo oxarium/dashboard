@@ -198,7 +198,7 @@
 {:else if variables.isError}
 	<QueryError error={variables.error} retry={() => variables.refetch()} />
 {:else if rows.length === 0 && pendingOnly.length === 0}
-	<EmptyState title={m.variables_empty()}>
+	<EmptyState icon="settings" title={m.variables_empty()}>
 		{#snippet action()}
 			{#if canWrite}
 				<Button onclick={() => openEditor()}>{m.variables_add()}</Button>

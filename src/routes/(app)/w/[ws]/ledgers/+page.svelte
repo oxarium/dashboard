@@ -56,7 +56,7 @@
 	{:else if ledgers.isError}
 		<QueryError error={ledgers.error} retry={() => ledgers.refetch()} />
 	{:else if ledgers.data.length === 0}
-		<EmptyState title={m.ledger_empty()} note={m.ledger_empty_note()}>
+		<EmptyState icon="book-open" title={m.ledger_empty()} note={m.ledger_empty_note()}>
 			{#snippet action()}
 				{#if admin}
 					<Button onclick={() => (creating = true)}>{m.ledger_new()}</Button>

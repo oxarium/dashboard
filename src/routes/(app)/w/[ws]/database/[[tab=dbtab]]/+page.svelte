@@ -53,7 +53,11 @@
 	}}
 >
 	{#snippet empty()}
-		<EmptyState title={m.wsdb_empty()} {...gate.allowed ? {} : { note: gate.reason }}>
+		<EmptyState
+			icon="database"
+			title={m.wsdb_empty()}
+			{...gate.allowed ? {} : { note: gate.reason }}
+		>
 			{#snippet action()}
 				{#if gate.allowed}
 					<Button onclick={create} disabled={creating}>{m.wsdb_create()}</Button>

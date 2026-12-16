@@ -135,7 +135,7 @@
 {:else if users.isError}
 	<QueryError error={users.error} retry={() => users.refetch()} />
 {:else if list.length === 0 && !filtered}
-	<EmptyState title={m.enduser_empty()}>
+	<EmptyState icon="users-round" title={m.enduser_empty()}>
 		{#snippet action()}
 			{#if settings.data?.login_url}
 				<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />

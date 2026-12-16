@@ -4,9 +4,10 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 	const variantClasses = {
-		default: 'bg-primary text-primary-foreground hover:bg-accent-10',
+		default:
+			'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.16),var(--elev-xs)] hover:bg-accent-10',
 		outline:
-			'border-line-strong bg-card text-foreground hover:border-gray-8 hover:bg-gray-2 aria-expanded:bg-gray-3',
+			'border-line-strong bg-card text-foreground shadow-(--elev-xs) hover:border-gray-8 hover:bg-gray-2 aria-expanded:bg-gray-3',
 		secondary: 'bg-gray-3 text-foreground hover:bg-gray-4 aria-expanded:bg-gray-4',
 		ghost: 'text-foreground hover:bg-gray-3 aria-expanded:bg-gray-3',
 		destructive:

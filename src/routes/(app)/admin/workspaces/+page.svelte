@@ -92,7 +92,10 @@
 {:else if workspaces.isError && !workspaces.data}
 	<QueryError error={workspaces.error} retry={() => workspaces.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={filtered ? m.admin_empty_filtered() : m.admin_workspaces_empty()} />
+	<EmptyState
+		icon="building"
+		title={filtered ? m.admin_empty_filtered() : m.admin_workspaces_empty()}
+	/>
 {:else}
 	<div aria-busy={workspaces.isPlaceholderData}>
 		<WorkspacesTable rows={list} />

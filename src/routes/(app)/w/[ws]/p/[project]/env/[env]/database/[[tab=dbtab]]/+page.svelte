@@ -74,7 +74,7 @@
 		}}
 	>
 		{#snippet empty()}
-			<EmptyState title={m.db_empty({ env: envName })}>
+			<EmptyState icon="database" title={m.db_empty({ env: envName })}>
 				{#snippet action()}
 					<GatedButton
 						gate={roleGate(shell.role, 'create', production)}

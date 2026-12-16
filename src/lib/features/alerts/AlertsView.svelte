@@ -76,7 +76,7 @@
 {:else if alerts.isError}
 	<QueryError error={alerts.error} retry={() => alerts.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.alert_empty()} />
+	<EmptyState icon="bell" title={m.alert_empty()} />
 {:else}
 	<ul class="rows text-sm" data-testid="alerts">
 		{#each list as alert (alert.id)}
