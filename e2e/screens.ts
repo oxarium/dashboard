@@ -72,6 +72,12 @@ export const PROJECT = (project: string) => [
 	`${project}/billing/provider`,
 	`${project}/billing/settings`,
 	`${project}/analytics`,
+	`${project}/analytics/realtime`,
+	`${project}/analytics/explore`,
+	`${project}/analytics/funnels`,
+	`${project}/analytics/retention`,
+	`${project}/analytics/paths`,
+	`${project}/analytics/sql`,
 	`${project}/settings`,
 	`${project}/env/production/database`,
 	`${project}/env/production/database/tables`,
@@ -88,7 +94,8 @@ export const SERVERS = [
 	'/servers/github',
 	'/servers/audit',
 	'/servers/databases',
-	'/servers/status'
+	'/servers/status',
+	'/servers/analytics'
 ];
 
 export const AREAS: [string, (at: { workspace: string; project: string }) => string[]][] = [

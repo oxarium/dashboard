@@ -13,6 +13,8 @@ async function openAnalytics(page: Page, locale: Locale, ageHours: string | null
 		([lang, age]) => {
 			localStorage.setItem('locale', lang!);
 			sessionStorage.setItem('oxarium-mock-latency', '0');
+			// The v1 page: what a server without oxa-analytics shows.
+			sessionStorage.setItem('oxarium-mock-analytics-v2', '0');
 			if (age) sessionStorage.setItem('oxarium-mock-numbers-age-h', age);
 		},
 		[locale, ageHours] as const

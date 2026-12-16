@@ -18,6 +18,8 @@ test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
 		localStorage.setItem('locale', 'en');
 		sessionStorage.setItem('oxarium-mock-latency', '0');
+		// The v1 page: what a server without oxa-analytics shows.
+		sessionStorage.setItem('oxarium-mock-analytics-v2', '0');
 		document.addEventListener('securitypolicyviolation', (event) => {
 			console.error(`Content Security Policy violation: ${event.violatedDirective}`);
 		});
