@@ -3,7 +3,7 @@
 	"version": "0.0.1",
 	"description": "Web dashboard for the Oxarium control plane (SvelteKit SPA)",
 	"private": true,
-	"license": "UNLICENSED",
+	"license": "AGPL-3.0-only",
 	"type": "module",
 	"engines": {
 		"node": ">=22.17"
