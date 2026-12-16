@@ -15800,7 +15800,7 @@ export interface components {
                  * @enum {string}
                  */
                 source: "instance" | "workspace" | "none";
-                /** @example Biome <login@biome.id> */
+                /** @example Kopi <login@kopi.example> */
                 from: string | null;
                 smtp_host: string | null;
                 smtp_port: number | null;
@@ -15820,7 +15820,7 @@ export interface components {
             state_reason: "creating_database" | "unschedulable" | "database_busy" | "applying_schema" | "database_failed" | "schema_failed" | null;
         };
         SenderDns: {
-            /** @example biome.id */
+            /** @example kopi.example */
             domain: string | null;
             spf: components["schemas"]["SenderDnsCheck"] | null;
             dmarc: components["schemas"]["SenderDnsCheck"] | null;
@@ -15828,7 +15828,7 @@ export interface components {
         SenderDnsCheck: {
             /**
              * @description The name looked up
-             * @example _dmarc.biome.id
+             * @example _dmarc.kopi.example
              */
             name: string;
             /**

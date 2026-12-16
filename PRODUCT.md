@@ -47,7 +47,7 @@ Oxarium is one small server running an app's whole backend: hosting, managed Pos
 - Name: **Oxarium**, after a sealed jar where a small ecosystem lives on its own.
 - Voice: plain, warm and empathetic (empathy copy), sentence case, no taglines or helper sentences under titles. A group title replaces a helper sentence.
 - Owner's rules (dashboard/CLAUDE.md): simple like Linear or Apple Notes; group everything (titled sidebar groups with icons, one card per concern, destructive actions in one last group); one colour, one meaning; state colours (alive, waiting, broken) always with a word.
-- Binding reference (owner, 2026-12-16): `briefs/refs/owner-console-reference-2026-12-16.webp`, another product's console. Take its look and structure, not its brand, names or copy.
+- Binding reference (owner, 2026-12-16): a screenshot of another product's console, kept privately. Take its look and structure, not its brand, names or copy.
 
 ## Evidence on Hand
 
