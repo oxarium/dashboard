@@ -63,8 +63,8 @@
    The brand colour marks what you can press and what is selected (filled buttons, the open
    place, links, focus). State keeps its own colours, always with a word: moss is alive, amber
    waits for you, red is broken, asleep has none.
-   Type: Plus Jakarta Sans for what is read, Source Serif 4 for a greeting or a number that
-   stands alone, JetBrains Mono only for what is copied or typed.
+   Type: Outfit for what is read, Geist Serif for a greeting or a number that stands alone,
+   Geist Mono only for what is copied or typed.
    The colours below are generated (scripts/theme.mjs) and checked against WCAG 2.1 AA
    (scripts/contrast.mjs: text >= 4.5:1, control borders, focus rings and dots >= 3:1). */
 /* theme:start (node scripts/theme.mjs) */
@@ -763,6 +763,10 @@
 	}
 	/* The period of a data card (7d · 30d · 90d): a light track with the chosen one lifted. */
 	.picks.segmented {
+		/* One row always: narrower than its picks, it scrolls instead of stacking. */
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
 		gap: 0.125rem;
 		border-radius: 0.625rem;
 		background-color: var(--gray-3);
@@ -874,8 +878,8 @@
 		@apply bg-canvas font-sans text-base text-foreground;
 		/* Every number lines up with the one above it. */
 		font-variant-numeric: tabular-nums;
-		/* Plus Jakarta Sans has a narrow space (0.17 em); small text needs a little more. */
-		word-spacing: 0.09em;
+		/* Outfit's space is 0.21 em; at 13-15 px the words want a touch more air. */
+		word-spacing: 0.04em;
 	}
 	::placeholder {
 		color: var(--placeholder);

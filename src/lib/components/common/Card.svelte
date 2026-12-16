@@ -39,7 +39,9 @@
 		className
 	]}
 >
-	<header class="flex min-h-12 items-center justify-between gap-3 border-b border-line px-5 py-2">
+	<header
+		class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-2"
+	>
 		<div class="grid min-w-0 gap-0.5 py-1">
 			<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
 				{title}

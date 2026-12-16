@@ -8,7 +8,7 @@
 	let { segmented = false }: { segmented?: boolean } = $props();
 </script>
 
-<fieldset>
+<fieldset class="max-w-full min-w-0">
 	<legend class="sr-only">{m.analytics_range()}</legend>
 	<div class={['picks', segmented && 'segmented']}>
 		{#each RANGES as option (option)}
