@@ -9,6 +9,8 @@
 	 * Two cells a row on a phone; four (or three, for six figures) from a wide screen.
 	 */
 	let { stats, testid }: { stats: Stat[]; testid?: string } = $props();
+	// A number keeps its unit ("31 s" never splits), so a long figure breaks only between parts.
+	const glued = (value: string) => value.replace(/(\d) (?=\p{L})/gu, '$1\u00a0');
 	const wide = $derived(stats.length % 4 === 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3');
 </script>
 
@@ -17,10 +19,8 @@
 	{#each stats as stat (stat.label)}
 		<div class="grid min-w-0 content-start gap-1 bg-sheet px-5 py-4" data-testid={stat.testid}>
 			<dt class="text-[13px] text-gray-11">{stat.label}</dt>
-			<dd
-				class="font-display text-[1.75rem] leading-tight whitespace-nowrap tabular-nums sm:text-stat"
-			>
-				{stat.value}
+			<dd class="font-display text-[1.75rem] leading-tight tabular-nums sm:text-stat">
+				{glued(stat.value)}
 			</dd>
 			{#if stat.sub}
 				<dd class="text-[13px] text-gray-11">{stat.sub}</dd>
