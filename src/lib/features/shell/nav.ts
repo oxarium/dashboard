@@ -260,6 +260,14 @@ export function workspaceNav(shell: Shell): NavItem[] {
 	}));
 }
 
+const ANALYTICS_TABS = {
+	realtime: m.av2_tab_realtime,
+	explore: m.av2_tab_explore,
+	funnels: m.av2_tab_funnels,
+	retention: m.av2_tab_retention,
+	paths: m.av2_tab_paths
+};
+
 /**
  * A project: Today, the five pillars, then its settings (with the variables of the selected
  * environment and the imports as sections). Compute and database belong to an environment and
@@ -390,7 +398,33 @@ export function projectNav(shell: Shell): NavItem[] {
 			group: m.nav_group_insight(),
 			label: m.nav_analytics(),
 			href: to.projectAnalytics(ws.slug, project.id),
-			key: 'n'
+			key: 'n',
+			// Analytics v2 (oxa-analytics): one page per question; v1 is the one page otherwise.
+			...(shell.has('analytics') && shell.has('analytics_v2') && env
+				? {
+						pages: [
+							{
+								id: 'analytics-overview',
+								label: m.av2_tab_overview(),
+								href: to.projectAnalytics(ws.slug, project.id)
+							},
+							...(['realtime', 'explore', 'funnels', 'retention', 'paths'] as const).map((tab) => ({
+								id: `analytics-${tab}`,
+								label: ANALYTICS_TABS[tab](),
+								href: to.projectAnalytics(ws.slug, project.id, tab)
+							})),
+							...(shell.can('developer')
+								? [
+										{
+											id: 'analytics-sql',
+											label: m.av2_tab_sql(),
+											href: to.projectAnalytics(ws.slug, project.id, 'sql')
+										}
+									]
+								: [])
+						]
+					}
+				: {})
 		},
 		{
 			id: 'project-settings',
@@ -518,6 +552,17 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 						label: m.nav_databases(),
 						href: to.adminDatabases(),
 						key: 'd'
+					}
+				]
+			: []),
+		...(shell.has('analytics_v2')
+			? [
+					{
+						id: 'servers-analytics',
+						icon: 'chart-column' as const,
+						label: m.nav_analytics(),
+						href: to.serversAnalytics(),
+						key: 'a'
 					}
 				]
 			: []),

@@ -44,8 +44,12 @@ export const to = {
 			project,
 			...(tab ? { tab } : {})
 		}),
-	projectAnalytics: (ws: string, project: string) =>
-		resolve('/(app)/w/[ws]/p/[project]/analytics', { ws, project }),
+	projectAnalytics: (ws: string, project: string, tab?: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/analytics/[[tab=tab]]', {
+			ws,
+			project,
+			...(tab ? { tab } : {})
+		}),
 	projectImports: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/imports', { ws, project }),
 	projectImport: (ws: string, project: string, id: string) =>
@@ -81,6 +85,7 @@ export const to = {
 	serversGithub: () => resolve('/(app)/servers/github'),
 	serversStatus: () => resolve('/(app)/servers/status'),
 	serversAudit: () => resolve('/(app)/servers/audit'),
+	serversAnalytics: () => resolve('/(app)/servers/analytics'),
 	// Admin console (operators): customers, money and compute across all workspaces
 	admin: () => resolve('/(app)/admin'),
 	adminWorkspaces: () => resolve('/(app)/admin/workspaces'),
