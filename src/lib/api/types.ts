@@ -43,7 +43,10 @@ export type AuditPage = S['AuditPage'];
 export type PlannedFeature = 'auth' | 'billing' | 'ledger' | 'analytics';
 /** In the contract since OB-02 (a server from before it does not send it); newer than the generated types. */
 export type AlertsFeature = 'alerts';
-export type Feature = Meta['features'][number] | PlannedFeature | AlertsFeature;
+/** insights.md "Web analytics v2": in the contract's draft, newer than the generated types. */
+export type AnalyticsV2Feature = 'analytics_v2';
+export type Feature =
+	Meta['features'][number] | PlannedFeature | AlertsFeature | AnalyticsV2Feature;
 
 // Fleet (iteration 2, operators only). `Node` would clash with the DOM type, hence FleetNode.
 export type Pool = S['Pool'];

@@ -3407,6 +3407,335 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/analytics/shards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics v2 shards (operators) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AnalyticsShard"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Register a shard. A TCP shard gets a one-time token (its OXA_ANALYTICS_TOKEN_FILE); a socket gets none. An https:// shard is pinned (tls_sha256, or read by a handshake: 422 connection_check_failed when nothing answers). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @description https://<host>:<port>, unix:<path>, or http://<host>:<port> on a loopback address */
+                        url: string;
+                        region?: string;
+                        capacity_bytes: number;
+                        capacity_events_s: number;
+                        /** @description https:// only: the certificate pin (oxa-analytics fingerprint); left out, read from the shard by a handshake */
+                        tls_sha256?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            shard: components["schemas"]["AnalyticsShard"];
+                            /** @description Shown once */
+                            token: string | null;
+                        };
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/analytics/shards/{shard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shard_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a shard that owns nothing */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    shard_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Capacity, or state: draining (moves everything off, one environment at a time), active, retired (when it owns nothing) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    shard_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        state?: "active" | "draining" | "retired";
+                        capacity_bytes?: number;
+                        capacity_events_s?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsShard"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/admin/analytics/shards/{shard_id}/repin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shard_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin the shard's certificate again: the given one, or the one it has now (409 without TLS) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    shard_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tls_sha256?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsShard"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/analytics/shards/{shard_id}/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shard_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A down shard's environments, placed on other shards from the bucket (in the background) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    shard_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Started */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            environments: number;
+                        };
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/analytics/environments/{environment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** An environment's placement (404 until its first event or query) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsPlacement"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/analytics/environments/{environment_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an environment to another shard with no lost event (in the background; the placement shows the phase) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        shard_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Started */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsPlacement"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/join-tokens": {
         parameters: {
             query?: never;
@@ -11215,6 +11544,675 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/environments/{environment_id}/analytics/v2/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: metrics by dimensions over a range, as a table and a series, with comparison
+         * @description The general query of insights.md "Web analytics v2". `time_zone` defaults to the project's analytics time zone. Unknown fields, metrics, dimensions or filter operators: `422 validation_failed` naming the first. Over 10 s: `422 query_too_large`. At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnalyticsV2Query"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsV2Answer"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: the overview (totals and their series, top pages, entry pages, sources, campaigns, countries, devices, browsers, systems, events)
+         * @description Body: `range`, and optional `time_zone`, `compare` and `filters` as in the general query. The answer is the general query's for `visitors, sessions, pageviews, views_per_session, bounce_rate, session_seconds` (series by hour up to 2 days, by day beyond), plus `pages`, `entry_pages`, `sources`, `campaigns`, `countries`, `devices`, `browsers`, `operating_systems` and `events`: the top 10 rows of each. At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        range: components["schemas"]["AnalyticsV2Range"];
+                        time_zone?: string;
+                        /** @enum {string} */
+                        compare?: "none" | "previous_period" | "previous_year";
+                        filters?: components["schemas"]["AnalyticsV2Filter"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: a funnel
+         * @description Body and answer: insights.md "Funnels, retention and paths". Answer: `steps[]` of `{ step, actors, conversion, conversion_from_previous, median_seconds }`, and `breakdown[]` with a breakdown. Viewer, or a token with `metrics:read`. Limits and errors as for the general query.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        range: components["schemas"]["AnalyticsV2Range"];
+                        time_zone?: string;
+                        filters?: components["schemas"]["AnalyticsV2Filter"][];
+                        steps: components["schemas"]["AnalyticsV2Step"][];
+                        /**
+                         * @default 1d
+                         * @example 30m
+                         */
+                        window?: string;
+                        /** @enum {string} */
+                        by?: "visitor" | "user";
+                        /** @enum {string} */
+                        order?: "ordered" | "strict" | "any";
+                        breakdown?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: retention cohorts
+         * @description Answer: `cohorts[]` of `{ cohort, size, returned[] }` (`returned[0]` is the cohort's own period). Viewer, or a token with `metrics:read`. Limits and errors as for the general query.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        range: components["schemas"]["AnalyticsV2Range"];
+                        time_zone?: string;
+                        filters?: components["schemas"]["AnalyticsV2Filter"][];
+                        start?: components["schemas"]["AnalyticsV2Step"];
+                        return?: components["schemas"]["AnalyticsV2Step"];
+                        /** @enum {string} */
+                        period?: "day" | "week" | "month";
+                        /** @enum {string} */
+                        by?: "user" | "visitor";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: paths from a page or event
+         * @description Answer: `sessions` and `edges[]` of `{ step, from, to, sessions }` (at most 10 per step). Viewer, or a token with `metrics:read`. Limits and errors as for the general query.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        range: components["schemas"]["AnalyticsV2Range"];
+                        time_zone?: string;
+                        filters?: components["schemas"]["AnalyticsV2Filter"][];
+                        from: components["schemas"]["AnalyticsV2Step"];
+                        /** @enum {string} */
+                        direction?: "next" | "previous";
+                        /** @default 3 */
+                        steps?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/sql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: the read-only SQL console
+         * @description One SELECT over the view `events` (this environment's flushed events). Anything else: `422 validation_failed` (`not_read_only`, or the statement's error). Over 10 000 rows, 5 MiB or 10 s: `422 query_too_large`. Answer: `columns`, `rows` (arrays), `row_count`, `duration_ms`. Audited as `analytics.sql_run` with the statement's SHA-256, never its text. Developer and up, or a token with `metrics:read`. Limits and errors as for the general query.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        sql: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/attribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analytics v2: revenue and conversions by source (attribution)
+         * @description insights.md "Attribution". Answer: `rows[]` of `{ value, conversions, revenue[{ currency, minor }], share }`, `totals { conversions, revenue[], attributed, unattributed }`, `estimated`, `data_until`. Viewer, or a token with `metrics:read`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        range: components["schemas"]["AnalyticsV2Range"];
+                        time_zone?: string;
+                        filters?: components["schemas"]["AnalyticsV2Filter"][];
+                        conversion?: components["schemas"]["AnalyticsV2Step"];
+                        /**
+                         * @default first_touch
+                         * @enum {string}
+                         */
+                        model?: "first_touch" | "last_touch" | "linear";
+                        /** @default 30 */
+                        lookback_days?: number;
+                        /**
+                         * @default source
+                         * @enum {string}
+                         */
+                        dimension?: "source" | "referrer_host" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_term" | "utm_content" | "landing_page" | "country" | "device";
+                        /** @default 50 */
+                        limit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": Record<string, never>;
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /** Analytics v2: the environment's exports, newest first (20) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AnalyticsExport"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Analytics v2: export Parquet day files (one a day)
+         * @description insights.md "Exports". Admin, humans only. `destination: bucket` uses the settings' `export.destination` (422 when unset); without it, Oxarium's backup storage with 7-day signed links (501 without backup storage). 429 `rate_limited` past one a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        /** @enum {string} */
+                        destination?: "bucket";
+                    };
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsExport"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics/v2/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Analytics v2 settings (viewer+) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsSettings"];
+                    };
+                };
+            };
+        };
+        /**
+         * Analytics v2 settings (admin+); secrets are write-only
+         * @description insights.md "Settings route". Fields left out keep their value. A secret (`export.destination.secret_access_key`, `digest.telegram.bot_token`) is kept when omitted, replaced when given, and cleared with `null` on its parent.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSettingsUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsSettings"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics/v2/settings/digest/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the digest now, to the caller only (admin+, humans only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/realtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Analytics v2: visitors in the last 5 and 30 minutes, events per minute, and what is on now
+         * @description At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            visitors_5m?: number;
+                            visitors_30m?: number;
+                            /** @description `bucket` (UTC minute), `visitors`, `pageviews`, `events` */
+                            per_minute?: Record<string, never>[];
+                            /** @description `path`, `visitors`, `pageviews`; the top 10 */
+                            pages?: Record<string, never>[];
+                            sources?: Record<string, never>[];
+                            countries?: Record<string, never>[];
+                            /** @description `goal` (the event name), `events`, `visitors` */
+                            events?: Record<string, never>[];
+                            estimated?: boolean;
+                            /** Format: date-time */
+                            data_until?: string | null;
+                        };
+                    };
+                };
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/services/{service_id}/metrics": {
         parameters: {
             query?: never;
@@ -12235,6 +13233,164 @@ export interface components {
             voided_at: string | null;
             void_reason: string | null;
         };
+        AnalyticsExport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            destination: "bucket" | "oxarium";
+            /** @enum {string} */
+            status: "preparing" | "ready" | "failed" | "expired";
+            files: {
+                /** Format: date */
+                day: string;
+                /** @description env=<id>/day=<d>/<file>.parquet */
+                name: string;
+                size_bytes: number;
+                /** @description A signed link (Oxarium storage only) until expires_at */
+                url?: string | null;
+            }[];
+            error: string | null;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            ready_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+        };
+        AnalyticsSettingsUpdate: {
+            enabled?: boolean;
+            /** @enum {string} */
+            identity?: "daily" | "persistent";
+            collect_titles?: boolean;
+            digest?: {
+                /** @enum {string} */
+                schedule?: "off" | "daily" | "weekly";
+                email_member_ids?: string[];
+                telegram?: {
+                    chat_id: string;
+                    bot_token?: string;
+                } | null;
+            };
+            export?: {
+                destination?: {
+                    /** Format: uri */
+                    endpoint: string;
+                    /** @default auto */
+                    region: string;
+                    bucket: string;
+                    prefix?: string;
+                    access_key_id: string;
+                    secret_access_key?: string;
+                } | null;
+                monthly?: boolean;
+            };
+        };
+        /** @description Whole days in the query's time zone (`to` included), or the last `30m`, `24h`, `7d`, `30d`, `90d` or `12mo` (at most 400 days) */
+        AnalyticsV2Range: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        } | {
+            /** @example 7d */
+            last: string;
+        };
+        AnalyticsShard: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            url: string;
+            /** @description The pinned certificate (https:// shards) */
+            tls_sha256: string | null;
+            region: string;
+            /** @enum {string} */
+            state: "active" | "draining" | "down" | "retired";
+            capacity_bytes: number;
+            capacity_events_s: number;
+            environments: number;
+            /** @description The last health answer (insights.md "Shards") */
+            health: Record<string, never>;
+            /** Format: date-time */
+            last_seen_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AnalyticsPlacement: {
+            /** Format: uuid */
+            environment_id: string;
+            /** Format: uuid */
+            shard_id: string;
+            /** @enum {string} */
+            state: "active" | "moving";
+            /** Format: uuid */
+            target_shard_id: string | null;
+            /** @enum {string|null} */
+            phase: "copying" | "sealing" | null;
+            version: number;
+        };
+        /** @description An event by name, or a page view of a path (`/blog/*`: a prefix); exactly one of the two */
+        AnalyticsV2Step: {
+            event?: string;
+            page?: string;
+            filters?: components["schemas"]["AnalyticsV2Filter"][];
+        };
+        AnalyticsV2Filter: {
+            /** @description A dimension, `prop:<key>`, `visitor_id` or `user_id` */
+            field: string;
+            /** @enum {string} */
+            op: "eq" | "neq" | "in" | "not_in" | "contains" | "not_contains" | "starts_with" | "gt" | "lt" | "is_set" | "is_not_set";
+            /** @description A string or number; a list of at most 50 for `in` and `not_in`; a number for `gt` and `lt`; none for `is_set` and `is_not_set` */
+            value?: unknown;
+        };
+        AnalyticsV2Query: {
+            range: components["schemas"]["AnalyticsV2Range"];
+            /** @example Asia/Jakarta */
+            time_zone?: string;
+            /**
+             * @default none
+             * @enum {string}
+             */
+            compare: "none" | "previous_period" | "previous_year";
+            /** @description `visitors`, `sessions`, `pageviews`, `events`, `events:<name>`, `views_per_session`, `bounce_rate`, `engaged_seconds`, `session_seconds`, `conversions:<event>`, `conversion_rate:<event>`, `revenue`, `revenue:<currency>`, `purchases`, `users`, `lcp_p75`, `inp_p75`, `cls_p75`, `ttfb_p75`, `sum:prop:<key>`, `avg:prop:<key>`. Session metrics group sessions by their first event's values. */
+            metrics: string[];
+            /** @description `name`, `source`, `host`, `path`, `title`, `referrer_source`, `referrer_host`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `device`, `browser`, `browser_version`, `os`, `os_version`, `screen`, `language`, `country`, `region`, `city`, `currency`, `prop:<key>`, `entry_page`, `exit_page`, `hour_of_day`, `day_of_week`, `goal` */
+            dimensions?: string[];
+            /** @enum {string} */
+            interval?: "minute" | "hour" | "day" | "week" | "month";
+            filters?: components["schemas"]["AnalyticsV2Filter"][];
+            order_by?: {
+                metric: string;
+                /**
+                 * @default desc
+                 * @enum {string}
+                 */
+                dir: "desc" | "asc";
+            }[];
+            /** @default 100 */
+            limit: number;
+        };
+        AnalyticsV2Answer: {
+            /** @description Each metric by its name */
+            totals: Record<string, never>;
+            /** @description With dimensions: each dimension and metric by its name */
+            rows?: Record<string, never>[];
+            /** @description With an interval: `bucket` (local time, `YYYY-MM-DDTHH:MM:SS`) and each metric */
+            series?: Record<string, never>[];
+            /** @description The same `totals`, `rows` and `series` for the compared period */
+            compare?: Record<string, never>;
+            estimated: boolean;
+            /**
+             * Format: date-time
+             * @description The newest event included
+             */
+            data_until: string | null;
+        };
         Problem: {
             /** @example about:blank */
             type: string;
@@ -12250,7 +13406,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -12281,8 +13437,8 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` (insights.md "Web analytics v2"; its routes answer `501` without it); `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
