@@ -252,7 +252,7 @@
 	--font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 	--font-display: 'Geist Serif', 'Geist Serif Fallback', ui-serif, Georgia, serif;
 
-	/* Type scale: 12 small / 13 secondary / 14 body / 16 section / 20 the vital line / 28 a title
+	/* Type scale: 12 small / 13 secondary / 14 body / 16 section / 20 a lead / 28 a title
 	   that stands alone (sign-in). Weights: 400 read, 500 what a row is about, 600 where you are. */
 	--text-xs: 12px;
 	--text-xs--line-height: 16px;
@@ -482,7 +482,7 @@
 }
 /* ------------------------------------------------------------------ shell */
 @layer components {
-	/* One left edge: the project's name, the vital line, a page's name, its sections and its rows
+	/* One left edge: the project's name, a page's title, its sections and its rows
 	   all start on it. State dots hang left of it, in the gutter. */
 	.shell {
 		--edge: 1.5rem;
@@ -711,6 +711,26 @@
 		}
 		&:has([aria-current])::before {
 			background-color: var(--gray-3);
+		}
+	}
+	/* Rows inside a card: the card's own edges frame them, so no line above the first or below
+	   the last, and the lit band stays inside the card. */
+	[data-card] .rows {
+		/* The lit band sits under the row's text but over the card's paper. */
+		isolation: isolate;
+		border-top: 0;
+		& > :last-child {
+			border-bottom: 0;
+		}
+	}
+	[data-card] .row {
+		padding-inline: 1.25rem;
+		&::before {
+			left: 0;
+		}
+		&:last-child::before {
+			border-end-start-radius: var(--radius-lg);
+			border-end-end-radius: var(--radius-lg);
 		}
 	}
 	/* A section of a page as a link in its row. Where you are: ink, and a line on the hairline. */

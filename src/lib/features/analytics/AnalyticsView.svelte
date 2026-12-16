@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StatStrip from '#lib/components/common/StatStrip.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
@@ -219,22 +220,13 @@
 		aria-busy={analytics.isPlaceholderData}
 	>
 		{#if tiles.length > 0}
-			<dl class="flex flex-wrap gap-x-10 gap-y-5">
-				{#each tiles as tile (tile.label)}
-					<div class="flex flex-col-reverse gap-0.5">
-						<dt class="text-[13px] whitespace-nowrap text-gray-11">{tile.label}</dt>
-						<dd class="flex items-baseline gap-2 whitespace-nowrap">
-							<span class="text-xl font-semibold">{tile.value}</span>
-							{#if tile.delta}
-								<span class="text-[13px] text-gray-11" data-tooltip={m.analytics_vs_previous()}>
-									{tile.delta}
-									<span class="sr-only">{m.analytics_vs_previous()}</span>
-								</span>
-							{/if}
-						</dd>
-					</div>
-				{/each}
-			</dl>
+			<StatStrip
+				stats={tiles.map((tile) => ({
+					label: tile.label,
+					value: tile.value,
+					sub: tile.delta ? `${tile.delta} ${m.analytics_vs_previous()}` : undefined
+				}))}
+			/>
 			{@const ages = agesBehind(data, clockNow.current)}
 			{#if ages.length > 0}
 				<!-- A count that is behind says its age; one that keeps up says nothing. -->

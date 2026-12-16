@@ -86,7 +86,7 @@
 {:else}
 	<PageHeader {title}>
 		{#snippet badge()}
-			<!-- Ready is the calm state and the vital line says it; anything else is worth a word. -->
+			<!-- Ready is the calm state and needs no word; anything else is worth one. -->
 			{#if db.status !== 'ready'}<StatusBadge view={databaseStatusView(db.status)} />{/if}
 		{/snippet}
 	</PageHeader>

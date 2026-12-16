@@ -400,6 +400,10 @@ A list with nothing on it yet. It is one card: an icon tile (36px, gray-2, hairl
 
 The serif greeting, then a 15px graphite numbers line where each figure is ink/500 with a dotted underline, then the actions row with the state line on the right. **Activity** is a card of four cells separated by hairlines (two by two below 1024px). Each cell has a 13px graphite label, a serif stat figure, and an optional 13px comparison line. **First steps** is a card with an ink progress meter (6px, full radius, on gray-4) and numbered circles that turn into moss checks.
 
+### Project Today head (signature)
+
+The project's name as the serif greeting size, then one 15px graphite sentence of how it is ("Running in production. 4 services, last deploy 2 h ago."), then **Open app** (primary) and **Deployments** (outline). Under it an **Overview** card of up to four stat cells: Status (the state word in the serif with its coloured dot: moss Running, red Degraded, graphite Asleep), Services (with "3 running · 1 asleep"), Database (size, "of 1 GiB"), Users or Revenue. **Needs you** and **Changed** are titled cards with a muted count beside the title; their rows run edge to edge inside the card, the name in ink/500, detail muted. Figures without a titled card of their own (Users, Ledger, Billing, Analytics) sit in a StatStrip: the same cells framed like a card.
+
 ### Inputs
 
 Bordered in `control` (#8f8b85, at least 3:1), 8px radius, sheet fill, with graphite placeholders, the terracotta focus ring, and a crimson border plus ring when invalid. One of a few options is a line of **picks**: the chosen word is ink, weight 500, underlined 1.5px at 6px offset, and the others are graphite.
@@ -429,3 +433,4 @@ Bordered in `control` (#8f8b85, at least 3:1), 8px radius, sheet fill, with grap
 - **Don't** use the serif for labels, buttons, tables or body text, or the serif at any weight but 400.
 - **Don't** turn dark into neutral grey or blue-black; it is warm paper at night (#24201b).
 - **Don't** show a NEW badge on more than the one thing that is new.
+- **Don't** bring back the vital line, or anything like it: a state dot and inline "number word" figures in one line at the top of a page ("● Alive 4 services 312 M"). A page starts with its title; figures go in stat cells; a state is a word with its dot.

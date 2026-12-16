@@ -5,6 +5,9 @@
 	import type { ResolvedPathname } from '$app/types';
 	import type { Approval, AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import Card from '#lib/components/common/Card.svelte';
+	import { now as clockNow } from '#lib/components/common/now.svelte.js';
+	import StatRow, { type Stat } from '#lib/components/data/StatRow.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
@@ -30,8 +33,15 @@
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { needsOf, needTone, type Need } from '#lib/features/today/model.js';
-	import { dateTime, formatNumber } from '#lib/i18n/format.js';
+	import { bytes } from '#lib/features/fleet/units.js';
+	import {
+		needsOf,
+		needTone,
+		vitalState,
+		type Need,
+		type VitalState
+	} from '#lib/features/today/model.js';
+	import { compactMoney, dateTime, formatNumber, relativeTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -42,9 +52,9 @@
 	import type { PageProps } from './$types';
 
 	/**
-	 * Today: what needs you, then what changed. The vital line above (the shell draws it) is the
-	 * page's headline. A row acts where it is; choosing one opens it beside the list, and the
-	 * address holds which (`?open=`).
+	 * Today: the project's name and one plain sentence of how it is, its first actions, its
+	 * figures in one card, then what needs you and what changed, each a card. A row acts where it
+	 * is; choosing one opens it beside the list, and the address holds which (`?open=`).
 	 */
 	let { data }: PageProps = $props();
 	const shell = useShell();
@@ -55,7 +65,7 @@
 	const developer = $derived(shell.can('developer'));
 	const here = $derived(to.project(ws.slug, project.id));
 
-	// The same requests as the vital line: asked once, answered from the cache.
+	// The same requests as the shell's pulse: asked once, answered from the cache.
 	const summary = createQuery(() => ({
 		...projectSummaryQuery(data.projectId, env?.id),
 		enabled: Boolean(env)
@@ -97,6 +107,101 @@
 				!(admin && shell.has('approvals') && approvals.isPending) &&
 				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
 	);
+
+	const STATE: Record<
+		VitalState,
+		{ line: (input: { env: string }) => string; word: () => string; dot: string }
+	> = {
+		alive: { line: m.today_running_in, word: m.today_status_running, dot: 'text-moss' },
+		deploying: { line: m.today_deploying_to, word: m.today_status_deploying, dot: 'text-amber' },
+		asleep: { line: m.today_asleep_in, word: m.today_status_asleep, dot: 'text-graphite' },
+		broken: { line: m.today_broken_in, word: m.today_status_degraded, dot: 'text-red' },
+		empty: { line: m.today_empty_in, word: m.today_status_empty, dot: 'text-gray-8' }
+	};
+	const standing = $derived(summary.data ? vitalState(summary.data) : undefined);
+	const compute = $derived(summary.data?.compute ?? null);
+	const appUrl = $derived(compute?.url ?? null);
+
+	/** Under the title, in plain words: "Running in production. Last deploy 2 h ago." The counts
+	 *  are the card's below, so the sentence does not repeat them. */
+	const line = $derived.by(() => {
+		if (!env || !standing) return '';
+		const first = STATE[standing].line({ env: env.name });
+		const deploy = compute?.active_deployment;
+		if (!deploy) return first;
+		const rest = m.today_last_deploy({ time: relativeTime(deploy.created_at, clockNow.current) });
+		return `${first} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`;
+	});
+
+	// The figures come whole, once every source of them has answered, so no cell pops in late.
+	const figuresSettled = $derived(
+		Boolean(summary.data) &&
+			!(shell.has('auth') && auth.isPending) &&
+			!(shell.has('billing') && auth.data?.enabled === true && billing.isPending)
+	);
+	const stats = $derived.by<Stat[]>(() => {
+		const data = summary.data;
+		if (!data || !standing) return [];
+		const view = STATE[standing];
+		const list: Stat[] = [];
+		const database = data.database;
+		const statusSub =
+			compute && compute.failed > 0
+				? m.today_services_failed({ count: compute.failed })
+				: database?.status === 'failed'
+					? m.today_database_failed()
+					: undefined;
+		list.push({
+			label: m.today_stat_status(),
+			value: view.word(),
+			dot: view.dot,
+			sub: statusSub,
+			testid: 'today-status'
+		});
+		if (compute && compute.services > 0) {
+			// Only the exceptions: "4" says it when every service runs.
+			const all = compute.running === compute.services;
+			const sub = [
+				!all && compute.running > 0
+					? m.today_sub_running({ count: formatNumber(compute.running) })
+					: '',
+				compute.sleeping > 0 ? m.today_sub_asleep({ count: formatNumber(compute.sleeping) }) : '',
+				compute.failed > 0 ? m.today_sub_failed({ count: formatNumber(compute.failed) }) : ''
+			]
+				.filter(Boolean)
+				.join(' · ');
+			list.push({
+				label: m.today_stat_services(),
+				value: formatNumber(compute.services),
+				sub: sub || undefined,
+				testid: 'today-services'
+			});
+		}
+		if (database && database.status !== 'failed')
+			list.push({
+				label: m.today_stat_database(),
+				value: bytes(database.size_bytes ?? 0),
+				sub: m.today_sub_of({ quota: bytes(database.quota_bytes) }),
+				testid: 'today-database'
+			});
+		const users = auth.data?.users.total ?? 0;
+		if (users > 0)
+			list.push({
+				label: m.today_stat_users(),
+				value: formatNumber(users),
+				sub: signups > 0 ? m.today_sub_new_week({ count: formatNumber(signups) }) : undefined,
+				testid: 'today-users'
+			});
+		const revenue = billing.data?.revenue.last_30d ?? 0;
+		if (revenue > 0 && billing.data)
+			list.push({
+				label: m.today_stat_revenue(),
+				value: compactMoney(revenue, billing.data.currency),
+				sub: m.today_sub_30d(),
+				testid: 'today-revenue'
+			});
+		return list.slice(0, 4);
+	});
 
 	/** Where a need that is not a decision is looked at. */
 	function place(need: Need): ResolvedPathname {
@@ -231,11 +336,13 @@
 
 {#snippet approvalObject(approval: Approval)}
 	{@const object = approval.resource.key ?? approval.resource.database_ref}
-	{#if object}<code class={CODE}>{object}</code>{/if}
+	{#if object}<code class={cn(CODE, 'text-gray-11')}>{object}</code>{/if}
 {/snippet}
 
 {#snippet decide(approval: Approval)}
-	<Button size="sm" onclick={() => approveSoon(approval)}>{m.approvals_approve()}</Button>
+	<Button size="sm" variant="outline" onclick={() => approveSoon(approval)}>
+		{m.approvals_approve()}
+	</Button>
 	<Button
 		size="sm"
 		variant="ghost"
@@ -256,29 +363,65 @@
 	<Button size="sm" variant="ghost" onclick={() => undo(id)}>{m.action_undo()}</Button>
 {/snippet}
 
-<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
-<div class="grid max-w-3xl gap-10" {onkeydown}>
-	<h1 class="sr-only">{m.nav_today()}</h1>
-
-	<section aria-labelledby="today-needs">
-		<h2 id="today-needs" class="flex items-baseline gap-2 pb-2 text-lg font-semibold">
-			{m.today_needs()}
-			{#if needs.length > 0}
-				<span class="font-normal text-gray-11">{formatNumber(needs.length)}</span>
+<!-- The project's name, how it is in one sentence, and its first actions. -->
+<section class="pt-4 pb-8 sm:pt-8" aria-labelledby="today-title">
+	<h1
+		id="today-title"
+		class="font-display text-[34px] leading-10 tracking-[-0.02em] sm:text-greeting"
+	>
+		{project.name}
+	</h1>
+	<p class="mt-3 min-h-12 text-[15px] leading-6 text-gray-11 sm:min-h-6" data-testid="today-line">
+		{line}
+	</p>
+	{#if env && (shell.has('compute') || appUrl)}
+		<div class="mt-6 flex flex-wrap items-center gap-3">
+			{#if appUrl}
+				<Button size="lg" href={appUrl} target="_blank" rel="noopener noreferrer">
+					{m.today_open_app()}
+				</Button>
 			{/if}
-		</h2>
+			{#if shell.has('compute')}
+				<Button
+					size="lg"
+					variant={appUrl ? 'outline' : 'default'}
+					href={to.compute(ws.slug, project.id, env.name, 'deployments')}
+				>
+					{m.compute_tab_deployments()}
+				</Button>
+			{/if}
+		</div>
+	{/if}
+</section>
+
+<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
+<div class="grid gap-6" {onkeydown}>
+	{#if env && !summary.isError}
+		<Card title={m.today_overview()} flush>
+			{#if figuresSettled}
+				<StatRow {stats} testid="today-figures" />
+			{:else}
+				<div aria-busy="true"><StatRow stats={[]} loading={4} /></div>
+			{/if}
+		</Card>
+	{/if}
+
+	<Card
+		title={m.today_needs()}
+		count={settled && needs.length > 0 ? formatNumber(needs.length) : undefined}
+		flush
+	>
 		{#if summary.isError}
-			<QueryError error={summary.error} retry={() => summary.refetch()} />
+			<div class="p-5">
+				<QueryError error={summary.error} retry={() => summary.refetch()} />
+			</div>
 		{:else if !settled}
-			<!-- Holds the room of the calm answer (one row), so the list below does not jump. -->
-			<RowsSkeleton rows={1} columns={1} />
+			<!-- Holds the room of the calm answer (one row), so the card below does not jump. -->
+			<div class="px-5"><RowsSkeleton rows={1} columns={1} /></div>
 		{:else}
 			<ul class="rows">
 				{#each needs as need (need.id)}
-					{@const waiting = needTone(need) === 'waiting'}
 					<li class="row">
-						<span class={cn('hang dot', waiting ? 'text-amber' : 'text-red')} aria-hidden="true"
-						></span>
 						{#if need.kind === 'approval'}
 							{@const approval = need.approval}
 							<a
@@ -291,7 +434,7 @@
 								<span class="font-medium">{approvalActionLabel(approval.action)}</span>
 								{@render approvalObject(approval)}
 							</a>
-							<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
+							<span class="hidden w-40 truncate text-[13px] text-gray-11 sm:block">
 								<ActorLabel actor={approval.requested_by} />
 							</span>
 							<RelativeTime
@@ -308,7 +451,9 @@
 						{:else}
 							{@const line = title(need)}
 							<a href={place(need)} data-row class={MAIN}>
-								<span class={cn('font-medium', !waiting && 'text-danger-text')}>{line.text}</span>
+								<span class={cn('font-medium', needTone(need) !== 'waiting' && 'text-danger-text')}>
+									{line.text}
+								</span>
 								{#if line.detail}<span class="text-gray-11">{line.detail}</span>{/if}
 							</a>
 							<Button size="sm" variant="outline" href={place(need)} tabindex={-1}>
@@ -326,39 +471,36 @@
 					</li>
 				{/if}
 				{#if needs.length === 0 && !start}
-					<li class="flex min-h-11 items-center border-b border-line text-gray-11">
+					<li class="flex min-h-11 items-center px-5 text-gray-11">
 						{m.today_needs_none()}
 					</li>
 				{/if}
 			</ul>
 		{/if}
-	</section>
+	</Card>
 
-	<!-- After "Needs you" has its rows, so this heading never moves. -->
+	<!-- After "Needs you" has its rows, so this card never moves. -->
 	{#if settled}
-		<section aria-labelledby="today-changed">
-			<div class="flex items-baseline gap-3 pb-2">
-				<h2 id="today-changed" class="text-lg font-semibold">{m.today_changed()}</h2>
+		<!-- The list stops at 12: a count only while it is whole, else "All changes" says the rest. -->
+		<Card
+			title={m.today_changed()}
+			count={events.length > 0 && events.length < 12 ? formatNumber(events.length) : undefined}
+			flush
+		>
+			{#snippet actions()}
 				{#if admin && shell.has('audit') && events.length > 0}
 					<a
 						href={to.audit(ws.slug)}
-						class="ml-auto rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						{m.today_all_changes()}
 					</a>
 				{/if}
-			</div>
+			{/snippet}
 			{#if activity.isLoading}
-				<RowsSkeleton rows={4} />
+				<div class="px-5"><RowsSkeleton rows={4} /></div>
 			{:else}
 				<ul class="rows">
-					{#if signups > 0}
-						<li class="row">
-							<a href={to.projectAuth(ws.slug, project.id)} data-row class={MAIN}>
-								{m.today_signups({ count: formatNumber(signups) })}
-							</a>
-						</li>
-					{/if}
 					{#each events as event (event.id)}
 						{@const detail = auditDetail(event)}
 						<li class="row">
@@ -369,11 +511,13 @@
 								aria-current={openId === `event-${event.id}` ? 'true' : undefined}
 								class={MAIN}
 							>
-								<span>{actionLabel(event.action)}</span>
-								{#if event.resource?.name}<code class={CODE}>{event.resource.name}</code>{/if}
+								<span class="font-medium">{actionLabel(event.action)}</span>
+								{#if event.resource?.name}<code class={cn(CODE, 'text-gray-11')}>
+										{event.resource.name}
+									</code>{/if}
 								{#if detail}<span class="text-gray-11">{detail}</span>{/if}
 							</a>
-							<span class="hidden max-w-40 truncate text-[13px] text-gray-11 sm:block">
+							<span class="hidden w-40 truncate text-[13px] text-gray-11 sm:block">
 								<ActorLabel actor={event.actor} />
 							</span>
 							<RelativeTime
@@ -382,11 +526,13 @@
 							/>
 						</li>
 					{/each}
-					{#if events.length === 0 && signups === 0}
+					{#if events.length === 0}
 						{@const last = summary.data?.last_activity}
-						<li class="flex min-h-11 items-center gap-x-4 border-b border-line text-gray-11">
+						<li class="flex min-h-11 items-center gap-x-4 px-5 text-gray-11">
 							{#if last}
-								<span class="min-w-0 flex-1 text-foreground">{actionLabel(last.action)}</span>
+								<span class="min-w-0 flex-1 font-medium text-foreground">
+									{actionLabel(last.action)}
+								</span>
 								<span class="hidden max-w-40 truncate text-[13px] sm:block">
 									<ActorLabel actor={last.actor} />
 								</span>
@@ -398,7 +544,7 @@
 					{/if}
 				</ul>
 			{/if}
-		</section>
+		</Card>
 	{/if}
 </div>
 

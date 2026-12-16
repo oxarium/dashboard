@@ -30,7 +30,7 @@
 	const loadMfaDialog = patient(() => import('./MfaSetupDialog.svelte'));
 	// Asks three pillars for their numbers: only inside a project, and after the page itself.
 	const loadMfaNotice = patient(() => import('./MfaNotice.svelte'));
-	const loadVital = patient(() => import('./VitalLine.svelte'));
+	const loadPulse = patient(() => import('./ProjectPulse.svelte'));
 	let paletteWanted = $state(false);
 	let menuWanted = $state(false);
 	let toasterWanted = $state(false);
@@ -103,8 +103,7 @@
 	const nav = $derived(placeNav(shell, page.url.pathname));
 	const project = $derived(shell.workspace && shell.project ? shell.project : undefined);
 	const today = $derived(project ? to.project(shell.workspace!.slug, project.id) : undefined);
-	const onToday = $derived(page.url.pathname === today);
-	// What waits for this person: inside a project what its vital line found, else the
+	// What waits for this person: inside a project what its pulse found, else the
 	// workspace's approvals.
 	const needs = $derived(project ? (pulse.needs ?? 0) : pending);
 	const needsHref = $derived(
@@ -196,12 +195,10 @@
 			{/await}
 		{/if}
 		{#if project}
-			<!-- The line keeps its room while its code loads, so the page under it never jumps. -->
-			<div class={onToday ? 'min-h-14 shrink-0' : 'min-h-10 shrink-0'}>
-				{#await loadVital() then { default: VitalLine }}
-					{#key project.id}<VitalLine lead={onToday} />{/key}
-				{/await}
-			</div>
+			<!-- Draws nothing: keeps the header's count and the sidebar's broken dots current. -->
+			{#await loadPulse() then { default: ProjectPulse }}
+				{#key project.id}<ProjectPulse />{/key}
+			{/await}
 		{/if}
 		<main
 			id="main"

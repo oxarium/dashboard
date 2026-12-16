@@ -49,7 +49,7 @@ test('analytics: the period scopes everything, the chart has a table, lists are 
 	// Seven days by default: seven points.
 	const chart = page.getByRole('slider', { name: 'Visitors' });
 	await expect(chart).toHaveAttribute('aria-valuemax', '6');
-	const visitors = page.locator('dl > div').filter({ hasText: 'Visitors' }).locator('dd > span');
+	const visitors = page.locator('dl > div').filter({ hasText: 'Visitors' }).locator('dd');
 	const week = await visitors.first().innerText();
 
 	// Thirty days: more points and a bigger total; a day shows hours.

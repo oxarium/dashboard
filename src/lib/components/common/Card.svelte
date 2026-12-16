@@ -8,6 +8,7 @@
 	 */
 	let {
 		title,
+		count,
 		note,
 		danger = false,
 		flush = false,
@@ -16,6 +17,8 @@
 		children
 	}: {
 		title: string;
+		/** How many the card lists, muted beside the title ("Needs you 3"). */
+		count?: string;
 		/** One muted line under the title: what the card's numbers cover ("Last 30 days"). */
 		note?: string;
 		danger?: boolean;
@@ -44,7 +47,9 @@
 	>
 		<div class="grid min-w-0 gap-0.5 py-1">
 			<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
-				{title}
+				{title}{#if count}<span class="ml-2 font-normal text-gray-11 tabular-nums">
+						{count}
+					</span>{/if}
 			</h2>
 			{#if note}<p class="text-[13px] text-gray-11">{note}</p>{/if}
 		</div>

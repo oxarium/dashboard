@@ -129,7 +129,9 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	await openProject(page, 'Checkout');
 
 	// Today leads with the problem.
-	const needs = page.locator('section[aria-labelledby="today-needs"]');
+	const needs = page
+		.locator('section[data-card]')
+		.filter({ has: page.getByRole('heading', { name: /^Needs you/ }) });
 	await expect(needs).toContainText(/Deploy #\d+ failed/);
 	await needs.getByRole('link', { name: 'Open' }).click();
 	await expect(page).toHaveURL(/\/env\/production\/compute\/deployments$/);
