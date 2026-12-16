@@ -30,4 +30,9 @@ served by the backend or any web server that falls back to `index.html` and send
 
 ## Licence
 
-Not chosen yet. Until a `LICENSE` file is added, no licence is granted.
+[GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). If you run a modified
+version as a network service, its users must be able to get its source. Contributions: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+The fonts in `static/fonts/` are under the SIL Open Font License 1.1 (licence files beside them);
+the page art in `static/art/` is public domain (sources in `scripts/art/README.md`).
