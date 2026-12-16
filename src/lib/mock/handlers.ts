@@ -91,6 +91,7 @@ import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
+import { analyticsV2On, analyticsV2Routes } from './analytics-v2';
 
 // ------------------------------------------------------------------ routes
 
@@ -144,7 +145,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 								'github',
 								'ledger',
 								'platform_billing',
-								...PILLAR_FEATURES
+								...PILLAR_FEATURES,
+								// oxa-analytics (insights.md "Web analytics v2"); off with
+								// sessionStorage['oxarium-mock-analytics-v2'] = '0'.
+								...(analyticsV2On() ? (['analytics_v2'] as const) : [])
 							] as const))
 				]
 			})
@@ -1655,6 +1659,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...computeRoutes,
 	...adminConsoleRoutes,
 	...leavingRoutes,
+	...analyticsV2Routes,
 	...summaryRoutes,
 
 	// ------------------------------------------- auth, billing, analytics (./pillars)
