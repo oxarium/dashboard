@@ -19,7 +19,7 @@ SCENES = {
     'temple': dict(src='dieng', crop=(0.147, 0.22, 0.858, 0.80), bp=0.22, wp=0.80, gamma=1.15, sky=1.4, flip=True),
     'terraces': dict(src='noordkust', crop=(0.015, 0.33, 0.972, 0.90), bp=0.22, wp=0.80, gamma=1.15, sky=1.4),
     'lake': dict(src='patenggang', crop=(0.205, 0.30, 0.762, 0.725), bp=0.22, wp=0.80, gamma=1.15, sky=1.4),
-    'harbour': dict(src='tapanuli', crop=(0.02, 0.10, 0.98, 0.88), bp=0.10, wp=0.80, gamma=1.8, sky=1.4),
+    'harbour': dict(src='zuidkust', crop=(0.2, 0.3, 0.826, 0.64), bp=0.2, wp=0.8, gamma=1.3, sky=1.4),
     'volcano': dict(src='merapi', crop=(0.0, 0.16, 1.0, 0.80), bp=0.22, wp=0.84, gamma=1.1, sky=1.6),
 }
 

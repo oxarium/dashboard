@@ -1,6 +1,6 @@
 """Downloads the five public-domain lithographs the page art is printed from (see README.md).
 
-usage: python3 fetch.py SRC_DIR
+usage: python3 fetch.py SRC_DIR [NAME ...]
 Checks each file's licence on Wikimedia Commons before saving a 2000 px rendering as SRC_DIR/<name>.jpg.
 """
 import json
@@ -16,7 +16,7 @@ SOURCES = {
     'dieng': 'File:Gezicht op een landschap op het Diengplateau, RP-P-2018-1020.jpg',
     'noordkust': 'File:KITLV - 50G1 - Junghuhn, Franz Wilhelm (1809-1864) - Mieling, C.W. - North Shore near Samarang - Colour lithography - 1853-1854.tif',
     'patenggang': 'File:Gezicht op de Patenggang meer, RP-P-2018-1023.jpg',
-    'tapanuli': 'File:Junghuhn Rueckreise Tapanuli-Bai.jpg',
+    'zuidkust': 'File:Gezicht de zuidkust van Java, RP-P-2018-1025.jpg',
     'merapi': 'File:KITLV - 50H8 - Junghuhn, Franz Wilhelm (1809-1864) - Mieling, C.W. - Mount Merapi (Gunung Merapi) - Colour lithography - 1853-1854.tif',
 }
 
@@ -35,7 +35,8 @@ def get(url):
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
-for name, title in SOURCES.items():
+for name in sys.argv[2:] or SOURCES:
+    title = SOURCES[name]
     q = urllib.parse.urlencode({'action': 'query', 'format': 'json', 'titles': title, 'prop': 'imageinfo',
                                 'iiprop': 'url|extmetadata', 'iiurlwidth': 2000,
                                 'iiextmetadatafilter': 'LicenseShortName'})
