@@ -1,8 +1,15 @@
 <script lang="ts">
 	import { NAV_ICONS, type NavIconName } from '#lib/features/shell/nav-icons.js';
 
-	/** A navigation icon, drawn like a lucide icon (24 px grid, 2 px stroke). Decorative. */
-	let { name, class: className = '' }: { name: NavIconName; class?: string } = $props();
+	/**
+	 * A navigation icon, drawn like a lucide icon (24 px grid). Decorative. The sidebar draws its
+	 * icons with a thinner stroke (1.5), all at one size.
+	 */
+	let {
+		name,
+		stroke = 2,
+		class: className = ''
+	}: { name: NavIconName; stroke?: number; class?: string } = $props();
 </script>
 
 <svg
@@ -11,7 +18,7 @@
 	height="24"
 	fill="none"
 	stroke="currentColor"
-	stroke-width="2"
+	stroke-width={stroke}
 	stroke-linecap="round"
 	stroke-linejoin="round"
 	class={className}

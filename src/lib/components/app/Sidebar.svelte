@@ -9,6 +9,7 @@
 	import LazyMenu from './LazyMenu.svelte';
 	import Logo from './Logo.svelte';
 	import NavIcon from './NavIcon.svelte';
+	import Sparkle from './Sparkle.svelte';
 	import {
 		ACCOUNT_CARD,
 		CRUMB,
@@ -60,57 +61,45 @@
 		}
 		return list;
 	});
-
-	/** An icon's hue says what kind of place it is; the open place is filled in the brand colour. */
-	const TONE = {
-		sea: 'text-id-sea',
-		violet: 'text-id-violet',
-		magenta: 'text-id-magenta'
-	} as const;
 </script>
 
 {#snippet entry(item: NavItem)}
 	{@const broken = pulse.broken.includes(item.id)}
+	{@const waiting =
+		(item.badge === 'approvals' && pending > 0) || (item.badge === 'alerts' && firing > 0)}
 	<a
 		href={item.href}
 		aria-current={inArea(item, pathname) ? 'page' : undefined}
 		onclick={onnavigate}
-		class="group/item flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-foreground outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-paper-deep aria-[current=page]:bg-accent-9 aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-accent-10"
+		class="group/item flex h-10 items-center gap-3 rounded-full px-3 text-[15px] text-foreground outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-paper-deep aria-[current=page]:bg-accent-9 aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground aria-[current=page]:hover:bg-accent-10"
 	>
 		<NavIcon
 			name={item.icon}
-			class={cn(
-				'size-4 shrink-0 group-aria-[current=page]/item:text-primary-foreground',
-				item.tone ? TONE[item.tone] : 'text-gray-11'
-			)}
+			stroke={1.5}
+			class="size-[18px] shrink-0 text-foreground group-aria-[current=page]/item:text-primary-foreground"
 		/>
 		<span class="truncate">{item.label}</span>
-		{#if item.fresh && !broken && !(item.badge === 'approvals' && pending > 0) && !(item.badge === 'alerts' && firing > 0)}
-			<span
-				class="ml-auto rounded-full bg-accent-9 px-1.5 py-px text-[11px] leading-4 font-semibold tracking-wide text-primary-foreground uppercase group-aria-[current=page]/item:bg-sheet group-aria-[current=page]/item:text-accent-text"
-			>
-				{m.nav_fresh()}
+		{#if item.fresh && !broken && !waiting}
+			<span class="relative ml-auto">
+				<Sparkle class="absolute -top-2 -left-2 size-2.5 text-amber" />
+				<Sparkle class="absolute -right-1.5 -bottom-1.5 size-2 text-amber" />
+				<span
+					class="block rounded-full bg-accent-9 px-1.5 py-px text-[10px] leading-4 font-semibold tracking-wide text-primary-foreground uppercase group-aria-[current=page]/item:bg-sheet group-aria-[current=page]/item:text-accent-text"
+				>
+					{m.nav_fresh()}
+				</span>
 			</span>
 		{/if}
 		{#if broken}
-			<span class="dot text-red ring-2 ring-sheet" aria-hidden="true"></span>
+			<span class="ml-auto dot text-red ring-2 ring-sheet" aria-hidden="true"></span>
 			<span class="sr-only">({m.vital_broken()})</span>
 		{:else if item.badge === 'approvals' && pending > 0}
-			<span
-				class="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-foreground group-aria-[current=page]/item:text-primary-foreground"
-			>
-				<span class="dot text-amber ring-2 ring-sheet" aria-hidden="true"></span>
-				{pending > 99 ? '99+' : pending}<span class="sr-only">
-					&nbsp;{m.approvals_pending_sr()}
-				</span>
-			</span>
+			<!-- Something waits here: a dot; the number is for the screen reader. -->
+			<span class="ml-auto dot text-amber ring-2 ring-sheet" aria-hidden="true"></span>
+			<span class="sr-only">({pending} {m.approvals_pending_sr()})</span>
 		{:else if item.badge === 'alerts' && firing > 0}
-			<span
-				class="ml-auto flex items-center gap-1.5 text-[13px] font-medium text-foreground group-aria-[current=page]/item:text-primary-foreground"
-			>
-				<span class="dot text-red ring-2 ring-sheet" aria-hidden="true"></span>
-				{firing > 99 ? '99+' : firing}<span class="sr-only">&nbsp;{m.alert_firing_sr()}</span>
-			</span>
+			<span class="ml-auto dot text-red ring-2 ring-sheet" aria-hidden="true"></span>
+			<span class="sr-only">({firing} {m.alert_firing_sr()})</span>
 		{/if}
 	</a>
 {/snippet}
@@ -163,12 +152,12 @@
 			<div
 				role="group"
 				aria-labelledby={group.title ? `nav-group-${i}` : undefined}
-				class={cn('grid gap-0.5', i > 0 && 'mt-5')}
+				class={cn('grid gap-0.5', i > 0 && 'mt-6')}
 			>
 				{#if group.title}
 					<div
 						id="nav-group-{i}"
-						class="px-2.5 pb-1.5 text-[11px] leading-4 font-semibold tracking-[0.08em] text-gray-11 uppercase"
+						class="px-3 pb-2 text-[11px] leading-4 font-medium tracking-[0.14em] text-gray-11 uppercase"
 					>
 						{group.title}
 					</div>
@@ -179,8 +168,7 @@
 			</div>
 		{/each}
 	</nav>
-	<!-- A hairline keeps a long, scrolled list from running into the account card. -->
-	<div class="grid shrink-0 gap-1 border-t border-line px-3 pt-2 pb-3">
+	<div class="grid shrink-0 gap-1 px-3 pt-2 pb-3">
 		{#if ws && shell.has('alerts')}
 			<a
 				href={to.alerts(ws.slug)}
