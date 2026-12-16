@@ -1,7 +1,9 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Monogram from '#lib/components/common/Monogram.svelte';
+	import ShareBar from '#lib/components/data/ShareBar.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
-	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,6 +18,8 @@
 	import PlanFacts from './PlanFacts.svelte';
 	import { CLOUD_LIMITS } from './cloud-limits.js';
 	import PlanPill from './PlanPill.svelte';
+	import PlanSummary from './PlanSummary.svelte';
+	import { to } from '#lib/routes.js';
 	import {
 		changePlan,
 		computeSizesQuery,
@@ -70,6 +74,12 @@
 		...usageQuery(workspaceId, month),
 		enabled: part === 'usage'
 	}));
+	// The plan's allowance is this month's, whichever month the table below shows.
+	const thisMonth = createQuery(() => ({
+		...usageQuery(workspaceId, wibMonth()),
+		enabled: part === 'usage'
+	}));
+	const monthNote = $derived([usage.data?.month ?? month, m.platform_usage_body()].join(' · '));
 	const invoices = createQuery(() => ({
 		...invoicesQuery(workspaceId),
 		enabled: admin && plan.data?.enabled === true
@@ -345,67 +355,69 @@
 		</section>
 	{/if}
 
-	<!-- Usage of a month -->
+	<!-- Usage: the plan and this month's use of it, then the month by meter and by project. -->
 	{#if part === 'usage'}
-		<section aria-labelledby="platform-usage" class={section}>
-			<div class="flex flex-wrap items-end gap-3">
-				<div class="grid min-w-0 flex-1 gap-0.5">
-					<h2 id="platform-usage" class="text-sm font-semibold">{m.platform_usage()}</h2>
-					<p class="text-xs text-gray-11">
-						{#if usage.data?.as_of}
-							{m.platform_as_of()} <RelativeTime iso={usage.data.as_of} />.
-						{/if}
-						{m.platform_usage_body()}
-					</p>
-				</div>
-				<div class="grid gap-1.5">
-					<Label for="platform-month">{m.platform_month()}</Label>
-					<select
-						id="platform-month"
-						bind:value={month}
-						class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums"
-					>
-						{#each months as option (option)}
-							<option value={option}>{option}</option>
-						{/each}
-					</select>
-				</div>
-			</div>
-
+		{#if plan.data?.enabled}
+			<PlanSummary
+				plan={plan.data}
+				usage={thisMonth.data}
+				resets={nextMonthStart}
+				href={to.workspacePlan(shell.workspace?.slug ?? '')}
+			/>
+		{/if}
+		<Card title={m.usage_by_meter()} note={monthNote} flush>
+			{#snippet actions()}
+				<Label for="platform-month" class="sr-only">{m.platform_month()}</Label>
+				<select
+					id="platform-month"
+					bind:value={month}
+					class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums"
+				>
+					{#each months as option (option)}
+						<option value={option}>{option}</option>
+					{/each}
+				</select>
+			{/snippet}
 			{#if usage.isPending}
-				<RowsSkeleton rows={6} columns={4} />
+				<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
 			{:else if usage.isError}
-				<QueryError error={usage.error} retry={() => usage.refetch()} />
+				<div class="p-5"><QueryError error={usage.error} retry={() => usage.refetch()} /></div>
 			{:else if usage.data}
 				{@const data = usage.data}
 				{@const priced = plan.data?.enabled === true}
 				<div class="overflow-x-auto">
-					<table class="w-full text-sm" data-testid="platform-meters">
-						<thead class="text-left text-xs text-gray-11">
+					<table class="data" data-testid="platform-meters">
+						<thead>
 							<tr>
-								<th class="py-2 font-medium">{m.platform_col_meter()}</th>
-								<th class="py-2 text-right font-medium">{m.platform_col_used()}</th>
+								<th>{m.platform_col_meter()}</th>
+								{#if priced}<th>{m.usage_of_included()}</th>{/if}
+								<th class="num">{m.platform_col_used()}</th>
 								{#if priced}
-									<th class="py-2 text-right font-medium">{m.platform_col_included()}</th>
-									<th class="py-2 text-right font-medium">{m.platform_col_charge()}</th>
+									<th class="num">{m.platform_col_included()}</th>
+									<th class="num">{m.platform_col_charge()}</th>
 								{/if}
 							</tr>
 						</thead>
-						<tbody class="rows">
+						<tbody>
 							{#each data.meters as row (row.meter)}
 								<tr>
-									<td class="py-2">
+									<td>
 										<span class="block">{meterLabel(row.meter)}</span>
 										<span class="block text-xs text-gray-11">{meterHint(row.meter)}</span>
 									</td>
-									<td class="py-2 text-right tabular-nums">
-										{quantityText(row.unit, row.quantity)}
-									</td>
 									{#if priced}
-										<td class="py-2 text-right text-gray-11 tabular-nums">
+										<td class="w-56">
+											{#if row.included > 0}
+												<ShareBar share={row.quantity / row.included} />
+											{/if}
+										</td>
+									{/if}
+									<td class="num">{quantityText(row.unit, row.quantity)}</td>
+									{#if priced}
+										<td class="num text-gray-11">
 											{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
 										</td>
-										<td class="py-2 text-right tabular-nums">
+										<td class="num">
 											{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
 										</td>
 									{/if}
@@ -416,7 +428,10 @@
 				</div>
 
 				{#if priced}
-					<div class="grid gap-1 text-sm" data-testid="platform-lines">
+					<div
+						class="grid gap-1 border-t border-line px-5 py-4 text-sm"
+						data-testid="platform-lines"
+					>
 						{#each data.lines as line, index (index)}
 							<p class="flex gap-3">
 								<span class="min-w-0 flex-1">{lineText(line)}</span>
@@ -425,7 +440,7 @@
 						{:else}
 							<p class="text-gray-11">{m.platform_no_charges()}</p>
 						{/each}
-						<p class="mt-1 flex gap-3 border-t pt-2 font-semibold">
+						<p class="mt-1 flex gap-3 border-t border-line pt-2 font-semibold">
 							<span class="min-w-0 flex-1">
 								{m.platform_above_included()}
 							</span>
@@ -433,39 +448,57 @@
 						</p>
 					</div>
 				{/if}
+			{/if}
+		</Card>
 
-				{#if data.projects.length > 0}
-					<h3 class="mt-2 text-xs font-medium text-gray-11">{m.platform_by_project()}</h3>
-					<div class="overflow-x-auto">
-						<table class="w-full text-sm" data-testid="platform-projects">
-							<thead class="text-left text-xs text-gray-11">
+		{#if usage.data && usage.data.projects.length > 0}
+			{@const data = usage.data}
+			{@const total = data.projects.reduce((sum, p) => sum + (p.quantities.compute ?? 0), 0)}
+			<Card title={m.platform_by_project()} note={data.month} flush>
+				<div class="overflow-x-auto">
+					<table class="data" data-testid="platform-projects">
+						<thead>
+							<tr>
+								<th>{m.field_project()}</th>
+								{#if total > 0}<th>{m.usage_share()}</th>{/if}
+								{#each projectMeters as meter (meter)}
+									<th class="num">{meterLabel(meter)}</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.projects as project (project.project_id)}
 								<tr>
-									<th class="py-2 font-medium">{m.field_project()}</th>
+									<td>
+										<span class="flex min-w-0 items-center gap-3">
+											<Monogram
+												name={project.name}
+												seed={project.project_id}
+												class="size-8 rounded-lg text-[13px]"
+											/>
+											<span class="truncate font-medium">{project.name}</span>
+										</span>
+									</td>
+									{#if total > 0}
+										<td class="w-56">
+											<ShareBar share={(project.quantities.compute ?? 0) / total} />
+										</td>
+									{/if}
 									{#each projectMeters as meter (meter)}
-										<th class="py-2 text-right font-medium">{meterLabel(meter)}</th>
+										{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
+										<td class="num">
+											{project.quantities[meter]
+												? quantityText(unit, project.quantities[meter])
+												: '—'}
+										</td>
 									{/each}
 								</tr>
-							</thead>
-							<tbody class="rows">
-								{#each data.projects as project (project.project_id)}
-									<tr>
-										<td class="py-2">{project.name}</td>
-										{#each projectMeters as meter (meter)}
-											{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
-											<td class="py-2 text-right tabular-nums">
-												{project.quantities[meter]
-													? quantityText(unit, project.quantities[meter])
-													: '—'}
-											</td>
-										{/each}
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{/if}
-			{/if}
-		</section>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</Card>
+		{/if}
 	{/if}
 
 	<!-- The platform's invoices (admins and owners) -->
