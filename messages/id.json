@@ -3015,5 +3015,6 @@
 	"av2_shard_pin_now": "Dipin sekarang",
 	"av2_shard_pin_new": "Pin baru",
 	"error_query_too_large": "Pertanyaannya terlalu besar untuk dijawab. Persempit periodenya atau minta lebih sedikit.",
-	"av2_filter_by_prefix": "Tampilkan hanya"
+	"av2_filter_by_prefix": "Tampilkan hanya",
+	"av2_direct": "Langsung"
 }

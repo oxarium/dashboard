@@ -9,6 +9,8 @@ class Scope {
 	range = $state<RangeKey>('7d');
 	compare = $state<Compare>('previous_period');
 	filters = $state<V2Filter[]>([]);
+	/** The project's analytics time zone: buckets are its wall times. */
+	timeZone = $state(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 	/** Starts over for another environment. */
 	follow(environmentId: string | undefined) {

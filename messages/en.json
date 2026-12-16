@@ -3015,5 +3015,6 @@
 	"av2_shard_pin_now": "Pinned now",
 	"av2_shard_pin_new": "New pin",
 	"error_query_too_large": "The question was too large to answer. Narrow the period or ask for less.",
-	"av2_filter_by_prefix": "Show only"
+	"av2_filter_by_prefix": "Show only",
+	"av2_direct": "Direct"
 }

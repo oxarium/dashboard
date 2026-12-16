@@ -103,3 +103,7 @@ export function nodeLabel(node: PathNode): string {
 
 /** A missing value of a dimension ("(none)"). */
 export const NONE = () => m.av2_none();
+
+/** What a missing value means for a dimension: no referrer is direct traffic. */
+export const emptyValue = (dimension: string) =>
+	dimension === 'referrer_source' || dimension === 'referrer_host' ? m.av2_direct() : NONE();

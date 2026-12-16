@@ -13,6 +13,7 @@
 	import { DIMENSIONS, METRICS, PROP_KEY, exploreQuery, rangeOf, type V2Query } from './api';
 	import DataNote from './DataNote.svelte';
 	import { formatMetric, isCount, tickMetric } from './format';
+	import { chartPoints, type Interval } from './series';
 	import { DIMENSION_LABEL, METRIC_LABEL, NONE, fieldLabel, metricLabel } from './labels';
 	import ScopeBar, { INPUT, SELECT } from './ScopeBar.svelte';
 	import { scope } from './scope.svelte.js';
@@ -26,12 +27,15 @@
 	// Adding a breakdown by a custom property: its key.
 	let propKey = $state('');
 
+	const interval: Interval = $derived(
+		scope.range === '24h' ? 'hour' : scope.range === '12mo' ? 'month' : 'day'
+	);
 	const body = $derived<V2Query>({
 		range: rangeOf(scope.range),
 		compare: 'none',
 		metrics,
 		dimensions,
-		interval: scope.range === '24h' ? 'hour' : scope.range === '12mo' ? 'month' : 'day',
+		interval,
 		...(scope.filters.length ? { filters: scope.filters } : {}),
 		order_by: [{ metric: metrics[0]!, dir: 'desc' }],
 		limit: 100
@@ -43,10 +47,11 @@
 
 	const shown = $derived(metrics.includes(charted) ? charted : (metrics[0] ?? 'visitors'));
 	const points = $derived(
-		(answer.data?.series ?? []).map((row) => ({
-			at: `${row.bucket}Z`,
-			value: row[shown] === null || row[shown] === undefined ? null : Number(row[shown])
-		}))
+		chartPoints(answer.data?.series, shown, {
+			range: scope.range,
+			interval,
+			timeZone: scope.timeZone
+		})
 	);
 	const when = $derived(
 		scope.range === '24h'

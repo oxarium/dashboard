@@ -23,10 +23,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AnalyticsView from '#lib/features/analytics/AnalyticsView.svelte';
 	import SettingsDialog from '#lib/features/analytics/SettingsDialog.svelte';
+	import { analyticsSettingsQuery } from '#lib/features/analytics/api.js';
 	import OverviewView from '#lib/features/analytics/v2/OverviewView.svelte';
 	import { scope } from '#lib/features/analytics/v2/scope.svelte.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { createQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
 	const project = $derived(shell.project!);
@@ -47,6 +49,11 @@
 		sql: m.av2_tab_sql
 	};
 	$effect(() => scope.follow(env?.id));
+	// Buckets are wall times of the project's analytics time zone (insights.md "Answers").
+	const settings = createQuery(() => ({ ...analyticsSettingsQuery(project.id), enabled: v2 }));
+	$effect(() => {
+		if (settings.data?.time_zone) scope.timeZone = settings.data.time_zone;
+	});
 </script>
 
 <svelte:document onpointerover={onintent} onfocusin={onintent} ontouchstart={onintent} />

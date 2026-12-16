@@ -33,7 +33,7 @@ type Event = {
 	path: string | null;
 	host: string;
 	title: string | null;
-	referrer_source: string;
+	referrer_source: string | null;
 	referrer_host: string | null;
 	utm_source: string | null;
 	utm_medium: string | null;
@@ -111,7 +111,7 @@ const COUNTRIES = [
 	[['AU', 'New South Wales', 'Sydney'], 5]
 ] as const;
 const SOURCES = [
-	[['Direct', null, null, null, null], 34],
+	[[null, null, null, null, null], 34],
 	[['Google', 'google.com', null, null, null], 28],
 	[['GitHub', 'github.com', null, null, null], 9],
 	[['X', 'x.com', 'x', 'social', 'launch_week'], 7],
@@ -944,7 +944,7 @@ function realtime() {
 			.sort((a, b) => b.visitors - a.visitors)
 			.slice(0, 10),
 		sources: [
-			{ referrer_source: 'Direct', visitors: Math.round(v30 * 0.2) },
+			{ referrer_source: null, visitors: Math.round(v30 * 0.2) },
 			{ referrer_source: 'Google', visitors: Math.round(v30 * 0.14) },
 			{ referrer_source: 'X', visitors: Math.round(v30 * 0.06) }
 		],

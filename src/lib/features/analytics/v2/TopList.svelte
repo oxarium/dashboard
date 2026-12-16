@@ -4,7 +4,7 @@
 	import { cn } from '#lib/utils.js';
 	import type { Row } from './api';
 	import { formatMetric } from './format';
-	import { NONE, metricLabel } from './labels';
+	import { emptyValue, metricLabel } from './labels';
 
 	/**
 	 * The top rows of one dimension, largest first: name, number and a bar. Pressing a row
@@ -28,6 +28,7 @@
 		testid?: string;
 	} = $props();
 
+	const empty = $derived(emptyValue(dimension));
 	const max = $derived(Math.max(1, ...rows.map((row) => Number(row[metric] ?? 0))));
 </script>
 
@@ -42,7 +43,7 @@
 			{#each rows as row, i (i)}
 				{@const value = row[dimension]}
 				{@const name =
-					value === null || value === undefined || value === '' ? NONE() : String(value)}
+					value === null || value === undefined || value === '' ? empty : String(value)}
 				{@const amount = Number(row[metric] ?? 0)}
 				<li>
 					<button
@@ -60,7 +61,7 @@
 								class={cn(
 									'min-w-0 flex-1 truncate group-enabled:group-hover:text-accent-text',
 									mono && 'font-mono text-[12.5px]',
-									name === NONE() && 'text-gray-11'
+									name === empty && 'text-gray-11'
 								)}
 							>
 								{name}

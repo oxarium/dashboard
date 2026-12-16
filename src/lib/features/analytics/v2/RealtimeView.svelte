@@ -5,7 +5,8 @@
 	import { compactNumber, formatNumber, timeOfDay } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { realtimeQuery } from './api';
+	import { realtimeQuery, type Row } from './api';
+	import { bucketsUntil, dense } from './series';
 	import DataNote from './DataNote.svelte';
 	import TopList from './TopList.svelte';
 
@@ -16,10 +17,16 @@
 
 	// Per-minute buckets are UTC minutes; shown in the browser's time.
 	const points = $derived(
-		(live.data?.per_minute ?? []).map((row) => ({
-			at: `${row.bucket}Z`,
-			value: Number(row.pageviews ?? 0)
-		}))
+		live.data
+			? dense<Row>(
+					live.data.per_minute,
+					bucketsUntil(Date.now(), 30, 'minute', 'UTC'),
+					(bucket) => ({
+						bucket,
+						pageviews: 0
+					})
+				).map((row) => ({ at: `${String(row.bucket)}Z`, value: Number(row.pageviews ?? 0) }))
+			: []
 	);
 </script>
 

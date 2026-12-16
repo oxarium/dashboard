@@ -10,6 +10,7 @@
 	import { overviewQuery, rangeOf, type Overview, type Row } from './api';
 	import DataNote from './DataNote.svelte';
 	import { formatMetric, isCount, tickMetric } from './format';
+	import { chartPoints } from './series';
 	import { metricLabel } from './labels';
 	import ScopeBar from './ScopeBar.svelte';
 	import { scope } from './scope.svelte.js';
@@ -54,10 +55,11 @@
 			: inTimeZone({ dateStyle: 'medium' }, 'UTC')
 	);
 	const points = $derived(
-		(overview.data?.series ?? []).map((row) => ({
-			at: `${row.bucket}Z`,
-			value: row[metric] === null || row[metric] === undefined ? null : Number(row[metric])
-		}))
+		chartPoints(overview.data?.series, metric, {
+			range: scope.range,
+			interval: hourly ? 'hour' : 'day',
+			timeZone: scope.timeZone
+		})
 	);
 	const quiet = $derived(
 		!!overview.data &&
