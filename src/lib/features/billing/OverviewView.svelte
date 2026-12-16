@@ -82,7 +82,9 @@
 			{/if}
 
 			<section aria-labelledby="revenue-heading">
+				<!-- Money as a thin grey line; counts elsewhere are terracotta bars. -->
 				<AreaChart
+					kind="line"
 					{points}
 					name={m.billing_paid_per_day()}
 					format={(value) => money(value, data.currency)}

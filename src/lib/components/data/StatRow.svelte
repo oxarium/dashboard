@@ -17,7 +17,11 @@
 	{#each stats as stat (stat.label)}
 		<div class="grid min-w-0 content-start gap-1 bg-sheet px-5 py-4" data-testid={stat.testid}>
 			<dt class="text-[13px] text-gray-11">{stat.label}</dt>
-			<dd class="font-display text-stat tabular-nums">{stat.value}</dd>
+			<dd
+				class="font-display text-[1.75rem] leading-tight whitespace-nowrap tabular-nums sm:text-stat"
+			>
+				{stat.value}
+			</dd>
 			{#if stat.sub}
 				<dd class="text-[13px] text-gray-11">{stat.sub}</dd>
 			{/if}

@@ -11,7 +11,7 @@
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { overviewQuery, rangeOf, type Overview, type Row } from './api';
 	import DataNote from './DataNote.svelte';
-	import { formatMetric, isCount, tickMetric } from './format';
+	import { formatMetric, tickMetric } from './format';
 	import { chartPoints } from './series';
 	import { metricLabel } from './labels';
 	import RangePicks from './RangePicks.svelte';
@@ -22,20 +22,10 @@
 	/** Who came, how long they stayed and where from: the environment's totals and top lists. */
 	let { environmentId }: { environmentId: string } = $props();
 
-	const TILES = [
-		'visitors',
-		'sessions',
-		'pageviews',
-		'views_per_session',
-		'bounce_rate',
-		'session_seconds'
-	] as const;
-	type Tile = (typeof TILES)[number];
-	// The row of figures: who came, what they saw, who left at once, how long the rest stayed. The
-	// other two are a pick away on the second chart.
+	// The row of figures: who came, what they saw, who left at once, how long the rest stayed.
+	// Sessions and views per session are in Explore.
 	const STATS = ['visitors', 'pageviews', 'bounce_rate', 'session_seconds'] as const;
-	// Visitors always stand as bars; the second chart shows the figure picked beside it.
-	let metric = $state<Exclude<Tile, 'visitors'>>('pageviews');
+	type Tile = (typeof STATS)[number];
 
 	const overview = createQuery(() => ({
 		...overviewQuery(environmentId, {
@@ -68,7 +58,8 @@
 			timeZone: scope.timeZone
 		});
 	const visitors = $derived(pointsOf('visitors'));
-	const points = $derived(pointsOf(metric));
+	// Who came and what they saw, per day; any other measure over time is in Explore.
+	const pageviews = $derived(pointsOf('pageviews'));
 	const perStep = (of: Tile) =>
 		(hourly ? m.av2_per_hour : m.av2_per_day)({ metric: metricLabel(of) });
 	// The period in dates, and what it is compared with.
@@ -179,31 +170,20 @@
 								{/snippet}
 							</AreaChart>
 						</section>
-						<section aria-label={perStep(metric)} class="bg-sheet p-5">
+						<section aria-label={perStep('pageviews')} class="bg-sheet p-5">
 							<AreaChart
-								kind={isCount(metric) ? 'bars' : 'line'}
-								{points}
-								name={metricLabel(metric)}
-								format={(value) => formatMetric(metric, value)}
-								tick={(value) => tickMetric(metric, value)}
+								kind="bars"
+								points={pageviews}
+								name={metricLabel('pageviews')}
+								format={(value) => formatMetric('pageviews', value)}
+								tick={(value) => tickMetric('pageviews', value)}
 								{when}
 								{whenLong}
 								whenHeading={hourly ? m.chart_time() : m.chart_date()}
-								integer={isCount(metric)}
+								integer
 							>
 								{#snippet header()}
-									<label class="inline-flex items-center gap-1 text-sm text-gray-11">
-										<span class="sr-only">{m.analytics_metric()}</span>
-										<select
-											bind:value={metric}
-											class="-ml-1 h-7 rounded-md bg-transparent px-1 text-sm text-gray-11 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-											data-testid="analytics-metric"
-										>
-											{#each TILES.filter((tile) => tile !== 'visitors') as option (option)}
-												<option value={option}>{perStep(option)}</option>
-											{/each}
-										</select>
-									</label>
+									<h3 class="text-sm text-gray-11">{perStep('pageviews')}</h3>
 								{/snippet}
 							</AreaChart>
 						</section>
