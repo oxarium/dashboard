@@ -280,8 +280,9 @@
 						'underline decoration-gray-8 decoration-dotted underline-offset-4 outline-none hover:decoration-current hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring'
 				)}
 			>
-				<span class="font-medium text-foreground">{fact.value}</span>{#if fact.word}
-					{fact.word}{/if}
+				<span class="font-medium text-foreground">{fact.value}</span>{fact.word
+					? ` ${fact.word}`
+					: ''}
 			</svelte:element>
 		{/snippet}
 		{#each standing as fact (fact.id)}{@render figureLink(fact)}{windowed.length
