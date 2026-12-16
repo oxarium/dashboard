@@ -20,7 +20,7 @@
 	<span class="text-[13px] tabular-nums">{text}</span>
 	<span class="h-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
 		<span
-			class={cn('block h-full rounded-full', pct >= 90 ? 'bg-warning-text' : 'bg-gray-9')}
+			class={cn('block h-full rounded-full', pct >= 90 ? 'bg-amber' : 'bg-accent-9')}
 			style:width="{Math.min(100, pct)}%"
 		></span>
 	</span>

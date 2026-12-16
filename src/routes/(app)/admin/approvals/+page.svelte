@@ -26,7 +26,7 @@
 {:else if list.length === 0}
 	<EmptyState icon="stamp" title={m.admin_approvals_empty()} />
 {:else}
-	<PaymentsTable rows={list} />
+	<PaymentsTable rows={list} card />
 	{#if queue.hasNextPage}
 		<div class="mt-3 flex justify-center">
 			<Button

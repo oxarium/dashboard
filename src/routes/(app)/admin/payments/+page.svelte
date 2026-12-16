@@ -98,7 +98,7 @@
 	/>
 {:else}
 	<div aria-busy={payments.isPlaceholderData}>
-		<PaymentsTable rows={list} />
+		<PaymentsTable rows={list} card />
 	</div>
 	{#if payments.hasNextPage}
 		<div class="mt-3 flex justify-center">

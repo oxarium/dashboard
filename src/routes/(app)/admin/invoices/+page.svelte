@@ -34,7 +34,7 @@
 	<EmptyState icon="receipt" title={q ? m.admin_empty_filtered() : m.admin_invoices_empty()} />
 {:else}
 	<div aria-busy={invoices.isPlaceholderData}>
-		<InvoicesTable rows={list} />
+		<InvoicesTable rows={list} card />
 	</div>
 	{#if invoices.hasNextPage}
 		<div class="mt-3 flex justify-center">

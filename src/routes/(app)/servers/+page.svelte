@@ -125,13 +125,13 @@
 		</section>
 	{/if}
 
-	<section aria-labelledby="pools-heading">
-		<h2 id="pools-heading" class="mb-3 text-sm font-medium">{m.servers_pools()}</h2>
+	<section aria-labelledby="pools-heading" class="grid gap-3">
+		<h2 id="pools-heading" class="text-sm font-medium">{m.servers_pools()}</h2>
 		{#if overview.isPending}
 			<RowsSkeleton rows={3} columns={5} />
 		{:else}
 			<div class="overflow-x-auto">
-				<Table.Root>
+				<Table.Root card>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_pool()}</Table.Head>

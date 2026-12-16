@@ -109,7 +109,7 @@
 	/>
 {:else}
 	<div aria-busy={compute.isPlaceholderData}>
-		<ComputeTable rows={list} />
+		<ComputeTable rows={list} card />
 	</div>
 	{#if compute.hasNextPage}
 		<div class="mt-3 flex justify-center">

@@ -8,7 +8,11 @@
 	import type { AdminPayment } from './api.js';
 
 	/** Platform payments, newest first. `workspace`: show whose they are. */
-	let { rows, workspace = true }: { rows: AdminPayment[]; workspace?: boolean } = $props();
+	let {
+		rows,
+		workspace = true,
+		card = false
+	}: { rows: AdminPayment[]; workspace?: boolean; card?: boolean } = $props();
 
 	const KIND: Record<AdminPayment['kind'], () => string> = {
 		creation: m.admin_pay_creation,
@@ -25,7 +29,7 @@
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root>
+	<Table.Root {card}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				{#if workspace}<Table.Head>{m.field_workspace()}</Table.Head>{/if}

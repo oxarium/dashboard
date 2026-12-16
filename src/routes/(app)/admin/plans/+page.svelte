@@ -31,7 +31,7 @@
 	<QueryError error={plans.error} retry={() => plans.refetch()} />
 {:else}
 	<div class="overflow-x-auto">
-		<Table.Root>
+		<Table.Root card>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.admin_col_plan()}</Table.Head>

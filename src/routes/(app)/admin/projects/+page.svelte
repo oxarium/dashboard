@@ -71,7 +71,7 @@
 	/>
 {:else}
 	<div class="overflow-x-auto" aria-busy={projects.isPlaceholderData}>
-		<Table.Root>
+		<Table.Root card>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>

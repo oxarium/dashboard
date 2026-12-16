@@ -7,7 +7,11 @@
 	import type { AdminCompute } from './api';
 
 	/** Services and databases with what they bought and the servers they run on (operators only). */
-	let { rows, project = true }: { rows: AdminCompute[]; project?: boolean } = $props();
+	let {
+		rows,
+		project = true,
+		card = false
+	}: { rows: AdminCompute[]; project?: boolean; card?: boolean } = $props();
 
 	/** Alive in moss, broken in red, on its way in amber; idle or asleep is no state to colour. */
 	function tone(status: string): 'ok' | 'waiting' | 'broken' | null {
@@ -24,7 +28,7 @@
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root>
+	<Table.Root {card}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{m.field_name()}</Table.Head>

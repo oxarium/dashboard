@@ -98,7 +98,7 @@
 	/>
 {:else}
 	<div aria-busy={workspaces.isPlaceholderData}>
-		<WorkspacesTable rows={list} />
+		<WorkspacesTable rows={list} card />
 	</div>
 	{#if workspaces.hasNextPage}
 		<div class="mt-3 flex justify-center">

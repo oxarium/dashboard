@@ -13,7 +13,11 @@
 	 * Platform invoices. An open one can be voided: its number typed and a reason, both kept in
 	 * the audit log. Rows with their `workspace` (every workspace's list) show whose they are.
 	 */
-	let { rows }: { rows: (PlatformInvoice & Partial<Pick<AdminInvoice, 'workspace'>>)[] } = $props();
+	let {
+		rows,
+		card = false
+	}: { rows: (PlatformInvoice & Partial<Pick<AdminInvoice, 'workspace'>>)[]; card?: boolean } =
+		$props();
 	const workspaces = $derived(rows.some((r) => r.workspace));
 
 	const STATUS: Record<PlatformInvoice['status'], ['ok' | 'waiting' | 'broken', () => string]> = {
@@ -27,7 +31,7 @@
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root>
+	<Table.Root {card}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{m.admin_col_number()}</Table.Head>

@@ -13,11 +13,15 @@
 	 * Workspaces, a row each. `money`: the subscription's columns (period end, credit, the plan
 	 * a payment is waiting for) in place of the counts.
 	 */
-	let { rows, money: showMoney = false }: { rows: AdminWorkspace[]; money?: boolean } = $props();
+	let {
+		rows,
+		money: showMoney = false,
+		card = false
+	}: { rows: AdminWorkspace[]; money?: boolean; card?: boolean } = $props();
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root>
+	<Table.Root {card}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{m.field_name()}</Table.Head>
