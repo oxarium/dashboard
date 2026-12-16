@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Monogram from '#lib/components/common/Monogram.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -46,10 +47,20 @@
 					: STATUS[payment.status]}
 				<Table.Row>
 					{#if workspace}
-						<Table.Cell class="max-w-56 truncate">
-							<a href={to.adminWorkspace(payment.workspace.id)} class="hover:underline">
-								{payment.workspace.name}
-							</a>
+						<Table.Cell class="max-w-64">
+							<span class="flex min-w-0 items-center gap-3">
+								<Monogram
+									name={payment.workspace.name}
+									seed={payment.workspace.id}
+									class="size-8 shrink-0 rounded-lg text-[13px]"
+								/>
+								<a
+									href={to.adminWorkspace(payment.workspace.id)}
+									class="truncate font-medium hover:underline"
+								>
+									{payment.workspace.name}
+								</a>
+							</span>
 						</Table.Cell>
 					{/if}
 					<Table.Cell>

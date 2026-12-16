@@ -30,12 +30,15 @@ function roundTo(value: number, magnitude: number): number {
 	return Number(value.toFixed(Math.min(digits, 12)));
 }
 
-/** Which points get a label under the axis: evenly spread, first and last included. */
+/** Which points get a label under the axis: evenly spread, the newest included. */
 export function labelIndexes(count: number, room: number): number[] {
 	if (count <= 0) return [];
 	if (count === 1) return [0];
+	// Even steps counted back from the newest point, so the gaps are all alike (9, 11, 13, 15 Dec,
+	// never 9, 10, 12, 13): the newest point is always labelled, the oldest when a step lands on it.
 	const labels = Math.max(2, Math.min(count, Math.floor(room)));
-	const indexes = new Set<number>();
-	for (let i = 0; i < labels; i += 1) indexes.add(Math.round((i * (count - 1)) / (labels - 1)));
-	return [...indexes];
+	const step = Math.ceil((count - 1) / (labels - 1));
+	const indexes: number[] = [];
+	for (let i = count - 1; i >= 0; i -= step) indexes.unshift(i);
+	return indexes;
 }

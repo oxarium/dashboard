@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Monogram from '#lib/components/common/Monogram.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
@@ -41,11 +42,23 @@
 		<Table.Body>
 			{#each rows as ws (ws.id)}
 				<Table.Row>
-					<Table.Cell class="max-w-64">
-						<a href={to.adminWorkspace(ws.id)} class="block truncate font-medium hover:underline">
-							{ws.name}
-						</a>
-						<span class="block truncate font-mono text-xs text-gray-11">{ws.slug}</span>
+					<Table.Cell class="max-w-72">
+						<span class="flex min-w-0 items-center gap-3">
+							<Monogram
+								name={ws.name}
+								seed={ws.id}
+								class="size-8 shrink-0 rounded-lg text-[13px]"
+							/>
+							<span class="min-w-0">
+								<a
+									href={to.adminWorkspace(ws.id)}
+									class="block truncate font-medium hover:underline"
+								>
+									{ws.name}
+								</a>
+								<span class="block truncate font-mono text-xs text-gray-11">{ws.slug}</span>
+							</span>
+						</span>
 					</Table.Cell>
 					<Table.Cell class="hidden max-w-56 truncate text-gray-11 md:table-cell">
 						{ws.owner?.email ?? ''}

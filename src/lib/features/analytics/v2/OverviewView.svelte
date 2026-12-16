@@ -31,6 +31,9 @@
 		'session_seconds'
 	] as const;
 	type Tile = (typeof TILES)[number];
+	// The row of figures: who came, what they saw, who left at once, how long the rest stayed. The
+	// other two are a pick away on the second chart.
+	const STATS = ['visitors', 'pageviews', 'bounce_rate', 'session_seconds'] as const;
 	// Visitors always stand as bars; the second chart shows the figure picked beside it.
 	let metric = $state<Exclude<Tile, 'visitors'>>('pageviews');
 
@@ -81,7 +84,7 @@
 	);
 	const stats = $derived(
 		overview.data
-			? TILES.map((tile) => {
+			? STATS.map((tile) => {
 					const now = overview.data!.totals[tile];
 					const before = overview.data!.compare?.totals[tile];
 					const moved =
@@ -89,7 +92,8 @@
 					return {
 						label: metricLabel(tile),
 						value: formatMetric(tile, now),
-						sub: moved ? `${moved} ${m.analytics_vs_previous()}` : undefined
+						// The card's line already says what it is compared with; a true minus sign.
+						sub: moved?.replace(/^-/, '−')
 					};
 				})
 			: []

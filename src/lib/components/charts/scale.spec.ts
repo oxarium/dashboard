@@ -43,9 +43,11 @@ describe('niceScale', () => {
 });
 
 describe('labelIndexes', () => {
-	it('always labels the first and the last point', () => {
-		expect(labelIndexes(30, 4)).toEqual([0, 10, 19, 29]);
+	it('labels the newest point and steps back evenly', () => {
+		expect(labelIndexes(30, 4)).toEqual([9, 19, 29]);
 		expect(labelIndexes(30, 1)).toEqual([0, 29]);
+		expect(labelIndexes(8, 6.5)).toEqual([1, 3, 5, 7]);
+		expect(labelIndexes(24, 7)).toEqual([3, 7, 11, 15, 19, 23]);
 	});
 	it('labels every point when there is room', () => {
 		expect(labelIndexes(3, 10)).toEqual([0, 1, 2]);

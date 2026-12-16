@@ -147,7 +147,12 @@
 			</button>
 		</div>
 	{/if}
-	<nav aria-label={nav.label} class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2 pb-3">
+	<!-- A long list fades out under the footer instead of being cut; the padding under the last
+	     group is as tall as the fade, so scrolled to the end nothing stays faded. -->
+	<nav
+		aria-label={nav.label}
+		class="flex min-h-0 flex-1 flex-col overflow-y-auto [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.5rem),transparent)] px-3 pt-2 pb-6"
+	>
 		{#each groups as group, i (group.items[0]?.id)}
 			<div
 				role="group"

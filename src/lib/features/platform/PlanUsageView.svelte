@@ -17,7 +17,6 @@
 	import ManualPay from './ManualPay.svelte';
 	import PlanFacts from './PlanFacts.svelte';
 	import { CLOUD_LIMITS } from './cloud-limits.js';
-	import PlanPill from './PlanPill.svelte';
 	import PlanSummary from './PlanSummary.svelte';
 	import { to } from '#lib/routes.js';
 	import {
@@ -37,15 +36,7 @@
 		type PlatformPlan,
 		type WorkspacePlan
 	} from './api';
-	import {
-		limitsRows,
-		lineText,
-		meterHint,
-		meterLabel,
-		planName,
-		priceText,
-		quantityText
-	} from './text';
+	import { limitsRows, lineText, meterLabel, planName, quantityText } from './text';
 
 	let {
 		workspaceId,
@@ -181,7 +172,7 @@
 		'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-line bg-sheet p-4';
 </script>
 
-<div class="grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4">
 	<!-- The plan -->
 	{#if part === 'plan'}
 		<section aria-labelledby="platform-plan" class={section}>
@@ -198,17 +189,12 @@
 			{:else if plan.data}
 				{@const data = plan.data}
 				<div class="grid gap-2" data-testid="platform-current">
-					<p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-						<PlanPill plan={data.plan.plan} />
-						{#if data.plan.prices[paysIn] > 0 || data.plan.plan === 'enterprise'}
-							<span class="text-sm text-gray-11">{priceText(data.plan, paysIn)}</span>
-						{/if}
-						{#if data.status === 'grace'}
-							<StatePill tone="waiting">{m.platform_status_grace()}</StatePill>
-						{:else if data.status === 'suspended'}
-							<StatePill tone="broken">{m.platform_status_suspended()}</StatePill>
-						{/if}
-					</p>
+					<!-- The plan and its price are the marked tile below; here only what is wrong with it. -->
+					{#if data.status === 'grace'}
+						<p><StatePill tone="waiting">{m.platform_status_grace()}</StatePill></p>
+					{:else if data.status === 'suspended'}
+						<p><StatePill tone="broken">{m.platform_status_suspended()}</StatePill></p>
+					{/if}
 					{#if data.period_end || data.credit !== undefined}
 						<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
 							{#if data.period_end}
@@ -403,7 +389,7 @@
 								<tr>
 									<td>
 										<span class="block">{meterLabel(row.meter)}</span>
-										<span class="block text-xs text-gray-11">{meterHint(row.meter)}</span>
+										<span class="block font-mono text-xs text-gray-11">{row.meter}</span>
 									</td>
 									{#if priced}
 										<td class="w-56">
@@ -519,24 +505,15 @@
 								<summary class="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
 									<span class="font-mono text-[13px]">{invoice.number}</span>
 									<span class="text-gray-11">{invoice.month}</span>
-									<span
-										class={cn(
-											'flex items-center gap-1.5 text-[13px]',
-											invoice.status === 'void' && 'text-gray-11'
-										)}
-									>
-										{#if invoice.status !== 'void'}
-											<span
-												class={cn('dot', invoice.status === 'paid' ? 'text-moss' : 'text-amber')}
-												aria-hidden="true"
-											></span>
-										{/if}
-										{invoice.status === 'paid'
-											? m.platform_invoice_paid()
-											: invoice.status === 'void'
-												? m.platform_invoice_void()
+									{#if invoice.status === 'void'}
+										<span class="text-[13px] text-gray-11">{m.platform_invoice_void()}</span>
+									{:else}
+										<StatePill tone={invoice.status === 'paid' ? 'ok' : 'waiting'}>
+											{invoice.status === 'paid'
+												? m.platform_invoice_paid()
 												: m.platform_invoice_open()}
-									</span>
+										</StatePill>
+									{/if}
 									<span class="ml-auto tabular-nums" data-testid="invoice-total">
 										{minorMoney(invoice.total, invoice.currency)}
 									</span>
