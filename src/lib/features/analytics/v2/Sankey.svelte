@@ -21,7 +21,8 @@
 	const HEIGHT = 340;
 	const NODE = 10;
 	const GAP = 10;
-	const LABEL = 150;
+	// Room after the last column: 22 monospace characters at 11.5 px, the gap and the count.
+	const LABEL = 190;
 	let width = $state(0);
 	let hovered = $state<number | null>(null);
 
@@ -142,7 +143,9 @@
 						dominant-baseline="middle"
 						class="fill-[var(--gray-12)] stroke-sheet [stroke-width:3px] text-[11.5px] [paint-order:stroke] [stroke-linejoin:round]"
 					>
-						<tspan class="font-mono">{shorten(nodeLabel(place.node))}</tspan>
+						<tspan class={place.node === null ? 'fill-[var(--gray-11)]' : 'font-mono'}>
+							{shorten(nodeLabel(place.node))}
+						</tspan>
 						<tspan class="fill-[var(--gray-11)]" dx="6">{formatNumber(place.value)}</tspan>
 					</text>
 				{/each}
