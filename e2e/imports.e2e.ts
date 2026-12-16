@@ -102,7 +102,7 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await page.getByRole('checkbox', { name: /^Vercel/ }).click();
 	await page.getByLabel('Connection string').fill(databaseUrl());
 	await page.getByLabel('Vercel token').fill(TOKEN);
-	await page.getByLabel('Project', { exact: true }).fill('storefront');
+	await page.getByRole('textbox', { name: 'Project', exact: true }).fill('storefront');
 	expect(await axe(page)).toEqual([]);
 	await page.getByRole('button', { name: 'Start import' }).click();
 	await expect(page).toHaveURL(/\/imports\/[0-9a-f-]+$/);

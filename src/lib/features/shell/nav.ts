@@ -221,7 +221,9 @@ export function workspaceNav(shell: Shell): NavItem[] {
 		// A group's title sits on the first of its items this person can see.
 		...(item.section && item.section !== shown[i - 1]?.section
 			? { group: WORKSPACE_GROUPS[item.section]() }
-			: {}),
+			: i === 0 && !item.section
+				? { group: m.nav_group_workspace() }
+				: {}),
 		...(item.id === 'workspace-database'
 			? {
 					pages: databasePages((tab) => to.workspaceDatabase(ws.slug, tab)),
@@ -287,7 +289,15 @@ export function projectNav(shell: Shell): NavItem[] {
 	const billing = (tab?: string) => to.projectBilling(ws.slug, project.id, tab);
 	const settings = to.projectSettings(ws.slug, project.id);
 	return [
-		{ id: 'today', label: m.nav_today(), href: today, exact: true, key: 't', icon: 'sun' },
+		{
+			id: 'today',
+			label: m.nav_today(),
+			href: today,
+			exact: true,
+			key: 't',
+			icon: 'sun',
+			group: m.nav_group_project()
+		},
 		{
 			id: 'compute',
 			icon: 'box',
@@ -434,7 +444,7 @@ export function projectNav(shell: Shell): NavItem[] {
 			label: m.nav_settings(),
 			href: settings,
 			icon: 'settings',
-			group: '',
+			group: m.nav_group_configuration(),
 			key: 's',
 			pages: [
 				{ id: 'settings-general', label: m.settings_general(), href: settings },
