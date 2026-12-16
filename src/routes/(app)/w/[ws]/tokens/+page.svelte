@@ -5,7 +5,7 @@
 	import type { ApiToken } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
-	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -15,6 +15,8 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { PUBLIC_API_URL } from '$app/env/public';
+	import ApiAddress from '#lib/features/tokens/ApiAddress.svelte';
 	import { revokeToken, tokensQuery } from '#lib/features/tokens/api.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
@@ -42,6 +44,11 @@
 	$effect(() => {
 		if (creating) sheetWanted = true;
 	});
+
+	// The first call a token makes, ready to paste in a terminal.
+	const example = $derived(
+		`curl ${(PUBLIC_API_URL || location.origin).replace(/\/$/, '')}/v1/workspaces/${ws.id}/projects -H "Authorization: Bearer $OXARIUM_TOKEN"`
+	);
 
 	let revoking = $state<ApiToken | null>(null);
 	let revokeOpen = $state(false);
@@ -75,17 +82,20 @@
 {:else if tokens.isError}
 	<QueryError error={tokens.error} retry={() => tokens.refetch()} />
 {:else if (tokens.data ?? []).length === 0}
-	<EmptyState title={m.tokens_empty()}>
-		{#snippet action()}
-			<Button
-				onclick={() => (creating = true)}
-				onpointerenter={() => void loadSheet()}
-				onfocus={() => void loadSheet()}
-			>
-				{m.tokens_create()}
-			</Button>
-		{/snippet}
-	</EmptyState>
+	<div class="grid gap-6">
+		<EmptyGuide
+			icon="key-round"
+			title={m.tokens_empty()}
+			steps={[
+				{ title: m.tokens_step1_title(), body: m.tokens_step1_body() },
+				{ title: m.tokens_step2_title(), body: m.tokens_step2_body() },
+				{ title: m.tokens_step3_title(), body: m.tokens_step3_body() }
+			]}
+			code={example}
+			codeLabel={m.tokens_code_copy()}
+		/>
+		<ApiAddress />
+	</div>
 {:else}
 	{#if (tokens.data ?? []).some((token) => !token.expires_at)}
 		<p class="relative mb-4 max-w-3xl text-sm">

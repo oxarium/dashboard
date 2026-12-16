@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -36,13 +36,15 @@
 {:else if projects.isError}
 	<QueryError error={projects.error} retry={() => projects.refetch()} />
 {:else if list.length === 0}
-	<EmptyState title={m.projects_empty()}>
-		{#snippet action()}
-			{#if shell.can('developer')}
-				<Button onclick={() => (creating = true)}>{m.projects_create()}</Button>
-			{/if}
-		{/snippet}
-	</EmptyState>
+	<EmptyGuide
+		icon="folders"
+		title={m.projects_empty()}
+		steps={[
+			{ title: m.projects_step1_title(), body: m.projects_step1_body() },
+			{ title: m.projects_step2_title(), body: m.projects_step2_body() },
+			{ title: m.projects_step3_title(), body: m.projects_step3_body() }
+		]}
+	/>
 {:else}
 	<ProjectTable projects={list} workspace={ws.slug} />
 	{#if projects.hasNextPage}

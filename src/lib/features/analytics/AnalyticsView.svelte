@@ -3,7 +3,7 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import RankedBars from '#lib/components/charts/RankedBars.svelte';
-	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { now as clockNow } from '#lib/components/common/now.svelte.js';
@@ -255,20 +255,12 @@
 		{/if}
 
 		{#if !data.receiving || quiet}
-			<section class="grid max-w-2xl gap-2 text-sm" aria-labelledby="analytics-setup">
-				<h2 id="analytics-setup" class="font-medium">
-					{data.receiving ? m.analytics_quiet_title() : m.analytics_setup_title()}
-				</h2>
-				<p class="text-gray-11">
-					{data.receiving ? m.analytics_quiet_note() : m.analytics_setup_note()}
-				</p>
-				<div class="flex items-center gap-1">
-					<code class="min-w-0 overflow-x-auto font-mono text-[13px] whitespace-nowrap">
-						{tag}
-					</code>
-					<CopyButton value={tag} variant="ghost" size="icon-sm" />
-				</div>
-			</section>
+			<EmptyGuide
+				icon="chart-column"
+				title={data.receiving ? m.analytics_quiet_title() : m.analytics_setup_title()}
+				note={data.receiving ? m.analytics_quiet_note() : m.analytics_setup_note()}
+				code={tag}
+			/>
 		{:else}
 			<section aria-label={METRIC[metric]()}>
 				<AreaChart
