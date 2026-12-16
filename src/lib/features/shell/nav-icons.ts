@@ -15,6 +15,18 @@ export const NAV_ICONS = {
 		['path', { d: 'm21 21-4.34-4.34' }],
 		['circle', { cx: '11', cy: '11', r: '8' }]
 	],
+	'panel-left': [
+		['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+		['path', { d: 'M9 3v18' }]
+	],
+	moon: [
+		[
+			'path',
+			{
+				d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
+			}
+		]
+	],
 	'shield-exclamation-point': [
 		[
 			'path',

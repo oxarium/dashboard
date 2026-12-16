@@ -9,9 +9,17 @@
 	import { to } from '#lib/routes.js';
 	import { theme, type ThemePreference } from '#lib/theme.svelte.js';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import { ACCOUNT_TRIGGER, initialsMark, named } from './triggers.svelte';
+	import {
+		ACCOUNT_CARD,
+		ACCOUNT_TRIGGER,
+		accountCard,
+		accountCardLabel,
+		initialsMark,
+		named
+	} from './triggers.svelte';
 
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	/** `card`: the wide trigger at the foot of the sidebar; otherwise the round mark. */
+	let { open = $bindable(false), card = false }: { open?: boolean; card?: boolean } = $props();
 	const shell = useShell();
 	const themes: { value: ThemePreference; label: () => string }[] = [
 		{ value: 'system', label: m.theme_system },
@@ -22,12 +30,18 @@
 
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger
-		class={ACCOUNT_TRIGGER}
-		aria-label={named(m.account_menu(), shell.account.name)}
+		class={card ? ACCOUNT_CARD : ACCOUNT_TRIGGER}
+		aria-label={card
+			? accountCardLabel(m.account_menu(), shell.account.name, shell.account.email)
+			: named(m.account_menu(), shell.account.name)}
 	>
-		{@render initialsMark(shell.account.name)}
+		{#if card}
+			{@render accountCard(shell.account.name, shell.account.email)}
+		{:else}
+			{@render initialsMark(shell.account.name)}
+		{/if}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="end" class="w-60">
+	<DropdownMenu.Content align={card ? 'start' : 'end'} side={card ? 'top' : 'bottom'} class="w-60">
 		<DropdownMenu.Label class="grid gap-0.5 px-1.5 py-1.5 font-normal">
 			<span class="truncate text-sm font-medium">{shell.account.name}</span>
 			<span class="truncate text-xs text-gray-11">{shell.account.email}</span>

@@ -25,6 +25,8 @@ export type NavItem = {
 	/** Exact match only (overview), otherwise prefix match. */
 	exact?: boolean;
 	badge?: 'approvals' | 'alerts';
+	/** A place that is new lately: a small "New" mark beside it. */
+	fresh?: boolean;
 	icon: NavIconName;
 	/** The hue of the icon: which kind of thing the place is. Absent: neutral. */
 	tone?: NavTone;
@@ -399,6 +401,7 @@ export function projectNav(shell: Shell): NavItem[] {
 			label: m.nav_analytics(),
 			href: to.projectAnalytics(ws.slug, project.id),
 			key: 'n',
+			...(shell.has('analytics_v2') ? { fresh: true } : {}),
 			// Analytics v2 (oxa-analytics): one page per question; v1 is the one page otherwise.
 			...(shell.has('analytics') && shell.has('analytics_v2') && env
 				? {
@@ -562,7 +565,8 @@ export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
 						icon: 'chart-column' as const,
 						label: m.nav_analytics(),
 						href: to.serversAnalytics(),
-						key: 'a'
+						key: 'a',
+						fresh: true
 					}
 				]
 			: []),

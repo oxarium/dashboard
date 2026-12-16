@@ -39,6 +39,20 @@
 		paletteOpen = true;
 	}
 
+	/** Hides or shows the sidebar on a wide screen; boot.js restores it before the first paint. */
+	function toggleSidebar() {
+		const root = document.documentElement;
+		const closed = root.dataset.sidebar !== 'closed';
+		if (closed) root.dataset.sidebar = 'closed';
+		else delete root.dataset.sidebar;
+		try {
+			if (closed) localStorage.setItem('sidebar', 'closed');
+			else localStorage.removeItem('sidebar');
+		} catch {
+			// Private mode: the choice lasts for this page only.
+		}
+	}
+
 	/** Typing, or inside something that has its own keys: single letters are not shortcuts there. */
 	const BUSY =
 		'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [role="listbox"], [role="textbox"]';
@@ -140,12 +154,23 @@
 >
 	{m.skip_to_content()}
 </a>
-<div class="shell flex h-dvh bg-canvas">
+<div class="shell flex h-dvh paper-deep">
 	{#if nav}
-		<Sidebar {nav} {pending} {firing} class="hidden w-52 shrink-0 border-r border-line lg:flex" />
+		<Sidebar
+			{nav}
+			{pending}
+			{firing}
+			onpalette={openPalette}
+			onpaletteintent={() => void loadPalette()}
+			class="shell-sidebar hidden w-60 shrink-0 lg:flex"
+		/>
 	{/if}
-	<div class="shell-body flex min-w-0 flex-1 flex-col">
+	<!-- The page: a panel of lighter paper beside the sidebar's deeper one. -->
+	<div
+		class="shell-body flex min-w-0 flex-1 flex-col paper lg:my-2 lg:mr-2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-(--elev-sm)"
+	>
 		<AppHeader
+			ontogglesidebar={toggleSidebar}
 			{nav}
 			{needs}
 			{needsHref}
@@ -158,7 +183,8 @@
 			onmenuintent={() => void loadMobileNav()}
 		/>
 		{#if !connection.online}
-			<p role="status" data-testid="offline" class="notice mx-(--edge) my-2 shrink-0">
+			<p role="status" data-testid="offline" class="strip strip-warning">
+				<span class="dot text-amber" aria-hidden="true"></span>
 				{m.offline_line()}
 			</p>
 		{/if}

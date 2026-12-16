@@ -6,10 +6,8 @@
 	/** Two-step verification is required (WS-04): a short notice while browsing. */
 </script>
 
-<p
-	role="status"
-	class="notice mx-(--edge) my-2 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1"
->
+<p role="status" class="strip strip-warning">
+	<span class="dot text-amber" aria-hidden="true"></span>
 	<span>{m.mfa_required_notice()}</span>
 	<a
 		href={withQuery(to.security(), { next: page.url.pathname + page.url.search })}

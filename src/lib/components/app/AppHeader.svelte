@@ -4,6 +4,7 @@
 	import type { Place } from '#lib/features/shell/nav.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
+	import { theme } from '#lib/theme.svelte.js';
 	import { cn } from '#lib/utils.js';
 	import type { ResolvedPathname } from '$app/types';
 	import LazyMenu from './LazyMenu.svelte';
@@ -20,9 +21,10 @@
 	} from './triggers.svelte';
 
 	/**
-	 * The row above every page: the project and its environment (each a name and a switcher), then
-	 * search, the count of what needs you, and the account. Outside a project the names are in the
-	 * sidebar, so only a phone repeats them here.
+	 * The row above every page: the sidebar's toggle, the project and its environment (each a name
+	 * and a switcher), then the theme, what needs you (a bell, with the count when there is any)
+	 * and, where the sidebar is not shown, search and the account. Outside a project the names
+	 * are in the sidebar, so only a phone repeats them here.
 	 */
 	let {
 		nav,
@@ -31,7 +33,8 @@
 		onpalette,
 		onpaletteintent,
 		onmenu,
-		onmenuintent
+		onmenuintent,
+		ontogglesidebar
 	}: {
 		nav: Place | null;
 		/** How many things wait for this person. Zero shows nothing: a calm header is grey. */
@@ -41,7 +44,11 @@
 		onpaletteintent: () => void;
 		onmenu: () => void;
 		onmenuintent: () => void;
+		/** Hides or shows the sidebar on a wide screen. */
+		ontogglesidebar: () => void;
 	} = $props();
+	// Search and the account live in the sidebar's top and foot where it is shown.
+	const narrowOnly = $derived(nav ? 'lg:hidden' : '');
 
 	const shell = useShell();
 	const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform);
@@ -52,7 +59,7 @@
 		'flex h-7 shrink-0 items-center rounded-md text-[13px] text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
 </script>
 
-<header class="flex h-12 shrink-0 items-center gap-1 border-b border-line pr-3 pl-(--edge)">
+<header class="flex h-14 shrink-0 items-center gap-1 border-b border-line pr-3 pl-(--edge)">
 	{#if nav}
 		<button
 			type="button"
@@ -64,8 +71,18 @@
 		>
 			<NavIcon name="menu" class="size-4" />
 		</button>
+		<button
+			type="button"
+			class={cn(CONTROL, '-ml-2 hidden w-8 justify-center lg:flex')}
+			aria-label={m.shell_sidebar_toggle()}
+			data-tooltip={m.shell_sidebar_toggle()}
+			onclick={ontogglesidebar}
+		>
+			<NavIcon name="panel-left" class="size-4" />
+		</button>
+		<span class="mx-1.5 hidden h-5 w-px bg-line lg:block" aria-hidden="true"></span>
 	{/if}
-	<nav aria-label={m.nav_breadcrumb()} class="min-w-0 lg:-ml-1.5">
+	<nav aria-label={m.nav_breadcrumb()} class="min-w-0">
 		<ol class="flex min-w-0 items-center gap-1">
 			{#if ws && project}
 				<li class="flex min-w-0 items-center">
@@ -123,7 +140,7 @@
 	<div class="ml-auto flex items-center gap-1 pl-2">
 		<button
 			type="button"
-			class={cn(CONTROL, 'hidden gap-2 px-2 md:flex')}
+			class={cn(CONTROL, 'hidden gap-2 px-2 md:flex', narrowOnly)}
 			onclick={onpalette}
 			onpointerenter={onpaletteintent}
 			onfocus={onpaletteintent}
@@ -133,7 +150,7 @@
 		</button>
 		<button
 			type="button"
-			class={cn(CONTROL, 'w-8 justify-center md:hidden')}
+			class={cn(CONTROL, 'w-8 justify-center md:hidden', narrowOnly)}
 			aria-label={m.palette_search()}
 			onclick={onpalette}
 			onpointerenter={onpaletteintent}
@@ -141,23 +158,41 @@
 		>
 			<NavIcon name="search" class="size-4" />
 		</button>
-		{#if needs > 0 && needsHref}
+		<button
+			type="button"
+			class={cn(CONTROL, 'w-8 justify-center')}
+			aria-label={theme.resolved === 'dark' ? m.theme_to_light() : m.theme_to_dark()}
+			data-tooltip={theme.resolved === 'dark' ? m.theme_to_light() : m.theme_to_dark()}
+			onclick={() => theme.set(theme.resolved === 'dark' ? 'light' : 'dark')}
+		>
+			<NavIcon name={theme.resolved === 'dark' ? 'sun' : 'moon'} class="size-4" />
+		</button>
+		{#if needsHref}
 			<a
 				href={needsHref}
-				class={cn(CONTROL, 'gap-1.5 px-2 font-medium text-foreground')}
+				class={cn(
+					CONTROL,
+					'relative justify-center gap-1.5 px-2',
+					needs > 0 ? 'font-medium text-foreground' : 'w-8 px-0'
+				)}
 				aria-label={m.needs_count_label({ count: needs })}
 				data-tooltip={m.needs_count_label({ count: needs })}
 			>
-				<span class="dot text-amber" aria-hidden="true"></span>
-				{needs > 99 ? '99+' : needs}
+				<NavIcon name="bell" class="size-4" />
+				{#if needs > 0}
+					<span class="dot text-amber" aria-hidden="true"></span>
+					{needs > 99 ? '99+' : needs}
+				{/if}
 			</a>
 		{/if}
-		<LazyMenu
-			load={() => import('./AccountMenu.svelte')}
-			label={named(m.account_menu(), shell.account.name)}
-			class={ACCOUNT_TRIGGER}
-		>
-			{@render initialsMark(shell.account.name)}
-		</LazyMenu>
+		<span class={cn('contents', narrowOnly && 'lg:hidden')}>
+			<LazyMenu
+				load={() => import('./AccountMenu.svelte')}
+				label={named(m.account_menu(), shell.account.name)}
+				class={ACCOUNT_TRIGGER}
+			>
+				{@render initialsMark(shell.account.name)}
+			</LazyMenu>
+		</span>
 	</div>
 </header>

@@ -19,6 +19,15 @@
 	export const ACCOUNT_TRIGGER =
 		'ml-1 flex size-7 items-center justify-center rounded-full bg-gray-4 text-[11px] font-semibold outline-none hover:bg-gray-5 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-5';
 
+	/** The person at the foot of the sidebar: initials, name and address, and the menu. */
+	export const ACCOUNT_CARD =
+		'flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-3';
+
+	/** The card's spoken name holds everything it shows (name and address). */
+	export function accountCardLabel(label: string, name: string, email: string): string {
+		return `${label}: ${name} ${email}`;
+	}
+
 	/** "Workspace: Acme": the spoken name has to contain the text on the control. */
 	export function named(label: string, name: string | undefined): string {
 		return name ? `${label}: ${name}` : label;
@@ -46,7 +55,7 @@
 		);
 	}
 
-	export { switcherContent, environmentContent, environmentKind, initialsMark };
+	export { switcherContent, environmentContent, environmentKind, initialsMark, accountCard };
 </script>
 
 <!-- Drawn by CSS: the initials are a picture of the person, their name is the label. -->
@@ -56,6 +65,20 @@
 		data-initials={initials(name)}
 		aria-hidden="true"
 	></span>
+{/snippet}
+
+<!-- The account in the sidebar's foot: a round mark with the initials, then name and address. -->
+{#snippet accountCard(name: string, email: string)}
+	<span
+		class="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-sheet text-[11px] font-semibold before:content-[attr(data-initials)]"
+		data-initials={initials(name)}
+		aria-hidden="true"
+	></span>
+	<span class="grid min-w-0 flex-1 leading-tight">
+		<span class="truncate text-sm font-medium">{name}</span>
+		<span class="truncate text-xs text-gray-11">{email}</span>
+	</span>
+	<NavIcon name="chevrons-up-down" class="size-3.5 shrink-0 text-gray-11" />
 {/snippet}
 
 <!-- With a name beside it this is only the control; without one it says what can be picked. -->

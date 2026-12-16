@@ -2,7 +2,7 @@
 	import { patient } from '#lib/patient.js';
 	import type { Component, Snippet } from 'svelte';
 
-	type MenuComponent = Component<{ open?: boolean }, object, 'open'>;
+	type MenuComponent = Component<{ open?: boolean; card?: boolean }, object, 'open'>;
 
 	/**
 	 * Header menus are visible on every page but opened rarely. Until first use this renders a
@@ -13,11 +13,14 @@
 		load,
 		label,
 		class: className,
+		card = false,
 		children
 	}: {
 		load: () => Promise<{ default: MenuComponent }>;
 		label: string;
 		class: string;
+		/** Passed to the menu: its wide (sidebar card) trigger. */
+		card?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -60,7 +63,7 @@
 	{#await loading()}
 		{@render placeholder(true)}
 	{:then { default: Menu }}
-		<Menu bind:open />
+		<Menu bind:open {card} />
 	{/await}
 {:else}
 	{@render placeholder(false)}
