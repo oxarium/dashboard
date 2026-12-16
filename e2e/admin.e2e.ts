@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -23,7 +24,7 @@ test('operators find an account, disable it with the typed email and a reason, e
 	page
 }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/admin/users');
 
@@ -68,7 +69,7 @@ test('operators find an account, disable it with the typed email and a reason, e
 
 test('operators suspend a project with its typed ref and see what runs where', async ({ page }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/admin/projects');
 	await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
@@ -97,7 +98,7 @@ test('operators suspend a project with its typed ref and see what runs where', a
 });
 
 test('someone who is not an operator gets not found', async ({ page }) => {
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.getByRole('button', { name: /^Account menu/ }).click();
 	await page.getByRole('menuitem', { name: 'Sign out' }).click();
@@ -126,7 +127,7 @@ test('operators see a workspace with its money, change its plan and void an invo
 	page
 }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 
 	// The console opens on the workspaces; search matches the owner's email too.
@@ -178,7 +179,7 @@ test('operators see a workspace with its money, change its plan and void an invo
 
 test('operators review manual transfers: the proof, then approve or reject', async ({ page }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 
 	// The queue holds the transfers with a proof, in their own currency.

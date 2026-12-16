@@ -354,6 +354,11 @@ export type MockDb = {
 	databases: MockDatabase[];
 	db_sessions: MockDbSession[];
 	cloud?: MockCloud;
+	/**
+	 * Says `edition: cloud` without the cloud's sign-in and payment state (`?mock=demo-cloud`):
+	 * the demo as an operator of the hosted cloud sees it, admin console included.
+	 */
+	hosted?: true;
 	/** Services, deployments and domains per project id (see ./compute). */
 	compute?: Record<string, MockCompute>;
 	/** GitHub App installations by workspace id. */

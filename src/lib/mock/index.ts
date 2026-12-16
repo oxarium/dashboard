@@ -25,7 +25,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Replaces `fetch` for API paths. `?mock=demo` loads a populated workspace (signed in as the owner,
  * rani@example.com / password1234); `?mock=reset` starts empty (setup token: mock-setup-token);
- * `?mock=cloud` is the hosted edition with the same people, signed out (see ./cloud).
+ * `?mock=cloud` is the hosted edition with the same people, signed out (see ./cloud);
+ * `?mock=demo-cloud` is the demo as the hosted edition's operator sees it (admin console, plans).
  * Returns the URL without the `mock` parameter when one was consumed.
  */
 export function installMock(apiBase: string, location: URL): URL | null {
@@ -35,11 +36,13 @@ export function installMock(apiBase: string, location: URL): URL | null {
 		db =
 			preset === 'demo'
 				? demoDb()
-				: preset === 'cloud'
-					? cloudDb()
-					: preset === 'reset'
-						? emptyDb()
-						: loadDb();
+				: preset === 'demo-cloud'
+					? { ...demoDb(), hosted: true }
+					: preset === 'cloud'
+						? cloudDb()
+						: preset === 'reset'
+							? emptyDb()
+							: loadDb();
 		saveDb(db);
 	}
 	if (preset) {

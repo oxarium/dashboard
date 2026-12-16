@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 import { totp } from './totp';
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
@@ -78,7 +79,8 @@ test('two-step verification required: set up in place, typed input survives', as
 test('fleet: add server, it joins, run a workload, drain it, remove it', async ({ page }) => {
 	test.setTimeout(120_000);
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	// Adding, draining and removing servers is the hosted cloud's.
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 
 	// The servers are the operators' area: not in the workspace's list, reached from the account menu.

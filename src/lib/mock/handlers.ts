@@ -106,7 +106,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			json(200, {
 				version: '0.1.0-mock',
 				setup_required: db.accounts.length === 0,
-				edition: isCloud(db) ? 'cloud' : 'self_host',
+				edition: isCloud(db) || db.hosted ? 'cloud' : 'self_host',
 				sign_in_methods: isCloud(db)
 					? ['password', 'github', 'google', 'email_link']
 					: ['password'],

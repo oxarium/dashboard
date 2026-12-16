@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 
 // Contract leaving.md: a workspace's deletion is scheduled and undone, its data exported, and an
 // account deleted only once nothing holds it.
@@ -25,7 +26,7 @@ test('an owner exports the data, schedules the deletion, and restores the worksp
 	page
 }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/w/acme/settings');
 
@@ -73,7 +74,7 @@ test('an owner exports the data, schedules the deletion, and restores the worksp
 
 test('an operator restores a workspace pending deletion', async ({ page }) => {
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/w/acme/settings');
 	await page.getByRole('button', { name: 'Delete workspace' }).click();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 
 /**
  * Analytics v2 (Meta.features analytics_v2) against the mock: overview with filters, the
@@ -29,8 +30,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** Signs in to the demo (Rani: owner) and returns the Storefront project's path. */
-async function storefront(page: Page): Promise<string> {
-	await page.goto('/?mock=demo');
+async function storefront(page: Page, start = '/?mock=demo'): Promise<string> {
+	await page.goto(start);
 	// Signing in to the demo builds its data: slower on a busy machine.
 	await expect(page).toHaveURL(/\/w\/acme$/, { timeout: 15_000 });
 	await page.goto('/w/acme/projects');
@@ -122,7 +123,8 @@ test('analytics v2: the SQL console shows its limits and says why a query was re
 
 test('analytics v2: shard map registers, pins again, drains and moves', async ({ page }) => {
 	const problems = watch(page);
-	const project = await storefront(page);
+	// Shards are placed by the hosted cloud's operators.
+	const project = await storefront(page, DEMO_CLOUD);
 	await page.goto('/servers/analytics');
 	const shards = page.getByTestId('analytics-shards');
 	await expect(shards.getByTestId('analytics-shard')).toHaveCount(3);

@@ -1,6 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
 /**
+ * The demo as the hosted edition's operator sees it (admin console, plans, adding servers). Its
+ * home is the list of workspaces, so this opens the demo's workspace directly.
+ */
+export const DEMO_CLOUD = '/w/acme?mock=demo-cloud';
+
+/**
  * Every screen of the demo data, for the tests that look at all of them (accessibility, rows
  * that must not overflow). A new screen goes here once and both see it.
  */
@@ -14,7 +20,9 @@ export async function open(page: Page, theme: 'light' | 'dark', locale: 'en' | '
 		[theme, locale]
 	);
 	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-	await page.goto('/?mock=demo');
+	// The hosted edition as its operator sees it: every screen there is (a self-hosted install
+	// has a subset: no plans, no admin console, no adding servers).
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
 	// The project with the most in it: services in two environments, users, payments.

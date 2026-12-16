@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 import { totp } from './totp';
 
 const OWNER = { name: 'Rani Wijaya', email: 'rani@example.com', password: 'correct horse battery' };
@@ -164,13 +165,14 @@ test('unsafe next parameter is ignored after sign-in', async ({ page }) => {
 /** Opens the demo and visits every path; an error page, a console error or a violation fails. */
 async function visit(
 	page: Page,
-	paths: (workspace: string, project: string) => string[]
+	paths: (workspace: string, project: string) => string[],
+	start = '/?mock=demo'
 ): Promise<{ problems: string[]; workspace: string }> {
 	const problems = watchForViolations(page);
 	page.on('console', (message) => {
 		if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
 	});
-	await page.goto('/?mock=demo');
+	await page.goto(start);
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
 	const project = await page
@@ -256,17 +258,22 @@ test('project screens render without errors or policy violations', async ({ page
 
 test('server screens render without errors or policy violations', async ({ page }) => {
 	test.setTimeout(60_000);
-	const { problems } = await visit(page, () => [
-		'/servers',
-		'/servers/nodes',
-		'/servers/nodes?pool=compute&removed=1',
-		'/servers/add',
-		'/servers/workloads',
-		'/servers/operators',
-		'/servers/github',
-		'/servers/audit',
-		'/servers/databases'
-	]);
+	const { problems } = await visit(
+		page,
+		() => [
+			'/servers',
+			'/servers/nodes',
+			'/servers/nodes?pool=compute&removed=1',
+			'/servers/add',
+			'/servers/workloads',
+			'/servers/operators',
+			'/servers/github',
+			'/servers/audit',
+			'/servers/databases'
+		],
+		// Adding a server is the hosted cloud's.
+		DEMO_CLOUD
+	);
 	// Detail pages of the Servers area.
 	for (const [list, pattern] of [
 		['/servers/nodes', /\/servers\/nodes\/[^/]+$/],
