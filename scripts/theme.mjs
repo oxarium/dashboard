@@ -15,7 +15,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // Warm paper: the page is uncoated stock, the cards on it are white sheets.
-const BASE = { paper: '#f4f1ea', ink: '#211d18', graphite: '#6d665c', hairline: '#e4ded3' };
+const BASE = { paper: '#f4f1ea', ink: '#211d18', graphite: '#655e54', hairline: '#e4ded3' };
 const STATE = { moss: '#2f7a4f', amber: '#a87414', red: '#b5263c' };
 const BRAND = '#c9542c';
 const IDENTITY = { sea: '#0b6f78', violet: '#6541c9', magenta: '#a82a70' };

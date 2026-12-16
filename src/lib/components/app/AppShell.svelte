@@ -162,7 +162,7 @@
 			{firing}
 			onpalette={openPalette}
 			onpaletteintent={() => void loadPalette()}
-			class="shell-sidebar hidden w-60 shrink-0 lg:flex"
+			class="shell-sidebar hidden w-56 shrink-0 lg:flex"
 		/>
 	{/if}
 	<!-- The page: a panel of lighter paper beside the sidebar's deeper one. -->

@@ -147,7 +147,7 @@
 		<div class="shrink-0 px-3 pt-1 pb-2">
 			<button
 				type="button"
-				class="flex h-9 w-full items-center gap-2 rounded-lg border border-line bg-sheet/70 px-2.5 text-sm text-gray-11 shadow-(--elev-xs) outline-none hover:border-line-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				class="flex h-9 w-full items-center gap-2 rounded-lg border border-line bg-sheet/70 px-2.5 text-sm text-gray-11 shadow-(--elev-xs) transition-colors outline-none hover:border-line-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				onclick={onpalette}
 				onpointerenter={onpaletteintent}
 				onfocus={onpaletteintent}

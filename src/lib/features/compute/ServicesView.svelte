@@ -222,7 +222,7 @@
 
 					<!-- On one line the numbers keep their width and the address gives way. -->
 					<dl
-						class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 xl:shrink-0 xl:flex-nowrap"
+						class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 xl:shrink-0 xl:flex-nowrap"
 					>
 						{#if service.kind === 'cron'}
 							<div class="flex items-baseline gap-2">

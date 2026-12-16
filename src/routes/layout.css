@@ -74,7 +74,7 @@
 	--paper-deep: #edeae3;
 	--sheet: #fffefc;
 	--ink: #211d18;
-	--graphite: #6d665c;
+	--graphite: #655e54;
 	--hairline: #e4ded3;
 	--gray-1: #f4f1ea;
 	--gray-2: #eeebe4;
@@ -92,31 +92,31 @@
 	--control: #8f8b85;
 	--ink-hover: #36322d;
 	--moss: #2f7a4f;
-	--moss-text: #287449;
-	--moss-subtle: #e3e7dc;
+	--moss-text: #277348;
+	--moss-subtle: #e0e5d9;
 	--amber: #a87414;
 	--amber-text: #8b5e02;
-	--amber-subtle: #ede5d7;
+	--amber-subtle: #ede4d6;
 	--amber-line: #d8c1a0;
 	--red: #b5263c;
 	--red-text: #b5263c;
-	--red-subtle: #f2e3dc;
+	--red-subtle: #f1ded7;
 	--red-button: #b5263c;
 	--brand: #c9542c;
-	--brand-text: #b44116;
-	--brand-subtle: #f2e3d9;
+	--brand-text: #b34014;
+	--brand-subtle: #f2e2d7;
 	--brand-line: #e9b7a3;
 	--brand-button: #c65129;
 	--brand-button-hover: #b54216;
 	--id-sea: #0b6f78;
 	--id-sea-text: #0b6f78;
-	--id-sea-subtle: #e4e7e1;
+	--id-sea-subtle: #dfe4de;
 	--id-violet: #6541c9;
 	--id-violet-text: #6541c9;
-	--id-violet-subtle: #e8e4e9;
+	--id-violet-subtle: #e4e0e9;
 	--id-magenta: #a82a70;
 	--id-magenta-text: #a82a70;
-	--id-magenta-subtle: #f0e3e0;
+	--id-magenta-subtle: #efdedd;
 }
 .dark {
 	color-scheme: dark;
@@ -124,7 +124,7 @@
 	--paper-deep: #1f1b16;
 	--sheet: #2c2823;
 	--ink: #ece9e2;
-	--graphite: #9b9489;
+	--graphite: #a39c91;
 	--hairline: #312d27;
 	--gray-1: #24201b;
 	--gray-2: #28241f;
@@ -143,30 +143,30 @@
 	--ink-hover: #d6d3cc;
 	--moss: #78b58d;
 	--moss-text: #78b58d;
-	--moss-subtle: #2e2f27;
+	--moss-subtle: #31352b;
 	--amber: #c99c57;
 	--amber-text: #c99c57;
-	--amber-subtle: #352d22;
+	--amber-subtle: #3b3225;
 	--amber-line: #645034;
 	--red: #f4797f;
 	--red-text: #f4797f;
-	--red-subtle: #3a2a26;
+	--red-subtle: #422e29;
 	--red-button: #cd3f4f;
 	--brand: #eb8463;
 	--brand-text: #eb8463;
-	--brand-subtle: #392b23;
+	--brand-subtle: #402f26;
 	--brand-line: #714838;
 	--brand-button: #c65129;
 	--brand-button-hover: #b54216;
 	--id-sea: #6eb2b9;
 	--id-sea-text: #6eb2b9;
-	--id-sea-subtle: #2d2f2b;
+	--id-sea-subtle: #303531;
 	--id-violet: #a392fd;
 	--id-violet-text: #a392fd;
-	--id-violet-subtle: #312c32;
+	--id-violet-subtle: #36313c;
 	--id-magenta: #e97aaf;
 	--id-magenta-text: #e97aaf;
-	--id-magenta-subtle: #392a2a;
+	--id-magenta-subtle: #402e30;
 }
 /* theme:end */
 
@@ -175,7 +175,7 @@
 	--canvas: var(--paper);
 	--surface: var(--paper);
 	/* The paper's grain: a tile of noise, a few percent of ink. */
-	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0 0.09 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 	--line: var(--hairline);
 	--placeholder: var(--graphite);
 
@@ -233,7 +233,7 @@
 	--ring: var(--brand);
 }
 .dark {
-	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.9 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.9 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 	--shade: 0 0 0;
 	--elev-xs: 0 1px 1px rgb(var(--shade) / 0.2);
 	--elev-sm: 0 1px 2px rgb(var(--shade) / 0.25), 0 2px 8px -2px rgb(var(--shade) / 0.3);
@@ -444,7 +444,8 @@
 	   all start on it. State dots hang left of it, in the gutter. */
 	.shell {
 		--edge: 1.5rem;
-		@media (width >= 64rem) {
+		/* Beside the sidebar the inset panel is its own margin; the wider edge waits for room. */
+		@media (width >= 90rem) {
 			--edge: 2rem;
 		}
 	}
@@ -561,6 +562,10 @@
 		}
 	}
 	/* An area's sections, under its name; the row stays on screen while the page scrolls. */
+	/* What is scrolled or tabbed to stops below the sticky tab row, never under it. */
+	main:has(> .page > .bar) {
+		scroll-padding-top: 3.5rem;
+	}
 	.page > .bar {
 		position: sticky;
 		top: 0;
