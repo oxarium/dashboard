@@ -778,6 +778,13 @@
 			}
 		}
 	}
+	/* At night the sheet is the card itself: the track sinks and the pick lifts above it. */
+	.dark .picks.segmented {
+		background-color: var(--gray-2);
+		& .pick:has(:checked) {
+			background-color: var(--gray-5);
+		}
+	}
 	.picks {
 		display: inline-flex;
 		max-width: 100%;
