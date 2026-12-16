@@ -15,43 +15,43 @@
 @custom-variant data-vertical (&[data-orientation='vertical']);
 
 /* ------------------------------------------------------------------ fonts (self-hosted, subset) */
+/* The owner's reference faces, all OFL-1.1 (scripts/subset-fonts.sh): Outfit for everything you
+   operate, Geist Serif for page names, the greeting and the numbers that stand alone, Geist Mono for
+   ids and code. Each has a fallback measured against it (width of a mixed Indonesian and English
+   line, ascent and descent), so the swap does not move the page. */
 @font-face {
-	font-family: 'Plus Jakarta Sans';
-	src: url('/fonts/plus-jakarta-sans-wght-400-600-latin.woff2') format('woff2');
+	font-family: 'Outfit';
+	src: url('/fonts/outfit-wght-400-600-latin.woff2') format('woff2');
 	font-weight: 400 600;
 	font-style: normal;
 	font-display: swap;
 }
-/* Metric-matched fallback so the swap to Plus Jakarta Sans does not shift the layout. */
 @font-face {
-	font-family: 'Jakarta Fallback';
+	font-family: 'Outfit Fallback';
 	src: local('Arial'), local('Helvetica'), local('Liberation Sans');
-	size-adjust: 105%;
-	ascent-override: 98.85%;
-	descent-override: 21.14%;
+	size-adjust: 98.85%;
+	ascent-override: 101.17%;
+	descent-override: 26.3%;
 	line-gap-override: 0%;
 }
-/* The display voice: greetings and the numbers that stand alone. Source Serif 4 (OFL), latin. */
 @font-face {
-	font-family: 'Source Serif 4';
-	src: url('/fonts/source-serif-4-400-latin.woff2') format('woff2');
+	font-family: 'Geist Serif';
+	src: url('/fonts/geist-serif-400-latin.woff2') format('woff2');
 	font-weight: 400;
 	font-style: normal;
 	font-display: swap;
 }
-/* Measured against Source Serif 4 (width of a mixed Indonesian and English line, ascent and
-   descent), so the swap does not move the greeting. */
 @font-face {
-	font-family: 'Source Serif Fallback';
+	font-family: 'Geist Serif Fallback';
 	src: local('Times New Roman'), local('Liberation Serif'), local('Tinos');
-	size-adjust: 112.4%;
-	ascent-override: 92.5%;
-	descent-override: 30.2%;
+	size-adjust: 111.86%;
+	ascent-override: 89.84%;
+	descent-override: 26.37%;
 	line-gap-override: 0%;
 }
 @font-face {
-	font-family: 'JetBrains Mono';
-	src: url('/fonts/jetbrains-mono-wght-400-600-latin.woff2') format('woff2');
+	font-family: 'Geist Mono';
+	src: url('/fonts/geist-mono-wght-400-600-latin.woff2') format('woff2');
 	font-weight: 400 600;
 	font-style: normal;
 	font-display: swap;
@@ -242,9 +242,9 @@
 }
 
 @theme inline {
-	--font-sans: 'Plus Jakarta Sans', 'Jakarta Fallback', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-	--font-display: 'Source Serif 4', 'Source Serif Fallback', ui-serif, Georgia, serif;
+	--font-sans: 'Outfit', 'Outfit Fallback', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--font-display: 'Geist Serif', 'Geist Serif Fallback', ui-serif, Georgia, serif;
 
 	/* Type scale: 12 small / 13 secondary / 14 body / 16 section / 20 the vital line / 28 a title
 	   that stands alone (sign-in). Weights: 400 read, 500 what a row is about, 600 where you are. */
