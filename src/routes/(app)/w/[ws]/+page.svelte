@@ -160,10 +160,15 @@
 	const usage = createQuery(() => ({ ...usageQuery(ws.id, wibMonth()), enabled: planned }));
 	// Waits only for what is being fetched: a query that is off, or that failed, never holds it.
 	// Usage starts once the plan is known, so a known plan waits for its usage too.
-	const settled = $derived(
-		![summary, plan, projects, approvals, week, usage].some((query) => query.isLoading) &&
-			!(planned && usage.isPending)
-	);
+	// Every query's state is read on every run (no `.some` stopping at the first), so each one
+	// stays a dependency: a short-circuit left the region waiting on a query it no longer watched.
+	const settled = $derived.by(() => {
+		const loading = [summary, plan, projects, approvals, week, usage].map(
+			(query) => query.isLoading
+		);
+		const waiting = usage.isPending;
+		return !loading.includes(true) && !(planned && waiting);
+	});
 	// Once shown, the region stays: a query with no answer yet that is asked again counts as
 	// loading, and hiding the region would unmount the cards that asked, so they would ask again.
 	let shownFor = $state<string | null>(null);
