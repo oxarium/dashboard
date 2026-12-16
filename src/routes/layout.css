@@ -772,6 +772,8 @@
 		background-color: var(--gray-3);
 		padding: 0.1875rem;
 		& .pick {
+			/* Holds its sr-only radio, which would otherwise escape the scroller and widen the page. */
+			position: relative;
 			border-radius: 0.5rem;
 			padding: 0.25rem 0.75rem;
 			font-size: 0.8125rem;
