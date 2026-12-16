@@ -1101,7 +1101,6 @@
 	"db_schema_locked": "Managed by the platform. Read-only.",
 	"db_schemas": "Schemas",
 	"db_seconds_unit": "seconds",
-	"db_size_of_quota": "{used} of {quota}",
 	"db_sleeping_note": "Asleep after a quiet period. The next connection wakes it.",
 	"db_sort_by": "Sort by {column}",
 	"db_statement_timeout": "Statement timeout",

@@ -55,27 +55,29 @@
 		toast.success(m.db_login_revoked());
 	}
 
-	const stat = 'grid content-start gap-1.5 bg-card px-4 py-3';
-	const term = 'text-xs text-gray-11';
-	const figure = 'text-lg leading-6 font-medium tabular-nums';
+	// The same cells as every page's figures (StatRow): a small label, the figure in the serif.
+	const stat = 'grid min-w-0 content-start gap-1 bg-sheet px-5 py-4';
+	const term = 'text-[13px] text-gray-11';
+	const figure = 'font-display text-[1.75rem] leading-tight tabular-nums sm:text-stat';
 </script>
 
 <div class="grid gap-6">
 	<PlannedMaintenance {db} />
-	<dl class="grid gap-px overflow-hidden rounded-xl border bg-line sm:grid-cols-2 lg:grid-cols-4">
+	<dl
+		class="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line shadow-(--elev-sm) lg:grid-cols-4"
+	>
 		<div class={stat}>
 			<dt class={term}>{m.field_size()}</dt>
-			<dd>
-				{#if db.size_bytes === null}
-					<span class={figure}>—</span>
-				{:else}
+			<dd class={figure}>{db.size_bytes === null ? '—' : bytes(db.size_bytes)}</dd>
+			{#if db.size_bytes !== null}
+				<dd class="text-[13px] text-gray-11">
 					<Meter
 						value={db.size_bytes}
 						max={db.quota_bytes}
-						text={m.db_size_of_quota({ used: bytes(db.size_bytes), quota: bytes(db.quota_bytes) })}
+						text={m.today_sub_of({ quota: bytes(db.quota_bytes) })}
 					/>
-				{/if}
-			</dd>
+				</dd>
+			{/if}
 		</div>
 		<div class={stat}>
 			<dt class={term}>{m.db_connections()}</dt>

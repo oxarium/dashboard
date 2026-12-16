@@ -1101,7 +1101,6 @@
 	"db_schema_locked": "Dikelola platform. Hanya baca.",
 	"db_schemas": "Skema",
 	"db_seconds_unit": "detik",
-	"db_size_of_quota": "{used} dari {quota}",
 	"db_sleeping_note": "Tidur karena tidak dipakai. Koneksi berikutnya membangunkannya.",
 	"db_sort_by": "Urutkan menurut {column}",
 	"db_statement_timeout": "Batas waktu pernyataan",
