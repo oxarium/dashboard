@@ -198,7 +198,7 @@
 	--warning-line: var(--amber-line);
 	--warning-solid: var(--amber);
 
-	/* Charts: the first series in the brand colour, the next in the identity hues. */
+	/* Charts: the first series in ink, the next in the identity hues; the brand stays for what is pressed. */
 	--chart-1: var(--ink);
 	--chart-2: var(--id-sea);
 	--chart-3: var(--id-violet);
