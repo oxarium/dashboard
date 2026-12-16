@@ -13,20 +13,18 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import XIcon from '@lucide/svelte/icons/x';
-	import {
-		DIMENSIONS,
-		FILTER_OPS,
-		PROP_KEY,
-		RANGES,
-		VALUELESS,
-		filterValue,
-		type FilterOp
-	} from './api';
-	import { DIMENSION_LABEL, OP_LABEL, RANGE_LABEL, filterText } from './labels';
+	import { DIMENSIONS, FILTER_OPS, PROP_KEY, VALUELESS, filterValue, type FilterOp } from './api';
+	import { DIMENSION_LABEL, OP_LABEL, filterText } from './labels';
+	import RangePicks from './RangePicks.svelte';
 	import { scope } from './scope.svelte.js';
 
 	/** One row of what scopes the section below it: the period, then the filters. */
-	let { filters = true, compare = false }: { filters?: boolean; compare?: boolean } = $props();
+	// `ranges: false`: the section shows the period itself (the overview's Activity card).
+	let {
+		filters = true,
+		compare = false,
+		ranges = true
+	}: { filters?: boolean; compare?: boolean; ranges?: boolean } = $props();
 
 	let open = $state(false);
 	let field = $state<string>('path');
@@ -52,24 +50,9 @@
 </script>
 
 <div class="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="analytics-scope">
-	<fieldset>
-		<legend class="sr-only">{m.analytics_range()}</legend>
-		<div class="picks">
-			{#each RANGES as option (option)}
-				<label class="pick">
-					<input
-						type="radio"
-						name="analytics-v2-range"
-						value={option}
-						checked={scope.range === option}
-						class="sr-only"
-						onchange={() => (scope.range = option)}
-					/>
-					{RANGE_LABEL[option]()}
-				</label>
-			{/each}
-		</div>
-	</fieldset>
+	{#if ranges}
+		<RangePicks />
+	{/if}
 
 	{#if compare}
 		<label class="flex items-center gap-2 text-[13px] text-gray-11">

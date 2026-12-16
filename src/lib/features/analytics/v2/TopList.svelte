@@ -37,9 +37,9 @@
 		<span class="text-[13px] text-gray-11">{metricLabel(metric)}</span>
 	{/snippet}
 	{#if rows.length === 0}
-		<p class="px-4 py-3 text-sm text-gray-11">{m.analytics_list_empty()}</p>
+		<p class="px-5 py-4 text-sm text-gray-11">{m.analytics_list_empty()}</p>
 	{:else}
-		<ul class="grid py-1.5" data-testid={testid}>
+		<ul class="grid divide-y divide-line" data-testid={testid}>
 			{#each rows as row, i (i)}
 				{@const value = row[dimension]}
 				{@const name =
@@ -48,7 +48,7 @@
 				<li>
 					<button
 						type="button"
-						class="group grid w-full gap-1 px-4 py-1.5 text-left hover:bg-gray-2 focus-visible:bg-gray-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:cursor-default disabled:hover:bg-transparent"
+						class="group grid w-full px-5 py-2.5 text-left hover:bg-gray-2 focus-visible:bg-gray-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:cursor-default disabled:hover:bg-transparent"
 						disabled={!onpick || value === null || value === undefined || value === ''}
 						onclick={() => onpick?.(String(value))}
 					>
@@ -56,23 +56,26 @@
 						{#if onpick && !(value === null || value === undefined || value === '')}
 							<span class="sr-only">{m.av2_filter_by_prefix()}</span>
 						{/if}
-						<span class="flex items-baseline gap-3 text-[13px]">
+						<span class="flex items-center gap-3 text-sm">
 							<span
 								class={cn(
 									'min-w-0 flex-1 truncate group-enabled:group-hover:text-accent-text',
-									mono && 'font-mono text-[12.5px]',
+									mono && 'font-mono text-[13px]',
 									name === empty && 'text-gray-11'
 								)}
 							>
 								{name}
 							</span>
-							<span class="font-medium tabular-nums">{formatMetric(metric, amount)}</span>
-						</span>
-						<span class="block h-1.5" aria-hidden="true">
-							<span
-								class="block h-full min-w-0.5 rounded-r-[3px] bg-[color-mix(in_oklab,var(--chart-1)_28%,transparent)]"
-								style:width="{(amount / max) * 100}%"
-							></span>
+							<!-- Against the list's largest row: a terracotta bar on a light track. -->
+							<span class="h-1 w-16 shrink-0 rounded-full bg-gray-4" aria-hidden="true">
+								<span
+									class="block h-full min-w-0.5 rounded-full bg-accent-9"
+									style:width="{(amount / max) * 100}%"
+								></span>
+							</span>
+							<span class="w-12 shrink-0 text-right tabular-nums">
+								{formatMetric(metric, amount)}
+							</span>
 						</span>
 					</button>
 				</li>

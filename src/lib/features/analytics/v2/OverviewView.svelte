@@ -1,5 +1,7 @@
 <script lang="ts">
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
+	import Card from '#lib/components/common/Card.svelte';
+	import StatRow from '#lib/components/data/StatRow.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
@@ -12,6 +14,7 @@
 	import { formatMetric, isCount, tickMetric } from './format';
 	import { chartPoints } from './series';
 	import { metricLabel } from './labels';
+	import RangePicks from './RangePicks.svelte';
 	import ScopeBar from './ScopeBar.svelte';
 	import { scope } from './scope.svelte.js';
 	import TopList from './TopList.svelte';
@@ -28,7 +31,8 @@
 		'session_seconds'
 	] as const;
 	type Tile = (typeof TILES)[number];
-	let metric = $state<Tile>('visitors');
+	// Visitors always stand as bars; the second chart shows the figure picked beside it.
+	let metric = $state<Exclude<Tile, 'visitors'>>('pageviews');
 
 	const overview = createQuery(() => ({
 		...overviewQuery(environmentId, {
@@ -54,12 +58,41 @@
 				)
 			: inTimeZone({ dateStyle: 'medium' }, 'UTC')
 	);
-	const points = $derived(
-		chartPoints(overview.data?.series, metric, {
+	const pointsOf = (of: Tile) =>
+		chartPoints(overview.data?.series, of, {
 			range: scope.range,
 			interval: hourly ? 'hour' : 'day',
 			timeZone: scope.timeZone
-		})
+		});
+	const visitors = $derived(pointsOf('visitors'));
+	const points = $derived(pointsOf(metric));
+	const perStep = (of: Tile) =>
+		(hourly ? m.av2_per_hour : m.av2_per_day)({ metric: metricLabel(of) });
+	// The period in dates, and what it is compared with.
+	const span = $derived(
+		visitors.length
+			? [
+					`${whenLong(visitors[0]!.at)} – ${whenLong(visitors.at(-1)!.at)}`,
+					scope.compare === 'none' ? '' : m.analytics_vs_previous()
+				]
+					.filter(Boolean)
+					.join(' · ')
+			: undefined
+	);
+	const stats = $derived(
+		overview.data
+			? TILES.map((tile) => {
+					const now = overview.data!.totals[tile];
+					const before = overview.data!.compare?.totals[tile];
+					const moved =
+						before === undefined || now === null ? null : change(Number(now), Number(before));
+					return {
+						label: metricLabel(tile),
+						value: formatMetric(tile, now),
+						sub: moved ? `${moved} ${m.analytics_vs_previous()}` : undefined
+					};
+				})
+			: []
 	);
 	const quiet = $derived(
 		!!overview.data &&
@@ -100,79 +133,82 @@
 	]);
 </script>
 
-<ScopeBar compare />
+<ScopeBar compare ranges={false} />
 
-{#if overview.isPending}
-	<div class="grid gap-8" aria-busy="true">
-		<Skeleton class="h-12 w-[32rem] max-w-full" />
-		<Skeleton class="h-72" />
-	</div>
-{:else if overview.isError}
+{#if overview.isError}
 	<QueryError error={overview.error} retry={() => overview.refetch()} />
 {:else}
 	{@const data = overview.data}
 	<div
-		class={cn('grid gap-8 transition-opacity', overview.isPlaceholderData && 'opacity-60')}
-		aria-busy={overview.isPlaceholderData}
+		class={cn('grid gap-6 transition-opacity', overview.isPlaceholderData && 'opacity-60')}
+		aria-busy={overview.isPlaceholderData || overview.isPending}
 	>
-		<dl class="flex flex-wrap gap-x-10 gap-y-5" data-testid="analytics-totals">
-			{#each TILES as tile (tile)}
-				{@const now = data.totals[tile]}
-				{@const before = data.compare?.totals[tile]}
-				{@const moved =
-					before === undefined || now === null ? null : change(Number(now), Number(before))}
-				<div class="flex flex-col-reverse gap-0.5">
-					<dt class="text-[13px] whitespace-nowrap text-gray-11">{metricLabel(tile)}</dt>
-					<dd class="flex items-baseline gap-2 whitespace-nowrap">
-						<span class="text-xl font-semibold tabular-nums">{formatMetric(tile, now)}</span>
-						{#if moved}
-							<span class="text-[13px] text-gray-11" data-tooltip={m.analytics_vs_previous()}>
-								{moved}
-								<span class="sr-only">{m.analytics_vs_previous()}</span>
-							</span>
-						{/if}
-					</dd>
+		<Card title={m.activity_title()} note={span} flush>
+			{#snippet actions()}<RangePicks segmented />{/snippet}
+			{#if !data}
+				<div class="grid gap-4 p-5" aria-busy="true">
+					<Skeleton class="h-20" />
+					<Skeleton class="h-56" />
 				</div>
-			{/each}
-		</dl>
-
-		{#if quiet}
-			<EmptyState title={m.av2_quiet_title()} note={m.av2_quiet_note()} />
-		{:else}
-			<section aria-label={metricLabel(metric)}>
-				<AreaChart
-					{points}
-					name={metricLabel(metric)}
-					format={(value) => formatMetric(metric, value)}
-					tick={(value) => tickMetric(metric, value)}
-					{when}
-					{whenLong}
-					whenHeading={hourly ? m.chart_time() : m.chart_date()}
-					integer={isCount(metric)}
-				>
-					{#snippet header()}
-						<fieldset>
-							<legend class="sr-only">{m.analytics_metric()}</legend>
-							<div class="picks">
-								{#each TILES as option (option)}
-									<label class="pick">
-										<input
-											type="radio"
-											name="analytics-v2-metric"
-											value={option}
-											checked={metric === option}
-											class="sr-only"
-											onchange={() => (metric = option)}
-										/>
-										{metricLabel(option)}
+			{:else}
+				<StatRow {stats} testid="analytics-totals" />
+				{#if quiet}
+					<div class="border-t border-line">
+						<EmptyState title={m.av2_quiet_title()} note={m.av2_quiet_note()} />
+					</div>
+				{:else}
+					<div class="grid gap-px border-t border-line bg-line lg:grid-cols-2">
+						<section aria-label={perStep('visitors')} class="bg-sheet p-5">
+							<AreaChart
+								kind="bars"
+								points={visitors}
+								name={metricLabel('visitors')}
+								format={(value) => formatMetric('visitors', value)}
+								tick={(value) => tickMetric('visitors', value)}
+								{when}
+								{whenLong}
+								whenHeading={hourly ? m.chart_time() : m.chart_date()}
+								integer
+							>
+								{#snippet header()}
+									<h3 class="text-sm text-gray-11">{perStep('visitors')}</h3>
+								{/snippet}
+							</AreaChart>
+						</section>
+						<section aria-label={perStep(metric)} class="bg-sheet p-5">
+							<AreaChart
+								kind={isCount(metric) ? 'bars' : 'line'}
+								{points}
+								name={metricLabel(metric)}
+								format={(value) => formatMetric(metric, value)}
+								tick={(value) => tickMetric(metric, value)}
+								{when}
+								{whenLong}
+								whenHeading={hourly ? m.chart_time() : m.chart_date()}
+								integer={isCount(metric)}
+							>
+								{#snippet header()}
+									<label class="inline-flex items-center gap-1 text-sm text-gray-11">
+										<span class="sr-only">{m.analytics_metric()}</span>
+										<select
+											bind:value={metric}
+											class="-ml-1 h-7 rounded-md bg-transparent px-1 text-sm text-gray-11 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+											data-testid="analytics-metric"
+										>
+											{#each TILES.filter((tile) => tile !== 'visitors') as option (option)}
+												<option value={option}>{perStep(option)}</option>
+											{/each}
+										</select>
 									</label>
-								{/each}
-							</div>
-						</fieldset>
-					{/snippet}
-				</AreaChart>
-			</section>
+								{/snippet}
+							</AreaChart>
+						</section>
+					</div>
+				{/if}
+			{/if}
+		</Card>
 
+		{#if data && !quiet}
 			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 				{#each LISTS as list (list.id)}
 					<TopList
@@ -187,6 +223,8 @@
 				{/each}
 			</div>
 		{/if}
-		<DataNote estimated={data.estimated} until={data.data_until} />
+		{#if data}
+			<DataNote estimated={data.estimated} until={data.data_until} />
+		{/if}
 	</div>
 {/if}
