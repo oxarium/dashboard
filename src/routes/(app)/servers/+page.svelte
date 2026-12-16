@@ -12,12 +12,15 @@
 	import { LIVE, live } from '#lib/features/fleet/live.js';
 	import { healthView, unschedulableText } from '#lib/features/fleet/status.js';
 	import { bytesOf, coresOf } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import type { NodeHealth } from '#lib/api/types.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
+	// Adding a server is the hosted cloud's: a self-hosted install is one server.
+	const shell = useShell();
 	const overview = createQuery(() => overviewQuery());
 	const unschedulable = $derived(overview.data?.workloads.unschedulable ?? 0);
 	// Only needed to name the stuck workloads; polls with the overview, not faster.
@@ -45,7 +48,7 @@
 
 <PageHeader title={m.nav_capacity()}>
 	{#snippet actions()}
-		<Button href={to.addServer()}>{m.servers_add()}</Button>
+		{#if shell.cloud}<Button href={to.addServer()}>{m.servers_add()}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -54,7 +57,7 @@
 {:else if overview.data && overview.data.nodes.total === 0}
 	<EmptyState icon="server" title={m.servers_empty()}>
 		{#snippet action()}
-			<Button href={to.addServer()}>{m.servers_add()}</Button>
+			{#if shell.cloud}<Button href={to.addServer()}>{m.servers_add()}</Button>{/if}
 		{/snippet}
 	</EmptyState>
 {:else}
@@ -112,12 +115,14 @@
 							<span class="text-gray-11">
 								{unschedulableText(workload.status.unschedulable_reason ?? '', workload.pool)}
 							</span>
-							<a
-								href={withQuery(to.addServer(), { pool: workload.pool })}
-								class="ml-auto underline underline-offset-4 hover:no-underline"
-							>
-								{m.servers_add_to_pool({ pool: workload.pool })}
-							</a>
+							{#if shell.cloud}
+								<a
+									href={withQuery(to.addServer(), { pool: workload.pool })}
+									class="ml-auto underline underline-offset-4 hover:no-underline"
+								>
+									{m.servers_add_to_pool({ pool: workload.pool })}
+								</a>
+							{/if}
 						</li>
 					{/each}
 				</ul>

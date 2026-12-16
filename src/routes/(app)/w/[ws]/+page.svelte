@@ -149,7 +149,8 @@
 	// Nothing new starts in a suspended workspace or one pending deletion (its banner says why).
 	const halted = $derived(suspended || summary.data?.status === 'pending_deletion');
 	// Beside the projects: the plan and its use, then what waits for an admin.
-	const plan = createQuery(() => planQuery(ws.id));
+	// Plans are the hosted cloud's: a self-hosted install has none.
+	const plan = createQuery(() => ({ ...planQuery(ws.id), enabled: shell.cloud }));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
 	const aside = $derived(planned || (admin && shell.has('approvals')));
 

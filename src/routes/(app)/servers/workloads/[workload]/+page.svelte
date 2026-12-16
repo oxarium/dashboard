@@ -15,6 +15,7 @@
 	import WorkloadStatus from '#lib/features/fleet/WorkloadStatus.svelte';
 	import { deleteWorkload, refreshFleet, workloadQuery } from '#lib/features/fleet/api.js';
 	import { bytes, cores } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
@@ -23,6 +24,8 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	// Adding a server is the hosted cloud's: a self-hosted install is one server.
+	const shell = useShell();
 	const workload = createQuery(() => workloadQuery(params.workload));
 	const data = $derived(workload.data);
 	const env = $derived(Object.entries(data?.spec.env ?? {}).sort(([a], [b]) => a.localeCompare(b)));
@@ -70,7 +73,7 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if data.status.unschedulable_reason}
+	{#if data.status.unschedulable_reason && shell.cloud}
 		<p class="mb-6 text-sm">
 			<a
 				href={withQuery(to.addServer(), { pool: data.pool })}

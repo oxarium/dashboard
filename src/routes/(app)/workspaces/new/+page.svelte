@@ -32,7 +32,8 @@
 	 * elsewhere). A paid plan is paid first, so its button leads to the payment and says so.
 	 */
 	const shell = useShell();
-	const plans = createQuery(() => plansQuery());
+	// Plans are the hosted cloud's: a self-hosted install has none, so nothing is asked.
+	const plans = createQuery(() => ({ ...plansQuery(), enabled: shell.cloud }));
 	const choices = $derived(plans.data?.enabled ? plans.data.data : []);
 
 	let name = $state('');
@@ -74,9 +75,9 @@
 		: undefined}
 />
 
-{#if plans.isPending}
+{#if shell.cloud && plans.isPending}
 	<RowsSkeleton rows={4} />
-{:else if plans.isError}
+{:else if shell.cloud && plans.isError}
 	<QueryError error={plans.error} retry={() => plans.refetch()} />
 {:else}
 	<form bind:this={formEl} class="grid max-w-3xl gap-4" onsubmit={submit} novalidate>

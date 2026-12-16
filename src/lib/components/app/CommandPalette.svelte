@@ -168,7 +168,7 @@
 								{m.members_invite()}
 							</Command.Item>
 						{/if}
-						{#if shell.operator}
+						{#if shell.operator && shell.cloud}
 							<Command.Item
 								value="add-server"
 								keywords={[m.nav_servers(), 'node', 'join']}

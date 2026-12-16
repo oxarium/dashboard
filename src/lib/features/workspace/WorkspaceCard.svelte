@@ -4,6 +4,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { planQuery } from '#lib/features/platform/api.js';
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { summaryQuery, workspaceStatus } from '#lib/features/workspace/api.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -15,9 +16,11 @@
 	 * leads to the same payment.
 	 */
 	let { workspace }: { workspace: Workspace } = $props();
+	const shell = useShell();
 
 	const waiting = $derived(workspaceStatus(workspace) === 'pending_payment');
-	const plan = createQuery(() => planQuery(workspace.id));
+	// Plans are the hosted cloud's: a self-hosted install has none.
+	const plan = createQuery(() => ({ ...planQuery(workspace.id), enabled: shell.cloud }));
 	const summary = createQuery(() => ({ ...summaryQuery(workspace.id), enabled: !waiting }));
 	const projects = $derived(summary.data?.projects);
 	const checkout = $derived(plan.data?.due?.checkout?.checkout_url);

@@ -116,7 +116,9 @@
 		await goto(to.nodes(), { replace: true });
 	}
 
-	const allowed = $derived(data ? nodeActions(data) : null);
+	// Cordon, drain and remove move work to other servers: the hosted cloud's (a self-hosted
+	// install is one server, and the API has none of them there).
+	const allowed = $derived(data && shell.cloud ? nodeActions(data) : null);
 	const blocker = $derived(data ? removeBlocker(data) : null);
 	const labels = $derived(
 		Object.entries(data?.labels ?? {}).sort(([a], [b]) => a.localeCompare(b))
@@ -349,7 +351,7 @@
 		</section>
 	{/if}
 
-	{#if data.status !== 'removed'}
+	{#if data.status !== 'removed' && shell.cloud}
 		<section
 			aria-labelledby="remove-heading"
 			class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"

@@ -46,6 +46,8 @@ type Definition = {
 	href: (ws: string) => ResolvedPathname;
 	feature?: Feature;
 	role?: Role;
+	/** Only on the hosted cloud (plans and what a workspace pays for them). */
+	cloud?: true;
 	exact?: boolean;
 	badge?: 'approvals' | 'alerts';
 	icon: NavIconName;
@@ -92,7 +94,8 @@ const WORKSPACE_NAV: Definition[] = [
 		icon: 'gauge',
 		key: 'u',
 		label: m.nav_usage,
-		href: to.workspaceUsage
+		href: to.workspaceUsage,
+		cloud: true
 	},
 	{
 		id: 'workspace-plan',
@@ -100,7 +103,8 @@ const WORKSPACE_NAV: Definition[] = [
 		icon: 'receipt',
 		key: 'i',
 		label: m.nav_workspace_billing,
-		href: to.workspacePlan
+		href: to.workspacePlan,
+		cloud: true
 	},
 	{
 		id: 'settings',
@@ -215,7 +219,10 @@ export function workspaceNav(shell: Shell): NavItem[] {
 	const ws = shell.workspace;
 	if (!ws) return [];
 	return WORKSPACE_NAV.filter(
-		(item) => (!item.feature || shell.has(item.feature)) && (!item.role || shell.can(item.role))
+		(item) =>
+			(!item.feature || shell.has(item.feature)) &&
+			(!item.role || shell.can(item.role)) &&
+			(!item.cloud || shell.cloud)
 	).map((item, i, shown) => ({
 		...pick(item, item.href(ws.slug)),
 		// A group's title sits on the first of its items this person can see.
@@ -470,10 +477,33 @@ export function projectNav(shell: Shell): NavItem[] {
 }
 
 /**
+ * Places of the hosted cloud only: the admin console of every customer and their money, and
+ * the placement of analytics shards. A self-hosted install has none of them (the API answers
+ * 404 there too).
+ */
+const CLOUD_ONLY = new Set([
+	'admin-workspaces',
+	'admin-projects',
+	'admin-users',
+	'admin-subscriptions',
+	'admin-approvals',
+	'admin-payments',
+	'admin-invoices',
+	'admin-plans',
+	'admin-compute',
+	'servers-analytics'
+]);
+
+/**
  * The admin console (operators, admin.md): every customer, their money, then the
  * infrastructure, then the console's own settings. For the sidebar and the command palette.
+ * On a self-hosted install, only the infrastructure and the settings.
  */
-export function serversNav(shell: Pick<Shell, 'has'>): NavItem[] {
+export function serversNav(shell: Pick<Shell, 'has' | 'cloud'>): NavItem[] {
+	return serverPlaces(shell).filter((item) => shell.cloud || !CLOUD_ONLY.has(item.id));
+}
+
+function serverPlaces(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
 		{
 			id: 'admin-workspaces',
@@ -671,7 +701,7 @@ export function placeNav(shell: Shell, pathname: string): Place | null {
 	if (shell.operator && (isActive(pathname, to.servers()) || isActive(pathname, ADMIN)))
 		return {
 			label: m.nav_admin_label(),
-			place: { label: m.nav_admin(), href: to.adminWorkspaces() },
+			place: { label: m.nav_admin(), href: shell.cloud ? to.adminWorkspaces() : to.servers() },
 			items: serversNav(shell)
 		};
 	if (isActive(pathname, to.account()))

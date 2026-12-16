@@ -1,7 +1,15 @@
 import type { Account, Environment, Project, Workspace } from '#lib/api/types.js';
 import { describe, expect, it } from 'vitest';
 import { Shell } from './context.svelte';
-import { activeItem, activePage, placeNav, shortcutTarget, type Place } from './nav';
+import {
+	activeItem,
+	activePage,
+	placeNav,
+	serversNav,
+	shortcutTarget,
+	workspaceNav,
+	type Place
+} from './nav';
 
 const workspace = { id: 'w1', slug: 'acme', name: 'Acme', role: 'owner' } as Workspace;
 const project = { id: 'p1', slug: 'storefront', name: 'Storefront' } as Project;
@@ -23,7 +31,9 @@ const FEATURES = [
 	'github'
 ];
 
-function shell(at: { project?: boolean; operator?: boolean; workspace?: boolean } = {}): Shell {
+function shell(
+	at: { project?: boolean; operator?: boolean; workspace?: boolean; cloud?: boolean } = {}
+): Shell {
 	return new Shell(() => ({
 		account: { operator: at.operator ?? false } as Account,
 		workspaces: [workspace],
@@ -32,7 +42,8 @@ function shell(at: { project?: boolean; operator?: boolean; workspace?: boolean 
 		projectGone: false,
 		environments: at.project ? [production] : [],
 		environment: at.project ? production : undefined,
-		features: new Set(FEATURES)
+		features: new Set(FEATURES),
+		cloud: at.cloud ?? false
 	}));
 }
 
@@ -110,5 +121,30 @@ describe('shortcutTarget', () => {
 		expect(shortcutTarget(place, 'v')).toBe('/w/acme/p/p1/env/production/variables');
 		expect(shortcutTarget(place, 'z')).toBeUndefined();
 		expect(shortcutTarget(null, 'd')).toBeUndefined();
+	});
+});
+
+describe('cloud mode', () => {
+	const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+	it('shows the admin console, shards and plans only on the hosted cloud', () => {
+		const selfHost = ids(serversNav(shell({ operator: true })));
+		expect(selfHost.filter((id) => id.startsWith('admin-'))).toEqual([]);
+		expect(selfHost).toContain('servers-nodes');
+		expect(selfHost).toContain('servers-operators');
+		const cloud = ids(serversNav(shell({ operator: true, cloud: true })));
+		expect(cloud).toContain('admin-workspaces');
+		expect(cloud).toContain('admin-plans');
+
+		expect(ids(workspaceNav(shell()))).not.toContain('workspace-plan');
+		expect(ids(workspaceNav(shell()))).not.toContain('workspace-usage');
+		expect(ids(workspaceNav(shell({ cloud: true })))).toContain('workspace-plan');
+	});
+
+	it('leads a self-hosted operator to the servers, not to the admin console', () => {
+		expect(placeNav(shell({ operator: true }), '/servers/nodes')?.place?.href).toBe('/servers');
+		expect(placeNav(shell({ operator: true, cloud: true }), '/servers')?.place?.href).toBe(
+			'/admin/workspaces'
+		);
 	});
 });

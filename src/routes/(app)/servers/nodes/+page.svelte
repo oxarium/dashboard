@@ -14,11 +14,14 @@
 	import NodeRow from '#lib/features/fleet/NodeRow.svelte';
 	import { nodesQuery } from '#lib/features/fleet/api.js';
 	import { healthView } from '#lib/features/fleet/status.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 
 	// Filters live in the URL, so a filtered view can be shared and survives reloads.
+	// Adding a server is the hosted cloud's: a self-hosted install is one server.
+	const shell = useShell();
 	const params = $derived(page.url.searchParams);
 	const pool = $derived(
 		(POOLS as readonly string[]).includes(params.get('pool') ?? '')
@@ -57,7 +60,9 @@
 
 <PageHeader title={m.nav_nodes()}>
 	{#snippet actions()}
-		<Button href={withQuery(to.addServer(), pool ? { pool } : {})}>{m.servers_add()}</Button>
+		{#if shell.cloud}
+			<Button href={withQuery(to.addServer(), pool ? { pool } : {})}>{m.servers_add()}</Button>
+		{/if}
 	{/snippet}
 </PageHeader>
 
@@ -117,7 +122,7 @@
 {:else if (nodes.data ?? []).length === 0}
 	<EmptyState icon="server" title={filtered ? m.servers_empty_filtered() : m.servers_empty()}>
 		{#snippet action()}
-			{#if !filtered}
+			{#if !filtered && shell.cloud}
 				<Button href={to.addServer()}>{m.servers_add()}</Button>
 			{/if}
 		{/snippet}
