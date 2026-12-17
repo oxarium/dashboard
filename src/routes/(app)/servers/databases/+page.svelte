@@ -71,66 +71,6 @@
 
 <PageHeader title={m.nav_databases()} />
 
-<div class="mb-3 flex flex-wrap items-center gap-2">
-	<Select.Root
-		type="single"
-		value={nodeId ?? ''}
-		onValueChange={(value) => setFilter({ node: value })}
-	>
-		<Select.Trigger size="sm" aria-label={m.admin_db_filter_node()} class="min-w-36">
-			{nodeName ?? m.admin_db_all_nodes()}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.admin_db_all_nodes()}>{m.admin_db_all_nodes()}</Select.Item>
-			{#each dbNodes as node (node.id)}
-				<Select.Item value={node.id} label={node.hostname}>
-					<span class="font-mono text-[13px]">{node.hostname}</span>
-					<span class="ml-auto text-xs text-gray-11">{node.pool}</span>
-				</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	<Select.Root
-		type="single"
-		value={tier ?? ''}
-		onValueChange={(value) => setFilter({ tier: value })}
-	>
-		<Select.Trigger size="sm" aria-label={m.admin_db_filter_tier()} class="min-w-28">
-			{tier ? tierLabel(tier) : m.admin_db_all_tiers()}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.admin_db_all_tiers()}>{m.admin_db_all_tiers()}</Select.Item>
-			{#each DATABASE_TIERS as option (option)}
-				<Select.Item value={option} label={tierLabel(option)}>{tierLabel(option)}</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	<Select.Root
-		type="single"
-		value={status ?? ''}
-		onValueChange={(value) => setFilter({ status: value })}
-	>
-		<Select.Trigger size="sm" aria-label={m.admin_db_filter_status()} class="min-w-32">
-			{status ? databaseStatusView(status).label : m.admin_db_all_statuses()}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.admin_db_all_statuses()}>
-				{m.admin_db_all_statuses()}
-			</Select.Item>
-			{#each DATABASE_STATUSES as option (option)}
-				<Select.Item value={option} label={databaseStatusView(option).label}>
-					{databaseStatusView(option).label}
-				</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	{#if filtered}
-		<Button variant="ghost" size="sm" href={to.adminDatabases()} data-sveltekit-replacestate>
-			{m.audit_clear_filters()}
-		</Button>
-	{/if}
-</div>
-
 {#if databases.isError && !databases.data}
 	<QueryError error={databases.error} retry={() => databases.refetch()} />
 {:else}
@@ -139,6 +79,69 @@
 		count={databases.data && !databases.hasNextPage ? formatNumber(list.length) : undefined}
 		flush
 	>
+		{#snippet toolbar()}
+			<Select.Root
+				type="single"
+				value={nodeId ?? ''}
+				onValueChange={(value) => setFilter({ node: value })}
+			>
+				<Select.Trigger size="sm" aria-label={m.admin_db_filter_node()} class="min-w-36">
+					{nodeName ?? m.admin_db_all_nodes()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.admin_db_all_nodes()}>
+						{m.admin_db_all_nodes()}
+					</Select.Item>
+					{#each dbNodes as node (node.id)}
+						<Select.Item value={node.id} label={node.hostname}>
+							<span class="font-mono text-[13px]">{node.hostname}</span>
+							<span class="ml-auto text-xs text-gray-11">{node.pool}</span>
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<Select.Root
+				type="single"
+				value={tier ?? ''}
+				onValueChange={(value) => setFilter({ tier: value })}
+			>
+				<Select.Trigger size="sm" aria-label={m.admin_db_filter_tier()} class="min-w-28">
+					{tier ? tierLabel(tier) : m.admin_db_all_tiers()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.admin_db_all_tiers()}>
+						{m.admin_db_all_tiers()}
+					</Select.Item>
+					{#each DATABASE_TIERS as option (option)}
+						<Select.Item value={option} label={tierLabel(option)}>{tierLabel(option)}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<Select.Root
+				type="single"
+				value={status ?? ''}
+				onValueChange={(value) => setFilter({ status: value })}
+			>
+				<Select.Trigger size="sm" aria-label={m.admin_db_filter_status()} class="min-w-32">
+					{status ? databaseStatusView(status).label : m.admin_db_all_statuses()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.admin_db_all_statuses()}>
+						{m.admin_db_all_statuses()}
+					</Select.Item>
+					{#each DATABASE_STATUSES as option (option)}
+						<Select.Item value={option} label={databaseStatusView(option).label}>
+							{databaseStatusView(option).label}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			{#if filtered}
+				<Button variant="ghost" size="sm" href={to.adminDatabases()} data-sveltekit-replacestate>
+					{m.audit_clear_filters()}
+				</Button>
+			{/if}
+		{/snippet}
 		{#if databases.isPending}
 			<div class="px-5"><RowsSkeleton rows={6} columns={6} /></div>
 		{:else if list.length === 0}
@@ -150,7 +153,14 @@
 			</div>
 		{:else}
 			<div aria-busy={databases.isPlaceholderData}>
-				<Table.Root class={IN_CARD}>
+				<Table.Root
+					more={{
+						has: databases.hasNextPage,
+						loading: databases.isFetchingNextPage,
+						load: () => databases.fetchNextPage()
+					}}
+					class={IN_CARD}
+				>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_ref()}</Table.Head>
@@ -209,18 +219,6 @@
 					</Table.Body>
 				</Table.Root>
 			</div>
-			{#if databases.hasNextPage}
-				<div class="flex justify-center border-t border-line px-5 py-3">
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={databases.isFetchingNextPage}
-						onclick={() => databases.fetchNextPage()}
-					>
-						{m.action_load_more()}
-					</Button>
-				</div>
-			{/if}
 		{/if}
 	</Card>
 {/if}

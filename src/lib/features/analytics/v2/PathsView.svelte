@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Paged from '#lib/components/ui/table/Paged.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -101,32 +102,38 @@
 					<div class="px-5 py-2"><EmptyState title={m.av2_paths_empty()} /></div>
 				{:else}
 					{#if asTable}
-						<table
-							class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
-							data-testid="paths-table"
-						>
-							<thead class="border-b border-line text-left text-gray-11">
-								<tr>
-									<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_step()}</th>
-									<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_edge_from()}</th>
-									<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_edge_to()}</th>
-									<th scope="col" class="py-2 text-right font-medium">{m.av2_metric_sessions()}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.edges as edge, i (i)}
-									<tr class="border-b border-line last:border-0">
-										<td class="py-1.5 pr-4 tabular-nums">{edge.step}</td>
-										<td class="py-1.5 pr-4 font-mono text-[12.5px]">{nodeLabel(edge.from)}</td>
-										<td class="py-1.5 pr-4 font-mono text-[12.5px]">{nodeLabel(edge.to)}</td>
-										<td class="py-1.5 text-right tabular-nums">
-											{formatNumber(edge.sessions)}
-											<span class="text-gray-11">({percentOf(edge.sessions / data.sessions)})</span>
-										</td>
+						<Paged>
+							<table
+								class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
+								data-testid="paths-table"
+							>
+								<thead class="border-b border-line text-left text-gray-11">
+									<tr>
+										<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_step()}</th>
+										<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_edge_from()}</th>
+										<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_edge_to()}</th>
+										<th scope="col" class="py-2 text-right font-medium">
+											{m.av2_metric_sessions()}
+										</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each data.edges as edge, i (i)}
+										<tr class="border-b border-line last:border-0">
+											<td class="py-1.5 pr-4 tabular-nums">{edge.step}</td>
+											<td class="py-1.5 pr-4 font-mono text-[12.5px]">{nodeLabel(edge.from)}</td>
+											<td class="py-1.5 pr-4 font-mono text-[12.5px]">{nodeLabel(edge.to)}</td>
+											<td class="py-1.5 text-right tabular-nums">
+												{formatNumber(edge.sessions)}
+												<span class="text-gray-11">
+													({percentOf(edge.sessions / data.sessions)})
+												</span>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</Paged>
 					{:else}
 						<div class="p-5">
 							<Sankey

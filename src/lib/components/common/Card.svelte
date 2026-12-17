@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { setOnCard } from './surface';
 
 	/**
 	 * One concern of a page: a titled box holding what belongs together (the fields of one thing,
@@ -14,6 +15,7 @@
 		flush = false,
 		class: className = '',
 		actions,
+		toolbar,
 		children
 	}: {
 		title: string;
@@ -27,10 +29,14 @@
 		class?: string;
 		/** Beside the title: the one thing to do with what the card holds. */
 		actions?: Snippet;
+		/** Under the title: how the list is searched and narrowed, on the card, never above it. */
+		toolbar?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	const id = $props.id();
+	// Tables and lists inside know they are on the card's surface.
+	setOnCard();
 </script>
 
 <section
@@ -55,6 +61,14 @@
 		</div>
 		{@render actions?.()}
 	</header>
+	{#if toolbar}
+		<div
+			class="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3"
+			data-slot="card-toolbar"
+		>
+			{@render toolbar()}
+		</div>
+	{/if}
 	<div class={flush ? '' : 'p-5'}>
 		{@render children()}
 	</div>

@@ -92,7 +92,14 @@
 		</div>
 	{:else}
 		<div class={cn('transition-opacity', subscriptions.isPlaceholderData && 'opacity-60')}>
-			<Table.Root class={IN_CARD}>
+			<Table.Root
+				more={{
+					has: subscriptions.hasNextPage,
+					loading: subscriptions.isFetchingNextPage,
+					load: () => subscriptions.fetchNextPage()
+				}}
+				class={IN_CARD}
+			>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head>{m.billing_col_customer()}</Table.Head>
@@ -193,18 +200,6 @@
 				</Table.Body>
 			</Table.Root>
 		</div>
-		{#if subscriptions.hasNextPage}
-			<div class="flex justify-center border-t border-line p-3">
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={subscriptions.isFetchingNextPage}
-					onclick={() => subscriptions.fetchNextPage()}
-				>
-					{subscriptions.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-				</Button>
-			</div>
-		{/if}
 	{/if}
 </Card>
 

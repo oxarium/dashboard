@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Paged from '#lib/components/ui/table/Paged.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -212,42 +213,44 @@
 				flush
 			>
 				<div class="relative overflow-x-auto">
-					<table
-						class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
-						data-testid="funnel-breakdown"
-					>
-						<thead class="border-b border-line text-left text-gray-11">
-							<tr>
-								<th scope="col" class="px-4 py-2 font-medium"></th>
-								{#each data.steps as step, i (step.step)}
-									<th scope="col" class="px-4 py-2 text-right font-medium">
-										{m.av2_step_n({ n: i + 1 })}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.breakdown as part, k (k)}
-								<tr class="border-b border-line last:border-0">
-									<th
-										scope="row"
-										class={cn(
-											'max-w-60 truncate px-4 py-1.5 text-left font-normal',
-											part.value === null && 'text-gray-11'
-										)}
-										data-tooltip={part.value ?? undefined}
-									>
-										{part.value ?? NONE()}
-									</th>
-									{#each part.steps as step (step.step)}
-										<td class="px-4 py-1.5 text-right tabular-nums">
-											{step.step === 0 ? formatNumber(step.actors) : percentOf(step.conversion)}
-										</td>
+					<Paged>
+						<table
+							class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
+							data-testid="funnel-breakdown"
+						>
+							<thead class="border-b border-line text-left text-gray-11">
+								<tr>
+									<th scope="col" class="px-4 py-2 font-medium"></th>
+									{#each data.steps as step, i (step.step)}
+										<th scope="col" class="px-4 py-2 text-right font-medium">
+											{m.av2_step_n({ n: i + 1 })}
+										</th>
 									{/each}
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each data.breakdown as part, k (k)}
+									<tr class="border-b border-line last:border-0">
+										<th
+											scope="row"
+											class={cn(
+												'max-w-60 truncate px-4 py-1.5 text-left font-normal',
+												part.value === null && 'text-gray-11'
+											)}
+											data-tooltip={part.value ?? undefined}
+										>
+											{part.value ?? NONE()}
+										</th>
+										{#each part.steps as step (step.step)}
+											<td class="px-4 py-1.5 text-right tabular-nums">
+												{step.step === 0 ? formatNumber(step.actors) : percentOf(step.conversion)}
+											</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</Paged>
 				</div>
 			</Card>
 		{/if}

@@ -327,7 +327,14 @@
 						</div>
 					{:else}
 						<div>
-							<Table.Root class={IN_CARD}>
+							<Table.Root
+								more={{
+									has: deliveries.hasNextPage,
+									loading: deliveries.isFetchingNextPage,
+									load: () => deliveries.fetchNextPage()
+								}}
+								class={IN_CARD}
+							>
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
 										<Table.Head>{m.webhook_col_event()}</Table.Head>
@@ -405,18 +412,6 @@
 								</Table.Body>
 							</Table.Root>
 						</div>
-						{#if deliveries.hasNextPage}
-							<div class="flex justify-center border-t border-line p-3">
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={deliveries.isFetchingNextPage}
-									onclick={() => deliveries.fetchNextPage()}
-								>
-									{m.webhook_load_more()}
-								</Button>
-							</div>
-						{/if}
 					{/if}
 				</Card>
 			{/if}

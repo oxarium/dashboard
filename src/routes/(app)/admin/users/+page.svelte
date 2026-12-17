@@ -95,7 +95,14 @@
 			</div>
 		{:else}
 			<div class="overflow-x-auto" aria-busy={accounts.isPlaceholderData}>
-				<Table.Root class={IN_CARD}>
+				<Table.Root
+					more={{
+						has: accounts.hasNextPage,
+						loading: accounts.isFetchingNextPage,
+						load: () => accounts.fetchNextPage()
+					}}
+					class={IN_CARD}
+				>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_name()}</Table.Head>
@@ -140,18 +147,6 @@
 					</Table.Body>
 				</Table.Root>
 			</div>
-			{#if accounts.hasNextPage}
-				<div class="flex justify-center border-t border-line px-5 py-3">
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={accounts.isFetchingNextPage}
-						onclick={() => accounts.fetchNextPage()}
-					>
-						{m.action_load_more()}
-					</Button>
-				</div>
-			{/if}
 		{/if}
 	</Card>
 {/if}

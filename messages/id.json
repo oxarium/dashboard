@@ -3113,5 +3113,16 @@
 	"join_new_card": "Perintah join baru",
 	"operator_new_card": "Operator baru",
 	"audit_events_card": "Peristiwa",
-	"av2_results": "Hasil"
+	"av2_results": "Hasil",
+	"table_showing": "Menampilkan {from}–{to} dari {total}",
+	"table_showing_short": "{from}–{to} dari {total}",
+	"table_rows_per_page": "Baris per halaman",
+	"table_page_of": "Halaman {page} dari {pages}",
+	"table_prev": "Halaman sebelumnya",
+	"table_next": "Halaman berikutnya",
+	"db_upgrade_size": "Naikkan ukuran",
+	"db_attention": "Perlu perhatian",
+	"sql_query": "Kueri",
+	"sql_results": "Hasil",
+	"sql_results_empty": "Jalankan kueri untuk melihat barisnya."
 }

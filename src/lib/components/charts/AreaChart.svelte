@@ -213,7 +213,7 @@
 
 	{#if asTable}
 		<div class="overflow-auto" style:max-height="{height}px">
-			<table class="w-full text-[13px]">
+			<table class="w-full text-[13px]" data-chart-table>
 				<thead class="sticky top-0 bg-background text-left text-gray-11">
 					<tr>
 						<th scope="col" class="py-1.5 pr-3 font-medium">{whenHeading}</th>

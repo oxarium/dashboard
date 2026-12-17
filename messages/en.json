@@ -3113,5 +3113,16 @@
 	"join_new_card": "New join command",
 	"operator_new_card": "New operator",
 	"audit_events_card": "Events",
-	"av2_results": "Results"
+	"av2_results": "Results",
+	"table_showing": "Showing {from}–{to} of {total}",
+	"table_showing_short": "{from}–{to} of {total}",
+	"table_rows_per_page": "Rows per page",
+	"table_page_of": "Page {page} of {pages}",
+	"table_prev": "Previous page",
+	"table_next": "Next page",
+	"db_upgrade_size": "Upgrade size",
+	"db_attention": "Needs attention",
+	"sql_query": "Query",
+	"sql_results": "Results",
+	"sql_results_empty": "Run a query to see its rows."
 }

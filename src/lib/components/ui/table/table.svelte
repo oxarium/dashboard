@@ -1,29 +1,42 @@
 <script lang="ts">
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLTableAttributes } from 'svelte/elements';
+	import { onCard } from '#lib/components/common/surface.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import Paged, { type More } from './Paged.svelte';
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		card = false,
+		card: _card = false,
+		more,
 		children,
 		...restProps
 	}: WithElementRef<HTMLTableAttributes> & {
-		/** A list that is the page's content: framed as a card, light header row, roomy rows. */
+		/** Kept for old callers: a table is always on a card now, see below. */
 		card?: boolean;
+		more?: More;
 	} = $props();
+
+	// A table is read on a card's surface, never on the paper: inside a card it takes the card's
+	// edges and rhythm; anywhere else (a page, a panel) it frames itself as a card. And it always
+	// shows its pager (Paged), even on one page.
+	const inside = onCard();
 </script>
 
 <div
 	data-slot="table-container"
-	class={cn('relative w-full overflow-x-auto', card && 'table-card')}
+	data-surface={inside ? undefined : 'card'}
+	class={cn('relative w-full', inside ? IN_CARD : 'table-card')}
 >
-	<table
-		bind:this={ref}
-		data-slot="table"
-		class={cn('w-full caption-bottom text-base', className)}
-		{...restProps}
-	>
-		{@render children?.()}
-	</table>
+	<Paged {more}>
+		<table
+			bind:this={ref}
+			data-slot="table"
+			class={cn('w-full caption-bottom text-base', className)}
+			{...restProps}
+		>
+			{@render children?.()}
+		</table>
+	</Paged>
 </div>

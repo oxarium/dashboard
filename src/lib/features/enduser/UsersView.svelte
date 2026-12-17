@@ -224,7 +224,14 @@
 				<div class="px-5 py-2"><EmptyState title={m.enduser_empty_filtered()} /></div>
 			{:else}
 				<div class={cn('transition-opacity', users.isPlaceholderData && 'opacity-60')}>
-					<Table.Root class={IN_CARD}>
+					<Table.Root
+						more={{
+							has: users.hasNextPage,
+							loading: users.isFetchingNextPage,
+							load: () => users.fetchNextPage()
+						}}
+						class={IN_CARD}
+					>
 						<Table.Header>
 							<Table.Row class="hover:bg-transparent">
 								<Table.Head>{m.enduser_col_user()}</Table.Head>
@@ -337,18 +344,6 @@
 						</Table.Body>
 					</Table.Root>
 				</div>
-				{#if users.hasNextPage}
-					<div class="flex justify-center border-t border-line p-3">
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={users.isFetchingNextPage}
-							onclick={() => users.fetchNextPage()}
-						>
-							{users.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-						</Button>
-					</div>
-				{/if}
 			{/if}
 		{/if}
 	</Card>

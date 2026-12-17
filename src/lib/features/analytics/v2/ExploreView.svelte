@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Paged from '#lib/components/ui/table/Paged.svelte';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -236,73 +237,75 @@
 					<div class="px-5 py-2"><EmptyState title={m.av2_no_rows()} /></div>
 				{:else}
 					<div class="overflow-x-auto">
-						<table
-							class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_td]:h-11"
-							data-testid="explore-rows"
-						>
-							<thead class="border-b border-line text-left text-gray-11">
-								<tr class="h-10">
-									{#if dimensions.length === 0}
-										<td class="px-4 py-2"></td>
-									{/if}
-									{#each dimensions as dimension (dimension)}
-										<th scope="col" class="px-4 py-2 font-medium">{fieldLabel(dimension)}</th>
-									{/each}
-									{#each metrics as metric (metric)}
-										<th scope="col" class="px-4 py-2 text-right font-medium">
-											{metricLabel(metric)}
-										</th>
-									{/each}
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.rows ?? [] as row, i (i)}
-									<tr class="border-b border-line last:border-0">
+						<Paged>
+							<table
+								class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_td]:h-11"
+								data-testid="explore-rows"
+							>
+								<thead class="border-b border-line text-left text-gray-11">
+									<tr class="h-10">
+										{#if dimensions.length === 0}
+											<td class="px-4 py-2"></td>
+										{/if}
 										{#each dimensions as dimension (dimension)}
-											{@const value = row[dimension]}
-											<td
-												class={cn(
-													'max-w-80 truncate px-4 py-1.5',
-													code(dimension) && 'font-mono text-[12.5px]'
-												)}
-											>
-												{#if value === null || value === undefined || value === ''}
-													<span class="text-gray-11">{NONE()}</span>
-												{:else}
-													<button
-														type="button"
-														class="max-w-full truncate text-left hover:text-accent-text"
-														data-tooltip={show(value)}
-														aria-label={m.av2_filter_by({ value: show(value) })}
-														onclick={() =>
-															scope.add({ field: dimension, op: 'eq', value: String(value) })}
-													>
-														{value}
-													</button>
-												{/if}
-											</td>
+											<th scope="col" class="px-4 py-2 font-medium">{fieldLabel(dimension)}</th>
 										{/each}
 										{#each metrics as metric (metric)}
-											<td class="px-4 py-1.5 text-right tabular-nums">
-												{formatMetric(metric, row[metric])}
+											<th scope="col" class="px-4 py-2 text-right font-medium">
+												{metricLabel(metric)}
+											</th>
+										{/each}
+									</tr>
+								</thead>
+								<tbody>
+									{#each data.rows ?? [] as row, i (i)}
+										<tr class="border-b border-line last:border-0">
+											{#each dimensions as dimension (dimension)}
+												{@const value = row[dimension]}
+												<td
+													class={cn(
+														'max-w-80 truncate px-4 py-1.5',
+														code(dimension) && 'font-mono text-[12.5px]'
+													)}
+												>
+													{#if value === null || value === undefined || value === ''}
+														<span class="text-gray-11">{NONE()}</span>
+													{:else}
+														<button
+															type="button"
+															class="max-w-full truncate text-left hover:text-accent-text"
+															data-tooltip={show(value)}
+															aria-label={m.av2_filter_by({ value: show(value) })}
+															onclick={() =>
+																scope.add({ field: dimension, op: 'eq', value: String(value) })}
+														>
+															{value}
+														</button>
+													{/if}
+												</td>
+											{/each}
+											{#each metrics as metric (metric)}
+												<td class="px-4 py-1.5 text-right tabular-nums">
+													{formatMetric(metric, row[metric])}
+												</td>
+											{/each}
+										</tr>
+									{/each}
+								</tbody>
+								<tfoot class="border-t border-line font-medium">
+									<tr class="h-11">
+										<th scope="row" class="px-4 py-2 text-left" colspan={dimensions.length || 1}>
+											{m.av2_total()}
+										</th>
+										{#each metrics as metric (metric)}
+											<td class="px-4 py-2 text-right tabular-nums">
+												{formatMetric(metric, data.totals[metric])}
 											</td>
 										{/each}
 									</tr>
-								{/each}
-							</tbody>
-							<tfoot class="border-t border-line font-medium">
-								<tr class="h-11">
-									<th scope="row" class="px-4 py-2 text-left" colspan={dimensions.length || 1}>
-										{m.av2_total()}
-									</th>
-									{#each metrics as metric (metric)}
-										<td class="px-4 py-2 text-right tabular-nums">
-											{formatMetric(metric, data.totals[metric])}
-										</td>
-									{/each}
-								</tr>
-							</tfoot>
-						</table>
+								</tfoot>
+							</table>
+						</Paged>
 					</div>
 				{/if}
 				<DataNote estimated={data.estimated} until={data.data_until} footer />

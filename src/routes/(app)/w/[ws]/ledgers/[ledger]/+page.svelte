@@ -185,7 +185,14 @@
 						{#if accounts.length === 0}
 							<div class="px-5 py-2"><EmptyState title={m.ledger_balances_empty()} /></div>
 						{:else}
-							<Table.Root class={IN_CARD}>
+							<Table.Root
+								more={{
+									has: balances.hasNextPage,
+									loading: balances.isFetchingNextPage,
+									load: () => balances.fetchNextPage()
+								}}
+								class={IN_CARD}
+							>
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
 										<Table.Head>{m.ledger_col_user()}</Table.Head>
@@ -245,17 +252,6 @@
 							</Table.Root>
 						{/if}
 					</Card>
-					{#if balances.hasNextPage}
-						<div class="mt-4 flex justify-center">
-							<Button
-								variant="outline"
-								disabled={balances.isFetchingNextPage}
-								onclick={() => balances.fetchNextPage()}
-							>
-								{balances.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-							</Button>
-						</div>
-					{/if}
 				{/if}
 			{:else if entries.isPending}
 				<RowsSkeleton rows={6} columns={4} />
@@ -277,7 +273,14 @@
 						<div class="px-5 py-2"><EmptyState title={m.ledger_entries_empty()} /></div>
 					{:else}
 						<div class={cn('transition-opacity', entries.isPlaceholderData && 'opacity-60')}>
-							<Table.Root class={IN_CARD}>
+							<Table.Root
+								more={{
+									has: entries.hasNextPage,
+									loading: entries.isFetchingNextPage,
+									load: () => entries.fetchNextPage()
+								}}
+								class={IN_CARD}
+							>
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
 										<Table.Head>{m.ledger_col_user()}</Table.Head>
@@ -345,17 +348,6 @@
 						</div>
 					{/if}
 				</Card>
-				{#if entries.hasNextPage}
-					<div class="mt-4 flex justify-center">
-						<Button
-							variant="outline"
-							disabled={entries.isFetchingNextPage}
-							onclick={() => entries.fetchNextPage()}
-						>
-							{entries.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-						</Button>
-					</div>
-				{/if}
 			{/if}
 		{/if}
 

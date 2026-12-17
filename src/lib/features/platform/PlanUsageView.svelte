@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Paged from '#lib/components/ui/table/Paged.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import Monogram from '#lib/components/common/Monogram.svelte';
@@ -461,45 +462,47 @@
 					{@const data = usage.data}
 					{@const priced = plan.data?.enabled === true}
 					<div class="overflow-x-auto">
-						<table class="data" data-testid="platform-meters">
-							<thead>
-								<tr>
-									<th>{m.platform_col_meter()}</th>
-									{#if priced}<th>{m.usage_of_included()}</th>{/if}
-									<th class="num">{m.platform_col_used()}</th>
-									{#if priced}
-										<th class="num">{m.platform_col_included()}</th>
-										<th class="num">{m.platform_col_charge()}</th>
-									{/if}
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.meters as row (row.meter)}
+						<Paged>
+							<table class="data" data-testid="platform-meters">
+								<thead>
 									<tr>
-										<td>
-											<span class="block">{meterLabel(row.meter)}</span>
-											<span class="block font-mono text-xs text-gray-11">{row.meter}</span>
-										</td>
+										<th>{m.platform_col_meter()}</th>
+										{#if priced}<th>{m.usage_of_included()}</th>{/if}
+										<th class="num">{m.platform_col_used()}</th>
 										{#if priced}
-											<td class="w-56">
-												{#if row.included > 0}
-													<ShareBar share={row.quantity / row.included} />
-												{/if}
-											</td>
-										{/if}
-										<td class="num">{quantityText(row.unit, row.quantity)}</td>
-										{#if priced}
-											<td class="num text-gray-11">
-												{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
-											</td>
-											<td class="num">
-												{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
-											</td>
+											<th class="num">{m.platform_col_included()}</th>
+											<th class="num">{m.platform_col_charge()}</th>
 										{/if}
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each data.meters as row (row.meter)}
+										<tr>
+											<td>
+												<span class="block">{meterLabel(row.meter)}</span>
+												<span class="block font-mono text-xs text-gray-11">{row.meter}</span>
+											</td>
+											{#if priced}
+												<td class="w-56">
+													{#if row.included > 0}
+														<ShareBar share={row.quantity / row.included} />
+													{/if}
+												</td>
+											{/if}
+											<td class="num">{quantityText(row.unit, row.quantity)}</td>
+											{#if priced}
+												<td class="num text-gray-11">
+													{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
+												</td>
+												<td class="num">
+													{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
+												</td>
+											{/if}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</Paged>
 					</div>
 
 					{#if priced}
@@ -531,46 +534,48 @@
 				{@const total = data.projects.reduce((sum, p) => sum + (p.quantities.compute ?? 0), 0)}
 				<Card title={m.platform_by_project()} note={data.month} flush>
 					<div class="overflow-x-auto">
-						<table class="data" data-testid="platform-projects">
-							<thead>
-								<tr>
-									<th>{m.field_project()}</th>
-									{#if total > 0}<th>{m.usage_share()}</th>{/if}
-									{#each projectMeters as meter (meter)}
-										<th class="num">{meterLabel(meter)}</th>
-									{/each}
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.projects as project (project.project_id)}
+						<Paged>
+							<table class="data" data-testid="platform-projects">
+								<thead>
 									<tr>
-										<td>
-											<span class="flex min-w-0 items-center gap-3">
-												<Monogram
-													name={project.name}
-													seed={project.project_id}
-													class="size-8 rounded-lg text-[13px]"
-												/>
-												<span class="truncate font-medium">{project.name}</span>
-											</span>
-										</td>
-										{#if total > 0}
-											<td class="w-56">
-												<ShareBar share={(project.quantities.compute ?? 0) / total} />
-											</td>
-										{/if}
+										<th>{m.field_project()}</th>
+										{#if total > 0}<th>{m.usage_share()}</th>{/if}
 										{#each projectMeters as meter (meter)}
-											{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
-											<td class="num">
-												{project.quantities[meter]
-													? quantityText(unit, project.quantities[meter])
-													: '—'}
-											</td>
+											<th class="num">{meterLabel(meter)}</th>
 										{/each}
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each data.projects as project (project.project_id)}
+										<tr>
+											<td>
+												<span class="flex min-w-0 items-center gap-3">
+													<Monogram
+														name={project.name}
+														seed={project.project_id}
+														class="size-8 rounded-lg text-[13px]"
+													/>
+													<span class="truncate font-medium">{project.name}</span>
+												</span>
+											</td>
+											{#if total > 0}
+												<td class="w-56">
+													<ShareBar share={(project.quantities.compute ?? 0) / total} />
+												</td>
+											{/if}
+											{#each projectMeters as meter (meter)}
+												{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
+												<td class="num">
+													{project.quantities[meter]
+														? quantityText(unit, project.quantities[meter])
+														: '—'}
+												</td>
+											{/each}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</Paged>
 					</div>
 				</Card>
 			{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Paged from '#lib/components/ui/table/Paged.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -111,50 +112,54 @@
 					<div class="px-5 py-2"><EmptyState title={m.av2_retention_empty()} /></div>
 				{:else}
 					<div class="overflow-x-auto px-3 py-2">
-						<table
-							class="border-separate border-spacing-0.5 p-2 text-[13px]"
-							data-testid="retention-grid"
-						>
-							<thead class="text-gray-11">
-								<tr>
-									<th scope="col" class="px-2 py-1.5 text-left font-medium">{m.av2_cohort()}</th>
-									<th scope="col" class="px-2 py-1.5 text-right font-medium">
-										{m.av2_cohort_size()}
-									</th>
-									{#each { length: width } as _, k (k)}
-										<th scope="col" class="px-2 py-1.5 text-center font-medium tabular-nums">
-											{PERIOD[data.period](k)}
-										</th>
-									{/each}
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.cohorts as cohort (cohort.cohort)}
+						<Paged>
+							<table
+								class="border-separate border-spacing-0.5 p-2 text-[13px]"
+								data-testid="retention-grid"
+							>
+								<thead class="text-gray-11">
 									<tr>
-										<th scope="row" class="px-2 py-1.5 text-left font-normal whitespace-nowrap">
-											{cohortName(`${cohort.cohort}T00:00:00Z`)}
+										<th scope="col" class="px-2 py-1.5 text-left font-medium">{m.av2_cohort()}</th>
+										<th scope="col" class="px-2 py-1.5 text-right font-medium">
+											{m.av2_cohort_size()}
 										</th>
-										<td class="px-2 py-1.5 text-right tabular-nums">{formatNumber(cohort.size)}</td>
 										{#each { length: width } as _, k (k)}
-											{@const count = cohort.returned[k]}
-											{#if count === undefined}
-												<td></td>
-											{:else}
-												{@const share = cohort.size ? count / cohort.size : 0}
-												<td
-													class="min-w-14 rounded-[3px] px-2 py-1.5 text-center tabular-nums"
-													class:text-white={share > 0.55}
-													style:background-color={shade(share)}
-													data-tooltip={m.av2_returned({ count: formatNumber(count) })}
-												>
-													{percentOf(share)}
-												</td>
-											{/if}
+											<th scope="col" class="px-2 py-1.5 text-center font-medium tabular-nums">
+												{PERIOD[data.period](k)}
+											</th>
 										{/each}
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each data.cohorts as cohort (cohort.cohort)}
+										<tr>
+											<th scope="row" class="px-2 py-1.5 text-left font-normal whitespace-nowrap">
+												{cohortName(`${cohort.cohort}T00:00:00Z`)}
+											</th>
+											<td class="px-2 py-1.5 text-right tabular-nums">
+												{formatNumber(cohort.size)}
+											</td>
+											{#each { length: width } as _, k (k)}
+												{@const count = cohort.returned[k]}
+												{#if count === undefined}
+													<td></td>
+												{:else}
+													{@const share = cohort.size ? count / cohort.size : 0}
+													<td
+														class="min-w-14 rounded-[3px] px-2 py-1.5 text-center tabular-nums"
+														class:text-white={share > 0.55}
+														style:background-color={shade(share)}
+														data-tooltip={m.av2_returned({ count: formatNumber(count) })}
+													>
+														{percentOf(share)}
+													</td>
+												{/if}
+											{/each}
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</Paged>
 					</div>
 				{/if}
 				<DataNote estimated={data.estimated} until={null} footer />

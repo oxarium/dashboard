@@ -1,0 +1,144 @@
+<script lang="ts" module>
+	/** More rows the server has: the pager's Next fetches them when the last page is reached. */
+	export type More = { has: boolean; loading: boolean; load: () => unknown };
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+
+	let { more, children }: { more?: More; children: Snippet } = $props();
+
+	let box = $state<HTMLDivElement | null>(null);
+	// The wrapped table is its direct content, there from the first render.
+	const ref = $derived(box?.querySelector('table') ?? null);
+
+	// Every table says where you are in it, even on one page (owner): "Showing 1–3 of 3", rows per
+	// page, the page, and the way to the pages before and after. The rows are the body's own, so
+	// no caller has to count them.
+	const SIZES = [10, 25, 50, 100];
+	let size = $state(25);
+	let page = $state(0);
+	let total = $state(0);
+	let waiting = $state(false);
+
+	$effect(() => {
+		const table = ref;
+		if (!table) return;
+		const count = () => {
+			total = [...table.tBodies].reduce((sum, body) => sum + body.rows.length, 0);
+		};
+		count();
+		const watch = new MutationObserver(count);
+		watch.observe(table, { childList: true, subtree: true });
+		return () => watch.disconnect();
+	});
+
+	const pages = $derived(Math.max(1, Math.ceil(total / size)));
+	// Rows that arrive or leave keep the page in range.
+	$effect(() => {
+		if (page > pages - 1) page = pages - 1;
+	});
+	// After "Next" asked the server for more, step forward once they are here.
+	$effect(() => {
+		if (waiting && !more?.loading && total > (page + 1) * size) {
+			waiting = false;
+			page += 1;
+		}
+	});
+
+	$effect(() => {
+		const table = ref;
+		if (!table) return;
+		void total;
+		const from = page * size;
+		let i = 0;
+		for (const body of table.tBodies)
+			for (const row of body.rows) {
+				row.hidden = i < from || i >= from + size;
+				i += 1;
+			}
+	});
+
+	const from = $derived(total === 0 ? 0 : page * size + 1);
+	const to = $derived(Math.min(total, (page + 1) * size));
+	const canNext = $derived(page < pages - 1 || Boolean(more?.has));
+
+	function next() {
+		if (page < pages - 1) page += 1;
+		else if (more?.has && !more.loading) {
+			waiting = true;
+			void more.load();
+		}
+	}
+
+	const step =
+		'inline-flex size-8 items-center justify-center rounded-md text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
+</script>
+
+<div data-pager>
+	<div class="w-full overflow-x-auto" bind:this={box}>
+		{@render children()}
+	</div>
+	<div
+		class="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-5 py-2 text-[13px] text-gray-11"
+		data-slot="table-pager"
+		data-testid="table-pager"
+	>
+		<p class="tabular-nums" aria-live="polite">
+			<span class="max-sm:hidden">
+				{m.table_showing({
+					from: formatNumber(from),
+					to: formatNumber(to),
+					total: `${formatNumber(total)}${more?.has ? '+' : ''}`
+				})}
+			</span>
+			<span class="sm:hidden">
+				{m.table_showing_short({
+					from: formatNumber(from),
+					to: formatNumber(to),
+					total: `${formatNumber(total)}${more?.has ? '+' : ''}`
+				})}
+			</span>
+		</p>
+		<label class="flex items-center gap-2 max-sm:hidden">
+			{m.table_rows_per_page()}
+			<select
+				class="h-8 rounded-md border border-input bg-sheet px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				value={size}
+				onchange={(event) => {
+					size = Number(event.currentTarget.value);
+					page = 0;
+				}}
+			>
+				{#each SIZES as option (option)}<option value={option}>{option}</option>{/each}
+			</select>
+		</label>
+		<div class="ml-auto flex items-center gap-1">
+			<span class="mr-2 tabular-nums max-sm:hidden">
+				{m.table_page_of({ page: formatNumber(page + 1), pages: formatNumber(pages) })}
+			</span>
+			<button
+				type="button"
+				class={step}
+				aria-label={m.table_prev()}
+				disabled={page === 0}
+				onclick={() => (page -= 1)}
+			>
+				<ChevronLeftIcon class="size-4" aria-hidden="true" />
+			</button>
+			<button
+				type="button"
+				class={step}
+				aria-label={m.table_next()}
+				disabled={!canNext || Boolean(more?.loading)}
+				onclick={next}
+			>
+				<ChevronRightIcon class="size-4" aria-hidden="true" />
+			</button>
+		</div>
+	</div>
+</div>
