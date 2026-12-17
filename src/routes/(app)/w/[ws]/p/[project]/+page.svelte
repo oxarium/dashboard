@@ -6,8 +6,6 @@
 	import type { Approval, AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import Card from '#lib/components/common/Card.svelte';
-	import { now as clockNow } from '#lib/components/common/now.svelte.js';
-	import StatRow, { type Stat } from '#lib/components/data/StatRow.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
@@ -33,7 +31,6 @@
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { bytes } from '#lib/features/fleet/units.js';
 	import {
 		needsOf,
 		needTone,
@@ -41,7 +38,13 @@
 		type Need,
 		type VitalState
 	} from '#lib/features/today/model.js';
-	import { compactMoney, dateTime, formatNumber, relativeTime } from '#lib/i18n/format.js';
+	import Database from '#lib/features/today/Database.svelte';
+	import Domains from '#lib/features/today/Domains.svelte';
+	import LiveDeploy from '#lib/features/today/LiveDeploy.svelte';
+	import Services from '#lib/features/today/Services.svelte';
+	import Timeline from '#lib/features/today/Timeline.svelte';
+	import Traffic from '#lib/features/today/Traffic.svelte';
+	import { dateTime, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -52,9 +55,10 @@
 	import type { PageProps } from './$types';
 
 	/**
-	 * Today: the project's name and one plain sentence of how it is, its first actions, its
-	 * figures in one card, then what needs you and what changed, each a card. A row acts where it
-	 * is; choosing one opens it beside the list, and the address holds which (`?open=`).
+	 * Today: the project's name and state on one line with its first actions, then two columns. The
+	 * main one holds what runs (the live deployment, traffic, services, database, domains), the
+	 * rail what waits on you and what changed. A row acts where it is; choosing one opens it beside
+	 * the list, and the address holds which (`?open=`).
 	 */
 	let { data }: PageProps = $props();
 	const shell = useShell();
@@ -96,8 +100,10 @@
 			awaitingReview: admin ? (billing.data?.awaiting_review ?? 0) : 0
 		})
 	);
-	const events = $derived((activity.data?.pages[0]?.data ?? []).slice(0, 12));
-	const signups = $derived(auth.data?.users.new_7d ?? 0);
+	// A pending request is in "Needs you"; the timeline does not say it twice.
+	const events = $derived(
+		(activity.data?.pages[0]?.data ?? []).filter((event) => event.action !== 'approval.requested')
+	);
 	// "Needs you" is drawn once, whole, when every source of it has answered: a row that arrives
 	// later would push down what the person is already reading.
 	const reviewing = $derived(admin && shell.has('billing') && shell.has('auth'));
@@ -108,100 +114,16 @@
 				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
 	);
 
-	const STATE: Record<
-		VitalState,
-		{ line: (input: { env: string }) => string; word: () => string; dot: string }
-	> = {
-		alive: { line: m.today_running_in, word: m.today_status_running, dot: 'text-moss' },
-		deploying: { line: m.today_deploying_to, word: m.today_status_deploying, dot: 'text-amber' },
-		asleep: { line: m.today_asleep_in, word: m.today_status_asleep, dot: 'text-graphite' },
-		broken: { line: m.today_broken_in, word: m.today_status_degraded, dot: 'text-red' },
-		empty: { line: m.today_empty_in, word: m.today_status_empty, dot: 'text-gray-8' }
+	const STATE: Record<VitalState, { word: () => string; dot: string }> = {
+		alive: { word: m.today_status_running, dot: 'text-moss' },
+		deploying: { word: m.today_status_deploying, dot: 'text-amber' },
+		asleep: { word: m.today_status_asleep, dot: 'text-graphite' },
+		broken: { word: m.today_status_degraded, dot: 'text-red' },
+		empty: { word: m.today_status_empty, dot: 'text-gray-8' }
 	};
 	const standing = $derived(summary.data ? vitalState(summary.data) : undefined);
 	const compute = $derived(summary.data?.compute ?? null);
 	const appUrl = $derived(compute?.url ?? null);
-
-	/** Under the title, in plain words: "Running in production. Last deploy 2 h ago." The counts
-	 *  are the card's below, so the sentence does not repeat them. */
-	const line = $derived.by(() => {
-		if (!env || !standing) return '';
-		const first = STATE[standing].line({ env: env.name });
-		const deploy = compute?.active_deployment;
-		if (!deploy) return first;
-		const rest = m.today_last_deploy({ time: relativeTime(deploy.created_at, clockNow.current) });
-		return `${first} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`;
-	});
-
-	// The figures come whole, once every source of them has answered, so no cell pops in late.
-	const figuresSettled = $derived(
-		Boolean(summary.data) &&
-			!(shell.has('auth') && auth.isPending) &&
-			!(shell.has('billing') && auth.data?.enabled === true && billing.isPending)
-	);
-	const stats = $derived.by<Stat[]>(() => {
-		const data = summary.data;
-		if (!data || !standing) return [];
-		const view = STATE[standing];
-		const list: Stat[] = [];
-		const database = data.database;
-		const statusSub =
-			compute && compute.failed > 0
-				? m.today_services_failed({ count: compute.failed })
-				: database?.status === 'failed'
-					? m.today_database_failed()
-					: undefined;
-		list.push({
-			label: m.today_stat_status(),
-			value: view.word(),
-			dot: view.dot,
-			sub: statusSub,
-			testid: 'today-status'
-		});
-		if (compute && compute.services > 0) {
-			// Only the exceptions: "4" says it when every service runs.
-			const all = compute.running === compute.services;
-			const sub = [
-				!all && compute.running > 0
-					? m.today_sub_running({ count: formatNumber(compute.running) })
-					: '',
-				compute.sleeping > 0 ? m.today_sub_asleep({ count: formatNumber(compute.sleeping) }) : '',
-				compute.failed > 0 ? m.today_sub_failed({ count: formatNumber(compute.failed) }) : ''
-			]
-				.filter(Boolean)
-				.join(' · ');
-			list.push({
-				label: m.today_stat_services(),
-				value: formatNumber(compute.services),
-				sub: sub || undefined,
-				testid: 'today-services'
-			});
-		}
-		if (database && database.status !== 'failed')
-			list.push({
-				label: m.today_stat_database(),
-				value: bytes(database.size_bytes ?? 0),
-				sub: m.today_sub_of({ quota: bytes(database.quota_bytes) }),
-				testid: 'today-database'
-			});
-		const users = auth.data?.users.total ?? 0;
-		if (users > 0)
-			list.push({
-				label: m.today_stat_users(),
-				value: formatNumber(users),
-				sub: signups > 0 ? m.today_sub_new_week({ count: formatNumber(signups) }) : undefined,
-				testid: 'today-users'
-			});
-		const revenue = billing.data?.revenue.last_30d ?? 0;
-		if (revenue > 0 && billing.data)
-			list.push({
-				label: m.today_stat_revenue(),
-				value: compactMoney(revenue, billing.data.currency),
-				sub: m.today_sub_30d(),
-				testid: 'today-revenue'
-			});
-		return list.slice(0, 4);
-	});
 
 	/** Where a need that is not a decision is looked at. */
 	function place(need: Need): ResolvedPathname {
@@ -324,8 +246,6 @@
 		rows[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
 	}
 
-	const MAIN =
-		'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4';
 	const CODE = 'font-mono text-[13px]';
 	const TERM = 'text-[13px] text-gray-11';
 </script>
@@ -363,65 +283,62 @@
 	<Button size="sm" variant="ghost" onclick={() => undo(id)}>{m.action_undo()}</Button>
 {/snippet}
 
-<!-- The project's name, how it is in one sentence, and its first actions. -->
-<section class="pt-4 pb-8 sm:pt-8" aria-labelledby="today-title">
-	<h1
-		id="today-title"
-		class="font-display text-[34px] leading-10 tracking-[-0.02em] sm:text-greeting"
-	>
+<!-- The project's name and state on one line, its first actions at the right. -->
+<header
+	class="flex flex-wrap items-center gap-x-4 gap-y-3 pt-2 pb-6 sm:pt-6"
+	aria-labelledby="today-title"
+>
+	<h1 id="today-title" class="font-display text-[34px] leading-10 tracking-[-0.02em]">
 		{project.name}
 	</h1>
-	<p class="mt-3 min-h-12 text-[15px] leading-6 text-gray-11 sm:min-h-6" data-testid="today-line">
-		{line}
-	</p>
+	{#if standing}
+		{@const view = STATE[standing]}
+		<span
+			class="inline-flex h-7 items-center gap-2 rounded-full border border-line bg-sheet px-3 text-[13px] font-medium"
+			data-testid="today-status"
+		>
+			<span class={cn('dot', view.dot)} aria-hidden="true"></span>{view.word()}
+			{#if env}<span class="font-normal text-gray-11">{env.name}</span>{/if}
+		</span>
+	{/if}
+	{#if settled && needs.length === 0 && !start && !summary.isError}
+		<span
+			class="inline-flex items-center gap-1.5 text-[13px] text-gray-11"
+			data-testid="today-calm"
+		>
+			<CheckIcon class="size-3.5" aria-hidden="true" />{m.today_needs_none()}
+		</span>
+	{/if}
 	{#if env && (shell.has('compute') || appUrl)}
-		<div class="mt-6 flex flex-wrap items-center gap-3">
-			{#if appUrl}
-				<Button size="lg" href={appUrl} target="_blank" rel="noopener noreferrer">
-					{m.today_open_app()}
+		<div class="flex flex-wrap items-center gap-2 sm:ml-auto">
+			{#if shell.has('compute')}
+				<Button variant="outline" href={to.compute(ws.slug, project.id, env.name, 'deployments')}>
+					{m.compute_tab_deployments()}
 				</Button>
 			{/if}
-			{#if shell.has('compute')}
-				<Button
-					size="lg"
-					variant={appUrl ? 'outline' : 'default'}
-					href={to.compute(ws.slug, project.id, env.name, 'deployments')}
-				>
-					{m.compute_tab_deployments()}
+			{#if appUrl}
+				<Button href={appUrl} target="_blank" rel="noopener noreferrer">
+					{m.today_open_app()}
 				</Button>
 			{/if}
 		</div>
 	{/if}
-</section>
+</header>
 
-<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
-<div class="grid gap-6" {onkeydown}>
-	{#if env && !summary.isError}
-		<Card title={m.today_overview()} flush>
-			{#if figuresSettled}
-				<StatRow {stats} testid="today-figures" />
-			{:else}
-				<div aria-busy="true"><StatRow stats={[]} loading={4} /></div>
-			{/if}
+{#snippet needsCard()}
+	{#if summary.isError}
+		<Card title={m.today_needs()}>
+			<QueryError error={summary.error} retry={() => summary.refetch()} />
 		</Card>
-	{/if}
-
-	<Card
-		title={m.today_needs()}
-		count={settled && needs.length > 0 ? formatNumber(needs.length) : undefined}
-		flush
-	>
-		{#if summary.isError}
-			<div class="p-5">
-				<QueryError error={summary.error} retry={() => summary.refetch()} />
-			</div>
-		{:else if !settled}
-			<!-- Holds the room of the calm answer (one row), so the card below does not jump. -->
-			<div class="px-5"><RowsSkeleton rows={1} columns={1} /></div>
-		{:else}
-			<ul class="rows">
+	{:else if settled && (needs.length > 0 || start)}
+		<Card
+			title={m.today_needs()}
+			count={needs.length > 0 ? formatNumber(needs.length) : undefined}
+			flush
+		>
+			<ul class="rows" data-testid="today-needs">
 				{#each needs as need (need.id)}
-					<li class="row">
+					<li class="row flex-wrap gap-y-1 py-2">
 						{#if need.kind === 'approval'}
 							{@const approval = need.approval}
 							<a
@@ -429,18 +346,15 @@
 								data-row
 								data-sveltekit-reset="false"
 								aria-current={openId === need.id ? 'true' : undefined}
-								class={MAIN}
+								class="min-w-0 flex-1 text-[13px] leading-5 outline-none focus-visible:underline focus-visible:underline-offset-4"
 							>
 								<span class="font-medium">{approvalActionLabel(approval.action)}</span>
 								{@render approvalObject(approval)}
+								<span class="block truncate text-gray-11">
+									<ActorLabel actor={approval.requested_by} /> ·
+									<RelativeTime iso={approval.requested_at} />
+								</span>
 							</a>
-							<span class="hidden w-40 truncate text-[13px] text-gray-11 sm:block">
-								<ActorLabel actor={approval.requested_by} />
-							</span>
-							<RelativeTime
-								iso={approval.requested_at}
-								class="hidden w-24 shrink-0 text-right text-[13px] text-gray-11 md:block"
-							/>
 							<span class="flex shrink-0 items-center gap-1">
 								{#if leaving.has(approval.id)}
 									{@render approved(approval.id)}
@@ -450,11 +364,15 @@
 							</span>
 						{:else}
 							{@const line = title(need)}
-							<a href={place(need)} data-row class={MAIN}>
+							<a
+								href={place(need)}
+								data-row
+								class="min-w-0 flex-1 text-[13px] leading-5 outline-none focus-visible:underline focus-visible:underline-offset-4"
+							>
 								<span class={cn('font-medium', needTone(need) !== 'waiting' && 'text-danger-text')}>
 									{line.text}
 								</span>
-								{#if line.detail}<span class="text-gray-11">{line.detail}</span>{/if}
+								{#if line.detail}<span class="block text-gray-11">{line.detail}</span>{/if}
 							</a>
 							<Button size="sm" variant="outline" href={place(need)} tabindex={-1}>
 								{need.kind === 'payments' ? m.overview_review() : m.overview_next_open()}
@@ -463,32 +381,25 @@
 					</li>
 				{/each}
 				{#if start}
-					<li class="row">
-						<a href={start.href} data-row class={MAIN}>{start.text}</a>
+					<li class="row py-2">
+						<a href={start.href} data-row class="min-w-0 flex-1 text-[13px] font-medium">
+							{start.text}
+						</a>
 						<Button size="sm" variant="outline" href={start.href} tabindex={-1}>
 							{start.action}
 						</Button>
 					</li>
 				{/if}
-				{#if needs.length === 0 && !start}
-					<li class="flex min-h-11 items-center px-5 text-gray-11">
-						{m.today_needs_none()}
-					</li>
-				{/if}
 			</ul>
-		{/if}
-	</Card>
+		</Card>
+	{/if}
+{/snippet}
 
-	<!-- After "Needs you" has its rows, so this card never moves. -->
-	{#if settled}
-		<!-- The list stops at 12: a count only while it is whole, else "All changes" says the rest. -->
-		<Card
-			title={m.today_changed()}
-			count={events.length > 0 && events.length < 12 ? formatNumber(events.length) : undefined}
-			flush
-		>
+{#snippet changedCard()}
+	{#if settled && admin && shell.has('audit')}
+		<Card title={m.today_changed()} flush>
 			{#snippet actions()}
-				{#if admin && shell.has('audit') && events.length > 0}
+				{#if events.length > 0}
 					<a
 						href={to.audit(ws.slug)}
 						class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -498,54 +409,83 @@
 				{/if}
 			{/snippet}
 			{#if activity.isLoading}
-				<div class="px-5"><RowsSkeleton rows={4} /></div>
+				<div class="px-5"><RowsSkeleton rows={4} columns={1} /></div>
+			{:else if events.length > 0}
+				<Timeline
+					{events}
+					{openId}
+					href={(event) => withQuery(here, { open: `event-${event.id}` })}
+				/>
 			{:else}
-				<ul class="rows">
-					{#each events as event (event.id)}
-						{@const detail = auditDetail(event)}
-						<li class="row">
-							<a
-								href={withQuery(here, { open: `event-${event.id}` })}
-								data-row
-								data-sveltekit-reset="false"
-								aria-current={openId === `event-${event.id}` ? 'true' : undefined}
-								class={MAIN}
-							>
-								<span class="font-medium">{actionLabel(event.action)}</span>
-								{#if event.resource?.name}<code class={cn(CODE, 'text-gray-11')}>
-										{event.resource.name}
-									</code>{/if}
-								{#if detail}<span class="text-gray-11">{detail}</span>{/if}
-							</a>
-							<span class="hidden w-40 truncate text-[13px] text-gray-11 sm:block">
-								<ActorLabel actor={event.actor} />
-							</span>
-							<RelativeTime
-								iso={event.occurred_at}
-								class="w-24 shrink-0 text-right text-[13px] text-gray-11"
-							/>
-						</li>
-					{/each}
-					{#if events.length === 0}
-						{@const last = summary.data?.last_activity}
-						<li class="flex min-h-11 items-center gap-x-4 px-5 text-gray-11">
-							{#if last}
-								<span class="min-w-0 flex-1 font-medium text-foreground">
-									{actionLabel(last.action)}
-								</span>
-								<span class="hidden max-w-40 truncate text-[13px] sm:block">
-									<ActorLabel actor={last.actor} />
-								</span>
-								<RelativeTime iso={last.at} class="w-24 shrink-0 text-right text-[13px]" />
-							{:else}
-								{m.today_changed_none()}
-							{/if}
-						</li>
-					{/if}
-				</ul>
+				<p class="flex min-h-11 items-center px-5 text-[13px] text-gray-11">
+					{m.today_changed_none()}
+				</p>
 			{/if}
 		</Card>
 	{/if}
+{/snippet}
+
+{#snippet deployCard()}
+	{#if env && shell.has('compute') && compute?.active_deployment}
+		<LiveDeploy
+			environmentId={env.id}
+			activeId={compute.active_deployment.id}
+			deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet trafficCard()}
+	{#if env && shell.has('analytics')}
+		<Traffic
+			projectId={data.projectId}
+			environmentId={env.id}
+			analytics={to.projectAnalytics(ws.slug, project.id)}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet servicesCard()}
+	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0}
+		<Services environmentId={env.id} compute={to.compute(ws.slug, project.id, env.name)} />
+	{/if}
+{/snippet}
+
+{#snippet databaseCard()}
+	{#if env && summary.data?.database}
+		<Database
+			databaseId={summary.data.database.id}
+			database={to.database(ws.slug, project.id, env.name)}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet domainsCard()}
+	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0}
+		<Domains
+			environmentId={env.id}
+			domains={to.compute(ws.slug, project.id, env.name, 'domains')}
+		/>
+	{/if}
+{/snippet}
+
+<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
+<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]" {onkeydown}>
+	<!-- What runs leads; what waits and what changed stand in the rail. On a phone the
+	     columns dissolve so what waits on you comes first. -->
+	<div class="grid min-w-0 gap-6 max-lg:contents">
+		{@render deployCard()}
+		{@render trafficCard()}
+		{@render servicesCard()}
+		<div class="grid items-start gap-6 empty:hidden xl:grid-cols-2">
+			{@render databaseCard()}
+			{@render domainsCard()}
+		</div>
+	</div>
+	<div class="grid min-w-0 gap-6 max-lg:contents">
+		<div class="grid empty:hidden max-lg:order-first">{@render needsCard()}</div>
+		{@render changedCard()}
+	</div>
 </div>
 
 {#snippet fact(term: string)}

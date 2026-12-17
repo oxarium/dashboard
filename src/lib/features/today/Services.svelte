@@ -1,0 +1,93 @@
+<script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { servicesQuery, type ServiceRuntime } from '#lib/features/compute/api.js';
+	import { KIND, memoryUsed, serviceStatusView } from '#lib/features/compute/status.js';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import { bytes, cores, percent } from '#lib/features/fleet/units.js';
+	import { formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { ResolvedPathname } from '$app/types';
+	import { createQuery } from '@tanstack/svelte-query';
+
+	/**
+	 * Every service of the environment on one row: name, state in a word, and what it uses of
+	 * its CPU and memory now, the memory as a bar against its limit. A row opens Compute.
+	 */
+	let {
+		environmentId,
+		compute,
+		more
+	}: {
+		environmentId: string;
+		/** Where a row leads. */
+		compute: ResolvedPathname;
+		/** A link in the title row, to the full list. */
+		more?: string;
+	} = $props();
+	const LINK =
+		'rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring';
+
+	const services = createQuery(() => servicesQuery(environmentId));
+
+	function cpuUsed(service: ServiceRuntime): number | null {
+		const reported = service.instances.filter((one) => one.cpu_millis != null);
+		if (reported.length === 0) return null;
+		return reported.reduce((sum, one) => sum + (one.cpu_millis ?? 0), 0);
+	}
+</script>
+
+{#if services.isPending}
+	<Card title={m.compute_tab_services()} flush>
+		<div class="px-5"><RowsSkeleton rows={3} /></div>
+	</Card>
+{:else if services.data && services.data.length > 0}
+	<Card title={m.compute_tab_services()} count={formatNumber(services.data.length)} flush>
+		{#snippet actions()}
+			{#if more}<a href={compute} class={LINK}>{more}</a>{/if}
+		{/snippet}
+		<ul class="rows" aria-label={m.compute_tab_services()} data-testid="today-services-list">
+			{#each services.data as service (service.service_id)}
+				{@const memory = memoryUsed(service)}
+				{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
+				{@const cpu = cpuUsed(service)}
+				{@const ready = service.instances.filter((one) => one.state === 'running').length}
+				<li class="row min-h-11 text-[13px]">
+					<a
+						href={compute}
+						data-row
+						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4 sm:w-48 sm:flex-none"
+					>
+						<span class="truncate font-mono text-sm font-medium">{service.service_name}</span>
+						<span class="text-gray-11">{KIND[service.kind]()}</span>
+					</a>
+					<span class="hidden w-20 shrink-0 text-right text-gray-11 tabular-nums sm:block">
+						{#if cpu !== null}<span class="sr-only">{m.compute_scale_cpu()}</span>{cores(cpu)}{/if}
+					</span>
+					<span class="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
+						{#if memory !== null}
+							<span class="sr-only">{m.compute_memory()}</span>
+							<span class="h-1 flex-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
+								<span
+									class="block h-full rounded-full bg-accent-9"
+									style:width="{Math.max(1, Math.min(100, percent(memory, limit)))}%"
+								></span>
+							</span>
+							<span class="w-16 text-right text-gray-11 tabular-nums">{bytes(memory)}</span>
+						{/if}
+					</span>
+					<!-- How far it is scaled: a cron job runs on its schedule, so it has no count. -->
+					<span class="hidden w-16 shrink-0 text-right text-gray-11 tabular-nums md:block">
+						{#if service.kind !== 'cron'}
+							<span class="sr-only">{m.compute_scale_instances()}</span>
+							{m.compute_replicas({ ready, wanted: service.replicas })}
+						{/if}
+					</span>
+					<span class="flex shrink-0 justify-end">
+						<StatusBadge pill view={serviceStatusView(service.status)} />
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</Card>
+{/if}

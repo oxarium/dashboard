@@ -54,6 +54,11 @@ const LABELS: Record<string, () => string> = {
 	// Databases (iteration 3)
 	'database.created': m.audit_database_created,
 	'database.ready': m.audit_database_ready,
+	'database.maintenance_scheduled': m.audit_database_maintenance_scheduled,
+	'database.maintenance_urgent': m.audit_database_maintenance_urgent,
+	'database.maintenance_canceled': m.audit_database_maintenance_canceled,
+	'database.maintenance_imminent': m.audit_database_maintenance_imminent,
+	'database.maintenance_done': m.audit_database_maintenance_done,
 	'database.deleted': m.audit_database_deleted,
 	'database.settings_updated': m.audit_database_settings_updated,
 	'database.backup_requested': m.audit_database_backup_requested,
