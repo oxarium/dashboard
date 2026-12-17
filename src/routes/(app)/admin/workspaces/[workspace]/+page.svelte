@@ -82,7 +82,7 @@
 {:else if query.isError}
 	<QueryError error={query.error} retry={() => query.refetch()} />
 {:else if ws}
-	<div class="grid max-w-5xl gap-4">
+	<div class="grid max-w-5xl gap-6">
 		<Card title={m.admin_workspace_card()}>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_slug()}</dt>
@@ -191,9 +191,9 @@
 		</Card>
 
 		<Card title={m.nav_members()} flush>
-			<ul class="divide-y divide-line">
+			<ul class="rows">
 				{#each ws.members_list as member (member.account_id)}
-					<li class="flex h-10 items-center justify-between gap-3 px-4 text-sm">
+					<li class="row justify-between gap-3 text-sm">
 						<a href={to.adminUser(member.account_id)} class="min-w-0 truncate hover:underline">
 							<span class="font-medium">{member.name}</span>
 							<span class="text-gray-11">{member.email}</span>
@@ -211,11 +211,13 @@
 
 		<Card title={m.nav_projects()} flush>
 			{#if ws.projects_list.length === 0}
-				<p class="p-4 text-sm text-gray-11">{m.admin_projects_empty()}</p>
+				<p class="flex min-h-11 items-center px-5 text-sm text-gray-11">
+					{m.admin_projects_empty()}
+				</p>
 			{:else}
-				<ul class="divide-y divide-line">
+				<ul class="rows">
 					{#each ws.projects_list as project (project.id)}
-						<li class="flex h-10 items-center justify-between gap-3 px-4 text-sm">
+						<li class="row justify-between gap-3 text-sm">
 							<a href={to.adminProject(project.id)} class="truncate font-medium hover:underline">
 								{project.name}
 							</a>
@@ -232,25 +234,29 @@
 
 		<Card title={m.nav_payments()} flush>
 			{#if ws.payments.length === 0}
-				<p class="p-4 text-sm text-gray-11">{m.admin_payments_empty()}</p>
+				<p class="flex min-h-11 items-center px-5 text-sm text-gray-11">
+					{m.admin_payments_empty()}
+				</p>
 			{:else}
-				<div class="px-4"><PaymentsTable rows={ws.payments} workspace={false} /></div>
+				<PaymentsTable rows={ws.payments} workspace={false} card />
 			{/if}
 		</Card>
 
 		<Card title={m.platform_invoices()} flush>
 			{#if ws.invoices.length === 0}
-				<p class="p-4 text-sm text-gray-11">{m.admin_invoices_empty()}</p>
+				<p class="flex min-h-11 items-center px-5 text-sm text-gray-11">
+					{m.admin_invoices_empty()}
+				</p>
 			{:else}
-				<div class="px-4"><InvoicesTable rows={ws.invoices} /></div>
+				<InvoicesTable rows={ws.invoices} card />
 			{/if}
 		</Card>
 
 		<Card title={m.admin_compute_card()} flush>
 			{#if ws.compute.length === 0}
-				<div class="p-4"><EmptyState icon="container" title={m.admin_compute_empty()} /></div>
+				<div class="px-5"><EmptyState icon="container" title={m.admin_compute_empty()} /></div>
 			{:else}
-				<div class="px-4"><ComputeTable rows={ws.compute} /></div>
+				<ComputeTable rows={ws.compute} card />
 			{/if}
 		</Card>
 	</div>

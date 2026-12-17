@@ -4,6 +4,7 @@
 	import type { DatabaseFilters } from '#lib/features/databases/keys.js';
 	import type { DatabaseStatus, DatabaseTier } from '#lib/api/types.js';
 	import { DATABASE_STATUSES, DATABASE_TIERS } from '#lib/features/databases/constants.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -16,7 +17,9 @@
 	import { databaseStatusView, tierLabel } from '#lib/features/databases/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { nodesQuery } from '#lib/features/fleet/api.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { bytes, bytesOf } from '#lib/features/fleet/units.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -128,81 +131,96 @@
 	{/if}
 </div>
 
-{#if databases.isPending}
-	<RowsSkeleton rows={6} columns={6} />
-{:else if databases.isError && !databases.data}
+{#if databases.isError && !databases.data}
 	<QueryError error={databases.error} retry={() => databases.refetch()} />
-{:else if list.length === 0}
-	<EmptyState icon="database" title={filtered ? m.admin_db_empty_filtered() : m.admin_db_empty()} />
 {:else}
-	<div class="overflow-x-auto" aria-busy={databases.isPlaceholderData}>
-		<Table.Root card>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.field_ref()}</Table.Head>
-					<Table.Head>{m.field_workspace()}</Table.Head>
-					<Table.Head>{m.field_status()}</Table.Head>
-					<Table.Head class="hidden md:table-cell">{m.field_tier()}</Table.Head>
-					<Table.Head class="hidden md:table-cell">{m.field_node()}</Table.Head>
-					<Table.Head class="hidden lg:table-cell">{m.field_size()}</Table.Head>
-					<Table.Head class="hidden lg:table-cell">{m.servers_col_memory()}</Table.Head>
-					<Table.Head class="hidden text-right xl:table-cell">{m.db_last_active()}</Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each list as db (db.id)}
-					<Table.Row>
-						<Table.Cell>
-							<a
-								href={to.adminDatabase(db.id)}
-								class="font-mono text-[13px] font-medium hover:underline"
-							>
-								{db.ref}
-							</a>
-						</Table.Cell>
-						<Table.Cell class="max-w-64">
-							<span class="block truncate">{db.workspace_name}</span>
-							<span class="block truncate font-mono text-xs text-gray-11">
-								{db.kind === 'workspace'
-									? m.wsdb_title()
-									: `${db.project_name ?? ''} / ${db.environment_name ?? ''}`}
-							</span>
-						</Table.Cell>
-						<Table.Cell><StatusBadge view={databaseStatusView(db.status)} /></Table.Cell>
-						<Table.Cell class="hidden md:table-cell">{tierLabel(db.tier)}</Table.Cell>
-						<Table.Cell class="hidden md:table-cell">
-							{#if db.node_id && db.node_hostname}
-								<a href={to.node(db.node_id)} class="font-mono text-[13px] hover:underline">
-									{db.node_hostname}
-								</a>
-							{:else}
-								<span class="text-gray-11">–</span>
-							{/if}
-						</Table.Cell>
-						<Table.Cell class="hidden tabular-nums lg:table-cell">
-							{db.size_bytes === null ? '–' : bytesOf(db.size_bytes, db.quota_bytes)}
-						</Table.Cell>
-						<Table.Cell class="hidden tabular-nums lg:table-cell">
-							{bytes(db.memory_bytes)}
-						</Table.Cell>
-						<Table.Cell class="hidden text-right text-gray-11 xl:table-cell">
-							{#if db.last_active_at}<RelativeTime iso={db.last_active_at} />{:else}–{/if}
-						</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
-	{#if databases.hasNextPage}
-		<div class="mt-3 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={databases.isFetchingNextPage}
-				onclick={() => databases.fetchNextPage()}
-			>
-				{m.action_load_more()}
-			</Button>
-		</div>
-	{/if}
+	<Card
+		title={m.nav_databases()}
+		count={databases.data && !databases.hasNextPage ? formatNumber(list.length) : undefined}
+		flush
+	>
+		{#if databases.isPending}
+			<div class="px-5"><RowsSkeleton rows={6} columns={6} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState
+					icon="database"
+					title={filtered ? m.admin_db_empty_filtered() : m.admin_db_empty()}
+				/>
+			</div>
+		{:else}
+			<div aria-busy={databases.isPlaceholderData}>
+				<Table.Root class={IN_CARD}>
+					<Table.Header>
+						<Table.Row class="hover:bg-transparent">
+							<Table.Head>{m.field_ref()}</Table.Head>
+							<Table.Head>{m.field_workspace()}</Table.Head>
+							<Table.Head>{m.field_status()}</Table.Head>
+							<Table.Head class="hidden md:table-cell">{m.field_tier()}</Table.Head>
+							<Table.Head class="hidden md:table-cell">{m.field_node()}</Table.Head>
+							<Table.Head class="hidden lg:table-cell">{m.field_size()}</Table.Head>
+							<Table.Head class="hidden lg:table-cell">{m.servers_col_memory()}</Table.Head>
+							<Table.Head class="hidden text-right xl:table-cell">{m.db_last_active()}</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each list as db (db.id)}
+							<Table.Row>
+								<Table.Cell>
+									<a
+										href={to.adminDatabase(db.id)}
+										class="font-mono text-[13px] font-medium hover:underline"
+									>
+										{db.ref}
+									</a>
+								</Table.Cell>
+								<Table.Cell class="max-w-64">
+									<span class="block truncate" data-tooltip={db.workspace_name}>
+										{db.workspace_name}
+									</span>
+									<span class="block truncate font-mono text-xs text-gray-11">
+										{db.kind === 'workspace'
+											? m.wsdb_title()
+											: `${db.project_name ?? ''} / ${db.environment_name ?? ''}`}
+									</span>
+								</Table.Cell>
+								<Table.Cell><StatusBadge view={databaseStatusView(db.status)} /></Table.Cell>
+								<Table.Cell class="hidden md:table-cell">{tierLabel(db.tier)}</Table.Cell>
+								<Table.Cell class="hidden md:table-cell">
+									{#if db.node_id && db.node_hostname}
+										<a href={to.node(db.node_id)} class="font-mono text-[13px] hover:underline">
+											{db.node_hostname}
+										</a>
+									{:else}
+										<span class="text-gray-11">–</span>
+									{/if}
+								</Table.Cell>
+								<Table.Cell class="hidden tabular-nums lg:table-cell">
+									{db.size_bytes === null ? '–' : bytesOf(db.size_bytes, db.quota_bytes)}
+								</Table.Cell>
+								<Table.Cell class="hidden tabular-nums lg:table-cell">
+									{bytes(db.memory_bytes)}
+								</Table.Cell>
+								<Table.Cell class="hidden text-right text-gray-11 xl:table-cell">
+									{#if db.last_active_at}<RelativeTime iso={db.last_active_at} />{:else}–{/if}
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+			{#if databases.hasNextPage}
+				<div class="flex justify-center border-t border-line px-5 py-3">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={databases.isFetchingNextPage}
+						onclick={() => databases.fetchNextPage()}
+					>
+						{m.action_load_more()}
+					</Button>
+				</div>
+			{/if}
+		{/if}
+	</Card>
 {/if}

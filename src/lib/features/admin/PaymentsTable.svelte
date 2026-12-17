@@ -3,6 +3,7 @@
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { minorMoney } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -30,7 +31,8 @@
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root {card}>
+	<!-- `card`: the table is the content of a `Card flush`. -->
+	<Table.Root class={card ? IN_CARD : undefined}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				{#if workspace}<Table.Head>{m.field_workspace()}</Table.Head>{/if}

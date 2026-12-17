@@ -40,7 +40,7 @@
 {:else if query.isError}
 	<QueryError error={query.error} retry={() => query.refetch()} />
 {:else if project}
-	<div class="grid max-w-5xl gap-4">
+	<div class="grid max-w-5xl gap-6">
 		<Card title={m.admin_project_card()}>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_ref()}</dt>
@@ -61,9 +61,9 @@
 		</Card>
 
 		<Card title={m.admin_environments_card()} flush>
-			<ul class="divide-y divide-line">
+			<ul class="rows">
 				{#each project.environments_list as env (env.id)}
-					<li class="flex h-10 items-center justify-between gap-3 px-4 text-sm">
+					<li class="row justify-between gap-3 text-sm">
 						<span class="truncate font-medium">{env.name}</span>
 						{#if env.suspended_at}
 							<StatePill tone="broken">{m.admin_state_suspended()}</StatePill>
@@ -75,9 +75,9 @@
 
 		<Card title={m.admin_compute_card()} flush>
 			{#if project.compute.length === 0}
-				<div class="p-4"><EmptyState icon="container" title={m.admin_compute_empty()} /></div>
+				<div class="px-5"><EmptyState icon="container" title={m.admin_compute_empty()} /></div>
 			{:else}
-				<div class="px-4"><ComputeTable rows={project.compute} project={false} /></div>
+				<ComputeTable rows={project.compute} project={false} card />
 			{/if}
 		</Card>
 

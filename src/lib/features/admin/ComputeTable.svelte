@@ -1,6 +1,7 @@
 <script lang="ts">
 	import StatePill from '#lib/components/common/StatePill.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { bytes, cores } from '#lib/features/fleet/units.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -28,7 +29,8 @@
 </script>
 
 <div class="overflow-x-auto">
-	<Table.Root {card}>
+	<!-- `card`: the table is the content of a `Card flush`. -->
+	<Table.Root class={card ? IN_CARD : undefined}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{m.field_name()}</Table.Head>

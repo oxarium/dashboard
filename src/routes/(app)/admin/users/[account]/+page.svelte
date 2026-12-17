@@ -53,7 +53,7 @@
 {:else if query.isError}
 	<QueryError error={query.error} retry={() => query.refetch()} />
 {:else if account}
-	<div class="grid max-w-3xl gap-4">
+	<div class="grid max-w-3xl gap-6">
 		<Card title={m.admin_account_card()}>
 			<dl class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_email()}</dt>
@@ -79,11 +79,13 @@
 
 		<Card title={m.admin_col_workspaces()} flush>
 			{#if account.workspaces_list.length === 0}
-				<p class="p-4 text-sm text-gray-11">{m.admin_no_workspaces()}</p>
+				<p class="flex min-h-11 items-center px-5 text-sm text-gray-11">
+					{m.admin_no_workspaces()}
+				</p>
 			{:else}
-				<ul class="divide-y divide-line">
+				<ul class="rows">
 					{#each account.workspaces_list as ws (ws.id)}
-						<li class="flex h-10 items-center justify-between gap-3 px-4 text-sm">
+						<li class="row justify-between gap-3 text-sm">
 							<a href={to.adminWorkspace(ws.id)} class="truncate font-medium hover:underline">
 								{ws.name}
 							</a>

@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -12,6 +13,7 @@
 	import IncidentDialog from '#lib/features/status/IncidentDialog.svelte';
 	import IncidentInspector from '#lib/features/status/IncidentInspector.svelte';
 	import { COMPONENT, incidentView, statusView } from '#lib/features/status/labels.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -58,10 +60,9 @@
 {:else if status.isError}
 	<QueryError error={status.error} retry={() => status.refetch()} />
 {:else}
-	<div class="grid gap-10 text-sm">
+	<div class="grid gap-6 text-sm">
 		{#if status.data.incidents.length > 0}
-			<section aria-labelledby="status-incidents">
-				<h2 id="status-incidents" class="mb-3 text-sm font-medium">{m.status_incidents()}</h2>
+			<Card title={m.status_incidents()} count={formatNumber(status.data.incidents.length)} flush>
 				<ul class="rows" data-testid="status-incidents">
 					{#each status.data.incidents as incident (incident.id)}
 						<li class="row flex-wrap gap-y-0.5 py-2">
@@ -82,16 +83,10 @@
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 		{/if}
 
-		<section aria-labelledby="status-components">
-			<h2
-				id="status-components"
-				class={status.data.incidents.length > 0 ? 'mb-3 text-sm font-medium' : 'sr-only'}
-			>
-				{m.status_components()}
-			</h2>
+		<Card title={m.status_components()} flush>
 			<ul class="rows" data-testid="status-components">
 				{#each status.data.components as component (component.name + (component.region ?? ''))}
 					<li class="row flex-wrap gap-y-1.5 py-2.5">
@@ -118,7 +113,7 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
+		</Card>
 	</div>
 {/if}
 

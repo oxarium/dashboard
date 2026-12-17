@@ -5,6 +5,7 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import { POOLS, type JoinToken, type JoinTokenCreated, type Pool } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -34,6 +35,8 @@
 		type JoinExpiry
 	} from '#lib/features/fleet/join.js';
 	import { LIVE, live } from '#lib/features/fleet/live.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
@@ -67,7 +70,7 @@
 	let created = $state<JoinTokenCreated | null>(null);
 	let known: ReadonlySet<string> = knownIds([]);
 	let formEl = $state<HTMLFormElement | null>(null);
-	let commandHeading = $state<HTMLHeadingElement | null>(null);
+	let commandBox = $state<HTMLDivElement | null>(null);
 	const form = new FormController(() => formEl);
 
 	function reset() {
@@ -86,7 +89,10 @@
 			created = await createJoinToken(chosenPool, expiry);
 			void queryClient.invalidateQueries({ queryKey: keys.joinTokens });
 			await tick();
-			commandHeading?.focus();
+			// The card's title says what to do with the command: focus lands there.
+			const heading = commandBox?.querySelector('h2');
+			heading?.setAttribute('tabindex', '-1');
+			heading?.focus();
 		});
 	}
 
@@ -141,141 +147,138 @@
 
 <PageHeader title={m.servers_add()} />
 
-<div class="grid max-w-2xl gap-8">
+<div class="grid max-w-3xl gap-6">
 	{#if created}
-		<section aria-labelledby="command-heading" class="grid gap-3">
-			<h2
-				id="command-heading"
-				bind:this={commandHeading}
-				tabindex="-1"
-				class="text-sm font-medium outline-none"
-			>
-				{m.join_run_title({ pool: created.pool })}
-			</h2>
-			<div class="relative rounded-lg border bg-gray-2">
-				<pre
-					class="overflow-x-auto px-3 py-2.5 pr-24 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap"><code
-						>{created.command}</code
-					></pre>
-				<div class="absolute top-1.5 right-1.5">
-					<CopyButton value={created.command} />
+		<div bind:this={commandBox} class="grid">
+			<Card title={m.join_run_title({ pool: created.pool })} flush>
+				<div class="grid gap-3 p-5">
+					<div class="relative rounded-lg border bg-gray-2">
+						<pre
+							class="overflow-x-auto px-3 py-2.5 pr-24 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap"><code
+								>{created.command}</code
+							></pre>
+						<div class="absolute top-1.5 right-1.5">
+							<CopyButton value={created.command} />
+						</div>
+					</div>
+					<p class="text-sm text-warning-text">{m.join_shown_once()}</p>
 				</div>
-			</div>
-			<p class="text-sm text-warning-text">{m.join_shown_once()}</p>
-			<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t text-sm">
-				{#if expired}
-					<p role="status" class="text-danger-text">{m.join_expired()}</p>
-				{:else}
-					<p role="status" class="flex items-center gap-2">
-						<LoaderIcon
-							class="size-4 animate-spin text-gray-11 motion-reduce:animate-none"
-							aria-hidden="true"
-						/>
-						{m.join_waiting()}
-					</p>
-					<p class="text-gray-11">
-						{m.join_expires_in()}
-						<time class="font-medium text-foreground tabular-nums" datetime={created.expires_at}>
-							{clock(left)}
-						</time>
-					</p>
-				{/if}
-				<Button variant="outline" size="sm" class="ml-auto" onclick={reset}>
-					{m.join_create_another()}
-				</Button>
-			</div>
-		</section>
+				<div
+					class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-2 text-sm"
+				>
+					{#if expired}
+						<p role="status" class="text-danger-text">{m.join_expired()}</p>
+					{:else}
+						<p role="status" class="flex items-center gap-2">
+							<LoaderIcon
+								class="size-4 animate-spin text-gray-11 motion-reduce:animate-none"
+								aria-hidden="true"
+							/>
+							{m.join_waiting()}
+						</p>
+						<p class="text-gray-11">
+							{m.join_expires_in()}
+							<time class="font-medium text-foreground tabular-nums" datetime={created.expires_at}>
+								{clock(left)}
+							</time>
+						</p>
+					{/if}
+					<Button variant="outline" size="sm" class="ml-auto" onclick={reset}>
+						{m.join_create_another()}
+					</Button>
+				</div>
+			</Card>
+		</div>
 	{:else}
-		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
-			<FormError message={form.error} calm={form.calm} />
-			<div class="grid gap-4 sm:grid-cols-2">
-				<div class="grid gap-1.5">
-					<span id="join-pool-label" class="text-sm font-medium">{m.field_pool()}</span>
-					<Select.Root
-						type="single"
-						value={chosenPool}
-						onValueChange={(value) => (pool = value as Pool)}
-					>
-						<Select.Trigger class="w-full" aria-labelledby="join-pool-label">
-							<span class="font-mono text-[13px]">{chosenPool}</span>
-						</Select.Trigger>
-						<Select.Content>
-							{#each POOLS as option (option)}
-								<Select.Item value={option} label={option}>
-									<span class="font-mono text-[13px]">{option}</span>
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
+		<Card title={m.join_new_card()}>
+			<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
+				<FormError message={form.error} calm={form.calm} />
+				<div class="grid gap-4 sm:grid-cols-2">
+					<div class="grid gap-1.5">
+						<span id="join-pool-label" class="text-sm font-medium">{m.field_pool()}</span>
+						<Select.Root
+							type="single"
+							value={chosenPool}
+							onValueChange={(value) => (pool = value as Pool)}
+						>
+							<Select.Trigger class="w-full" aria-labelledby="join-pool-label">
+								<span class="font-mono text-[13px]">{chosenPool}</span>
+							</Select.Trigger>
+							<Select.Content>
+								{#each POOLS as option (option)}
+									<Select.Item value={option} label={option}>
+										<span class="font-mono text-[13px]">{option}</span>
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+					<div class="grid gap-1.5">
+						<span id="join-expiry-label" class="text-sm font-medium">{m.join_expires()}</span>
+						<Select.Root
+							type="single"
+							value={String(expiry)}
+							onValueChange={(value) => (expiry = Number(value) as JoinExpiry)}
+						>
+							<Select.Trigger class="w-full" aria-labelledby="join-expiry-label">
+								{expiryLabel(expiry)}
+							</Select.Trigger>
+							<Select.Content>
+								{#each JOIN_EXPIRY as option (option)}
+									<Select.Item value={String(option)} label={expiryLabel(option)}>
+										{expiryLabel(option)}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
 				</div>
-				<div class="grid gap-1.5">
-					<span id="join-expiry-label" class="text-sm font-medium">{m.join_expires()}</span>
-					<Select.Root
-						type="single"
-						value={String(expiry)}
-						onValueChange={(value) => (expiry = Number(value) as JoinExpiry)}
-					>
-						<Select.Trigger class="w-full" aria-labelledby="join-expiry-label">
-							{expiryLabel(expiry)}
-						</Select.Trigger>
-						<Select.Content>
-							{#each JOIN_EXPIRY as option (option)}
-								<Select.Item value={String(option)} label={expiryLabel(option)}>
-									{expiryLabel(option)}
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
+				<div>
+					<Button type="submit" disabled={form.pending}>
+						{form.pending ? m.state_working() : m.join_create()}
+					</Button>
 				</div>
-			</div>
-			<div>
-				<Button type="submit" disabled={form.pending}>
-					{form.pending ? m.state_working() : m.join_create()}
-				</Button>
-			</div>
-		</form>
+			</form>
+		</Card>
 	{/if}
 
 	{#if (tokens.data ?? []).length > 0}
-		<section aria-labelledby="unused-heading">
-			<h2 id="unused-heading" class="mb-3 text-sm font-medium">{m.join_unused()}</h2>
-			<div>
-				<Table.Root>
-					<Table.Header>
-						<Table.Row class="hover:bg-transparent">
-							<Table.Head>{m.field_pool()}</Table.Head>
-							<Table.Head class="hidden sm:table-cell">{m.field_created_by()}</Table.Head>
-							<Table.Head class="text-right">{m.field_expires()}</Table.Head>
-							<Table.Head class="w-24"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+		<Card title={m.join_unused()} count={formatNumber(tokens.data?.length ?? 0)} flush>
+			<Table.Root class={IN_CARD}>
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head>{m.field_pool()}</Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_created_by()}</Table.Head>
+						<Table.Head class="text-right">{m.field_expires()}</Table.Head>
+						<Table.Head class="w-24"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each tokens.data ?? [] as token (token.id)}
+						<Table.Row>
+							<Table.Cell class="font-mono text-[13px]">{token.pool}</Table.Cell>
+							<Table.Cell class="hidden sm:table-cell">
+								<ActorLabel actor={token.created_by} />
+							</Table.Cell>
+							<Table.Cell class="text-right text-gray-11">
+								<RelativeTime iso={token.expires_at} />
+							</Table.Cell>
+							<Table.Cell class="text-right">
+								<Button
+									variant="ghost"
+									size="sm"
+									class="text-danger-text"
+									disabled={revoking.has(token.id)}
+									onclick={() => revoke(token)}
+								>
+									{m.action_revoke()}
+									<span class="sr-only">{token.pool}</span>
+								</Button>
+							</Table.Cell>
 						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each tokens.data ?? [] as token (token.id)}
-							<Table.Row>
-								<Table.Cell class="font-mono text-[13px]">{token.pool}</Table.Cell>
-								<Table.Cell class="hidden sm:table-cell">
-									<ActorLabel actor={token.created_by} />
-								</Table.Cell>
-								<Table.Cell class="text-right text-gray-11">
-									<RelativeTime iso={token.expires_at} />
-								</Table.Cell>
-								<Table.Cell class="text-right">
-									<Button
-										variant="ghost"
-										size="sm"
-										class="text-danger-text"
-										disabled={revoking.has(token.id)}
-										onclick={() => revoke(token)}
-									>
-										{m.action_revoke()}
-										<span class="sr-only">{token.pool}</span>
-									</Button>
-								</Table.Cell>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</div>
-		</section>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card>
 	{/if}
 </div>

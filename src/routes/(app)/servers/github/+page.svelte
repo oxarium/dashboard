@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { queryClient } from '#lib/api/query-client.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -19,7 +20,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import FolderGitIcon from '@lucide/svelte/icons/folder-git-2';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -96,18 +96,9 @@
 	{:else if view === 'error'}
 		<QueryError error={app.error} retry={() => app.refetch()} />
 	{:else if view === 'none' || !app.data}
-		<section class="grid gap-4" aria-labelledby="github-app-none">
-			{#if returnFailed}<FormError message={m.github_app_return_failed()} />{/if}
-			<div class="flex flex-wrap items-center gap-4">
-				<span
-					class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gray-3 text-gray-11"
-				>
-					<FolderGitIcon class="size-5" aria-hidden="true" />
-				</span>
-				<div class="grid min-w-48 flex-1 gap-0.5">
-					<h2 id="github-app-none" class="text-sm font-medium">{m.github_app_none()}</h2>
-					<p class="text-sm text-gray-11">{m.github_app_none_note()}</p>
-				</div>
+		<Card title={m.github_app_none()}>
+			<div class="grid gap-4">
+				{#if returnFailed}<FormError message={m.github_app_return_failed()} />{/if}
 				<form method="post" action={MANIFEST_ACTION}>
 					<Button type="submit">
 						{m.github_app_register()}
@@ -115,18 +106,10 @@
 					</Button>
 				</form>
 			</div>
-		</section>
+		</Card>
 	{:else}
-		<section aria-labelledby="github-app">
-			<div class="flex flex-wrap items-center gap-4 py-5">
-				<span
-					class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-subtle text-accent-text"
-				>
-					<FolderGitIcon class="size-5" aria-hidden="true" />
-				</span>
-				<h2 id="github-app" class="min-w-0 flex-1 font-mono text-[15px] font-medium wrap-anywhere">
-					{app.data.slug}
-				</h2>
+		<Card title={app.data.slug} flush>
+			{#snippet actions()}
 				{#if appUrl}
 					<Button
 						variant="outline"
@@ -139,32 +122,27 @@
 						<ExternalLinkIcon aria-hidden="true" />
 					</Button>
 				{/if}
-			</div>
-			<dl class="grid grid-cols-2 border-t border-line text-sm">
-				<div class="grid gap-0.5 border-r border-line py-3.5">
+			{/snippet}
+			<dl class="grid grid-cols-2 text-sm">
+				<div class="grid gap-0.5 border-r border-line px-5 py-3.5">
 					<dt class="text-[13px] text-gray-11">{m.github_app_id()}</dt>
 					<dd class="font-mono tabular-nums">{app.data.app_id}</dd>
 				</div>
-				<div class="grid gap-0.5 py-3.5">
+				<div class="grid gap-0.5 px-5 py-3.5">
 					<dt class="text-[13px] text-gray-11">{m.github_app_registered_at()}</dt>
 					<dd><RelativeTime iso={app.data.registered_at} /></dd>
 				</div>
 			</dl>
-		</section>
+		</Card>
 
-		<section aria-labelledby="github-app-danger">
-			<div class="flex flex-wrap items-center gap-4 py-5">
-				<div class="grid flex-1 gap-1">
-					<h2 id="github-app-danger" class="text-sm font-medium">
-						{m.github_app_remove_title()}
-					</h2>
-					<p class="text-sm text-gray-11">{m.github_app_remove_body()}</p>
-				</div>
+		<Card title={m.github_app_remove_title()} danger>
+			<div class="flex flex-wrap items-center gap-4">
+				<p class="min-w-48 flex-1 text-sm text-gray-11">{m.github_app_remove_body()}</p>
 				<Button variant="destructive" onclick={() => (removing = true)}>
 					{m.github_app_remove_action()}
 				</Button>
 			</div>
-		</section>
+		</Card>
 
 		<TypeToConfirm
 			bind:open={removing}

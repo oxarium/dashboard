@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -7,6 +8,7 @@
 	import PlanPill from '#lib/features/platform/PlanPill.svelte';
 	import { priceText } from '#lib/features/platform/text.js';
 	import { formatNumber, minorMoney } from '#lib/i18n/format.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
@@ -25,35 +27,41 @@
 
 <PageHeader title={m.admin_plans()} />
 
-{#if plans.isPending}
-	<RowsSkeleton rows={4} columns={4} />
-{:else if plans.isError}
+{#if plans.isError}
 	<QueryError error={plans.error} retry={() => plans.refetch()} />
 {:else}
-	<div class="overflow-x-auto">
-		<Table.Root card>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.admin_col_plan()}</Table.Head>
-					<Table.Head>{m.admin_col_tier()}</Table.Head>
-					<Table.Head>{m.admin_col_price()}</Table.Head>
-					<Table.Head class="text-right">{m.admin_col_fee()}</Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each plans.data.data as plan (plan.plan)}
-					<Table.Row>
-						<Table.Cell><PlanPill plan={plan.plan} /></Table.Cell>
-						<Table.Cell class="text-gray-11">
-							{plan.tier === 'paid' ? m.admin_tier_paid() : m.admin_tier_free()}
-						</Table.Cell>
-						<Table.Cell>{bothPrices(plan)}</Table.Cell>
-						<Table.Cell class="text-right tabular-nums">
-							{plan.fee_rate > 0 ? `${formatNumber(plan.fee_rate * 100)} %` : ''}
-						</Table.Cell>
+	<Card
+		title={m.admin_plans()}
+		count={plans.data ? formatNumber(plans.data.data.length) : undefined}
+		flush
+	>
+		{#if plans.isPending}
+			<div class="px-5"><RowsSkeleton rows={4} columns={4} /></div>
+		{:else}
+			<Table.Root class={IN_CARD}>
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head>{m.admin_col_plan()}</Table.Head>
+						<Table.Head>{m.admin_col_tier()}</Table.Head>
+						<Table.Head>{m.admin_col_price()}</Table.Head>
+						<Table.Head class="text-right">{m.admin_col_fee()}</Table.Head>
 					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
+				</Table.Header>
+				<Table.Body>
+					{#each plans.data.data as plan (plan.plan)}
+						<Table.Row>
+							<Table.Cell><PlanPill plan={plan.plan} /></Table.Cell>
+							<Table.Cell class="text-gray-11">
+								{plan.tier === 'paid' ? m.admin_tier_paid() : m.admin_tier_free()}
+							</Table.Cell>
+							<Table.Cell>{bothPrices(plan)}</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{plan.fee_rate > 0 ? `${formatNumber(plan.fee_rate * 100)} %` : ''}
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		{/if}
+	</Card>
 {/if}

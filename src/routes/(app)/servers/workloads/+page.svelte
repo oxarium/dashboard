@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { patient } from '#lib/patient.js';
 	import type { SystemWorkload } from '#lib/api/types.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -11,6 +12,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import ReplicaStepper from '#lib/features/fleet/ReplicaStepper.svelte';
 	import WorkloadStatus from '#lib/features/fleet/WorkloadStatus.svelte';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { deleteWorkload, refreshFleet, workloadsQuery } from '#lib/features/fleet/api.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -56,84 +58,95 @@
 	{/snippet}
 </PageHeader>
 
-{#if workloads.isPending}
-	<RowsSkeleton rows={4} columns={5} />
-{:else if workloads.isError && !workloads.data}
+{#if workloads.isError && !workloads.data}
 	<QueryError error={workloads.error} retry={() => workloads.refetch()} />
-{:else if list.length === 0}
-	<EmptyState icon="container" title={m.workloads_empty()}>
-		{#snippet action()}
-			<Button onclick={() => openSheet(null)} onpointerenter={() => void loadSheet()}>
-				{m.workload_create()}
-			</Button>
-		{/snippet}
-	</EmptyState>
 {:else}
-	<div class="overflow-x-auto">
-		<Table.Root card>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.field_name()}</Table.Head>
-					<Table.Head class="hidden sm:table-cell">{m.field_pool()}</Table.Head>
-					<Table.Head>{m.field_replicas()}</Table.Head>
-					<Table.Head class="hidden text-right md:table-cell">
-						{m.workload_col_running()}
-					</Table.Head>
-					<Table.Head>{m.field_status()}</Table.Head>
-					<Table.Head class="w-36"><span class="sr-only">{m.field_actions()}</span></Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each list as workload (workload.id)}
-					<Table.Row>
-						<Table.Cell>
-							<div class="grid leading-tight">
-								<a
-									href={to.workload(workload.id)}
-									class="font-mono text-[13px] font-medium hover:underline"
-								>
-									{workload.name}
-								</a>
-								<span class="max-w-56 truncate font-mono text-[12px] text-gray-11">
-									{workload.spec.image}
-								</span>
-							</div>
-						</Table.Cell>
-						<Table.Cell class="hidden font-mono text-[13px] sm:table-cell">
-							{workload.pool}
-						</Table.Cell>
-						<Table.Cell><ReplicaStepper {workload} /></Table.Cell>
-						<Table.Cell class="hidden text-right tabular-nums md:table-cell">
-							{formatNumber(workload.status.running)}/{formatNumber(workload.replicas)}
-						</Table.Cell>
-						<Table.Cell><WorkloadStatus {workload} /></Table.Cell>
-						<Table.Cell class="text-right whitespace-nowrap">
-							<Button
-								variant="ghost"
-								size="sm"
-								onclick={() => openSheet(workload)}
-								onpointerenter={() => void loadSheet()}
-								onfocus={() => void loadSheet()}
-							>
-								{m.action_edit()}<span class="sr-only"> {workload.name}</span>
-							</Button>
-							<Button
-								variant="ghost"
-								size="sm"
-								class="text-danger-text"
-								onclick={() => {
-									deleting = workload;
-									deleteOpen = true;
-								}}
-							>
-								{m.action_delete()}<span class="sr-only"> {workload.name}</span>
-							</Button>
-						</Table.Cell>
+	<Card
+		title={m.nav_workloads()}
+		count={workloads.data ? formatNumber(list.length) : undefined}
+		flush
+	>
+		{#if workloads.isPending}
+			<div class="px-5"><RowsSkeleton rows={4} columns={5} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState icon="container" title={m.workloads_empty()}>
+					{#snippet action()}
+						<Button onclick={() => openSheet(null)} onpointerenter={() => void loadSheet()}>
+							{m.workload_create()}
+						</Button>
+					{/snippet}
+				</EmptyState>
+			</div>
+		{:else}
+			<Table.Root class={IN_CARD}>
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head>{m.field_name()}</Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_pool()}</Table.Head>
+						<Table.Head>{m.field_replicas()}</Table.Head>
+						<Table.Head class="hidden text-right md:table-cell">
+							{m.workload_col_running()}
+						</Table.Head>
+						<Table.Head>{m.field_status()}</Table.Head>
+						<Table.Head class="w-36"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
+				</Table.Header>
+				<Table.Body>
+					{#each list as workload (workload.id)}
+						<Table.Row>
+							<Table.Cell>
+								<div class="grid leading-tight">
+									<a
+										href={to.workload(workload.id)}
+										class="font-mono text-[13px] font-medium hover:underline"
+									>
+										{workload.name}
+									</a>
+									<span
+										class="max-w-56 truncate font-mono text-[12px] text-gray-11"
+										data-tooltip={workload.spec.image}
+									>
+										{workload.spec.image}
+									</span>
+								</div>
+							</Table.Cell>
+							<Table.Cell class="hidden font-mono text-[13px] sm:table-cell">
+								{workload.pool}
+							</Table.Cell>
+							<Table.Cell><ReplicaStepper {workload} /></Table.Cell>
+							<Table.Cell class="hidden text-right tabular-nums md:table-cell">
+								{formatNumber(workload.status.running)}/{formatNumber(workload.replicas)}
+							</Table.Cell>
+							<Table.Cell><WorkloadStatus {workload} /></Table.Cell>
+							<Table.Cell class="text-right whitespace-nowrap">
+								<Button
+									variant="ghost"
+									size="sm"
+									onclick={() => openSheet(workload)}
+									onpointerenter={() => void loadSheet()}
+									onfocus={() => void loadSheet()}
+								>
+									{m.action_edit()}<span class="sr-only"> {workload.name}</span>
+								</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									class="text-danger-text"
+									onclick={() => {
+										deleting = workload;
+										deleteOpen = true;
+									}}
+								>
+									{m.action_delete()}<span class="sr-only"> {workload.name}</span>
+								</Button>
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		{/if}
+	</Card>
 {/if}
 
 {#if sheetWanted}

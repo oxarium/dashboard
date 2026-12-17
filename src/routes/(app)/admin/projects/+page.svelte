@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -12,6 +13,8 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import SearchBox from '#lib/features/admin/SearchBox.svelte';
 	import { adminProjectsQuery, type ProjectFilters } from '#lib/features/admin/api.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -60,68 +63,83 @@
 	{/if}
 </div>
 
-{#if projects.isPending}
-	<RowsSkeleton rows={8} columns={5} />
-{:else if projects.isError && !projects.data}
+{#if projects.isError && !projects.data}
 	<QueryError error={projects.error} retry={() => projects.refetch()} />
-{:else if list.length === 0}
-	<EmptyState
-		icon="folders"
-		title={filtered ? m.admin_empty_filtered() : m.admin_projects_empty()}
-	/>
 {:else}
-	<div class="overflow-x-auto" aria-busy={projects.isPlaceholderData}>
-		<Table.Root card>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.field_name()}</Table.Head>
-					<Table.Head>{m.field_workspace()}</Table.Head>
-					<Table.Head class="hidden text-right md:table-cell">{m.admin_col_services()}</Table.Head>
-					<Table.Head class="hidden text-right md:table-cell">{m.nav_databases()}</Table.Head>
-					<Table.Head class="hidden text-right lg:table-cell">{m.field_created()}</Table.Head>
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each list as project (project.id)}
-					<Table.Row>
-						<Table.Cell class="max-w-72">
-							<a href={to.adminProject(project.id)} class="flex items-center gap-2 hover:underline">
-								<span class="truncate font-medium">{project.name}</span>
-								{#if project.suspended_at}
-									<StatePill tone="broken">{m.admin_state_suspended()}</StatePill>
-								{/if}
-							</a>
-							<span class="block font-mono text-xs text-gray-11">{project.ref}</span>
-						</Table.Cell>
-						<Table.Cell class="max-w-56 truncate">
-							<a href={to.adminWorkspace(project.workspace.id)} class="hover:underline">
-								{project.workspace.name}
-							</a>
-						</Table.Cell>
-						<Table.Cell class="hidden text-right tabular-nums md:table-cell">
-							{project.services}
-						</Table.Cell>
-						<Table.Cell class="hidden text-right tabular-nums md:table-cell">
-							{project.databases}
-						</Table.Cell>
-						<Table.Cell class="hidden text-right text-gray-11 lg:table-cell">
-							<RelativeTime iso={project.created_at} />
-						</Table.Cell>
-					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-	</div>
-	{#if projects.hasNextPage}
-		<div class="mt-3 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={projects.isFetchingNextPage}
-				onclick={() => projects.fetchNextPage()}
-			>
-				{m.action_load_more()}
-			</Button>
-		</div>
-	{/if}
+	<Card
+		title={m.nav_projects()}
+		count={projects.data && !projects.hasNextPage ? formatNumber(list.length) : undefined}
+		flush
+	>
+		{#if projects.isPending}
+			<div class="px-5"><RowsSkeleton rows={8} columns={5} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState
+					icon="folders"
+					title={filtered ? m.admin_empty_filtered() : m.admin_projects_empty()}
+				/>
+			</div>
+		{:else}
+			<div class="overflow-x-auto" aria-busy={projects.isPlaceholderData}>
+				<Table.Root class={IN_CARD}>
+					<Table.Header>
+						<Table.Row class="hover:bg-transparent">
+							<Table.Head>{m.field_name()}</Table.Head>
+							<Table.Head>{m.field_workspace()}</Table.Head>
+							<Table.Head class="hidden text-right md:table-cell">
+								{m.admin_col_services()}
+							</Table.Head>
+							<Table.Head class="hidden text-right md:table-cell">{m.nav_databases()}</Table.Head>
+							<Table.Head class="hidden text-right lg:table-cell">{m.field_created()}</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each list as project (project.id)}
+							<Table.Row>
+								<Table.Cell class="max-w-72">
+									<a
+										href={to.adminProject(project.id)}
+										class="flex items-center gap-2 hover:underline"
+									>
+										<span class="truncate font-medium">{project.name}</span>
+										{#if project.suspended_at}
+											<StatePill tone="broken">{m.admin_state_suspended()}</StatePill>
+										{/if}
+									</a>
+									<span class="block font-mono text-xs text-gray-11">{project.ref}</span>
+								</Table.Cell>
+								<Table.Cell class="max-w-56 truncate">
+									<a href={to.adminWorkspace(project.workspace.id)} class="hover:underline">
+										{project.workspace.name}
+									</a>
+								</Table.Cell>
+								<Table.Cell class="hidden text-right tabular-nums md:table-cell">
+									{project.services}
+								</Table.Cell>
+								<Table.Cell class="hidden text-right tabular-nums md:table-cell">
+									{project.databases}
+								</Table.Cell>
+								<Table.Cell class="hidden text-right text-gray-11 lg:table-cell">
+									<RelativeTime iso={project.created_at} />
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
+			{#if projects.hasNextPage}
+				<div class="flex justify-center border-t border-line px-5 py-3">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={projects.isFetchingNextPage}
+						onclick={() => projects.fetchNextPage()}
+					>
+						{m.action_load_more()}
+					</Button>
+				</div>
+			{/if}
+		{/if}
+	</Card>
 {/if}

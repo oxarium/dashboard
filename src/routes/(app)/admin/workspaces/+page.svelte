@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -16,6 +17,7 @@
 		type WorkspaceFilters
 	} from '#lib/features/admin/api.js';
 	import { planName } from '#lib/features/platform/text.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -87,29 +89,39 @@
 	{/if}
 </div>
 
-{#if workspaces.isPending}
-	<RowsSkeleton rows={8} columns={6} />
-{:else if workspaces.isError && !workspaces.data}
+{#if workspaces.isError && !workspaces.data}
 	<QueryError error={workspaces.error} retry={() => workspaces.refetch()} />
-{:else if list.length === 0}
-	<EmptyState
-		icon="building"
-		title={filtered ? m.admin_empty_filtered() : m.admin_workspaces_empty()}
-	/>
 {:else}
-	<div aria-busy={workspaces.isPlaceholderData}>
-		<WorkspacesTable rows={list} card />
-	</div>
-	{#if workspaces.hasNextPage}
-		<div class="mt-3 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={workspaces.isFetchingNextPage}
-				onclick={() => workspaces.fetchNextPage()}
-			>
-				{m.action_load_more()}
-			</Button>
-		</div>
-	{/if}
+	<Card
+		title={m.admin_workspaces()}
+		count={workspaces.data && !workspaces.hasNextPage ? formatNumber(list.length) : undefined}
+		flush
+	>
+		{#if workspaces.isPending}
+			<div class="px-5"><RowsSkeleton rows={8} columns={6} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState
+					icon="building"
+					title={filtered ? m.admin_empty_filtered() : m.admin_workspaces_empty()}
+				/>
+			</div>
+		{:else}
+			<div aria-busy={workspaces.isPlaceholderData}>
+				<WorkspacesTable rows={list} card />
+			</div>
+			{#if workspaces.hasNextPage}
+				<div class="flex justify-center border-t border-line px-5 py-3">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={workspaces.isFetchingNextPage}
+						onclick={() => workspaces.fetchNextPage()}
+					>
+						{m.action_load_more()}
+					</Button>
+				</div>
+			{/if}
+		{/if}
+	</Card>
 {/if}

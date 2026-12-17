@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -13,6 +14,7 @@
 		type AdminPayment,
 		type PaymentFilters
 	} from '#lib/features/admin/api.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
@@ -87,29 +89,39 @@
 	{/if}
 </div>
 
-{#if payments.isPending}
-	<RowsSkeleton rows={8} columns={5} />
-{:else if payments.isError && !payments.data}
+{#if payments.isError && !payments.data}
 	<QueryError error={payments.error} retry={() => payments.refetch()} />
-{:else if list.length === 0}
-	<EmptyState
-		icon="credit-card"
-		title={filtered ? m.admin_empty_filtered() : m.admin_payments_empty()}
-	/>
 {:else}
-	<div aria-busy={payments.isPlaceholderData}>
-		<PaymentsTable rows={list} card />
-	</div>
-	{#if payments.hasNextPage}
-		<div class="mt-3 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={payments.isFetchingNextPage}
-				onclick={() => payments.fetchNextPage()}
-			>
-				{m.action_load_more()}
-			</Button>
-		</div>
-	{/if}
+	<Card
+		title={m.nav_payments()}
+		count={payments.data && !payments.hasNextPage ? formatNumber(list.length) : undefined}
+		flush
+	>
+		{#if payments.isPending}
+			<div class="px-5"><RowsSkeleton rows={8} columns={5} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState
+					icon="credit-card"
+					title={filtered ? m.admin_empty_filtered() : m.admin_payments_empty()}
+				/>
+			</div>
+		{:else}
+			<div aria-busy={payments.isPlaceholderData}>
+				<PaymentsTable rows={list} card />
+			</div>
+			{#if payments.hasNextPage}
+				<div class="flex justify-center border-t border-line px-5 py-3">
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={payments.isFetchingNextPage}
+						onclick={() => payments.fetchNextPage()}
+					>
+						{m.action_load_more()}
+					</Button>
+				</div>
+			{/if}
+		{/if}
+	</Card>
 {/if}
