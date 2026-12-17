@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
@@ -69,57 +71,67 @@
 		reviewing = payment;
 		reviewOpen = true;
 	}
+
+	// A table inside a card: its first and last cells keep the card's padding.
 </script>
 
-{#if payments.isPending}
-	<RowsSkeleton rows={6} columns={4} />
-{:else if payments.isError}
-	<BillingError error={payments.error} retry={() => payments.refetch()} />
-{:else if list.length === 0 && !status && !search}
-	<EmptyState icon="credit-card" title={m.billing_no_payments()} />
-{:else}
-	<div class="mb-3 flex flex-wrap gap-2">
-		<div class="relative min-w-48 flex-1 sm:max-w-xs">
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-gray-10"
-				aria-hidden="true"
-			/>
-			<Input
-				type="search"
-				bind:value={typed}
-				aria-label={m.billing_search()}
-				placeholder={m.billing_search()}
-				maxlength={100}
-				autocomplete="off"
-				autocapitalize="none"
-				spellcheck={false}
-				class="pl-8"
-			/>
+<Card title={m.billing_tab_payments()} flush>
+	{#snippet actions()}
+		{#if list.length > 0 || status || search}
+			<div class="flex flex-wrap items-center gap-2">
+				<div class="relative w-56 max-w-full">
+					<SearchIcon
+						class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-gray-10"
+						aria-hidden="true"
+					/>
+					<Input
+						type="search"
+						bind:value={typed}
+						aria-label={m.billing_search()}
+						placeholder={m.billing_search()}
+						maxlength={100}
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck={false}
+						class="pl-8"
+					/>
+				</div>
+				<Select.Root
+					type="single"
+					value={status}
+					onValueChange={(value) => (status = value as PaymentStatus | '')}
+				>
+					<Select.Trigger class="w-auto" aria-label={m.field_status()}>
+						{statusLabel(status)}
+					</Select.Trigger>
+					<Select.Content>
+						{#each ['', ...PAYMENT_STATUSES] as const as option (option)}
+							<Select.Item value={option} label={statusLabel(option)}>
+								{statusLabel(option)}
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			</div>
+		{/if}
+	{/snippet}
+	{#if payments.isPending}
+		<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
+	{:else if payments.isError}
+		<div class="p-5"><BillingError error={payments.error} retry={() => payments.refetch()} /></div>
+	{:else if list.length === 0}
+		<div class="px-5 py-2">
+			{#if !status && !search}
+				<EmptyState icon="credit-card" title={m.billing_no_payments()} />
+			{:else}
+				<EmptyState
+					title={search ? m.billing_payments_empty_search() : m.billing_payments_empty_filtered()}
+				/>
+			{/if}
 		</div>
-		<Select.Root
-			type="single"
-			value={status}
-			onValueChange={(value) => (status = value as PaymentStatus | '')}
-		>
-			<Select.Trigger class="w-auto" aria-label={m.field_status()}>
-				{statusLabel(status)}
-			</Select.Trigger>
-			<Select.Content>
-				{#each ['', ...PAYMENT_STATUSES] as const as option (option)}
-					<Select.Item value={option} label={statusLabel(option)}>
-						{statusLabel(option)}
-					</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-	</div>
-	{#if list.length === 0}
-		<EmptyState
-			title={search ? m.billing_payments_empty_search() : m.billing_payments_empty_filtered()}
-		/>
 	{:else}
 		<div class={cn('transition-opacity', payments.isPlaceholderData && 'opacity-60')}>
-			<Table.Root>
+			<Table.Root class={IN_CARD}>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head>{m.billing_col_reference()}</Table.Head>
@@ -151,7 +163,10 @@
 									<span class="truncate text-sm text-gray-11">{payment.product_name}</span>
 								</div>
 							</Table.Cell>
-							<Table.Cell class="hidden max-w-56 truncate text-gray-11 md:table-cell">
+							<Table.Cell
+								class="hidden max-w-56 truncate text-gray-11 md:table-cell"
+								data-tooltip={payment.customer_email ?? undefined}
+							>
 								{payment.customer_email ?? m.billing_guest()}
 							</Table.Cell>
 							<Table.Cell class="hidden text-gray-11 xl:table-cell">
@@ -186,7 +201,7 @@
 			</Table.Root>
 		</div>
 		{#if payments.hasNextPage}
-			<div class="mt-3 flex justify-center">
+			<div class="flex justify-center border-t border-line p-3">
 				<Button
 					variant="outline"
 					size="sm"
@@ -198,7 +213,7 @@
 			</div>
 		{/if}
 	{/if}
-{/if}
+</Card>
 
 {#if opened}
 	{#key opened.id}

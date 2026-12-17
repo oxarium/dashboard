@@ -3,7 +3,9 @@
 	import type { ResolvedPathname } from '$app/types';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import StatStrip from '#lib/components/common/StatStrip.svelte';
+	import Card from '#lib/components/common/Card.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -16,21 +18,24 @@
 		shortDate
 	} from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { createQuery } from '@tanstack/svelte-query';
-	import { billingSummaryQuery } from './api';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { billingSummaryQuery, paymentsQuery } from './api';
 	import ConnectionLine from './ConnectionLine.svelte';
-	import { lastDays } from './labels';
+	import { lastDays, paymentStatusView } from './labels';
 
 	/** Money coming in: the last 30 days, what needs attention, where it goes. */
 	let {
 		projectId,
 		environmentId,
 		connectionHref,
+		paymentsHref,
 		onreview
 	}: {
 		projectId: string;
 		environmentId: string;
 		connectionHref: ResolvedPathname;
+		/** The Payments tab. */
+		paymentsHref: ResolvedPathname;
 		/** Opens the payments waiting for a decision. */
 		onreview: () => void;
 	} = $props();
@@ -38,6 +43,15 @@
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
 	const summary = createQuery(() => billingSummaryQuery(projectId, environmentId));
+
+	// The latest payments, the first page the Payments tab also asks for.
+	const payments = createInfiniteQuery(() => ({
+		...paymentsQuery(projectId, environmentId, { status: '', search: '' }),
+		enabled: shell.can('developer')
+	}));
+	const latest = $derived((payments.data?.pages[0]?.data ?? []).slice(0, 8));
+	const LINK =
+		'rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
 	const points = $derived.by(() => {
 		const daily = summary.data?.daily ?? [];
@@ -68,71 +82,123 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<div class="grid gap-7">
-			{#if data.awaiting_review > 0}
-				<div class="relative flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" role="status">
-					<span class="hang dot text-amber" aria-hidden="true"></span>
-					<p class="min-w-0">
-						{m.billing_review_banner({ count: formatNumber(data.awaiting_review) })}
-					</p>
-					<Button size="sm" variant="outline" onclick={onreview}>
-						{m.billing_review_open()}
-					</Button>
-				</div>
-			{/if}
+		<!-- What came in, and from whom, leads; what waits, the month in figures and where the
+		     money goes stand in the rail. -->
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+			<div class="grid min-w-0 gap-6">
+				<Card title={m.billing_revenue_30d()} flush>
+					<div class="px-5 pt-4 pb-2">
+						<!-- Money as a thin grey line; counts elsewhere are terracotta bars. -->
+						<AreaChart
+							kind="line"
+							{points}
+							name={m.billing_paid_per_day()}
+							format={(value) => money(value, data.currency)}
+							tick={(value) => compactMoney(value, data.currency)}
+							when={dayMonth}
+							whenLong={shortDate}
+							height={180}
+						>
+							{#snippet header()}
+								<p class="flex flex-wrap items-baseline gap-x-3">
+									<span class="font-display text-stat wrap-anywhere tabular-nums">
+										{money(data.revenue.last_30d, data.currency)}
+									</span>
+									{#if delta}
+										<span class="text-[13px] text-gray-11">
+											<span class="font-medium text-foreground">{delta}</span>
+											{m.billing_vs_previous()}
+										</span>
+									{/if}
+								</p>
+							{/snippet}
+						</AreaChart>
+					</div>
+				</Card>
 
-			<section aria-labelledby="revenue-heading">
-				<!-- Money as a thin grey line; counts elsewhere are terracotta bars. -->
-				<AreaChart
-					kind="line"
-					{points}
-					name={m.billing_paid_per_day()}
-					format={(value) => money(value, data.currency)}
-					tick={(value) => compactMoney(value, data.currency)}
-					when={dayMonth}
-					whenLong={shortDate}
-				>
-					{#snippet header()}
-						<h2 id="revenue-heading" class="text-[13px] font-medium text-gray-11">
-							{m.billing_revenue_30d()}
-						</h2>
-						<p class="mt-1 font-display text-stat wrap-anywhere tabular-nums">
-							{money(data.revenue.last_30d, data.currency)}
-						</p>
-						{#if delta}
-							<p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-gray-11">
-								<span class="font-medium text-foreground">{delta}</span>
-								{m.billing_vs_previous()}
+				{#if latest.length > 0}
+					<Card title={m.billing_tab_payments()} flush>
+						{#snippet actions()}
+							<a href={paymentsHref} class={LINK}>{m.billing_all_payments()}</a>
+						{/snippet}
+						<ul class="rows" data-testid="billing-latest">
+							{#each latest as payment (payment.id)}
+								<li class="row min-h-10 gap-3 text-[13px]">
+									<span class="min-w-0 flex-1 truncate">
+										<span class="font-medium">{payment.product_name}</span>
+										<span class="text-gray-11">{payment.customer_email ?? ''}</span>
+									</span>
+									<span class="w-28 shrink-0 text-right tabular-nums">
+										{money(payment.amount, payment.currency)}
+									</span>
+									<span class="hidden w-28 shrink-0 sm:flex">
+										<StatusBadge view={paymentStatusView(payment.status)} />
+									</span>
+									<RelativeTime
+										iso={payment.created_at}
+										class="w-20 shrink-0 text-right text-gray-11 tabular-nums"
+									/>
+								</li>
+							{/each}
+						</ul>
+					</Card>
+				{/if}
+			</div>
+
+			<div class="grid min-w-0 gap-6 max-lg:contents">
+				{#if data.awaiting_review > 0}
+					<Card
+						class="max-lg:order-first"
+						title={m.billing_needs_review()}
+						count={formatNumber(data.awaiting_review)}
+					>
+						<div class="flex flex-wrap items-center gap-3" role="status">
+							<p class="min-w-0 flex-1 text-[13px]">
+								{m.billing_review_banner({ count: formatNumber(data.awaiting_review) })}
 							</p>
-						{/if}
-					{/snippet}
-				</AreaChart>
-			</section>
-
-			<StatStrip
-				stats={[
-					{ label: m.billing_stat_today(), value: money(data.revenue.today, data.currency) },
-					{ label: m.billing_stat_paid(), value: formatNumber(data.payments.paid_30d) },
-					{ label: m.billing_stat_failed(), value: formatNumber(data.payments.failed_30d) },
-					{
-						label: m.billing_stat_subscriptions(),
-						value: formatNumber(data.active_subscriptions)
-					}
-				]}
-			/>
-
-			{#if data.connections.length > 0}
-				<a
-					href={connectionHref}
-					class="rows rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{#each data.connections as connection (connection.id)}
-						<span class="row flex-wrap gap-y-1 py-2">
-							<ConnectionLine {connection} />
-						</span>
-					{/each}
-				</a>
-			{/if}
+							<Button size="sm" variant="outline" onclick={onreview}>
+								{m.billing_review_open()}
+							</Button>
+						</div>
+					</Card>
+				{/if}
+				<Card title={m.billing_last_30d()}>
+					<dl
+						class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-[13px]"
+						data-testid="billing-month"
+					>
+						<dt class="text-gray-11">{m.billing_stat_today()}</dt>
+						<dd class="text-right tabular-nums">{money(data.revenue.today, data.currency)}</dd>
+						<dt class="text-gray-11">{m.billing_stat_paid()}</dt>
+						<dd class="text-right tabular-nums">{formatNumber(data.payments.paid_30d)}</dd>
+						<dt class="text-gray-11">{m.billing_stat_failed()}</dt>
+						<dd
+							class={[
+								'text-right tabular-nums',
+								data.payments.failed_30d > 0 && 'text-danger-text'
+							]}
+						>
+							{formatNumber(data.payments.failed_30d)}
+						</dd>
+						<dt class="text-gray-11">{m.billing_stat_subscriptions()}</dt>
+						<dd class="text-right tabular-nums">{formatNumber(data.active_subscriptions)}</dd>
+					</dl>
+				</Card>
+				{#if data.connections.length > 0}
+					<Card title={m.billing_tab_connection()} flush>
+						<a
+							href={connectionHref}
+							class="rows block rounded-b-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{#each data.connections as connection (connection.id)}
+								<span class="row flex-wrap gap-y-1 py-2 text-[13px]">
+									<ConnectionLine {connection} />
+								</span>
+							{/each}
+						</a>
+					</Card>
+				{/if}
+			</div>
 		</div>
 	{/if}
 {/if}

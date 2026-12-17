@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -9,6 +11,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
@@ -73,23 +76,35 @@
 			switching = undefined;
 		}
 	}
+
+	// A table inside a card: its first and last cells keep the card's padding.
 </script>
 
-{#if products.isPending}
-	<RowsSkeleton rows={3} columns={4} />
-{:else if products.isError}
-	<QueryError error={products.error} retry={() => products.refetch()} />
-{:else if products.data.length === 0}
-	<EmptyState icon="tag" title={m.billing_products_empty()} note={m.billing_products_empty_note()}>
-		{#snippet action()}
-			{#if mayEdit}
-				<Button onclick={() => (adding = true)}>{m.billing_product_add()}</Button>
-			{/if}
-		{/snippet}
-	</EmptyState>
-{:else}
-	<div>
-		<Table.Root>
+<Card
+	title={m.billing_tab_products()}
+	count={products.data?.length ? formatNumber(products.data.length) : undefined}
+	flush
+>
+	{#if products.isPending}
+		<div class="p-5"><RowsSkeleton rows={3} columns={4} /></div>
+	{:else if products.isError}
+		<div class="p-5"><QueryError error={products.error} retry={() => products.refetch()} /></div>
+	{:else if products.data.length === 0}
+		<div class="px-5 py-2">
+			<EmptyState
+				icon="tag"
+				title={m.billing_products_empty()}
+				note={m.billing_products_empty_note()}
+			>
+				{#snippet action()}
+					{#if mayEdit}
+						<Button onclick={() => (adding = true)}>{m.billing_product_add()}</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		<Table.Root class={IN_CARD}>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
@@ -161,8 +176,8 @@
 				{/each}
 			</Table.Body>
 		</Table.Root>
-	</div>
-{/if}
+	{/if}
+</Card>
 
 {#if mayEdit}
 	<ProductDialog bind:open={dialogOpen} {projectId} {currency} {editing} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import BillingError from './BillingError.svelte';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
@@ -85,27 +86,26 @@
 	}
 </script>
 
-<section aria-labelledby="user-access">
-	<div class="flex items-center gap-3 pb-3">
-		<h2 id="user-access" class="flex-1 text-sm font-medium">{m.access_title()}</h2>
+<Card title={m.access_title()} flush>
+	{#snippet actions()}
 		{#if admin}
 			<Button variant="outline" size="sm" onclick={() => start()}>{m.access_grant()}</Button>
 		{/if}
-	</div>
+	{/snippet}
 	{#if access.isPending}
-		<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
+		<div class="grid gap-3 p-5" aria-busy="true">
 			<Skeleton class="h-6" />
 		</div>
 	{:else if access.isError}
-		<div class="border-t border-line py-5">
+		<div class="p-5">
 			<BillingError error={access.error} retry={() => access.refetch()} />
 		</div>
 	{:else if access.data.length === 0}
-		<p class="border-t border-line py-4 text-sm text-gray-11">{m.access_empty()}</p>
+		<p class="px-5 py-3.5 text-sm text-gray-11">{m.access_empty()}</p>
 	{:else}
-		<ul class="rows" aria-labelledby="user-access">
+		<ul class="rows" aria-label={m.access_title()}>
 			{#each access.data as item (item.entitlement)}
-				<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm">
+				<li class="row flex-wrap gap-y-1 py-1.5 text-sm">
 					<span class="min-w-0 flex-1 truncate font-mono text-[13px] font-medium">
 						{item.entitlement}
 					</span>
@@ -127,7 +127,7 @@
 			{/each}
 		</ul>
 	{/if}
-</section>
+</Card>
 
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-sm">

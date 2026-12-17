@@ -150,6 +150,7 @@
 					projectId={project.id}
 					environmentId={env.id}
 					connectionHref={href('provider')}
+					paymentsHref={href('payments')}
 					onreview={() => {
 						paymentStatus = 'awaiting_review';
 						void goto(href('payments'));

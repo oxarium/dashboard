@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
@@ -117,58 +118,55 @@
 </script>
 
 {#if settings.isPending}
-	<div class="grid max-w-2xl gap-4" aria-busy="true">
+	<div class="grid gap-4 lg:w-2/3" aria-busy="true">
 		<Skeleton class="h-64" />
 	</div>
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else}
-	<div class="grid max-w-2xl gap-9">
-		<form bind:this={formEl} onsubmit={save} novalidate class="grid gap-9">
+	<!-- What receipts say leads; the switch for test payments stands in the rail. -->
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<form bind:this={formEl} onsubmit={save} novalidate class="grid min-w-0 gap-6">
 			<FormError message={form.error} calm={form.calm} />
-			<section class="grid gap-4" aria-labelledby="billing-receipts">
-				<h2 id="billing-receipts" class="text-sm font-medium">
-					{m.billing_settings_receipts()}
-				</h2>
-				<Field id="legal-name" label={m.billing_settings_legal_name()}>
-					{#snippet children(props)}
-						<Input
-							{...props}
-							bind:value={draft.legal_name}
-							readonly={!admin}
-							maxlength={120}
-							autocomplete="off"
-						/>
-					{/snippet}
-				</Field>
-				<Field id="legal-address" label={m.billing_settings_legal_address()}>
-					{#snippet children(props)}
-						<Textarea
-							{...props}
-							bind:value={draft.legal_address}
-							readonly={!admin}
-							rows={2}
-							maxlength={300}
-						/>
-					{/snippet}
-				</Field>
-				<Field id="receipt-footer" label={m.billing_settings_footer()}>
-					{#snippet children(props)}
-						<Input
-							{...props}
-							bind:value={draft.receipt_footer}
-							readonly={!admin}
-							maxlength={300}
-							autocomplete="off"
-						/>
-					{/snippet}
-				</Field>
-			</section>
+			<Card title={m.billing_settings_receipts()}>
+				<div class="grid gap-4">
+					<Field id="legal-name" label={m.billing_settings_legal_name()}>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={draft.legal_name}
+								readonly={!admin}
+								maxlength={120}
+								autocomplete="off"
+							/>
+						{/snippet}
+					</Field>
+					<Field id="legal-address" label={m.billing_settings_legal_address()}>
+						{#snippet children(props)}
+							<Textarea
+								{...props}
+								bind:value={draft.legal_address}
+								readonly={!admin}
+								rows={2}
+								maxlength={300}
+							/>
+						{/snippet}
+					</Field>
+					<Field id="receipt-footer" label={m.billing_settings_footer()}>
+						{#snippet children(props)}
+							<Input
+								{...props}
+								bind:value={draft.receipt_footer}
+								readonly={!admin}
+								maxlength={300}
+								autocomplete="off"
+							/>
+						{/snippet}
+					</Field>
+				</div>
+			</Card>
 
-			<section class="grid gap-4" aria-labelledby="billing-references">
-				<h2 id="billing-references" class="text-sm font-medium">
-					{m.billing_settings_reference()}
-				</h2>
+			<Card title={m.billing_settings_reference()}>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field
 						id="reference-prefix"
@@ -212,7 +210,7 @@
 						{/snippet}
 					</Field>
 				</div>
-			</section>
+			</Card>
 			{#if admin}
 				<div>
 					<Button type="submit" disabled={!dirty || form.pending}>
@@ -222,20 +220,19 @@
 			{/if}
 		</form>
 
-		<section class="flex items-center gap-3">
-			<div class="grid flex-1 gap-0.5">
-				<span id="allow-test" class="text-sm font-medium">{m.billing_settings_test()}</span>
-				<span id="allow-test-note" class="text-[13px] text-gray-11">
+		<Card title={m.billing_settings_test()} flush class="min-w-0">
+			<div class="flex min-h-11 items-center gap-3 px-5 py-3">
+				<span id="allow-test-note" class="flex-1 text-sm text-gray-11">
 					{m.billing_settings_test_note()}
 				</span>
+				<Switch
+					checked={allowTest}
+					label={m.billing_settings_test()}
+					describedby="allow-test-note"
+					disabled={!admin || switching}
+					onchange={setAllowTest}
+				/>
 			</div>
-			<Switch
-				checked={allowTest}
-				labelledby="allow-test"
-				describedby="allow-test-note"
-				disabled={!admin || switching}
-				onchange={setAllowTest}
-			/>
-		</section>
+		</Card>
 	</div>
 {/if}

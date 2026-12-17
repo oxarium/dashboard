@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import BillingError from './BillingError.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -49,38 +51,48 @@
 		await queryClient.invalidateQueries({ queryKey: billingKeys.all(projectId) });
 		toast.success(m.billing_sub_canceled_toast());
 	}
+
+	// A table inside a card: its first and last cells keep the card's padding.
 </script>
 
-{#if subscriptions.isPending}
-	<RowsSkeleton rows={6} columns={4} />
-{:else if subscriptions.isError}
-	<BillingError error={subscriptions.error} retry={() => subscriptions.refetch()} />
-{:else if list.length === 0 && !status}
-	<EmptyState icon="repeat" title={m.billing_sub_empty()} />
-{:else}
-	<div class="mb-3">
-		<Select.Root
-			type="single"
-			value={status}
-			onValueChange={(value) => (status = value as SubscriptionStatus | '')}
-		>
-			<Select.Trigger class="w-auto" aria-label={m.field_status()}>
-				{statusLabel(status)}
-			</Select.Trigger>
-			<Select.Content>
-				{#each ['', ...SUBSCRIPTION_STATUSES] as const as option (option)}
-					<Select.Item value={option} label={statusLabel(option)}>
-						{statusLabel(option)}
-					</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-	</div>
-	{#if list.length === 0}
-		<EmptyState title={m.billing_sub_empty_filtered()} />
+<Card title={m.billing_tab_subscriptions()} flush>
+	{#snippet actions()}
+		{#if list.length > 0 || status}
+			<Select.Root
+				type="single"
+				value={status}
+				onValueChange={(value) => (status = value as SubscriptionStatus | '')}
+			>
+				<Select.Trigger class="w-auto" aria-label={m.field_status()}>
+					{statusLabel(status)}
+				</Select.Trigger>
+				<Select.Content>
+					{#each ['', ...SUBSCRIPTION_STATUSES] as const as option (option)}
+						<Select.Item value={option} label={statusLabel(option)}>
+							{statusLabel(option)}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		{/if}
+	{/snippet}
+	{#if subscriptions.isPending}
+		<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
+	{:else if subscriptions.isError}
+		<div class="p-5">
+			<BillingError error={subscriptions.error} retry={() => subscriptions.refetch()} />
+		</div>
+	{:else if list.length === 0}
+		<div class="px-5 py-2">
+			{#if status}
+				<EmptyState title={m.billing_sub_empty_filtered()} />
+			{:else}
+				<EmptyState icon="repeat" title={m.billing_sub_empty()} />
+			{/if}
+		</div>
 	{:else}
 		<div class={cn('transition-opacity', subscriptions.isPlaceholderData && 'opacity-60')}>
-			<Table.Root>
+			<Table.Root class={IN_CARD}>
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head>{m.billing_col_customer()}</Table.Head>
@@ -182,7 +194,7 @@
 			</Table.Root>
 		</div>
 		{#if subscriptions.hasNextPage}
-			<div class="mt-3 flex justify-center">
+			<div class="flex justify-center border-t border-line p-3">
 				<Button
 					variant="outline"
 					size="sm"
@@ -194,7 +206,7 @@
 			</div>
 		{/if}
 	{/if}
-{/if}
+</Card>
 
 {#if canceling}
 	{@const subscription = canceling}
