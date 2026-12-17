@@ -45,43 +45,43 @@
 
 <PageHeader title={m.nav_profile()} />
 
-<section class="max-w-2xl">
-	<form bind:this={formEl} onsubmit={submit} novalidate>
-		<div class="grid gap-4 py-5">
-			<FormError message={form.error} calm={form.calm} />
-			<Field id="profile-name" label={m.field_name()} error={form.fields.name}>
-				{#snippet children(props)}
-					<Input
-						{...props}
-						bind:value={name}
-						autocomplete="name"
-						maxlength={80}
-						oninput={() => form.clear('name')}
-					/>
-				{/snippet}
-			</Field>
-			<Field id="profile-email" label={m.field_email()}>
-				{#snippet children(props)}
-					<Input
-						{...props}
-						value={shell.account.email}
-						type="email"
-						readonly
-						autocomplete="email"
-					/>
-				{/snippet}
-			</Field>
-		</div>
-		<div class="pt-4">
-			<Button type="submit" disabled={!dirty || form.pending}>
-				{form.pending ? m.state_saving() : m.action_save()}
-			</Button>
-		</div>
-	</form>
-</section>
+<div class="grid max-w-2xl gap-6">
+	<Card title={m.nav_profile()}>
+		<form bind:this={formEl} onsubmit={submit} novalidate>
+			<div class="grid gap-4">
+				<FormError message={form.error} calm={form.calm} />
+				<Field id="profile-name" label={m.field_name()} error={form.fields.name}>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							bind:value={name}
+							autocomplete="name"
+							maxlength={80}
+							oninput={() => form.clear('name')}
+						/>
+					{/snippet}
+				</Field>
+				<Field id="profile-email" label={m.field_email()}>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							value={shell.account.email}
+							type="email"
+							readonly
+							autocomplete="email"
+						/>
+					{/snippet}
+				</Field>
+			</div>
+			<div class="flex justify-end pt-4">
+				<Button type="submit" disabled={!dirty || form.pending}>
+					{form.pending ? m.state_saving() : m.action_save()}
+				</Button>
+			</div>
+		</form>
+	</Card>
 
-<!-- What cannot be undone: the last group. -->
-<section class="mt-8 max-w-2xl">
+	<!-- What cannot be undone: the last group. -->
 	<Card title={m.account_delete_title()} danger>
 		<div class="flex flex-wrap items-center gap-4">
 			<p class="min-w-0 flex-1 text-sm text-gray-11">{m.account_delete_body()}</p>
@@ -90,7 +90,7 @@
 			</Button>
 		</div>
 	</Card>
-</section>
+</div>
 
 <TypeToConfirm
 	bind:open={deleting}

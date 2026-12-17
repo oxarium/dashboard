@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Approval } from '#lib/api/types.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -15,37 +16,38 @@
 	let {
 		approvals,
 		href,
-		project = false,
-		headingId
+		project = false
 	}: {
 		approvals: Approval[] | undefined;
 		href: ResolvedPathname;
 		project?: boolean;
-		headingId: string;
 	} = $props();
 </script>
 
-<section aria-labelledby={headingId} class="min-w-0">
-	<div class="mb-3 flex min-h-7 items-center gap-2">
-		<h2 id={headingId} class="text-sm font-medium">{m.overview_waiting()}</h2>
+<Card
+	title={m.overview_waiting()}
+	count={approvals && approvals.length > 0 ? String(approvals.length) : undefined}
+	flush
+>
+	{#snippet actions()}
 		{#if approvals && approvals.length > 0}
-			<span class="text-sm text-gray-11">{approvals.length}</span>
+			<Button variant="outline" size="sm" {href}>{m.overview_review()}</Button>
 		{/if}
-	</div>
+	{/snippet}
 	{#if !approvals}
-		<div class="grid gap-3" aria-busy="true">
+		<div class="grid gap-3 p-5" aria-busy="true">
 			<Skeleton class="h-4 w-3/4" /><Skeleton class="h-3.5 w-1/2" />
 		</div>
 	{:else if approvals.length === 0}
-		<p class="text-sm text-gray-11">{m.approvals_empty()}</p>
+		<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">{m.approvals_empty()}</p>
 	{:else}
 		<ul class="rows">
 			{#each approvals.slice(0, 4) as approval (approval.id)}
-				<li class="grid gap-1 py-3 text-sm">
+				<li class="row grid gap-1 py-3 text-sm">
 					<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span class="font-medium">{approvalActionLabel(approval.action)}</span>
 						{#if approval.resource.key ?? approval.resource.database_ref}
-							<code class="font-mono text-[13px]">
+							<code class="truncate font-mono text-[13px]">
 								{approval.resource.key ?? approval.resource.database_ref}
 							</code>
 						{/if}
@@ -63,9 +65,6 @@
 					</p>
 				</li>
 			{/each}
-			<li class="py-2">
-				<Button variant="outline" size="sm" {href}>{m.overview_review()}</Button>
-			</li>
 		</ul>
 	{/if}
-</section>
+</Card>

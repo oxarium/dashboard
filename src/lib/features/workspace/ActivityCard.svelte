@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { change, compactMoney, formatNumber } from '#lib/i18n/format.js';
@@ -65,39 +66,39 @@
 			!(week.data.users?.new || week.data.users?.active || week.data.traffic?.visitors) &&
 			!(week.data.revenue ?? []).some((line) => line.amount > 0)
 	);
-	const headingId = $props.id();
 </script>
 
-<section aria-labelledby={headingId} class="card" data-testid="activity">
-	<header class="flex min-h-14 items-center justify-between gap-3 px-5 sm:px-6">
-		<h2 id={headingId} class="text-[15px] font-semibold">{m.activity_title()}</h2>
-		<span class="text-[13px] text-gray-11">{m.activity_period()}</span>
-	</header>
-	{#if week.isPending}
-		<div class="grid grid-cols-2 gap-4 border-t border-line p-5 lg:grid-cols-4" aria-busy="true">
-			<Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton
-				class="h-16"
-			/>
-		</div>
-	{:else if week.isError}
-		<div class="border-t border-line p-5">
-			<QueryError error={week.error} retry={() => week.refetch()} />
-		</div>
-	{:else if cells.length === 0 || quiet}
-		<p class="border-t border-line px-5 py-6 text-sm text-gray-11 sm:px-6">{m.activity_none()}</p>
-	{:else}
-		<dl
-			class="grid grid-cols-2 border-t border-line lg:grid-cols-4 [&>div]:border-line lg:[&>div+div]:border-l max-lg:[&>div:nth-child(2n)]:border-l max-lg:[&>div:nth-child(n+3)]:border-t"
-		>
-			{#each cells as cell (cell.id)}
-				<div class="grid min-w-0 content-start gap-1 px-5 py-4 sm:px-6" data-cell={cell.id}>
-					<dt class="text-[13px] text-gray-11">{cell.label}</dt>
-					<dd class="font-display text-stat wrap-anywhere tabular-nums">{cell.value}</dd>
-					{#if cell.vs}
-						<dd class="text-[13px] text-gray-11">{cell.vs}</dd>
-					{/if}
-				</div>
-			{/each}
-		</dl>
-	{/if}
-</section>
+<div data-testid="activity">
+	<Card title={m.activity_title()} flush>
+		{#snippet actions()}
+			<span class="text-[13px] text-gray-11">{m.activity_period()}</span>
+		{/snippet}
+		{#if week.isPending}
+			<div class="grid grid-cols-2 gap-4 p-5 lg:grid-cols-4" aria-busy="true">
+				<Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton class="h-16" /><Skeleton
+					class="h-16"
+				/>
+			</div>
+		{:else if week.isError}
+			<div class="p-5">
+				<QueryError error={week.error} retry={() => week.refetch()} />
+			</div>
+		{:else if cells.length === 0 || quiet}
+			<p class="px-5 py-6 text-sm text-gray-11">{m.activity_none()}</p>
+		{:else}
+			<dl
+				class="grid grid-cols-2 lg:grid-cols-4 [&>div]:border-line lg:[&>div+div]:border-l max-lg:[&>div:nth-child(2n)]:border-l max-lg:[&>div:nth-child(n+3)]:border-t"
+			>
+				{#each cells as cell (cell.id)}
+					<div class="grid min-w-0 content-start gap-1 px-5 py-4" data-cell={cell.id}>
+						<dt class="text-[13px] text-gray-11">{cell.label}</dt>
+						<dd class="font-display text-stat wrap-anywhere tabular-nums">{cell.value}</dd>
+						{#if cell.vs}
+							<dd class="text-[13px] text-gray-11">{cell.vs}</dd>
+						{/if}
+					</div>
+				{/each}
+			</dl>
+		{/if}
+	</Card>
+</div>

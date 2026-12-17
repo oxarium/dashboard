@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { queryClient } from '#lib/api/query-client.js';
 	import { ApiError } from '#lib/api/errors.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -27,6 +28,7 @@
 	import { ledgerAmount, ledgerFloor } from '#lib/features/ledger/units.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { dateTime, formatNumber, relativeTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -127,16 +129,14 @@
 		</PageHeader>
 
 		{#if ledger.integrity.status === 'failed'}
-			<div role="alert" class="relative mb-5 text-sm text-danger-text">
-				<span class="hang top-2.5 dot text-red" aria-hidden="true"></span>
-				<div class="grid gap-0.5">
-					<span class="font-medium">{m.ledger_integrity_failed()}</span>
+			<div role="alert" class="mb-5">
+				<Card title={m.ledger_integrity_failed()} danger>
 					{#if ledger.integrity.checked_at}
-						<span>
+						<p class="text-sm">
 							{m.ledger_integrity_note({ when: relativeTime(ledger.integrity.checked_at) })}
-						</span>
+						</p>
 					{/if}
-				</div>
+				</Card>
 			</div>
 		{/if}
 
@@ -173,14 +173,6 @@
 						{ value: 'entries', label: m.ledger_tab_entries() }
 					]}
 				/>
-				{#if tab === 'entries' && person}
-					<span class="inline-flex min-w-0 items-center gap-2 text-sm">
-						<span class="truncate">{m.ledger_entries_of({ email: person.email })}</span>
-						<Button variant="ghost" size="sm" onclick={() => (person = undefined)}>
-							{m.ledger_show_all()}
-						</Button>
-					</span>
-				{/if}
 			</div>
 
 			{#if tab === 'balances'}
@@ -188,69 +180,71 @@
 					<RowsSkeleton rows={6} columns={3} />
 				{:else if balances.isError}
 					<QueryError error={balances.error} retry={() => balances.refetch()} />
-				{:else if accounts.length === 0}
-					<EmptyState title={m.ledger_balances_empty()} />
 				{:else}
-					<div>
-						<Table.Root>
-							<Table.Header>
-								<Table.Row class="hover:bg-transparent">
-									<Table.Head>{m.ledger_col_user()}</Table.Head>
-									<Table.Head class="text-right">{m.ledger_balance()}</Table.Head>
-									<Table.Head class="hidden text-right sm:table-cell">
-										{m.ledger_col_updated()}
-									</Table.Head>
-									<Table.Head class="w-40">
-										<span class="sr-only">{m.field_actions()}</span>
-									</Table.Head>
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{#each accounts as account (account.user_id)}
-									<Table.Row>
-										<Table.Cell class="max-w-64 truncate font-medium">{account.email}</Table.Cell>
-										<Table.Cell
-											class={cn(
-												'text-right whitespace-nowrap tabular-nums',
-												account.balance < 0 && 'text-danger-text'
-											)}
-										>
-											{ledgerAmount(account.balance, ledger)}
-										</Table.Cell>
-										<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-											<RelativeTime iso={account.updated_at} />
-										</Table.Cell>
-										<Table.Cell class="text-right whitespace-nowrap">
-											<Button
-												variant="ghost"
-												size="sm"
-												aria-label={m.ledger_history_named({ email: account.email })}
-												onclick={() => {
-													person = { user_id: account.user_id, email: account.email };
-													tab = 'entries';
-												}}
+					<Card title={m.ledger_tab_balances()} flush>
+						{#if accounts.length === 0}
+							<div class="px-5 py-2"><EmptyState title={m.ledger_balances_empty()} /></div>
+						{:else}
+							<Table.Root class={IN_CARD}>
+								<Table.Header>
+									<Table.Row class="hover:bg-transparent">
+										<Table.Head>{m.ledger_col_user()}</Table.Head>
+										<Table.Head class="text-right">{m.ledger_balance()}</Table.Head>
+										<Table.Head class="hidden text-right sm:table-cell">
+											{m.ledger_col_updated()}
+										</Table.Head>
+										<Table.Head class="w-40">
+											<span class="sr-only">{m.field_actions()}</span>
+										</Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{#each accounts as account (account.user_id)}
+										<Table.Row>
+											<Table.Cell class="max-w-64 truncate font-medium">{account.email}</Table.Cell>
+											<Table.Cell
+												class={cn(
+													'text-right whitespace-nowrap tabular-nums',
+													account.balance < 0 && 'text-danger-text'
+												)}
 											>
-												{m.ledger_history()}
-											</Button>
-											{#if admin}
+												{ledgerAmount(account.balance, ledger)}
+											</Table.Cell>
+											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
+												<RelativeTime iso={account.updated_at} />
+											</Table.Cell>
+											<Table.Cell class="text-right whitespace-nowrap">
 												<Button
 													variant="ghost"
 													size="sm"
-													aria-label={m.ledger_adjust_named({ email: account.email })}
+													aria-label={m.ledger_history_named({ email: account.email })}
 													onclick={() => {
-														adjusting = account;
-														adjustOpen = true;
+														person = { user_id: account.user_id, email: account.email };
+														tab = 'entries';
 													}}
 												>
-													{m.ledger_adjust()}
+													{m.ledger_history()}
 												</Button>
-											{/if}
-										</Table.Cell>
-									</Table.Row>
-								{/each}
-							</Table.Body>
-						</Table.Root>
-					</div>
+												{#if admin}
+													<Button
+														variant="ghost"
+														size="sm"
+														aria-label={m.ledger_adjust_named({ email: account.email })}
+														onclick={() => {
+															adjusting = account;
+															adjustOpen = true;
+														}}
+													>
+														{m.ledger_adjust()}
+													</Button>
+												{/if}
+											</Table.Cell>
+										</Table.Row>
+									{/each}
+								</Table.Body>
+							</Table.Root>
+						{/if}
+					</Card>
 					{#if balances.hasNextPage}
 						<div class="mt-4 flex justify-center">
 							<Button
@@ -267,73 +261,90 @@
 				<RowsSkeleton rows={6} columns={4} />
 			{:else if entries.isError}
 				<QueryError error={entries.error} retry={() => entries.refetch()} />
-			{:else if lines.length === 0}
-				<EmptyState title={m.ledger_entries_empty()} />
 			{:else}
-				<div class={cn('transition-opacity', entries.isPlaceholderData && 'opacity-60')}>
-					<Table.Root>
-						<Table.Header>
-							<Table.Row class="hover:bg-transparent">
-								<Table.Head>{m.ledger_col_user()}</Table.Head>
-								<Table.Head class="hidden md:table-cell">{m.ledger_col_reason()}</Table.Head>
-								<Table.Head class="hidden lg:table-cell">{m.ledger_col_by()}</Table.Head>
-								<Table.Head class="text-right">{m.ledger_col_amount()}</Table.Head>
-								<Table.Head class="hidden text-right sm:table-cell">
-									{m.ledger_col_after()}
-								</Table.Head>
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#each lines as entry (entry.id)}
-								<Table.Row>
-									<Table.Cell class="max-w-56">
-										<div class="grid min-w-0 leading-tight">
-											<span class="truncate font-medium">
-												{entry.email ?? emailOf(entry.user_id)}
-											</span>
-											<time
-												datetime={entry.created_at}
-												title={dateTime(entry.created_at)}
-												class="text-[13px] text-gray-11"
+				<Card
+					title={person ? m.ledger_entries_of({ email: person.email }) : m.ledger_tab_entries()}
+					flush
+				>
+					{#snippet actions()}
+						{#if person}
+							<Button variant="ghost" size="sm" onclick={() => (person = undefined)}>
+								{m.ledger_show_all()}
+							</Button>
+						{/if}
+					{/snippet}
+					{#if lines.length === 0}
+						<div class="px-5 py-2"><EmptyState title={m.ledger_entries_empty()} /></div>
+					{:else}
+						<div class={cn('transition-opacity', entries.isPlaceholderData && 'opacity-60')}>
+							<Table.Root class={IN_CARD}>
+								<Table.Header>
+									<Table.Row class="hover:bg-transparent">
+										<Table.Head>{m.ledger_col_user()}</Table.Head>
+										<Table.Head class="hidden md:table-cell">{m.ledger_col_reason()}</Table.Head>
+										<Table.Head class="hidden lg:table-cell">{m.ledger_col_by()}</Table.Head>
+										<Table.Head class="text-right">{m.ledger_col_amount()}</Table.Head>
+										<Table.Head class="hidden text-right sm:table-cell">
+											{m.ledger_col_after()}
+										</Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{#each lines as entry (entry.id)}
+										<Table.Row>
+											<Table.Cell class="max-w-56">
+												<div class="grid min-w-0 leading-tight">
+													<span class="truncate font-medium">
+														{entry.email ?? emailOf(entry.user_id)}
+													</span>
+													<time
+														datetime={entry.created_at}
+														title={dateTime(entry.created_at)}
+														class="text-[13px] text-gray-11"
+													>
+														<RelativeTime iso={entry.created_at} />
+													</time>
+													<span class="truncate text-[13px] text-gray-11 md:hidden">
+														{entry.reason}
+													</span>
+												</div>
+											</Table.Cell>
+											<Table.Cell class="hidden max-w-64 md:table-cell">
+												<div class="grid min-w-0 leading-tight">
+													<span class="truncate">{entry.reason}</span>
+													{#if entry.reference}
+														<span class="truncate font-mono text-[12.5px] text-gray-11">
+															{entry.reference}
+														</span>
+													{/if}
+												</div>
+											</Table.Cell>
+											<Table.Cell class="hidden text-gray-11 lg:table-cell">
+												<div class="grid leading-tight">
+													<span>{entry.actor}</span>
+													{#if projectName(entry.project_id)}
+														<span class="text-[13px]">{projectName(entry.project_id)}</span>
+													{/if}
+												</div>
+											</Table.Cell>
+											<Table.Cell class="text-right font-medium whitespace-nowrap tabular-nums">
+												{entry.direction === 'credit' ? '+' : '−'}{ledgerAmount(
+													entry.amount,
+													ledger
+												)}
+											</Table.Cell>
+											<Table.Cell
+												class="hidden text-right whitespace-nowrap text-gray-11 tabular-nums sm:table-cell"
 											>
-												<RelativeTime iso={entry.created_at} />
-											</time>
-											<span class="truncate text-[13px] text-gray-11 md:hidden">
-												{entry.reason}
-											</span>
-										</div>
-									</Table.Cell>
-									<Table.Cell class="hidden max-w-64 md:table-cell">
-										<div class="grid min-w-0 leading-tight">
-											<span class="truncate">{entry.reason}</span>
-											{#if entry.reference}
-												<span class="truncate font-mono text-[12.5px] text-gray-11">
-													{entry.reference}
-												</span>
-											{/if}
-										</div>
-									</Table.Cell>
-									<Table.Cell class="hidden text-gray-11 lg:table-cell">
-										<div class="grid leading-tight">
-											<span>{entry.actor}</span>
-											{#if projectName(entry.project_id)}
-												<span class="text-[13px]">{projectName(entry.project_id)}</span>
-											{/if}
-										</div>
-									</Table.Cell>
-									<Table.Cell class="text-right font-medium whitespace-nowrap tabular-nums">
-										{entry.direction === 'credit' ? '+' : '−'}{ledgerAmount(entry.amount, ledger)}
-									</Table.Cell>
-									<Table.Cell
-										class="hidden text-right whitespace-nowrap text-gray-11 tabular-nums sm:table-cell"
-									>
-										{ledgerAmount(entry.balance_after, ledger)}
-									</Table.Cell>
-								</Table.Row>
-							{/each}
-						</Table.Body>
-					</Table.Root>
-				</div>
+												{ledgerAmount(entry.balance_after, ledger)}
+											</Table.Cell>
+										</Table.Row>
+									{/each}
+								</Table.Body>
+							</Table.Root>
+						</div>
+					{/if}
+				</Card>
 				{#if entries.hasNextPage}
 					<div class="mt-4 flex justify-center">
 						<Button

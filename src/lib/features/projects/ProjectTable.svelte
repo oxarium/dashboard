@@ -4,12 +4,13 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 
 	let { projects, workspace }: { projects: Project[]; workspace: string } = $props();
 </script>
 
 <div>
-	<Table.Root>
+	<Table.Root class={IN_CARD}>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{m.field_name()}</Table.Head>

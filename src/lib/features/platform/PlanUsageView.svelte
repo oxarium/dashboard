@@ -177,387 +177,406 @@
 		lines.reduce((sum, line) => sum + lineAmount(line), 0);
 
 	const projectMeters = ['compute', 'database_compute', 'database_storage', 'egress'] as const;
-	// One card per concern: the plan, what it allows, the invoices; on its own page, the usage.
-	// One column that may shrink: a wide table scrolls inside its card, not the page.
-	const section =
-		'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-lg border border-line bg-sheet p-4';
+	// One card per concern: the plan and the invoices in the main column, what the plan allows
+	// beside them; on its own page, the usage.
 </script>
 
-<div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-	<!-- The plan -->
-	{#if part === 'plan'}
-		<section aria-labelledby="platform-plan" class={section}>
-			<h2 id="platform-plan" class="text-sm font-semibold">{m.platform_plan()}</h2>
-			{#if plan.isPending}
-				<RowsSkeleton rows={2} columns={2} />
-			{:else if plan.isError}
-				<QueryError error={plan.error} retry={() => plan.refetch()} />
-			{:else if plan.data && !plan.data.enabled}
-				<div class="grid gap-1 text-sm" data-testid="platform-off">
-					<p class="font-medium">{m.platform_off_title()}</p>
-					<p class="text-gray-11">{m.platform_off_body()}</p>
-				</div>
-			{:else if plan.data}
-				{@const data = plan.data}
-				<div class="grid gap-2" data-testid="platform-current">
-					<!-- The plan and its price are the marked tile below; here only what is wrong with it. -->
-					{#if data.status === 'grace'}
-						<p><StatePill tone="waiting">{m.platform_status_grace()}</StatePill></p>
-					{:else if data.status === 'suspended'}
-						<p><StatePill tone="broken">{m.platform_status_suspended()}</StatePill></p>
+{#if part === 'plan'}
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<div class="grid min-w-0 gap-6">
+			<!-- The plan -->
+			<Card title={m.platform_plan()} flush>
+				{#snippet actions()}
+					{#if plan.data?.status === 'grace'}
+						<StatePill tone="waiting">{m.platform_status_grace()}</StatePill>
+					{:else if plan.data?.status === 'suspended'}
+						<StatePill tone="broken">{m.platform_status_suspended()}</StatePill>
 					{/if}
-					{#if data.period_end || data.credit !== undefined}
-						<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-							{#if data.period_end}
-								<span data-testid="platform-paid-until">
-									{m.platform_paid_until({ date: shortDate(data.period_end) })}
-								</span>
-							{/if}
-							{#if data.credit !== undefined}
-								<span>{m.platform_credit({ amount: minorMoney(data.credit, paysIn) })}</span>
-							{/if}
-						</p>
-					{/if}
-					{#if data.due && data.due.purpose !== 'creation'}
-						<!-- What must be paid now: the next period, or the difference of an upgrade. -->
-						<div
-							class="notice flex flex-wrap items-center gap-3 text-sm"
-							role="status"
-							data-testid="platform-due"
-							data-purpose={data.due.purpose}
-						>
-							<span class="min-w-0 flex-1">
-								{data.due.purpose === 'upgrade' && data.due.plan
-									? m.platform_upgrade_due({
-											plan: planName(data.due.plan),
-											amount: minorMoney(data.due.amount, data.due.currency)
-										})
-									: data.due.purpose === 'add_on'
-										? m.platform_addon_due({
+				{/snippet}
+				{#if plan.isPending}
+					<div class="p-5"><RowsSkeleton rows={2} columns={2} /></div>
+				{:else if plan.isError}
+					<div class="p-5"><QueryError error={plan.error} retry={() => plan.refetch()} /></div>
+				{:else if plan.data && !plan.data.enabled}
+					<div class="grid gap-1 p-5 text-sm" data-testid="platform-off">
+						<p class="font-medium">{m.platform_off_title()}</p>
+						<p class="text-gray-11">{m.platform_off_body()}</p>
+					</div>
+				{:else if plan.data}
+					{@const data = plan.data}
+					<div data-testid="platform-current">
+						<!-- What must be paid now, or what changes later: the card's first rows. -->
+						{#if data.due && data.due.purpose !== 'creation'}
+							<!-- What must be paid now: the next period, or the difference of an upgrade. -->
+							<div
+								class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm"
+								role="status"
+								data-testid="platform-due"
+								data-purpose={data.due.purpose}
+							>
+								<span class="min-w-0 flex-1">
+									{data.due.purpose === 'upgrade' && data.due.plan
+										? m.platform_upgrade_due({
+												plan: planName(data.due.plan),
 												amount: minorMoney(data.due.amount, data.due.currency)
 											})
-										: m.platform_renewal_due({
-												amount: minorMoney(data.due.amount, data.due.currency)
-											})}
-							</span>
-							{#if owner && !dueCheckout?.manual}
-								{#if data.due.checkout}
-									<Button size="sm" href={data.due.checkout.checkout_url} rel="external">
-										{data.due.purpose === 'renewal'
-											? m.platform_pay_renewal()
-											: m.workspace_pay_now()}
-									</Button>
-								{:else}
-									<Button size="sm" disabled={paying} onclick={pay}>
-										{data.due.purpose === 'renewal'
-											? m.platform_pay_renewal()
-											: m.workspace_pay_now()}
-									</Button>
-								{/if}
-							{/if}
-						</div>
-					{/if}
-					{#if data.pending}
-						<div class="notice flex flex-wrap items-center gap-3 text-sm" role="status">
-							<span class="min-w-0 flex-1">
-								{m.platform_pending({
-									plan: planName(data.pending.plan),
-									date: shortDate(data.pending.at)
-								})}
-							</span>
-							{#if owner}
-								<Button size="sm" variant="outline" onclick={keepCurrent}>
-									{m.platform_keep({ plan: planName(current) })}
-								</Button>
-							{/if}
-						</div>
-					{/if}
-				</div>
-
-				{#if data.plan.plan === 'enterprise'}
-					<p class="text-sm text-gray-11">{m.platform_enterprise_note()}</p>
-				{:else if data.choices.length > 0}
-					<ul class="grid gap-3 sm:grid-cols-2" data-testid="platform-choices">
-						{#each data.choices as choice (choice.plan)}
-							{@const isCurrent = choice.plan === current}
-							{@const isPending = data.pending?.plan === choice.plan}
-							{@const isDue = data.due?.purpose === 'upgrade' && data.due.plan === choice.plan}
-							<li
-								class={cn(
-									'grid content-start gap-4 rounded-lg border p-4',
-									isCurrent ? 'border-accent-9 bg-accent-subtle' : 'border-line'
-								)}
-								data-plan={choice.plan}
-								data-current={isCurrent}
-							>
-								<p class="flex items-center justify-between gap-3">
-									<span class="font-semibold">{planName(choice.plan)}</span>
-									{#if isCurrent}
-										<span class="text-xs font-medium text-accent-text">{m.platform_current()}</span>
-									{/if}
-								</p>
-								<PlanFacts plan={choice} currency={paysIn} />
-								{#if isPending}
-									<span class="text-xs text-warning-text">
-										{m.platform_from({ date: shortDate(data.pending?.at ?? nextMonthStart) })}
-									</span>
-								{:else if isDue}
-									<span class="text-xs text-warning-text">{m.platform_upgrade_waiting()}</span>
-								{:else if owner && !isCurrent}
-									<div>
-										<Button
-											size="sm"
-											variant={isUpgrade(current, choice.plan) ? 'default' : 'outline'}
-											onclick={() => choose(choice)}
-										>
-											{isUpgrade(current, choice.plan)
-												? m.platform_upgrade({ plan: planName(choice.plan) })
-												: m.platform_switch({ plan: planName(choice.plan) })}
+										: data.due.purpose === 'add_on'
+											? m.platform_addon_due({
+													amount: minorMoney(data.due.amount, data.due.currency)
+												})
+											: m.platform_renewal_due({
+													amount: minorMoney(data.due.amount, data.due.currency)
+												})}
+								</span>
+								{#if owner && !dueCheckout?.manual}
+									{#if data.due.checkout}
+										<Button size="sm" href={data.due.checkout.checkout_url} rel="external">
+											{data.due.purpose === 'renewal'
+												? m.platform_pay_renewal()
+												: m.workspace_pay_now()}
 										</Button>
-									</div>
+									{:else}
+										<Button size="sm" disabled={paying} onclick={pay}>
+											{data.due.purpose === 'renewal'
+												? m.platform_pay_renewal()
+												: m.workspace_pay_now()}
+										</Button>
+									{/if}
 								{/if}
-							</li>
-						{/each}
-					</ul>
-					{#if !owner}
-						<p class="text-xs text-gray-11">{m.platform_owner_only()}</p>
+							</div>
+						{/if}
+						{#if data.pending}
+							<div
+								class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm"
+								role="status"
+							>
+								<span class="min-w-0 flex-1">
+									{m.platform_pending({
+										plan: planName(data.pending.plan),
+										date: shortDate(data.pending.at)
+									})}
+								</span>
+								{#if owner}
+									<Button size="sm" variant="outline" onclick={keepCurrent}>
+										{m.platform_keep({ plan: planName(current) })}
+									</Button>
+								{/if}
+							</div>
+						{/if}
+						{#if data.period_end || data.credit !== undefined}
+							<p
+								class="flex min-h-11 flex-wrap items-center gap-x-6 gap-y-1 border-b border-line px-5 py-2 text-[13px] text-gray-11"
+							>
+								{#if data.period_end}
+									<span data-testid="platform-paid-until">
+										{m.platform_paid_until({ date: shortDate(data.period_end) })}
+									</span>
+								{/if}
+								{#if data.credit !== undefined}
+									<span>{m.platform_credit({ amount: minorMoney(data.credit, paysIn) })}</span>
+								{/if}
+							</p>
+						{/if}
+					</div>
+
+					{#if data.plan.plan === 'enterprise'}
+						<p class="p-5 text-sm text-gray-11">{m.platform_enterprise_note()}</p>
+					{:else if data.choices.length > 0}
+						<div class="grid gap-3 p-5">
+							<ul class="grid gap-3 sm:grid-cols-2" data-testid="platform-choices">
+								{#each data.choices as choice (choice.plan)}
+									{@const isCurrent = choice.plan === current}
+									{@const isPending = data.pending?.plan === choice.plan}
+									{@const isDue = data.due?.purpose === 'upgrade' && data.due.plan === choice.plan}
+									<li
+										class={cn(
+											'grid content-start gap-4 rounded-lg border p-4',
+											isCurrent ? 'border-accent-9 bg-accent-subtle' : 'border-line'
+										)}
+										data-plan={choice.plan}
+										data-current={isCurrent}
+									>
+										<p class="flex items-center justify-between gap-3">
+											<span class="font-semibold">{planName(choice.plan)}</span>
+											{#if isCurrent}
+												<span class="text-xs font-medium text-accent-text">
+													{m.platform_current()}
+												</span>
+											{/if}
+										</p>
+										<PlanFacts plan={choice} currency={paysIn} />
+										{#if isPending}
+											<span class="text-xs text-warning-text">
+												{m.platform_from({ date: shortDate(data.pending?.at ?? nextMonthStart) })}
+											</span>
+										{:else if isDue}
+											<span class="text-xs text-warning-text">{m.platform_upgrade_waiting()}</span>
+										{:else if owner && !isCurrent}
+											<div>
+												<Button
+													size="sm"
+													variant={isUpgrade(current, choice.plan) ? 'default' : 'outline'}
+													onclick={() => choose(choice)}
+												>
+													{isUpgrade(current, choice.plan)
+														? m.platform_upgrade({ plan: planName(choice.plan) })
+														: m.platform_switch({ plan: planName(choice.plan) })}
+												</Button>
+											</div>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+							{#if !owner}
+								<p class="text-xs text-gray-11">{m.platform_owner_only()}</p>
+							{/if}
+						</div>
 					{/if}
 				{/if}
-			{/if}
-		</section>
-	{/if}
-
-	<!-- A transfer that is due, with its proof (owners): two cards of their own. -->
-	{#if part === 'plan' && owner && due && due.purpose !== 'creation' && dueCheckout?.manual}
-		<ManualPay {workspaceId} checkout={dueCheckout} manual={dueCheckout.manual} />
-	{/if}
-
-	<!-- What the plan allows: the tier's limits -->
-	{#if part === 'plan' && plan.data}
-		<section aria-labelledby="platform-limits" class={section}>
-			<h2 id="platform-limits" class="text-sm font-semibold">{m.platform_limits()}</h2>
-			<div class="grid gap-3 md:grid-cols-2">
-				{#each limitsRows(plan.data.limits, includedSize) as group (group.title)}
-					<div>
-						<h3 class="mb-2 text-xs font-medium text-gray-11">{group.title}</h3>
-						<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm">
-							{#each group.rows as row (row.label)}
-								<dt class="text-gray-11">{row.label}</dt>
-								<dd class="text-right tabular-nums">{row.value}</dd>
-							{/each}
-						</dl>
-					</div>
-				{/each}
-			</div>
-		</section>
-	{/if}
-
-	<!-- Usage: the plan and this month's use of it, then the month by meter and by project. -->
-	{#if part === 'usage' && !usageShown}
-		<div class="grid gap-4" aria-busy="true">
-			<Skeleton class="h-44 rounded-lg" />
-			<Skeleton class="h-96 rounded-lg" />
-		</div>
-	{:else if part === 'usage'}
-		{#if plan.data?.enabled}
-			<PlanSummary
-				plan={plan.data}
-				usage={thisMonth.data}
-				resets={nextMonthStart}
-				href={to.workspacePlan(shell.workspace?.slug ?? '')}
-			/>
-		{/if}
-		<Card title={m.usage_by_meter()} note={monthNote} flush>
-			{#snippet actions()}
-				<Label for="platform-month" class="sr-only">{m.platform_month()}</Label>
-				<select
-					id="platform-month"
-					bind:value={month}
-					class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums"
-				>
-					{#each months as option (option)}
-						<option value={option}>{option}</option>
-					{/each}
-				</select>
-			{/snippet}
-			{#if usage.isPending}
-				<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
-			{:else if usage.isError}
-				<div class="p-5"><QueryError error={usage.error} retry={() => usage.refetch()} /></div>
-			{:else if usage.data}
-				{@const data = usage.data}
-				{@const priced = plan.data?.enabled === true}
-				<div class="overflow-x-auto">
-					<table class="data" data-testid="platform-meters">
-						<thead>
-							<tr>
-								<th>{m.platform_col_meter()}</th>
-								{#if priced}<th>{m.usage_of_included()}</th>{/if}
-								<th class="num">{m.platform_col_used()}</th>
-								{#if priced}
-									<th class="num">{m.platform_col_included()}</th>
-									<th class="num">{m.platform_col_charge()}</th>
-								{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.meters as row (row.meter)}
-								<tr>
-									<td>
-										<span class="block">{meterLabel(row.meter)}</span>
-										<span class="block font-mono text-xs text-gray-11">{row.meter}</span>
-									</td>
-									{#if priced}
-										<td class="w-56">
-											{#if row.included > 0}
-												<ShareBar share={row.quantity / row.included} />
-											{/if}
-										</td>
-									{/if}
-									<td class="num">{quantityText(row.unit, row.quantity)}</td>
-									{#if priced}
-										<td class="num text-gray-11">
-											{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
-										</td>
-										<td class="num">
-											{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-
-				{#if priced}
-					<div
-						class="grid gap-1 border-t border-line px-5 py-4 text-sm"
-						data-testid="platform-lines"
-					>
-						{#each data.lines as line, index (index)}
-							<p class="flex gap-3">
-								<span class="min-w-0 flex-1">{lineText(line)}</span>
-								<span class="tabular-nums">{money(line.amount_idr ?? 0, 'IDR')}</span>
-							</p>
-						{:else}
-							<p class="text-gray-11">{m.platform_no_charges()}</p>
-						{/each}
-						<p class="mt-1 flex gap-3 border-t border-line pt-2 font-semibold">
-							<span class="min-w-0 flex-1">
-								{m.platform_above_included()}
-							</span>
-							<span class="tabular-nums">{money(data.total_idr, 'IDR')}</span>
-						</p>
-					</div>
-				{/if}
-			{/if}
-		</Card>
-
-		{#if usage.data && usage.data.projects.length > 0}
-			{@const data = usage.data}
-			{@const total = data.projects.reduce((sum, p) => sum + (p.quantities.compute ?? 0), 0)}
-			<Card title={m.platform_by_project()} note={data.month} flush>
-				<div class="overflow-x-auto">
-					<table class="data" data-testid="platform-projects">
-						<thead>
-							<tr>
-								<th>{m.field_project()}</th>
-								{#if total > 0}<th>{m.usage_share()}</th>{/if}
-								{#each projectMeters as meter (meter)}
-									<th class="num">{meterLabel(meter)}</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.projects as project (project.project_id)}
-								<tr>
-									<td>
-										<span class="flex min-w-0 items-center gap-3">
-											<Monogram
-												name={project.name}
-												seed={project.project_id}
-												class="size-8 rounded-lg text-[13px]"
-											/>
-											<span class="truncate font-medium">{project.name}</span>
-										</span>
-									</td>
-									{#if total > 0}
-										<td class="w-56">
-											<ShareBar share={(project.quantities.compute ?? 0) / total} />
-										</td>
-									{/if}
-									{#each projectMeters as meter (meter)}
-										{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
-										<td class="num">
-											{project.quantities[meter]
-												? quantityText(unit, project.quantities[meter])
-												: '—'}
-										</td>
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
 			</Card>
-		{/if}
-	{/if}
 
-	<!-- The platform's invoices (admins and owners) -->
-	{#if part === 'plan' && admin && plan.data?.enabled}
-		<section aria-labelledby="platform-invoices" class={section}>
-			<h2 id="platform-invoices" class="text-sm font-semibold">{m.platform_invoices()}</h2>
-			{#if invoices.isPending}
-				<RowsSkeleton rows={2} columns={4} />
-			{:else if invoices.isError}
-				<QueryError error={invoices.error} retry={() => invoices.refetch()} />
-			{:else if (invoices.data ?? []).length === 0}
-				<p class="text-sm text-gray-11">{m.platform_no_invoices()}</p>
-			{:else}
-				<ul class="rows" data-testid="platform-invoice-list">
-					{#each invoices.data ?? [] as invoice (invoice.id)}
-						<li>
-							<details class="group py-2.5">
-								<summary class="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
-									<span class="font-mono text-[13px]">{invoice.number}</span>
-									<span class="text-gray-11">{invoice.month}</span>
-									{#if invoice.status === 'void'}
-										<span class="text-[13px] text-gray-11">{m.platform_invoice_void()}</span>
-									{:else}
-										<StatePill tone={invoice.status === 'paid' ? 'ok' : 'waiting'}>
-											{invoice.status === 'paid'
-												? m.platform_invoice_paid()
-												: m.platform_invoice_open()}
-										</StatePill>
-									{/if}
-									<span class="ml-auto tabular-nums" data-testid="invoice-total">
-										{minorMoney(invoice.total, invoice.currency)}
-									</span>
-								</summary>
-								<div class="mt-2 grid gap-1 text-sm">
-									{#each invoice.lines as line, index (index)}
-										<p class="flex gap-3">
-											<span class="min-w-0 flex-1 text-gray-11">{lineText(line)}</span>
-											<span class="tabular-nums">{lineMoney(line, invoice.currency)}</span>
-										</p>
-									{/each}
-									{#if lineTotal(invoice.lines) !== invoice.total}
-										<p class="text-xs text-gray-11">{m.platform_invoice_rounded()}</p>
-									{/if}
-									<p class="text-xs text-gray-11">
-										{m.platform_invoice_issued({ date: shortDate(invoice.issued_at) })}
-										{#if invoice.void_reason}<span class="ml-2">{invoice.void_reason}</span>{/if}
-									</p>
-								</div>
-							</details>
-						</li>
-					{/each}
-				</ul>
-				<p class="text-xs text-gray-11">{m.platform_invoice_payment_note()}</p>
+			<!-- A transfer that is due, with its proof (owners): two cards of their own. -->
+			{#if owner && due && due.purpose !== 'creation' && dueCheckout?.manual}
+				<ManualPay {workspaceId} checkout={dueCheckout} manual={dueCheckout.manual} />
 			{/if}
-		</section>
-	{/if}
-</div>
+
+			<!-- The platform's invoices (admins and owners) -->
+			{#if admin && plan.data?.enabled}
+				<Card title={m.platform_invoices()} flush>
+					{#if invoices.isPending}
+						<div class="p-5"><RowsSkeleton rows={2} columns={4} /></div>
+					{:else if invoices.isError}
+						<div class="p-5">
+							<QueryError error={invoices.error} retry={() => invoices.refetch()} />
+						</div>
+					{:else if (invoices.data ?? []).length === 0}
+						<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">
+							{m.platform_no_invoices()}
+						</p>
+					{:else}
+						<ul class="rows" data-testid="platform-invoice-list">
+							{#each invoices.data ?? [] as invoice (invoice.id)}
+								<li class="row">
+									<details class="group w-full py-3">
+										<summary class="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
+											<span class="font-mono text-[13px]">{invoice.number}</span>
+											<span class="text-gray-11">{invoice.month}</span>
+											{#if invoice.status === 'void'}
+												<span class="text-[13px] text-gray-11">{m.platform_invoice_void()}</span>
+											{:else}
+												<StatePill tone={invoice.status === 'paid' ? 'ok' : 'waiting'}>
+													{invoice.status === 'paid'
+														? m.platform_invoice_paid()
+														: m.platform_invoice_open()}
+												</StatePill>
+											{/if}
+											<span class="ml-auto tabular-nums" data-testid="invoice-total">
+												{minorMoney(invoice.total, invoice.currency)}
+											</span>
+										</summary>
+										<div class="mt-2 grid gap-1 text-sm">
+											{#each invoice.lines as line, index (index)}
+												<p class="flex gap-3">
+													<span class="min-w-0 flex-1 text-gray-11">{lineText(line)}</span>
+													<span class="tabular-nums">{lineMoney(line, invoice.currency)}</span>
+												</p>
+											{/each}
+											{#if lineTotal(invoice.lines) !== invoice.total}
+												<p class="text-xs text-gray-11">{m.platform_invoice_rounded()}</p>
+											{/if}
+											<p class="text-xs text-gray-11">
+												{m.platform_invoice_issued({ date: shortDate(invoice.issued_at) })}
+												{#if invoice.void_reason}<span class="ml-2">
+														{invoice.void_reason}
+													</span>{/if}
+											</p>
+										</div>
+									</details>
+								</li>
+							{/each}
+						</ul>
+						<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
+							{m.platform_invoice_payment_note()}
+						</p>
+					{/if}
+				</Card>
+			{/if}
+		</div>
+		<div class="grid min-w-0 gap-6">
+			<!-- What the plan allows: the tier's limits -->
+			{#if plan.data}
+				<Card title={m.platform_limits()}>
+					<div class="grid gap-6">
+						{#each limitsRows(plan.data.limits, includedSize) as group (group.title)}
+							<div>
+								<h3 class="mb-2 text-xs font-medium text-gray-11">{group.title}</h3>
+								<dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 text-sm">
+									{#each group.rows as row (row.label)}
+										<dt class="text-gray-11">{row.label}</dt>
+										<dd class="text-right tabular-nums">{row.value}</dd>
+									{/each}
+								</dl>
+							</div>
+						{/each}
+					</div>
+				</Card>
+			{/if}
+		</div>
+	</div>
+{:else}
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
+		<!-- Usage: the plan and this month's use of it, then the month by meter and by project. -->
+		{#if !usageShown}
+			<div class="grid gap-4" aria-busy="true">
+				<Skeleton class="h-44 rounded-lg" />
+				<Skeleton class="h-96 rounded-lg" />
+			</div>
+		{:else}
+			{#if plan.data?.enabled}
+				<PlanSummary
+					plan={plan.data}
+					usage={thisMonth.data}
+					resets={nextMonthStart}
+					href={to.workspacePlan(shell.workspace?.slug ?? '')}
+				/>
+			{/if}
+			<Card title={m.usage_by_meter()} note={monthNote} flush>
+				{#snippet actions()}
+					<Label for="platform-month" class="sr-only">{m.platform_month()}</Label>
+					<select
+						id="platform-month"
+						bind:value={month}
+						class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums"
+					>
+						{#each months as option (option)}
+							<option value={option}>{option}</option>
+						{/each}
+					</select>
+				{/snippet}
+				{#if usage.isPending}
+					<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
+				{:else if usage.isError}
+					<div class="p-5"><QueryError error={usage.error} retry={() => usage.refetch()} /></div>
+				{:else if usage.data}
+					{@const data = usage.data}
+					{@const priced = plan.data?.enabled === true}
+					<div class="overflow-x-auto">
+						<table class="data" data-testid="platform-meters">
+							<thead>
+								<tr>
+									<th>{m.platform_col_meter()}</th>
+									{#if priced}<th>{m.usage_of_included()}</th>{/if}
+									<th class="num">{m.platform_col_used()}</th>
+									{#if priced}
+										<th class="num">{m.platform_col_included()}</th>
+										<th class="num">{m.platform_col_charge()}</th>
+									{/if}
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.meters as row (row.meter)}
+									<tr>
+										<td>
+											<span class="block">{meterLabel(row.meter)}</span>
+											<span class="block font-mono text-xs text-gray-11">{row.meter}</span>
+										</td>
+										{#if priced}
+											<td class="w-56">
+												{#if row.included > 0}
+													<ShareBar share={row.quantity / row.included} />
+												{/if}
+											</td>
+										{/if}
+										<td class="num">{quantityText(row.unit, row.quantity)}</td>
+										{#if priced}
+											<td class="num text-gray-11">
+												{row.unit_price === null ? '—' : quantityText(row.unit, row.included)}
+											</td>
+											<td class="num">
+												{row.charge_idr > 0 ? money(row.charge_idr, 'IDR') : '—'}
+											</td>
+										{/if}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+
+					{#if priced}
+						<div
+							class="grid gap-1 border-t border-line px-5 py-4 text-sm"
+							data-testid="platform-lines"
+						>
+							{#each data.lines as line, index (index)}
+								<p class="flex gap-3">
+									<span class="min-w-0 flex-1">{lineText(line)}</span>
+									<span class="tabular-nums">{money(line.amount_idr ?? 0, 'IDR')}</span>
+								</p>
+							{:else}
+								<p class="text-gray-11">{m.platform_no_charges()}</p>
+							{/each}
+							<p class="mt-1 flex gap-3 border-t border-line pt-2 font-semibold">
+								<span class="min-w-0 flex-1">
+									{m.platform_above_included()}
+								</span>
+								<span class="tabular-nums">{money(data.total_idr, 'IDR')}</span>
+							</p>
+						</div>
+					{/if}
+				{/if}
+			</Card>
+
+			{#if usage.data && usage.data.projects.length > 0}
+				{@const data = usage.data}
+				{@const total = data.projects.reduce((sum, p) => sum + (p.quantities.compute ?? 0), 0)}
+				<Card title={m.platform_by_project()} note={data.month} flush>
+					<div class="overflow-x-auto">
+						<table class="data" data-testid="platform-projects">
+							<thead>
+								<tr>
+									<th>{m.field_project()}</th>
+									{#if total > 0}<th>{m.usage_share()}</th>{/if}
+									{#each projectMeters as meter (meter)}
+										<th class="num">{meterLabel(meter)}</th>
+									{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.projects as project (project.project_id)}
+									<tr>
+										<td>
+											<span class="flex min-w-0 items-center gap-3">
+												<Monogram
+													name={project.name}
+													seed={project.project_id}
+													class="size-8 rounded-lg text-[13px]"
+												/>
+												<span class="truncate font-medium">{project.name}</span>
+											</span>
+										</td>
+										{#if total > 0}
+											<td class="w-56">
+												<ShareBar share={(project.quantities.compute ?? 0) / total} />
+											</td>
+										{/if}
+										{#each projectMeters as meter (meter)}
+											{@const unit = data.meters.find((r) => r.meter === meter)?.unit ?? 'gib'}
+											<td class="num">
+												{project.quantities[meter]
+													? quantityText(unit, project.quantities[meter])
+													: '—'}
+											</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</Card>
+			{/if}
+		{/if}
+	</div>
+{/if}
 
 <ConfirmDialog
 	bind:open={confirmOpen}

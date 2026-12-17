@@ -6,6 +6,7 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -38,32 +39,46 @@
 	<RowsSkeleton rows={2} columns={3} />
 {:else if channels.isError}
 	<QueryError error={channels.error} retry={() => channels.refetch()} />
-{:else if list.length === 0}
-	<EmptyState icon="bell" title={m.alert_channels_empty()}>
-		{#snippet action()}
-			<Button onclick={() => (adding = true)}>{m.alert_channel_add()}</Button>
-		{/snippet}
-	</EmptyState>
 {:else}
-	<ul class="rows text-sm" data-testid="alert-channels">
-		{#each list as channel (channel.id)}
-			<li class="row flex-wrap gap-y-0.5 py-2">
-				<a
-					href={withQuery(here, { open: channel.id })}
-					data-row
-					data-sveltekit-reset="false"
-					aria-current={channel.id === openId ? 'true' : undefined}
-					class="min-w-0 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring sm:w-56"
-				>
-					{channel.name}
-				</a>
-				<span class="min-w-0 flex-1 truncate text-gray-11 max-sm:hidden">
-					{channelTarget(channel)}
-				</span>
-				<StatusBadge view={channelStatusView(channel)} class="ml-auto" />
-			</li>
-		{/each}
-	</ul>
+	<Card
+		title={m.alert_tab_channels()}
+		count={list.length > 0 ? String(list.length) : undefined}
+		flush
+		class="max-w-4xl"
+	>
+		{#if list.length === 0}
+			<div class="px-5 py-2">
+				<EmptyState icon="bell" title={m.alert_channels_empty()}>
+					{#snippet action()}
+						<Button onclick={() => (adding = true)}>{m.alert_channel_add()}</Button>
+					{/snippet}
+				</EmptyState>
+			</div>
+		{:else}
+			<ul class="rows text-sm" data-testid="alert-channels">
+				{#each list as channel (channel.id)}
+					<li class="row flex-wrap gap-x-6 gap-y-0.5 py-2">
+						<a
+							href={withQuery(here, { open: channel.id })}
+							data-row
+							data-sveltekit-reset="false"
+							aria-current={channel.id === openId ? 'true' : undefined}
+							class="min-w-0 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring sm:w-56"
+						>
+							{channel.name}
+						</a>
+						<span
+							class="min-w-0 flex-1 truncate text-gray-11 max-sm:hidden"
+							data-tooltip={channelTarget(channel)}
+						>
+							{channelTarget(channel)}
+						</span>
+						<StatusBadge view={channelStatusView(channel)} class="ml-auto" />
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card>
 {/if}
 
 {#if opened}

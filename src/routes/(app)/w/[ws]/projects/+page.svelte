@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -9,6 +10,7 @@
 	import ProjectTable from '#lib/features/projects/ProjectTable.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createInfiniteQuery } from '@tanstack/svelte-query';
 
@@ -46,7 +48,9 @@
 		]}
 	/>
 {:else}
-	<ProjectTable projects={list} workspace={ws.slug} />
+	<Card title={m.nav_projects()} count={formatNumber(list.length)} flush class="max-w-4xl">
+		<ProjectTable projects={list} workspace={ws.slug} />
+	</Card>
 	{#if projects.hasNextPage}
 		<div class="mt-3 flex justify-center">
 			<Button

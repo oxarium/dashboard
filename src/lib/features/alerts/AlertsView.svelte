@@ -6,6 +6,7 @@
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Project } from '#lib/api/types.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -75,36 +76,41 @@
 	<RowsSkeleton rows={4} columns={3} />
 {:else if alerts.isError}
 	<QueryError error={alerts.error} retry={() => alerts.refetch()} />
-{:else if list.length === 0}
-	<EmptyState icon="bell" title={m.alert_empty()} />
 {:else}
-	<ul class="rows text-sm" data-testid="alerts">
-		{#each list as alert (alert.id)}
-			{@const project = projectOf(alert)}
-			<li class="row flex-wrap gap-y-0.5 py-2">
-				{#if alert.status === 'firing'}
-					<span class="hang dot text-red" aria-hidden="true"></span>
-					<span class="sr-only">{m.alert_firing()}</span>
-				{/if}
-				<a
-					href={withQuery(here, { open: alert.id })}
-					data-row
-					data-sveltekit-reset="false"
-					aria-current={alert.id === openId ? 'true' : undefined}
-					class={cn(
-						'min-w-0 flex-1 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring max-sm:basis-full sm:truncate',
-						alert.status === 'firing' ? 'font-medium' : 'text-gray-11'
-					)}
-				>
-					{alert.summary}
-				</a>
-				{#if project}
-					<span class="truncate text-gray-11 sm:w-36">{project.name}</span>
-				{/if}
-				<RelativeTime iso={alert.started_at} class="ml-auto text-gray-11 sm:w-24 sm:text-right" />
-			</li>
-		{/each}
-	</ul>
+	<Card title={m.alert_tab_fired()} flush class="max-w-4xl">
+		{#if list.length === 0}
+			<div class="px-5 py-2"><EmptyState icon="bell" title={m.alert_empty()} /></div>
+		{:else}
+			<ul class="rows text-sm" data-testid="alerts">
+				{#each list as alert (alert.id)}
+					{@const project = projectOf(alert)}
+					<li class="row flex-wrap gap-x-6 gap-y-0.5 py-2">
+						<a
+							href={withQuery(here, { open: alert.id })}
+							data-row
+							data-sveltekit-reset="false"
+							data-tooltip={alert.summary}
+							aria-current={alert.id === openId ? 'true' : undefined}
+							class={cn(
+								'min-w-0 flex-1 rounded-sm outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring max-sm:basis-full sm:truncate',
+								alert.status === 'firing' ? 'font-medium' : 'text-gray-11'
+							)}
+						>
+							{alert.summary}
+						</a>
+						<StatusBadge view={alertStatusView(alert)} class="sm:w-24" />
+						{#if project}
+							<span class="truncate text-gray-11 sm:w-36">{project.name}</span>
+						{/if}
+						<RelativeTime
+							iso={alert.started_at}
+							class="ml-auto text-gray-11 sm:ml-0 sm:w-24 sm:text-right"
+						/>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card>
 	{#if alerts.hasNextPage}
 		<div class="mt-3">
 			<Button

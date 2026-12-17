@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BillingError from '#lib/features/billing/BillingError.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
@@ -10,6 +11,7 @@
 	import SignInFirst from '#lib/features/billing/SignInFirst.svelte';
 	import { workspaceAuthQuery } from '#lib/features/enduser/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { change, compactMoney, formatNumber, money } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -52,24 +54,25 @@
 {:else}
 	<PageHeader title={m.nav_payments()} />
 	{#key ws.id}
-		<div class="grid gap-8">
-			<section class="grid gap-4" aria-labelledby="billing-revenue">
-				<h2 id="billing-revenue" class="text-sm font-medium">{m.billing_ws_revenue()}</h2>
+		<div class="grid gap-6">
+			<Card title={m.billing_ws_revenue()} flush>
 				{#if off}
-					<SignInFirst />
+					<div class="p-5"><SignInFirst /></div>
 				{:else if auth.isError}
-					<BillingError error={auth.error} retry={() => auth.refetch()} />
+					<div class="p-5"><BillingError error={auth.error} retry={() => auth.refetch()} /></div>
 				{:else if summary.isPending}
-					<div class="grid gap-4" aria-busy="true">
+					<div class="grid gap-4 p-5" aria-busy="true">
 						<Skeleton class="h-20 max-w-sm rounded-xl" />
 						<Skeleton class="h-40 rounded-xl" />
 					</div>
 				{:else if summary.isError}
-					<BillingError error={summary.error} retry={() => summary.refetch()} />
+					<div class="p-5">
+						<BillingError error={summary.error} retry={() => summary.refetch()} />
+					</div>
 				{:else if projects.length === 0}
-					<EmptyState icon="credit-card" title={m.billing_ws_empty()} />
+					<div class="p-5"><EmptyState icon="credit-card" title={m.billing_ws_empty()} /></div>
 				{:else}
-					<dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					<dl class="grid gap-x-10 gap-y-4 border-b border-line p-5 sm:grid-cols-2 lg:grid-cols-3">
 						{#each summary.data.by_currency as total (total.currency)}
 							{@const delta = change(total.revenue.last_30d, total.revenue.previous_30d)}
 							{@const up = total.revenue.last_30d >= total.revenue.previous_30d}
@@ -102,7 +105,7 @@
 						{/each}
 					</dl>
 					<div>
-						<Table.Root>
+						<Table.Root class={IN_CARD}>
 							<Table.Header>
 								<Table.Row class="hover:bg-transparent">
 									<Table.Head>{m.ledger_project()}</Table.Head>
@@ -160,15 +163,9 @@
 						</Table.Root>
 					</div>
 				{/if}
-			</section>
+			</Card>
 
-			<section class="grid gap-4" aria-labelledby="billing-defaults">
-				<div class="grid gap-1">
-					<h2 id="billing-defaults" class="text-sm font-medium">{m.billing_ws_providers()}</h2>
-					<p class="text-sm text-gray-11">{m.billing_ws_providers_note()}</p>
-				</div>
-				<ConnectionView owner={{ kind: 'workspace', id: ws.id, name: ws.name }} />
-			</section>
+			<ConnectionView owner={{ kind: 'workspace', id: ws.id, name: ws.name }} />
 		</div>
 	{/key}
 {/if}

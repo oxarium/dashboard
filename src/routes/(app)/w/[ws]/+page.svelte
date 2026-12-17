@@ -362,7 +362,7 @@
 {/if}
 {#if suspended}
 	<div
-		class="notice mb-6 flex flex-wrap items-center gap-3 text-sm"
+		class="mb-6 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-warning-subtle px-5 py-2 text-sm shadow-(--elev-sm)"
 		role="status"
 		data-testid="workspace-suspended"
 	>
@@ -469,14 +469,11 @@
 			<div class="grid min-w-0 gap-6">
 				<!-- What waits for this person comes before the plan; nothing shows when nothing waits. -->
 				{#if admin && shell.has('approvals') && (approvals.isPending || (waiting ?? []).length > 0)}
-					<div class="card px-5 py-4">
-						<WaitingList
-							approvals={approvals.isPending ? undefined : (waiting ?? [])}
-							href={to.approvals(ws.slug)}
-							headingId="overview-waiting"
-							project
-						/>
-					</div>
+					<WaitingList
+						approvals={approvals.isPending ? undefined : (waiting ?? [])}
+						href={to.approvals(ws.slug)}
+						project
+					/>
 				{/if}
 				{#if planned}
 					<PlanUsagePanel

@@ -2,6 +2,7 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { page } from '$app/state';
 	import { queryClient } from '#lib/api/query-client.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import DatabaseFrame from '#lib/features/databases/DatabaseFrame.svelte';
@@ -53,17 +54,19 @@
 	}}
 >
 	{#snippet empty()}
-		<EmptyState
-			icon="database"
-			title={m.wsdb_empty()}
-			{...gate.allowed ? {} : { note: gate.reason }}
-		>
-			{#snippet action()}
-				{#if gate.allowed}
-					<Button onclick={create} disabled={creating}>{m.wsdb_create()}</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
+		<Card title={m.wsdb_title()} class="max-w-2xl">
+			<EmptyState
+				icon="database"
+				title={m.wsdb_empty()}
+				{...gate.allowed ? {} : { note: gate.reason }}
+			>
+				{#snippet action()}
+					{#if gate.allowed}
+						<Button onclick={create} disabled={creating}>{m.wsdb_create()}</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		</Card>
 	{/snippet}
 	<DatabaseTab tab={page.params.tab} />
 </DatabaseFrame>

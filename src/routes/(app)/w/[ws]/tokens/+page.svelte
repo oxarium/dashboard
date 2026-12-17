@@ -4,6 +4,7 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { ApiToken } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -15,6 +16,8 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { PUBLIC_API_URL } from '$app/env/public';
 	import ApiAddress from '#lib/features/tokens/ApiAddress.svelte';
 	import { revokeToken, tokensQuery } from '#lib/features/tokens/api.js';
@@ -97,14 +100,16 @@
 		<ApiAddress />
 	</div>
 {:else}
-	{#if (tokens.data ?? []).some((token) => !token.expires_at)}
-		<p class="relative mb-4 max-w-3xl text-sm">
-			<span class="hang top-2.5 dot text-amber" aria-hidden="true"></span>
-			{m.tokens_no_expiry_note()}
-		</p>
-	{/if}
-	<div>
-		<Table.Root>
+	<Card title={m.nav_tokens()} count={formatNumber((tokens.data ?? []).length)} flush>
+		{#if (tokens.data ?? []).some((token) => !token.expires_at)}
+			<div
+				class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm"
+				role="status"
+			>
+				{m.tokens_no_expiry_note()}
+			</div>
+		{/if}
+		<Table.Root class={IN_CARD}>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
@@ -124,6 +129,9 @@
 								<span class="flex items-center gap-3 text-sm text-gray-11">
 									<span class="font-mono text-[13px]">{token.prefix}…</span>
 									<ActorLabel actor={token.created_by} />
+									{#if !token.expires_at}
+										<span class="text-warning-text sm:hidden">{m.tokens_no_expiry()}</span>
+									{/if}
 								</span>
 							</div>
 						</Table.Cell>
@@ -166,7 +174,7 @@
 				{/each}
 			</Table.Body>
 		</Table.Root>
-	</div>
+	</Card>
 {/if}
 
 {#if sheetWanted}

@@ -2,6 +2,7 @@
 	import type { AuditFilters } from '#lib/api/keys.js';
 	import type { Project } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -126,87 +127,101 @@
 	{/if}
 </div>
 
-{#if events.isPending}
-	<RowsSkeleton rows={10} columns={4} />
-{:else if events.isError && list.length === 0}
+{#if events.isError && list.length === 0}
 	<QueryError error={events.error} retry={() => events.refetch()} />
-{:else if list.length === 0}
-	<EmptyState icon="scroll-text" title={filtered ? m.audit_empty_filtered() : m.audit_empty()} />
 {:else}
-	<div aria-busy={events.isPlaceholderData}>
-		<div class="hidden h-9 items-center gap-4 border-b text-[13px] text-gray-11 md:flex">
-			<span class="w-32 shrink-0">{m.audit_col_time()}</span>
-			<span class="w-44 shrink-0">{m.audit_col_actor()}</span>
-			<span class="flex-1">{m.audit_col_action()}</span>
-			{#if workspace}
-				<span class="w-40 shrink-0 text-right">{m.audit_col_project()}</span>
-			{/if}
-		</div>
-		<VirtualList
-			items={list}
-			rowHeight={44}
-			key={(event) => event.id}
-			label={m.nav_audit()}
-			onend={loadMore}
-			class="h-[min(70dvh,calc(100dvh-16rem))]"
-		>
-			{#snippet row(event)}
-				{@const detail = auditDetail(event)}
-				{@const reason = auditReason(event)}
-				{@const agent = auditAgent(event)}
-				<div class="flex h-full items-center gap-4 border-b text-[13px]">
-					<span class="w-20 shrink-0 text-gray-11 md:w-32">
-						<RelativeTime iso={event.occurred_at} />
-					</span>
-					<span class="hidden w-44 shrink-0 md:block"><ActorLabel actor={event.actor} /></span>
-					<span class="flex min-w-0 flex-1 items-baseline gap-2">
-						<span class="shrink-0">{actionLabel(event.action)}</span>
-						{#if event.resource?.name}
-							<span class="truncate font-mono text-[12.5px] text-gray-11">
-								{event.resource.name}
-							</span>
-						{/if}
-						{#if detail}
-							<span class="hidden shrink-0 text-gray-11 lg:inline">{detail}</span>
-						{/if}
-						{#if reason}
-							<!-- Truncated; the full text shows on hover or keyboard focus (TooltipLayer). -->
-							<button
-								type="button"
-								class="hidden min-w-0 cursor-default truncate rounded-sm text-left text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline"
-								data-tooltip={reason}
-							>
-								<span class="sr-only">{m.change_reason()}:</span>“{reason}”
-							</button>
-						{/if}
-						{#if agent}
-							<!-- What the caller says about itself; the prompt, when given, on hover or focus. -->
-							<button
-								type="button"
-								class="hidden min-w-0 shrink-0 cursor-default truncate rounded-sm text-left text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline"
-								data-tooltip={agent.prompt
-									? `${m.audit_prompt()} (${m.audit_self_reported()}): ${agent.prompt}`
-									: undefined}
-							>
-								{m.audit_agent()}
-								{agent.name ?? ''} ({m.audit_self_reported()})
-							</button>
-						{/if}
-					</span>
+	<Card title={m.audit_events_card()} flush>
+		{#if events.isPending}
+			<div class="px-5"><RowsSkeleton rows={10} columns={4} /></div>
+		{:else if list.length === 0}
+			<div class="px-5">
+				<EmptyState
+					icon="scroll-text"
+					title={filtered ? m.audit_empty_filtered() : m.audit_empty()}
+				/>
+			</div>
+		{:else}
+			<div aria-busy={events.isPlaceholderData}>
+				<div
+					class="hidden h-10 items-center gap-4 border-b border-line bg-gray-2 px-5 text-[13px] font-medium text-gray-11 md:flex"
+				>
+					<span class="w-32 shrink-0">{m.audit_col_time()}</span>
+					<span class="w-44 shrink-0">{m.audit_col_actor()}</span>
+					<span class="flex-1">{m.audit_col_action()}</span>
 					{#if workspace}
-						<span class="hidden w-40 shrink-0 truncate text-right text-gray-11 md:block">
-							{event.project_id ? (projectNames.get(event.project_id) ?? '') : ''}
-						</span>
+						<span class="w-40 shrink-0 text-right">{m.audit_col_project()}</span>
 					{/if}
 				</div>
-			{/snippet}
-			{#snippet footer()}
-				{#if events.isFetchingNextPage}
-					<p class="py-3 text-center text-sm text-gray-11">{m.state_loading()}</p>
-				{:else if events.isError}
-					<div class="py-3"><QueryError error={events.error} retry={loadMore} /></div>
-				{/if}
-			{/snippet}
-		</VirtualList>
-	</div>
+				<VirtualList
+					items={list}
+					rowHeight={44}
+					key={(event) => event.id}
+					label={m.nav_audit()}
+					onend={loadMore}
+					class="h-[min(70dvh,calc(100dvh-16rem))]"
+				>
+					{#snippet row(event)}
+						{@const detail = auditDetail(event)}
+						{@const reason = auditReason(event)}
+						{@const agent = auditAgent(event)}
+						<div class="flex h-full items-center gap-4 border-b border-line px-5 text-[13px]">
+							<span class="w-20 shrink-0 text-gray-11 md:w-32">
+								<RelativeTime iso={event.occurred_at} />
+							</span>
+							<span class="hidden w-44 shrink-0 md:block"><ActorLabel actor={event.actor} /></span>
+							<span class="flex min-w-0 flex-1 items-baseline gap-2">
+								<span class="shrink-0">{actionLabel(event.action)}</span>
+								{#if event.resource?.name}
+									<span
+										class="truncate font-mono text-[12.5px] text-gray-11"
+										data-tooltip={event.resource.name}
+									>
+										{event.resource.name}
+									</span>
+								{/if}
+								{#if detail}
+									<span class="hidden shrink-0 text-gray-11 lg:inline">{detail}</span>
+								{/if}
+								{#if reason}
+									<!-- Truncated; the full text shows on hover or keyboard focus (TooltipLayer). -->
+									<button
+										type="button"
+										class="hidden min-w-0 cursor-default truncate rounded-sm text-left text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline"
+										data-tooltip={reason}
+									>
+										<span class="sr-only">{m.change_reason()}:</span>“{reason}”
+									</button>
+								{/if}
+								{#if agent}
+									<!-- What the caller says about itself; the prompt, when given, on hover or focus. -->
+									<button
+										type="button"
+										class="hidden min-w-0 shrink-0 cursor-default truncate rounded-sm text-left text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline"
+										data-tooltip={agent.prompt
+											? `${m.audit_prompt()} (${m.audit_self_reported()}): ${agent.prompt}`
+											: undefined}
+									>
+										{m.audit_agent()}
+										{agent.name ?? ''} ({m.audit_self_reported()})
+									</button>
+								{/if}
+							</span>
+							{#if workspace}
+								<span class="hidden w-40 shrink-0 truncate text-right text-gray-11 md:block">
+									{event.project_id ? (projectNames.get(event.project_id) ?? '') : ''}
+								</span>
+							{/if}
+						</div>
+					{/snippet}
+					{#snippet footer()}
+						{#if events.isFetchingNextPage}
+							<p class="py-3 text-center text-sm text-gray-11">{m.state_loading()}</p>
+						{:else if events.isError}
+							<div class="px-5 py-3"><QueryError error={events.error} retry={loadMore} /></div>
+						{/if}
+					{/snippet}
+				</VirtualList>
+			</div>
+		{/if}
+	</Card>
 {/if}

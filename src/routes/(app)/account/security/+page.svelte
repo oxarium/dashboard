@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PasswordInput from '#lib/components/common/PasswordInput.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -63,10 +64,9 @@
 <PageHeader title={m.nav_security()} />
 
 {#snippet passwordSection()}
-	<section aria-labelledby="password-heading">
+	<Card title={m.password_title()}>
 		<form bind:this={formEl} onsubmit={submit} novalidate>
-			<div class="grid gap-4 py-5">
-				<h2 id="password-heading" class="text-sm font-medium">{m.password_title()}</h2>
+			<div class="grid gap-4">
 				<!-- Lets password managers attach the new password to the right account. -->
 				<input
 					type="email"
@@ -105,19 +105,18 @@
 					{/snippet}
 				</Field>
 			</div>
-			<div class="pt-4">
+			<div class="flex justify-end pt-4">
 				<Button type="submit" disabled={form.pending}>
 					{form.pending ? m.state_saving() : m.password_submit()}
 				</Button>
 			</div>
 		</form>
-	</section>
+	</Card>
 {/snippet}
 
 {#snippet mfaSection()}
-	<section aria-labelledby="mfa-heading">
-		<div class="mb-4 flex flex-wrap items-center gap-3">
-			<h2 id="mfa-heading" class="text-sm font-medium">{m.mfa_title()}</h2>
+	<Card title={m.mfa_title()}>
+		{#snippet actions()}
 			{#if shell.account.mfa_enabled}
 				<span class="flex items-center gap-1.5 text-sm">
 					<span class="dot text-moss" aria-hidden="true"></span>{m.mfa_on()}
@@ -127,7 +126,7 @@
 					<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>{m.mfa_off()}
 				</span>
 			{/if}
-		</div>
+		{/snippet}
 		{#if shell.account.mfa_enabled}
 			<Button variant="destructive" onclick={() => (disabling = true)}>{m.mfa_disable()}</Button>
 		{:else}
@@ -136,11 +135,11 @@
 			{/if}
 			<TotpSetup autostart={required} onenabled={enabled} />
 		{/if}
-	</section>
+	</Card>
 	<DisableTotpDialog bind:open={disabling} />
 {/snippet}
 
-<div class="grid max-w-2xl gap-8">
+<div class="grid max-w-2xl gap-6">
 	{#if required}
 		{@render mfaSection()}
 		{@render passwordSection()}

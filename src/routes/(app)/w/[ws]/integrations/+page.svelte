@@ -35,19 +35,23 @@
 			{/if}
 		{/snippet}
 		{#if installations.isPending}
-			<div class="p-4"><RowsSkeleton rows={2} columns={2} /></div>
+			<div class="p-5"><RowsSkeleton rows={2} columns={2} /></div>
 		{:else if installations.isError}
-			<div class="p-4">
+			<div class="p-5">
 				<QueryError error={installations.error} retry={() => installations.refetch()} />
 			</div>
 		{:else if !installations.data.configured}
-			<p class="p-4 text-sm text-gray-11">{m.error_github_not_configured()}</p>
+			<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">
+				{m.error_github_not_configured()}
+			</p>
 		{:else if installations.data.data.length === 0}
-			<p class="p-4 text-sm text-gray-11">{m.integrations_github_none()}</p>
+			<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">
+				{m.integrations_github_none()}
+			</p>
 		{:else}
-			<ul class="divide-y divide-line" data-testid="github-accounts">
+			<ul class="rows" data-testid="github-accounts">
 				{#each installations.data.data as account (account.installation_id)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+					<li class="row flex-wrap gap-x-3 gap-y-1 py-3">
 						<span class="grid min-w-0 flex-1 gap-0.5">
 							<span class="truncate font-medium">{account.account_login}</span>
 							<span class="text-[13px] text-gray-11">
