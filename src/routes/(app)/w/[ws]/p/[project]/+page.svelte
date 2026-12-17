@@ -461,7 +461,8 @@
 {/snippet}
 
 {#snippet domainsCard()}
-	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0}
+	<!-- Only where this server serves domains: elsewhere the list is not there to ask (501). -->
+	{#if env && shell.has('compute') && shell.has('domains') && (compute?.services ?? 0) > 0}
 		<Domains
 			environmentId={env.id}
 			domains={to.compute(ws.slug, project.id, env.name, 'domains')}
