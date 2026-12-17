@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { TableInfo } from '#lib/api/types.js';
@@ -104,8 +105,8 @@
 </script>
 
 <div class="flex min-h-96 min-w-0 flex-1 flex-col lg:min-h-0">
-	<div class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b py-1 pr-2 pl-3">
-		<h2 class="min-w-0 truncate font-mono text-[13px] font-medium" title="{schema}.{table.name}">
+	<div class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 pr-3 pl-5">
+		<h2 class="min-w-0 truncate font-mono text-[15px] font-semibold" title="{schema}.{table.name}">
 			{schema}.{table.name}
 		</h2>
 		<span class="text-xs text-gray-11">{KIND[table.kind]()}</span>
@@ -129,7 +130,7 @@
 	</div>
 
 	<details class="border-b text-[13px]">
-		<summary class="cursor-pointer px-3 py-1.5 text-gray-11 select-none hover:text-foreground">
+		<summary class="cursor-pointer px-5 py-2.5 text-gray-11 select-none hover:text-foreground">
 			{m.db_columns()}
 			{table.columns.length}
 		</summary>
@@ -139,7 +140,7 @@
 			tabindex="0"
 		>
 			{#each table.columns as column (column.name)}
-				<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5">
+				<li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-2">
 					<span class="font-mono text-[13px] break-all">{column.name}</span>
 					<span class="font-mono text-xs text-gray-11">{column.type}</span>
 					{#if column.primary_key}
@@ -159,7 +160,7 @@
 	</details>
 
 	{#if !readGate.allowed}
-		<p class="p-4 text-sm text-gray-11">{readGate.reason}</p>
+		<p class="px-5 py-4 text-sm text-gray-11">{readGate.reason}</p>
 	{:else if rows.isError && !result}
 		<div class="p-4"><SqlError error={rows.error} {sql} /></div>
 	{:else if !result}
@@ -169,7 +170,9 @@
 	{:else}
 		{#if rows.isError}<div class="border-b p-4"><SqlError error={rows.error} {sql} /></div>{/if}
 		{#if shown.length === 0}
-			<p class="flex-1 p-4 text-sm text-gray-11">{m.db_rows_none()}</p>
+			<div class="grid flex-1 place-items-center p-8">
+				<EmptyState icon="database" title={m.db_rows_none()} />
+			</div>
 		{:else}
 			<DataGrid
 				columns={result.columns}
@@ -184,7 +187,7 @@
 				class="min-h-0 flex-1 {rows.isPlaceholderData ? 'opacity-70' : ''}"
 			/>
 		{/if}
-		<div class="flex h-10 shrink-0 items-center gap-2 border-t pr-2 pl-3 text-[13px]">
+		<div class="flex h-11 shrink-0 items-center gap-2 border-t pr-3 pl-5 text-[13px]">
 			<span class="text-gray-11 tabular-nums" aria-live="polite">
 				{#if shown.length > 0}
 					{m.db_rows_range({

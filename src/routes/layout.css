@@ -578,8 +578,25 @@
 	}
 	/* A full-screen tool (logs, a table, the SQL editor) is a sheet of its own: its rows are read
 	   on the card's surface, never on the paper. */
+	/* The tool is one card: inset from the panel's edges, with the card's border, corners and
+	   surface. Inside it the edge is the card's own padding, so the tool's rows line up with any
+	   card's. */
 	.page > .fill {
+		--edge: 1.25rem;
+		margin: 1.5rem var(--page-edge) 1.5rem;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
 		background-color: var(--sheet);
+		box-shadow: var(--elev-sm);
+	}
+	/* A tool made of several cards (the SQL console) draws them itself, on the paper. */
+	.page > .fill.cards {
+		overflow: visible;
+		border: 0;
+		border-radius: 0;
+		background-color: transparent;
+		box-shadow: none;
 	}
 	/* The page's name, set large in the display face, with its action on the right. */
 	.page > .headline {
@@ -599,13 +616,12 @@
 			line-height: 3rem;
 		}
 	}
-	/* A page that fills the screen (an editor, a table) keeps its name small: the room is the
-	   data's. */
-	.page:has(> .fill) > .headline {
-		padding: 0.75rem var(--edge) 0.5rem;
-		& .page-title {
-			font-size: 1.5rem;
-			line-height: 2rem;
+	/* A page that fills the screen (an editor, a table) keeps the same head as any page: the
+	   name, then its sections with room between (the tab row pulls up into this padding). */
+	.page:has(> .fill) {
+		--page-edge: var(--edge);
+		> .headline {
+			padding: 1rem var(--edge) 2rem;
 		}
 	}
 	/* An area's sections, under its name; the row stays on screen while the page scrolls. */

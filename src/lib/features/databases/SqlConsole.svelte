@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { ApiError } from '#lib/api/errors.js';
 	import type { QueryResult } from '#lib/api/types.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -121,17 +122,23 @@
 	}
 </script>
 
-<div class="fill lg:flex-row">
+<!-- Three cards: what was run, the query, and what it returned. -->
+<div class="fill cards gap-6 lg:flex-row">
 	{#if !readGate.allowed}
-		<p class="p-4 text-sm text-gray-11">{readGate.reason}</p>
+		<p
+			class="rounded-lg border border-line bg-sheet px-5 py-4 text-sm text-gray-11 shadow-(--elev-sm)"
+		>
+			{readGate.reason}
+		</p>
 	{:else}
 		<section
 			aria-labelledby="sql-history"
-			class="flex shrink-0 flex-col max-lg:order-last max-lg:max-h-60 max-lg:border-t lg:w-60 lg:border-r"
+			data-card
+			class="flex shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-sheet shadow-(--elev-sm) max-lg:order-last max-lg:max-h-72 lg:w-64"
 		>
-			<div class="flex h-10 shrink-0 items-center gap-2 border-b pr-1 pl-4">
-				<h2 id="sql-history" class="text-[13px] font-medium">{m.sql_history()}</h2>
-				<span class="text-xs text-gray-11 tabular-nums">{history.length}</span>
+			<div class="flex min-h-12 shrink-0 items-center gap-2 border-b border-line pr-3 pl-5">
+				<h2 id="sql-history" class="text-[15px] font-semibold">{m.sql_history()}</h2>
+				<span class="text-gray-11 tabular-nums">{history.length}</span>
 				{#if history.length > 0}
 					<Button
 						variant="ghost"
@@ -144,9 +151,9 @@
 				{/if}
 			</div>
 			{#if history.length === 0}
-				<p class="px-4 py-3 text-[13px] text-gray-11">{m.sql_history_empty()}</p>
+				<p class="px-5 py-4 text-[13px] text-gray-11">{m.sql_history_empty()}</p>
 			{:else}
-				<ul class="min-h-0 flex-1 overflow-y-auto p-2">
+				<ul class="min-h-0 flex-1 overflow-y-auto p-3">
 					{#each history as entry (entry.id)}
 						<li>
 							<button
@@ -178,115 +185,139 @@
 			{/if}
 		</section>
 
-		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-			<div class="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b py-1 pr-2 pl-4">
-				<label
-					class={cn(
-						'flex items-center gap-2 text-[13px]',
-						writeGate.allowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-					)}
-					data-tooltip={writeGate.reason}
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-6">
+			<section
+				data-card
+				aria-labelledby="sql-query"
+				class="flex shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-sheet shadow-(--elev-sm)"
+			>
+				<div
+					class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-2 pr-3 pl-5"
 				>
-					<button
-						type="button"
-						role="switch"
-						aria-checked={write}
-						aria-label={writeGate.allowed
-							? m.sql_write_mode()
-							: `${m.sql_write_mode()}. ${writeGate.reason}`}
-						aria-disabled={!writeGate.allowed}
+					<h2 id="sql-query" class="mr-2 text-[15px] font-semibold">{m.sql_query()}</h2>
+					<label
 						class={cn(
-							'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-							write ? 'border-warning-text bg-warning-text' : 'border-line-strong bg-gray-4'
+							'flex items-center gap-2 text-[13px]',
+							writeGate.allowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
 						)}
-						onclick={() => writeGate.allowed && toggleWrite()}
+						data-tooltip={writeGate.reason}
 					>
-						<span
+						<button
+							type="button"
+							role="switch"
+							aria-checked={write}
+							aria-label={writeGate.allowed
+								? m.sql_write_mode()
+								: `${m.sql_write_mode()}. ${writeGate.reason}`}
+							aria-disabled={!writeGate.allowed}
 							class={cn(
-								'inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform',
-								write ? 'translate-x-4' : 'translate-x-0.5'
+								'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+								write ? 'border-warning-text bg-warning-text' : 'border-line-strong bg-gray-4'
 							)}
-						></span>
-					</button>
-					<span aria-hidden="true">{m.sql_write_mode()}</span>
-				</label>
-				<label class="flex items-center gap-2 text-[13px] text-gray-11">
-					{m.sql_row_limit()}
-					<select
-						onchange={(event) => (limit = Number(event.currentTarget.value) as typeof limit)}
-						class="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] text-foreground tabular-nums"
-					>
-						{#each LIMITS as option (option)}
-							<option value={option} selected={option === limit}>{formatNumber(option)}</option>
-						{/each}
-					</select>
-				</label>
-				<span class="ml-auto hidden text-xs text-gray-11 sm:inline">
-					<Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
-					<Kbd>Enter</Kbd>
-				</span>
-				<Button size="sm" class="max-sm:ml-auto" onclick={run} disabled={running || !sql.trim()}>
-					<PlayIcon aria-hidden="true" />
-					{running ? m.sql_running() : m.sql_run()}
-				</Button>
-			</div>
+							onclick={() => writeGate.allowed && toggleWrite()}
+						>
+							<span
+								class={cn(
+									'inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform',
+									write ? 'translate-x-4' : 'translate-x-0.5'
+								)}
+							></span>
+						</button>
+						<span aria-hidden="true">{m.sql_write_mode()}</span>
+					</label>
+					<label class="flex items-center gap-2 text-[13px] text-gray-11">
+						{m.sql_row_limit()}
+						<select
+							onchange={(event) => (limit = Number(event.currentTarget.value) as typeof limit)}
+							class="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] text-foreground tabular-nums"
+						>
+							{#each LIMITS as option (option)}
+								<option value={option} selected={option === limit}>{formatNumber(option)}</option>
+							{/each}
+						</select>
+					</label>
+					<span class="ml-auto hidden text-xs text-gray-11 sm:inline">
+						<Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
+						<Kbd>Enter</Kbd>
+					</span>
+					<Button size="sm" class="max-sm:ml-auto" onclick={run} disabled={running || !sql.trim()}>
+						<PlayIcon aria-hidden="true" />
+						{running ? m.sql_running() : m.sql_run()}
+					</Button>
+				</div>
 
-			{#if write}
-				<p
-					class="flex items-center gap-2 border-b border-warning-line bg-warning-subtle px-4 py-2 text-[13px] text-warning-text"
-					role="status"
-				>
-					<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
-					{m.sql_write_banner({ env: database.label })}
-				</p>
-			{/if}
-
-			<SqlEditor
-				flat
-				bind:value={sql}
-				bind:element={editor}
-				{errorAt}
-				onrun={run}
-				describedby={error ? 'sql-error-region' : undefined}
-			/>
-
-			<div id="sql-error-region" class="border-t" aria-live="polite">
-				{#if error}
-					<div class="p-4"><SqlError {error} sql={ran?.sql} /></div>
-				{:else if result}
+				{#if write}
 					<p
-						class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1 text-[13px] text-gray-11"
-						data-testid="sql-summary"
+						class="flex items-center gap-2 border-b border-warning-line bg-warning-subtle px-4 py-2 text-[13px] text-warning-text"
+						role="status"
 					>
-						<span class="font-mono text-[12.5px] text-foreground">{result.command_tag}</span>
-						<span class="tabular-nums">
-							{m.sql_rows({ count: formatNumber(result.row_count) })}
-						</span>
-						<span class="tabular-nums">
-							{m.sql_duration({ ms: formatNumber(result.duration_ms) })}
-						</span>
-						{#if result.truncated}
-							<span class="flex items-center gap-1.5 text-warning-text">
-								<TriangleAlertIcon class="size-3.5 shrink-0" aria-hidden="true" />
-								{m.sql_truncated({ count: formatNumber(result.rows.length) })}
-							</span>
-						{/if}
+						<TriangleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
+						{m.sql_write_banner({ env: database.label })}
 					</p>
 				{/if}
-			</div>
 
-			{#if result && !error}
-				{#if result.columns.length === 0 || result.rows.length === 0}
-					<p class="border-t px-4 py-3 text-[13px] text-gray-11">{m.sql_no_rows()}</p>
-				{:else}
-					<DataGrid
-						columns={result.columns}
-						rows={result.rows}
-						label={m.grid_label()}
-						class="min-h-64 flex-1 border-t"
-					/>
+				<SqlEditor
+					flat
+					bind:value={sql}
+					bind:element={editor}
+					{errorAt}
+					onrun={run}
+					describedby={error ? 'sql-error-region' : undefined}
+				/>
+			</section>
+
+			<section
+				data-card
+				aria-labelledby="sql-results"
+				class="flex min-h-64 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-sheet shadow-(--elev-sm)"
+			>
+				<div class="flex min-h-12 flex-wrap items-center gap-x-3 border-b border-line pr-3 pl-5">
+					<h2 id="sql-results" class="text-[15px] font-semibold">{m.sql_results()}</h2>
+				</div>
+				<div id="sql-error-region" aria-live="polite">
+					{#if error}
+						<div class="p-5"><SqlError {error} sql={ran?.sql} /></div>
+					{:else if result}
+						<p
+							class="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-5 py-2 text-[13px] text-gray-11"
+							data-testid="sql-summary"
+						>
+							<span class="font-mono text-[12.5px] text-foreground">{result.command_tag}</span>
+							<span class="tabular-nums">
+								{m.sql_rows({ count: formatNumber(result.row_count) })}
+							</span>
+							<span class="tabular-nums">
+								{m.sql_duration({ ms: formatNumber(result.duration_ms) })}
+							</span>
+							{#if result.truncated}
+								<span class="flex items-center gap-1.5 text-warning-text">
+									<TriangleAlertIcon class="size-3.5 shrink-0" aria-hidden="true" />
+									{m.sql_truncated({ count: formatNumber(result.rows.length) })}
+								</span>
+							{/if}
+						</p>
+					{/if}
+				</div>
+
+				{#if result && !error}
+					{#if result.columns.length === 0 || result.rows.length === 0}
+						<div class="grid flex-1 place-items-center p-8">
+							<EmptyState icon="database" title={m.sql_no_rows()} />
+						</div>
+					{:else}
+						<DataGrid
+							columns={result.columns}
+							rows={result.rows}
+							label={m.grid_label()}
+							class="min-h-64 flex-1"
+						/>
+					{/if}
+				{:else if !error}
+					<div class="grid flex-1 place-items-center p-8">
+						<EmptyState icon="database" title={m.sql_results_empty()} />
+					</div>
 				{/if}
-			{/if}
+			</section>
 		</div>
 	{/if}
 </div>

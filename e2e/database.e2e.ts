@@ -114,8 +114,8 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 		'false'
 	);
 
-	// 4. Temporary login: the password is shown once.
-	await header(page).getByRole('link', { name: 'Database', exact: true }).click();
+	// 4. Temporary login: the password is shown once. The overview is the section's first tab.
+	await page.locator('main .bar nav').getByRole('link', { name: 'Overview', exact: true }).click();
 	await expect(page.getByTestId('db-logins').locator('li')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Create login' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Temporary login' });
@@ -248,7 +248,7 @@ test.describe('maintenance seen from Jakarta', () => {
 		const health = page.getByTestId('db-health');
 		await expect(health.getByRole('slider', { name: 'Memory' })).toBeVisible();
 		await health.getByText('7 days', { exact: true }).click();
-		await expect(page.getByTestId('db-health-notes')).toContainText('Postgres ran out of memory');
+		await expect(page.getByTestId('db-attention')).toContainText('Postgres ran out of memory');
 		const memory = health.getByRole('slider', { name: 'Memory' });
 		await memory.focus();
 		await page.keyboard.press('End');

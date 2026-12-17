@@ -15,6 +15,10 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { Component } from 'svelte';
 	import { metricsQuery } from './api';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { to } from '#lib/routes.js';
+	import { page } from '$app/state';
 	import ChangesTimeline from './ChangesTimeline.svelte';
 	import {
 		annotationMarkers,
@@ -33,6 +37,7 @@
 	 * and down stretches shaded and what changed marked; the same changes listed below.
 	 */
 	let { db }: { db: Pick<Database, 'id'> } = $props();
+	const shell = useShell();
 
 	const RANGE_LABEL: Record<MetricsRange, () => string> = {
 		'1h': m.db_graph_range_1h,
@@ -123,6 +128,39 @@
 	});
 </script>
 
+<!-- What needs doing comes first, as its own card: a limit came close or was hit. In the cloud a
+     bigger size is one step away (the workspace plan); a server's owner sizes it on the server. -->
+{#if view && view.notes.some((note) => note.tone === 'warning' || note.tone === 'danger')}
+	{@const urgent = view.notes.some((note) => note.tone === 'danger')}
+	<section
+		data-card
+		data-testid="db-attention"
+		aria-labelledby="db-attention-{db.id}"
+		class={cn(
+			'mb-6 grid gap-3 rounded-lg border px-5 py-4 shadow-(--elev-sm) sm:flex sm:items-start sm:justify-between sm:gap-6',
+			urgent ? 'border-danger/40 bg-danger-subtle' : 'border-warning-line bg-warning-subtle'
+		)}
+	>
+		<div class="grid min-w-0 gap-1.5">
+			<h2 id="db-attention-{db.id}" class="text-[15px] font-semibold">{m.db_attention()}</h2>
+			<ul class="grid gap-1">
+				{#each view.notes.filter((note) => note.tone === 'warning' || note.tone === 'danger') as note (note.text)}
+					{@const Icon = NOTE[note.tone].icon}
+					<li class="flex items-start gap-2 text-sm">
+						<Icon class={cn('mt-0.5 size-4 shrink-0', NOTE[note.tone].class)} aria-hidden="true" />
+						<span>{note.text}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+		{#if shell.cloud && page.params.ws}
+			<Button href={to.workspacePlan(page.params.ws)} variant="outline" size="sm" class="shrink-0">
+				{m.db_upgrade_size()}
+			</Button>
+		{/if}
+	</section>
+{/if}
+
 <!-- How it has done: the range sits in the title row, the notes, charts and changes below. -->
 <div data-testid="db-health">
 	<Card title={m.db_health()}>
@@ -156,7 +194,7 @@
 				<QueryError error={metrics.error} retry={() => metrics.refetch()} />
 			{:else if view}
 				<ul class="grid gap-1.5" data-testid="db-health-notes">
-					{#each view.notes as note (note.text)}
+					{#each view.notes.filter((note) => note.tone !== 'warning' && note.tone !== 'danger') as note (note.text)}
 						{@const Icon = NOTE[note.tone].icon}
 						<li class="flex items-start gap-2 text-sm">
 							<Icon

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -76,7 +77,9 @@
 			<QueryError error={schemas.error} retry={() => schemas.refetch()} />
 		</div>
 	{:else if (schemas.data ?? []).every((s) => s.tables.length === 0)}
-		<p class="px-(--edge) py-4 text-sm text-gray-11">{m.db_tables_empty()}</p>
+		<div class="grid flex-1 place-items-center p-8">
+			<EmptyState icon="database" title={m.db_tables_empty()} />
+		</div>
 	{:else}
 		<!-- A phone picks the table from a list of its own; the column needs the room it has not. -->
 		<div class="border-b py-2 pr-3 pl-(--edge) lg:hidden">
@@ -101,7 +104,7 @@
 			</select>
 		</div>
 		<nav aria-label={m.db_schemas()} class="hidden w-64 shrink-0 flex-col border-r lg:flex">
-			<div class="py-2 pr-3 pl-(--edge)">
+			<div class="border-b bg-gray-2 py-2.5 pr-3 pl-(--edge)">
 				<Input
 					type="search"
 					placeholder={m.db_tables_filter()}
@@ -109,17 +112,17 @@
 					bind:value={filter}
 					autocomplete="off"
 					spellcheck={false}
-					class="-ml-2 w-[calc(100%+0.5rem)]"
+					class="w-full bg-sheet"
 				/>
 			</div>
-			<div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto pb-3">
+			<div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto py-3">
 				{#if visible.length === 0}
 					<p class="pl-(--edge) text-sm text-gray-11">{m.db_tables_no_match()}</p>
 				{/if}
 				{#each visible as schema (schema.name)}
 					<div class="grid">
 						<p
-							class="flex h-7 items-center gap-1.5 pr-3 pl-(--edge) text-[13px] font-medium"
+							class="flex h-8 items-center gap-1.5 pr-3 pl-(--edge) text-xs font-semibold tracking-wide text-gray-11 uppercase"
 							data-tooltip={schema.locked ? m.db_schema_locked() : undefined}
 						>
 							<span class="truncate">{schema.name}</span>
@@ -137,7 +140,7 @@
 									<button
 										type="button"
 										class={cn(
-											'flex h-7 w-full min-w-0 items-center gap-2 pr-3 pl-(--edge) text-left text-[13px] text-gray-11 outline-none hover:bg-gray-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+											'flex h-9 w-full min-w-0 items-center gap-2 pr-3 pl-(--edge) text-left text-[13px] text-gray-11 outline-none hover:bg-gray-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
 											current && 'bg-gray-3 font-medium text-foreground hover:bg-gray-3'
 										)}
 										aria-current={current ? 'true' : undefined}
@@ -163,7 +166,9 @@
 				<TableViewer schema={selected.schema} table={selected.table} />
 			{/key}
 		{:else}
-			<p class="px-(--edge) py-4 text-sm text-gray-11">{m.db_table_pick()}</p>
+			<div class="grid flex-1 place-items-center p-8">
+				<EmptyState icon="database" title={m.db_table_pick()} />
+			</div>
 		{/if}
 	{/if}
 </div>
