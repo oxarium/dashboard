@@ -576,6 +576,11 @@
 			padding: 0;
 		}
 	}
+	/* A full-screen tool (logs, a table, the SQL editor) is a sheet of its own: its rows are read
+	   on the card's surface, never on the paper. */
+	.page > .fill {
+		background-color: var(--sheet);
+	}
 	/* The page's name, set large in the display face, with its action on the right. */
 	.page > .headline {
 		display: grid;
@@ -841,7 +846,8 @@
 		&:hover {
 			color: var(--ink);
 		}
-		&:has(:checked) {
+		&:has(:checked),
+		&[aria-pressed='true'] {
 			color: var(--ink);
 			font-weight: 500;
 			text-decoration: underline;
