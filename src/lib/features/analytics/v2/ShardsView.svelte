@@ -70,7 +70,7 @@
 				<table class="w-full text-[13px]" data-testid="analytics-shards">
 					<thead class="border-b border-line text-left text-gray-11">
 						<tr>
-							<th scope="col" class="px-4 py-2 font-medium">{m.field_name()}</th>
+							<th scope="col" class="py-2 pr-4 pl-5 font-medium">{m.field_name()}</th>
 							<th scope="col" class="px-4 py-2 font-medium">{m.field_status()}</th>
 							<th scope="col" class="px-4 py-2 text-right font-medium">
 								{m.av2_shard_environments()}
@@ -79,7 +79,7 @@
 							<th scope="col" class="px-4 py-2 text-right font-medium">{m.av2_shard_rate_now()}</th>
 							<th scope="col" class="px-4 py-2 text-right font-medium">{m.av2_shard_memory()}</th>
 							<th scope="col" class="px-4 py-2 font-medium">{m.av2_shard_upload()}</th>
-							<th scope="col" class="w-10 px-2 py-2">
+							<th scope="col" class="w-10 py-2 pr-3 pl-2">
 								<span class="sr-only">{m.field_actions()}</span>
 							</th>
 						</tr>
@@ -93,7 +93,7 @@
 								class="border-b border-line align-top last:border-0"
 								data-testid="analytics-shard"
 							>
-								<td class="px-4 py-2.5">
+								<td class="py-2.5 pr-4 pl-5">
 									<div class="font-medium">{shard.name}</div>
 									<div class="max-w-64 truncate font-mono text-[12px] text-gray-11">
 										{shard.url}
@@ -170,7 +170,7 @@
 										</div>
 									{/if}
 								</td>
-								<td class="px-2 py-2">
+								<td class="py-2 pr-3 pl-2">
 									<DropdownMenu.Root>
 										<DropdownMenu.Trigger>
 											{#snippet child({ props })}

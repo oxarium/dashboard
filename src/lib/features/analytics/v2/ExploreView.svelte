@@ -184,123 +184,129 @@
 		</div>
 	</Card>
 
-	{#if answer.isPending}
-		<RowsSkeleton rows={6} columns={3} />
-	{:else if answer.isError}
-		<QueryError error={answer.error} retry={() => answer.refetch()} />
-	{:else}
-		{@const data = answer.data}
-		<div
-			class={cn('grid gap-6 transition-opacity', answer.isPlaceholderData && 'opacity-60')}
-			aria-busy={answer.isPlaceholderData}
-		>
-			{#if points.length > 0}
-				<section aria-label={metricLabel(shown)}>
-					<AreaChart
-						{points}
-						name={metricLabel(shown)}
-						format={(value) => formatMetric(shown, value)}
-						tick={(value) => tickMetric(shown, value)}
-						{when}
-						integer={isCount(shown)}
-						height={200}
-					>
-						{#snippet header()}
-							{#if metrics.length > 1}
-								<fieldset>
-									<legend class="sr-only">{m.analytics_metric()}</legend>
-									<div class="picks">
-										{#each metrics as option (option)}
-											<label class="pick">
-												<input
-													type="radio"
-													name="analytics-explore-chart"
-													value={option}
-													checked={shown === option}
-													class="sr-only"
-													onchange={() => (charted = option)}
-												/>
-												{metricLabel(option)}
-											</label>
-										{/each}
-									</div>
-								</fieldset>
-							{/if}
-						{/snippet}
-					</AreaChart>
-				</section>
-			{/if}
-
-			{#if dimensions.length > 0 && (data.rows ?? []).length === 0}
-				<EmptyState title={m.av2_no_rows()} />
-			{:else}
-				<div class="overflow-x-auto rounded-lg border border-line bg-sheet">
-					<table class="w-full text-[13px]" data-testid="explore-rows">
-						<thead class="border-b border-line text-left text-gray-11">
-							<tr>
-								{#if dimensions.length === 0}
-									<td class="px-4 py-2"></td>
+	<Card title={m.av2_results()} flush>
+		{#if answer.isPending}
+			<div class="p-5"><RowsSkeleton rows={6} columns={3} /></div>
+		{:else if answer.isError}
+			<div class="p-5"><QueryError error={answer.error} retry={() => answer.refetch()} /></div>
+		{:else}
+			{@const data = answer.data}
+			<div
+				class={cn('transition-opacity', answer.isPlaceholderData && 'opacity-60')}
+				aria-busy={answer.isPlaceholderData}
+			>
+				{#if points.length > 0}
+					<section aria-label={metricLabel(shown)} class="border-b border-line p-5">
+						<AreaChart
+							{points}
+							name={metricLabel(shown)}
+							format={(value) => formatMetric(shown, value)}
+							tick={(value) => tickMetric(shown, value)}
+							{when}
+							integer={isCount(shown)}
+							height={200}
+						>
+							{#snippet header()}
+								{#if metrics.length > 1}
+									<fieldset>
+										<legend class="sr-only">{m.analytics_metric()}</legend>
+										<div class="picks">
+											{#each metrics as option (option)}
+												<label class="pick">
+													<input
+														type="radio"
+														name="analytics-explore-chart"
+														value={option}
+														checked={shown === option}
+														class="sr-only"
+														onchange={() => (charted = option)}
+													/>
+													{metricLabel(option)}
+												</label>
+											{/each}
+										</div>
+									</fieldset>
 								{/if}
-								{#each dimensions as dimension (dimension)}
-									<th scope="col" class="px-4 py-2 font-medium">{fieldLabel(dimension)}</th>
-								{/each}
-								{#each metrics as metric (metric)}
-									<th scope="col" class="px-4 py-2 text-right font-medium">
-										{metricLabel(metric)}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.rows ?? [] as row, i (i)}
-								<tr class="border-b border-line last:border-0">
+							{/snippet}
+						</AreaChart>
+					</section>
+				{/if}
+
+				{#if dimensions.length > 0 && (data.rows ?? []).length === 0}
+					<div class="px-5 py-2"><EmptyState title={m.av2_no_rows()} /></div>
+				{:else}
+					<div class="overflow-x-auto">
+						<table
+							class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_td]:h-11"
+							data-testid="explore-rows"
+						>
+							<thead class="border-b border-line text-left text-gray-11">
+								<tr class="h-10">
+									{#if dimensions.length === 0}
+										<td class="px-4 py-2"></td>
+									{/if}
 									{#each dimensions as dimension (dimension)}
-										{@const value = row[dimension]}
-										<td
-											class={cn(
-												'max-w-80 truncate px-4 py-1.5',
-												code(dimension) && 'font-mono text-[12.5px]'
-											)}
-										>
-											{#if value === null || value === undefined || value === ''}
-												<span class="text-gray-11">{NONE()}</span>
-											{:else}
-												<button
-													type="button"
-													class="max-w-full truncate text-left hover:text-accent-text"
-													aria-label={m.av2_filter_by({ value: show(value) })}
-													onclick={() =>
-														scope.add({ field: dimension, op: 'eq', value: String(value) })}
-												>
-													{value}
-												</button>
-											{/if}
-										</td>
+										<th scope="col" class="px-4 py-2 font-medium">{fieldLabel(dimension)}</th>
 									{/each}
 									{#each metrics as metric (metric)}
-										<td class="px-4 py-1.5 text-right tabular-nums">
-											{formatMetric(metric, row[metric])}
+										<th scope="col" class="px-4 py-2 text-right font-medium">
+											{metricLabel(metric)}
+										</th>
+									{/each}
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.rows ?? [] as row, i (i)}
+									<tr class="border-b border-line last:border-0">
+										{#each dimensions as dimension (dimension)}
+											{@const value = row[dimension]}
+											<td
+												class={cn(
+													'max-w-80 truncate px-4 py-1.5',
+													code(dimension) && 'font-mono text-[12.5px]'
+												)}
+											>
+												{#if value === null || value === undefined || value === ''}
+													<span class="text-gray-11">{NONE()}</span>
+												{:else}
+													<button
+														type="button"
+														class="max-w-full truncate text-left hover:text-accent-text"
+														data-tooltip={show(value)}
+														aria-label={m.av2_filter_by({ value: show(value) })}
+														onclick={() =>
+															scope.add({ field: dimension, op: 'eq', value: String(value) })}
+													>
+														{value}
+													</button>
+												{/if}
+											</td>
+										{/each}
+										{#each metrics as metric (metric)}
+											<td class="px-4 py-1.5 text-right tabular-nums">
+												{formatMetric(metric, row[metric])}
+											</td>
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+							<tfoot class="border-t border-line font-medium">
+								<tr class="h-11">
+									<th scope="row" class="px-4 py-2 text-left" colspan={dimensions.length || 1}>
+										{m.av2_total()}
+									</th>
+									{#each metrics as metric (metric)}
+										<td class="px-4 py-2 text-right tabular-nums">
+											{formatMetric(metric, data.totals[metric])}
 										</td>
 									{/each}
 								</tr>
-							{/each}
-						</tbody>
-						<tfoot class="border-t border-line font-medium">
-							<tr>
-								<th scope="row" class="px-4 py-2 text-left" colspan={dimensions.length || 1}>
-									{m.av2_total()}
-								</th>
-								{#each metrics as metric (metric)}
-									<td class="px-4 py-2 text-right tabular-nums">
-										{formatMetric(metric, data.totals[metric])}
-									</td>
-								{/each}
-							</tr>
-						</tfoot>
-					</table>
-				</div>
-			{/if}
-			<DataNote estimated={data.estimated} until={data.data_until} />
-		</div>
-	{/if}
+							</tfoot>
+						</table>
+					</div>
+				{/if}
+				<DataNote estimated={data.estimated} until={data.data_until} footer />
+			</div>
+		{/if}
+	</Card>
 </div>

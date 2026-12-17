@@ -76,24 +76,32 @@
 		</div>
 	</Card>
 
-	{#if refused}
-		<div class="grid gap-1 rounded-lg border border-red/50 px-4 py-3 text-sm" role="alert">
-			<p class="font-medium text-danger-text">{REFUSAL[refused.code]()}</p>
-			{#if refused.detail}
-				<pre class="font-mono text-[12.5px] whitespace-pre-wrap text-gray-11">{refused.detail}</pre>
+	{#if refused || answer}
+		<Card title={m.av2_sql_result()} flush>
+			{#if refused}
+				<div class="grid gap-1 bg-danger-subtle px-5 py-3 text-sm last:rounded-b-lg" role="alert">
+					<p class="font-medium text-danger-text">{REFUSAL[refused.code]()}</p>
+					{#if refused.detail}
+						<pre
+							class="font-mono text-[12.5px] whitespace-pre-wrap text-gray-11">{refused.detail}</pre>
+					{/if}
+				</div>
+			{:else if answer}
+				{#if answer.row_count === 0}
+					<div class="px-5 py-2"><EmptyState title={m.av2_sql_no_rows()} /></div>
+				{:else}
+					<DataGrid {columns} {rows} label={m.av2_sql_result()} />
+				{/if}
+				<p
+					class="flex min-h-11 items-center border-t border-line px-5 py-2.5 text-[13px] text-gray-11"
+					data-testid="sql-summary"
+				>
+					{m.av2_sql_summary({
+						rows: formatNumber(answer.row_count),
+						ms: formatNumber(answer.duration_ms)
+					})}
+				</p>
 			{/if}
-		</div>
-	{:else if answer}
-		{#if answer.row_count === 0}
-			<EmptyState title={m.av2_sql_no_rows()} />
-		{:else}
-			<DataGrid {columns} {rows} label={m.av2_sql_result()} />
-		{/if}
-		<p class="text-[13px] text-gray-11" data-testid="sql-summary">
-			{m.av2_sql_summary({
-				rows: formatNumber(answer.row_count),
-				ms: formatNumber(answer.duration_ms)
-			})}
-		</p>
+		</Card>
 	{/if}
 </div>

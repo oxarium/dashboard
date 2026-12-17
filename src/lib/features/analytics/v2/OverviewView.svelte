@@ -58,8 +58,9 @@
 			timeZone: scope.timeZone
 		});
 	const visitors = $derived(pointsOf('visitors'));
-	// Who came and what they saw, per day; any other measure over time is in Explore.
-	const pageviews = $derived(pointsOf('pageviews'));
+	// One chart, of who came or of what they saw; any other measure over time is in Explore.
+	let charted = $state<'visitors' | 'pageviews'>('visitors');
+	const chartedPoints = $derived(charted === 'visitors' ? visitors : pointsOf('pageviews'));
 	const perStep = (of: Tile) =>
 		(hourly ? m.av2_per_hour : m.av2_per_day)({ metric: metricLabel(of) });
 	// The period in dates, and what it is compared with.
@@ -96,6 +97,23 @@
 	);
 
 	const pick = (field: string) => (value: string) => scope.add({ field, op: 'eq', value });
+
+	/** The lists, grouped: one card per question, a switch between its lists. */
+	const GROUPS = [
+		['pages', 'entry_pages'],
+		['sources', 'campaigns'],
+		['countries', 'devices', 'browsers', 'operating_systems'],
+		['events']
+	] as const;
+	const GROUP_TITLE = [m.av2_pages_title, m.av2_sources, m.av2_audience, m.analytics_events];
+	/** A list's name in its card's switch, where the card's title already says the rest. */
+	const SHORT: Partial<Record<string, () => string>> = {
+		pages: m.av2_switch_top,
+		entry_pages: m.av2_switch_entry,
+		sources: m.av2_referrers
+	};
+	let shown = $state<string[]>(GROUPS.map((group) => group[0]));
+	const listOf = (id: string) => LISTS.find((list) => list.id === id)!;
 
 	type List = {
 		id: keyof Overview & string;
@@ -152,63 +170,87 @@
 						<EmptyState title={m.av2_quiet_title()} note={m.av2_quiet_note()} />
 					</div>
 				{:else}
-					<div class="grid gap-px border-t border-line bg-line lg:grid-cols-2">
-						<section aria-label={perStep('visitors')} class="bg-sheet p-5">
-							<AreaChart
-								kind="bars"
-								points={visitors}
-								name={metricLabel('visitors')}
-								format={(value) => formatMetric('visitors', value)}
-								tick={(value) => tickMetric('visitors', value)}
-								{when}
-								{whenLong}
-								whenHeading={hourly ? m.chart_time() : m.chart_date()}
-								integer
-							>
-								{#snippet header()}
-									<h3 class="text-sm text-gray-11">{perStep('visitors')}</h3>
-								{/snippet}
-							</AreaChart>
-						</section>
-						<section aria-label={perStep('pageviews')} class="bg-sheet p-5">
-							<AreaChart
-								kind="bars"
-								points={pageviews}
-								name={metricLabel('pageviews')}
-								format={(value) => formatMetric('pageviews', value)}
-								tick={(value) => tickMetric('pageviews', value)}
-								{when}
-								{whenLong}
-								whenHeading={hourly ? m.chart_time() : m.chart_date()}
-								integer
-							>
-								{#snippet header()}
-									<h3 class="text-sm text-gray-11">{perStep('pageviews')}</h3>
-								{/snippet}
-							</AreaChart>
-						</section>
-					</div>
+					<section aria-label={perStep(charted)} class="border-t border-line p-5">
+						<AreaChart
+							kind="bars"
+							points={chartedPoints}
+							name={metricLabel(charted)}
+							format={(value) => formatMetric(charted, value)}
+							tick={(value) => tickMetric(charted, value)}
+							{when}
+							{whenLong}
+							whenHeading={hourly ? m.chart_time() : m.chart_date()}
+							integer
+							height={180}
+						>
+							{#snippet header()}
+								<fieldset>
+									<legend class="sr-only">{m.analytics_metric()}</legend>
+									<div class="picks">
+										{#each ['visitors', 'pageviews'] as const as option (option)}
+											<label class="pick">
+												<input
+													type="radio"
+													name="av2-metric"
+													value={option}
+													checked={charted === option}
+													class="sr-only"
+													onchange={() => (charted = option)}
+												/>
+												{perStep(option)}
+											</label>
+										{/each}
+									</div>
+								</fieldset>
+							{/snippet}
+						</AreaChart>
+					</section>
 				{/if}
+				<DataNote estimated={data.estimated} until={data.data_until} footer />
 			{/if}
 		</Card>
 
 		{#if data && !quiet}
-			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{#each LISTS as list (list.id)}
+			{#snippet group(index: number)}
+				{@const ids = GROUPS[index]!}
+				{@const list = listOf(shown[index] ?? ids[0])}
+				{@const rows = data![list.id] as Row[]}
+				{#if ids.length > 1 || rows.length > 0}
 					<TopList
-						title={list.title}
-						rows={data[list.id] as Row[]}
+						title={GROUP_TITLE[index]!()}
+						{rows}
 						dimension={list.dimension}
 						metric={list.metric}
 						mono={list.mono}
 						onpick={pick(list.dimension)}
 						testid="analytics-list-{list.id}"
-					/>
-				{/each}
+					>
+						{#snippet switcher()}
+							{#if ids.length > 1}
+								<div class="picks" role="group" aria-label={GROUP_TITLE[index]!()}>
+									{#each ids as id (id)}
+										<button
+											type="button"
+											class="pick"
+											aria-pressed={list.id === id}
+											onclick={() => (shown[index] = id)}
+										>
+											{(SHORT[id] ?? (() => listOf(id).title))()}
+										</button>
+									{/each}
+								</div>
+							{:else}
+								<span class="text-[13px] text-gray-11">{metricLabel(list.metric)}</span>
+							{/if}
+						{/snippet}
+					</TopList>
+				{/if}
+			{/snippet}
+			<!-- Where people went leads; where they came from and who they are stand in the rail. -->
+			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+				<div class="grid min-w-0 gap-6">{@render group(0)}{@render group(3)}</div>
+				<div class="grid min-w-0 gap-6">{@render group(1)}{@render group(2)}</div>
 			</div>
-		{/if}
-		{#if data}
-			<DataNote estimated={data.estimated} until={data.data_until} />
 		{/if}
 	</div>
 {/if}

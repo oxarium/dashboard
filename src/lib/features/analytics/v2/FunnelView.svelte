@@ -159,20 +159,20 @@
 	</Card>
 
 	{#if body}
-		{#if funnel.isPending}
-			<RowsSkeleton rows={3} columns={4} />
-		{:else if funnel.isError}
-			<QueryError error={funnel.error} retry={() => funnel.refetch()} />
-		{:else}
-			{@const data = funnel.data}
-			{@const first = data.steps[0]?.actors ?? 0}
-			{#if first === 0}
-				<EmptyState title={m.av2_funnel_empty()} />
+		<Card title={m.av2_conversion()} flush>
+			{#if funnel.isPending}
+				<div class="p-5"><RowsSkeleton rows={3} columns={4} /></div>
+			{:else if funnel.isError}
+				<div class="p-5"><QueryError error={funnel.error} retry={() => funnel.refetch()} /></div>
 			{:else}
-				<Card title={m.av2_conversion()} flush>
+				{@const data = funnel.data}
+				{@const first = data.steps[0]?.actors ?? 0}
+				{#if first === 0}
+					<div class="px-5 py-2"><EmptyState title={m.av2_funnel_empty()} /></div>
+				{:else}
 					<ol class="grid" data-testid="funnel-steps">
 						{#each data.steps as step, i (step.step)}
-							<li class="grid gap-2 border-b border-line px-4 py-3 last:border-0">
+							<li class="grid gap-2 border-b border-line px-5 py-3 last:border-0">
 								<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px]">
 									<span class="w-6 text-gray-11 tabular-nums">{i + 1}</span>
 									<span class="min-w-0 flex-1 truncate font-mono text-[12.5px]">{stepName(i)}</span>
@@ -200,54 +200,56 @@
 							</li>
 						{/each}
 					</ol>
-				</Card>
-
-				{#if data.breakdown && asked?.breakdown}
-					<Card
-						title={DIMENSION_LABEL[asked.breakdown as keyof typeof DIMENSION_LABEL]?.() ??
-							asked.breakdown}
-						flush
-					>
-						<div class="relative overflow-x-auto">
-							<table class="w-full text-[13px]" data-testid="funnel-breakdown">
-								<thead class="border-b border-line text-left text-gray-11">
-									<tr>
-										<th scope="col" class="px-4 py-2 font-medium"></th>
-										{#each data.steps as step, i (step.step)}
-											<th scope="col" class="px-4 py-2 text-right font-medium">
-												{m.av2_step_n({ n: i + 1 })}
-											</th>
-										{/each}
-									</tr>
-								</thead>
-								<tbody>
-									{#each data.breakdown as part, k (k)}
-										<tr class="border-b border-line last:border-0">
-											<th
-												scope="row"
-												class={cn(
-													'max-w-60 truncate px-4 py-1.5 text-left font-normal',
-													part.value === null && 'text-gray-11'
-												)}
-											>
-												{part.value ?? NONE()}
-											</th>
-											{#each part.steps as step (step.step)}
-												<td class="px-4 py-1.5 text-right tabular-nums">
-													{step.step === 0 ? formatNumber(step.actors) : percentOf(step.conversion)}
-												</td>
-											{/each}
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
-					</Card>
 				{/if}
+				<DataNote estimated={data.estimated} until={null} footer />
 			{/if}
-			<DataNote estimated={data.estimated} until={null} />
+		</Card>
+		{#if funnel.data && (funnel.data.steps[0]?.actors ?? 0) > 0 && funnel.data.breakdown && asked?.breakdown}
+			{@const data = funnel.data}
+			<Card
+				title={DIMENSION_LABEL[asked.breakdown as keyof typeof DIMENSION_LABEL]?.() ??
+					asked.breakdown}
+				flush
+			>
+				<div class="relative overflow-x-auto">
+					<table
+						class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
+						data-testid="funnel-breakdown"
+					>
+						<thead class="border-b border-line text-left text-gray-11">
+							<tr>
+								<th scope="col" class="px-4 py-2 font-medium"></th>
+								{#each data.steps as step, i (step.step)}
+									<th scope="col" class="px-4 py-2 text-right font-medium">
+										{m.av2_step_n({ n: i + 1 })}
+									</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.breakdown as part, k (k)}
+								<tr class="border-b border-line last:border-0">
+									<th
+										scope="row"
+										class={cn(
+											'max-w-60 truncate px-4 py-1.5 text-left font-normal',
+											part.value === null && 'text-gray-11'
+										)}
+										data-tooltip={part.value ?? undefined}
+									>
+										{part.value ?? NONE()}
+									</th>
+									{#each part.steps as step (step.step)}
+										<td class="px-4 py-1.5 text-right tabular-nums">
+											{step.step === 0 ? formatNumber(step.actors) : percentOf(step.conversion)}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</Card>
 		{/if}
-	{:else}
-		<EmptyState title={m.av2_funnel_start()} />
 	{/if}
 </div>

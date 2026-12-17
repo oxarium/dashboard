@@ -71,30 +71,40 @@
 	</Card>
 
 	{#if body && asked}
-		{#if paths.isPending}
-			<Skeleton class="h-80" />
-		{:else if paths.isError}
-			<QueryError error={paths.error} retry={() => paths.refetch()} />
-		{:else}
-			{@const data = paths.data}
-			{#if data.sessions === 0}
-				<EmptyState title={m.av2_paths_empty()} />
+		<Card
+			title={paths.data && paths.data.sessions > 0
+				? m.av2_paths_sessions({ count: formatNumber(paths.data.sessions) })
+				: m.av2_results()}
+			flush
+		>
+			{#snippet actions()}
+				{#if paths.data && paths.data.sessions > 0}
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-pressed={asTable}
+						aria-label={asTable ? m.chart_show_chart() : m.chart_show_table()}
+						data-tooltip={asTable ? m.chart_show_chart() : m.chart_show_table()}
+						onclick={() => (asTable = !asTable)}
+					>
+						{#if asTable}<WorkflowIcon />{:else}<TableIcon />{/if}
+					</Button>
+				{/if}
+			{/snippet}
+			{#if paths.isPending}
+				<div class="p-5"><Skeleton class="h-80" /></div>
+			{:else if paths.isError}
+				<div class="p-5"><QueryError error={paths.error} retry={() => paths.refetch()} /></div>
 			{:else}
-				<Card title={m.av2_paths_sessions({ count: formatNumber(data.sessions) })}>
-					{#snippet actions()}
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							aria-pressed={asTable}
-							aria-label={asTable ? m.chart_show_chart() : m.chart_show_table()}
-							data-tooltip={asTable ? m.chart_show_chart() : m.chart_show_table()}
-							onclick={() => (asTable = !asTable)}
-						>
-							{#if asTable}<WorkflowIcon />{:else}<TableIcon />{/if}
-						</Button>
-					{/snippet}
+				{@const data = paths.data}
+				{#if data.sessions === 0}
+					<div class="px-5 py-2"><EmptyState title={m.av2_paths_empty()} /></div>
+				{:else}
 					{#if asTable}
-						<table class="w-full text-[13px]" data-testid="paths-table">
+						<table
+							class="w-full text-[13px] [&_:is(th,td):first-child]:pl-5 [&_:is(th,td):last-child]:pr-5 [&_tbody_tr]:h-11 [&_thead_tr]:h-10"
+							data-testid="paths-table"
+						>
 							<thead class="border-b border-line text-left text-gray-11">
 								<tr>
 									<th scope="col" class="py-2 pr-4 font-medium">{m.av2_paths_step()}</th>
@@ -118,20 +128,20 @@
 							</tbody>
 						</table>
 					{:else}
-						<Sankey
-							from={asked.from.event !== undefined
-								? { event: asked.from.event }
-								: { page: asked.from.page ?? '' }}
-							sessions={data.sessions}
-							edges={data.edges}
-							direction={data.direction}
-						/>
+						<div class="p-5">
+							<Sankey
+								from={asked.from.event !== undefined
+									? { event: asked.from.event }
+									: { page: asked.from.page ?? '' }}
+								sessions={data.sessions}
+								edges={data.edges}
+								direction={data.direction}
+							/>
+						</div>
 					{/if}
-				</Card>
+				{/if}
+				<DataNote estimated={data.estimated} until={null} footer />
 			{/if}
-			<DataNote estimated={data.estimated} until={null} />
-		{/if}
-	{:else}
-		<EmptyState title={m.av2_paths_start()} />
+		</Card>
 	{/if}
 </div>

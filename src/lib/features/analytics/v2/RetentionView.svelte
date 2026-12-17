@@ -89,72 +89,76 @@
 	</Card>
 
 	{#if body}
-		{#if retention.isPending}
-			<RowsSkeleton rows={5} columns={6} />
-		{:else if retention.isError}
-			<QueryError error={retention.error} retry={() => retention.refetch()} />
-		{:else}
-			{@const data = retention.data}
-			{@const width = Math.max(1, ...data.cohorts.map((c) => c.returned.length))}
-			{#if data.cohorts.length === 0}
-				<EmptyState
-					title={m.av2_retention_empty()}
-					note={asked?.by === 'visitor' ? m.av2_retention_visitor_note() : undefined}
-				/>
+		<Card title={m.av2_results()} flush>
+			{#if retention.isPending}
+				<div class="p-5"><RowsSkeleton rows={5} columns={6} /></div>
+			{:else if retention.isError}
+				<div class="p-5">
+					<QueryError error={retention.error} retry={() => retention.refetch()} />
+				</div>
 			{:else}
-				<div class="overflow-x-auto rounded-lg border border-line bg-sheet">
-					<table
-						class="border-separate border-spacing-0.5 p-2 text-[13px]"
-						data-testid="retention-grid"
+				{@const data = retention.data}
+				{@const width = Math.max(1, ...data.cohorts.map((c) => c.returned.length))}
+				{#if asked?.by === 'visitor'}
+					<div
+						class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm"
+						role="status"
 					>
-						<thead class="text-gray-11">
-							<tr>
-								<th scope="col" class="px-2 py-1.5 text-left font-medium">{m.av2_cohort()}</th>
-								<th scope="col" class="px-2 py-1.5 text-right font-medium">
-									{m.av2_cohort_size()}
-								</th>
-								{#each { length: width } as _, k (k)}
-									<th scope="col" class="px-2 py-1.5 text-center font-medium tabular-nums">
-										{PERIOD[data.period](k)}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.cohorts as cohort (cohort.cohort)}
+						{m.av2_retention_visitor_note()}
+					</div>
+				{/if}
+				{#if data.cohorts.length === 0}
+					<div class="px-5 py-2"><EmptyState title={m.av2_retention_empty()} /></div>
+				{:else}
+					<div class="overflow-x-auto px-3 py-2">
+						<table
+							class="border-separate border-spacing-0.5 p-2 text-[13px]"
+							data-testid="retention-grid"
+						>
+							<thead class="text-gray-11">
 								<tr>
-									<th scope="row" class="px-2 py-1.5 text-left font-normal whitespace-nowrap">
-										{cohortName(`${cohort.cohort}T00:00:00Z`)}
+									<th scope="col" class="px-2 py-1.5 text-left font-medium">{m.av2_cohort()}</th>
+									<th scope="col" class="px-2 py-1.5 text-right font-medium">
+										{m.av2_cohort_size()}
 									</th>
-									<td class="px-2 py-1.5 text-right tabular-nums">{formatNumber(cohort.size)}</td>
 									{#each { length: width } as _, k (k)}
-										{@const count = cohort.returned[k]}
-										{#if count === undefined}
-											<td></td>
-										{:else}
-											{@const share = cohort.size ? count / cohort.size : 0}
-											<td
-												class="min-w-14 rounded-[3px] px-2 py-1.5 text-center tabular-nums"
-												class:text-white={share > 0.55}
-												style:background-color={shade(share)}
-												data-tooltip={m.av2_returned({ count: formatNumber(count) })}
-											>
-												{percentOf(share)}
-											</td>
-										{/if}
+										<th scope="col" class="px-2 py-1.5 text-center font-medium tabular-nums">
+											{PERIOD[data.period](k)}
+										</th>
 									{/each}
 								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{#if asked?.by === 'visitor'}
-					<p class="text-[13px] text-gray-11">{m.av2_retention_visitor_note()}</p>
+							</thead>
+							<tbody>
+								{#each data.cohorts as cohort (cohort.cohort)}
+									<tr>
+										<th scope="row" class="px-2 py-1.5 text-left font-normal whitespace-nowrap">
+											{cohortName(`${cohort.cohort}T00:00:00Z`)}
+										</th>
+										<td class="px-2 py-1.5 text-right tabular-nums">{formatNumber(cohort.size)}</td>
+										{#each { length: width } as _, k (k)}
+											{@const count = cohort.returned[k]}
+											{#if count === undefined}
+												<td></td>
+											{:else}
+												{@const share = cohort.size ? count / cohort.size : 0}
+												<td
+													class="min-w-14 rounded-[3px] px-2 py-1.5 text-center tabular-nums"
+													class:text-white={share > 0.55}
+													style:background-color={shade(share)}
+													data-tooltip={m.av2_returned({ count: formatNumber(count) })}
+												>
+													{percentOf(share)}
+												</td>
+											{/if}
+										{/each}
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
+				<DataNote estimated={data.estimated} until={null} footer />
 			{/if}
-			<DataNote estimated={data.estimated} until={null} />
-		{/if}
-	{:else}
-		<EmptyState title={m.av2_retention_start_note()} />
+		</Card>
 	{/if}
 </div>
