@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -106,75 +108,83 @@
 	}
 </script>
 
-{#if deployments.isPending}
-	<RowsSkeleton rows={4} columns={3} />
-{:else if deployments.isError}
-	<QueryError error={deployments.error} retry={() => deployments.refetch()} />
-{:else if list.length === 0}
-	<EmptyState title={m.compute_deploy_empty()} />
-{:else}
-	<ul class="rows" aria-label={m.compute_tab_deployments()}>
-		{#each list as deployment (deployment.id)}
-			{@const failure = deploymentFailure(deployment.status_message, shell.cloud)}
-			{@const active = IN_FLIGHT.has(deployment.status)}
-			<li class="row gap-x-4 text-[13px]">
-				<a
-					href={withQuery(here, { open: deployment.id })}
-					data-row
-					data-sveltekit-reset="false"
-					aria-current={openId === deployment.id ? 'true' : undefined}
-					class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4"
-				>
-					<span class="flex max-w-full min-w-0 items-baseline gap-x-3">
-						<span class="w-9 shrink-0 font-mono text-gray-11">#{deployment.number}</span>
-						<span class="min-w-0 truncate text-sm font-medium">{titleOf(deployment)}</span>
-					</span>
-					<span class="flex items-baseline gap-x-3 max-sm:w-full max-sm:pl-12">
-						{#if deployment.git?.sha}
-							<span class="font-mono text-gray-11">{shortSha(deployment.git.sha)}</span>
-						{/if}
-						{#if deployment.git?.branch}
-							<span class="max-w-40 truncate font-mono text-gray-11">
-								{deployment.git.branch}
-							</span>
-						{/if}
-					</span>
-					{#if active}
-						<DeployStages status={deployment.status} class="w-full max-w-xs pt-1 pl-12" />
-					{:else if failure}
-						<span class="w-full pl-12 text-danger-text">{failure}</span>
-					{/if}
-				</a>
-				<span class="max-w-40 truncate text-gray-11 max-md:hidden">
-					<ActorLabel actor={deployment.created_by} />
-				</span>
-				{#if live.has(deployment.id)}
-					<span class="inline-flex items-center whitespace-nowrap sm:w-20">
-						<span class="hang dot text-moss" aria-hidden="true"></span>
-						{m.compute_deploy_live()}
-					</span>
-				{:else if deployment.status !== 'ready'}
-					<StatusBadge hang view={deploymentStatusView(deployment.status)} class="sm:w-20" />
-				{:else}
-					<span class="w-20 max-sm:hidden"></span>
-				{/if}
-				<RelativeTime iso={deployment.created_at} class="w-20 shrink-0 text-right text-gray-11" />
-			</li>
-		{/each}
-	</ul>
-	{#if deployments.hasNextPage}
-		<div class="mt-4 flex justify-center">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={deployments.isFetchingNextPage}
-				onclick={() => deployments.fetchNextPage()}
-			>
-				{deployments.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
-			</Button>
+<Card
+	title={m.compute_tab_deployments()}
+	count={list.length ? formatNumber(list.length) : undefined}
+	flush
+>
+	{#if deployments.isPending}
+		<div class="px-5"><RowsSkeleton rows={4} columns={3} /></div>
+	{:else if deployments.isError}
+		<div class="p-5">
+			<QueryError error={deployments.error} retry={() => deployments.refetch()} />
 		</div>
+	{:else if list.length === 0}
+		<EmptyState title={m.compute_deploy_empty()} />
+	{:else}
+		<ul class="rows" aria-label={m.compute_tab_deployments()}>
+			{#each list as deployment (deployment.id)}
+				{@const failure = deploymentFailure(deployment.status_message, shell.cloud)}
+				{@const active = IN_FLIGHT.has(deployment.status)}
+				<li class="row gap-x-4 text-[13px]">
+					<a
+						href={withQuery(here, { open: deployment.id })}
+						data-row
+						data-sveltekit-reset="false"
+						aria-current={openId === deployment.id ? 'true' : undefined}
+						class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4"
+					>
+						<span class="flex max-w-full min-w-0 items-baseline gap-x-3">
+							<span class="w-9 shrink-0 font-mono text-gray-11">#{deployment.number}</span>
+							<span class="min-w-0 truncate text-sm font-medium">{titleOf(deployment)}</span>
+						</span>
+						<span class="flex items-baseline gap-x-3 max-sm:w-full max-sm:pl-12">
+							{#if deployment.git?.sha}
+								<span class="font-mono text-gray-11">{shortSha(deployment.git.sha)}</span>
+							{/if}
+							{#if deployment.git?.branch}
+								<span class="max-w-40 truncate font-mono text-gray-11">
+									{deployment.git.branch}
+								</span>
+							{/if}
+						</span>
+						{#if active}
+							<DeployStages status={deployment.status} class="w-full max-w-xs pt-1 pl-12" />
+						{:else if failure}
+							<span class="w-full pl-12 text-danger-text">{failure}</span>
+						{/if}
+					</a>
+					<span class="max-w-40 truncate text-gray-11 max-md:hidden">
+						<ActorLabel actor={deployment.created_by} />
+					</span>
+					{#if live.has(deployment.id)}
+						<span class="inline-flex items-center whitespace-nowrap sm:w-20">
+							<span class="hang dot text-moss" aria-hidden="true"></span>
+							{m.compute_deploy_live()}
+						</span>
+					{:else if deployment.status !== 'ready'}
+						<StatusBadge hang view={deploymentStatusView(deployment.status)} class="sm:w-20" />
+					{:else}
+						<span class="w-20 max-sm:hidden"></span>
+					{/if}
+					<RelativeTime iso={deployment.created_at} class="w-20 shrink-0 text-right text-gray-11" />
+				</li>
+			{/each}
+		</ul>
+		{#if deployments.hasNextPage}
+			<div class="flex justify-center border-t border-line px-5 py-3">
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={deployments.isFetchingNextPage}
+					onclick={() => deployments.fetchNextPage()}
+				>
+					{deployments.isFetchingNextPage ? m.state_loading() : m.action_load_more()}
+				</Button>
+			</div>
+		{/if}
 	{/if}
-{/if}
+</Card>
 
 {#if selected}
 	{#key selected.id}

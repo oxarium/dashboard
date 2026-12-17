@@ -90,10 +90,14 @@ describe('sections of an area', () => {
 		const area = activeItem(place, at)!;
 		expect(area.id).toBe('database');
 		expect(activePage(area, at)?.id).toBe('db-tables');
-		// The overview is the area itself: no section is current there.
+		// The overview is the first section, at the area's own address.
 		const overview = `${base}/env/production/database`;
 		expect(activeItem(place, overview)?.id).toBe('database');
-		expect(activePage(area, overview)).toBeUndefined();
+		expect(activePage(area, overview)?.id).toBe('db-overview');
+		const compute = `${base}/env/production/compute`;
+		expect(activePage(activeItem(place, compute)!, compute)?.id).toBe('compute-overview');
+		const services = `${compute}/services`;
+		expect(activePage(activeItem(place, services)!, services)?.id).toBe('compute-services');
 	});
 
 	it('keeps a section selected on the pages below it', () => {

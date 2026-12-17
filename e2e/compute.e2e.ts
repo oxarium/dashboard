@@ -277,7 +277,7 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 test('scale: what the tier does not allow is said in the unit of the control', async ({ page }) => {
 	const problems = watch(page);
 	await openProject(page, 'Storefront');
-	await page.goto(page.url() + '/env/preview/compute');
+	await page.goto(page.url() + '/env/preview/compute/services');
 	const services = items(page, 'Services');
 	await expect(services.first()).toBeVisible();
 	await services
@@ -344,7 +344,7 @@ test('logs: live tail follows new lines, filters them, and stops', async ({ page
 test('tier: an operator moves a service to paid, and larger sizes then save', async ({ page }) => {
 	const problems = watch(page);
 	await openProject(page, 'Storefront');
-	await page.goto(page.url() + '/env/preview/compute');
+	await page.goto(page.url() + '/env/preview/compute/services');
 	const services = items(page, 'Services');
 	const open = async () => {
 		await services
@@ -427,6 +427,8 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 test('compute: a service is paused and resumed', async ({ page }) => {
 	await openProject(page, 'Storefront');
 	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	// Overview first; the actions on a service are on its tab.
+	await tabs(page).getByRole('link', { name: 'Services' }).click();
 	const worker = items(page, 'Services').filter({ hasText: 'worker' });
 	await expect(worker).toContainText('Running');
 

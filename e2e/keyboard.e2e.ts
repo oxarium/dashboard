@@ -154,7 +154,7 @@ test('keyboard: Esc closes a dialog, a menu and the palette, and the focus retur
 	page
 }) => {
 	const { project } = await open(page, 'light', 'en');
-	await page.goto(`${project}/env/production/compute`);
+	await page.goto(`${project}/env/production/compute/services`);
 	await expect(page.locator('main .rows > .row').first()).toBeVisible();
 
 	const deploy = page.getByRole('button', { name: 'Deploy', exact: true });

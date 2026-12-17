@@ -63,6 +63,7 @@ export const PROJECT = (project: string) => [
 	`${project}/env/production`,
 	`${project}/env/production/variables`,
 	`${project}/env/production/compute`,
+	`${project}/env/production/compute/services`,
 	`${project}/env/production/compute/deployments`,
 	`${project}/env/production/compute/domains`,
 	`${project}/env/production/compute/logs`,

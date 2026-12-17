@@ -20,8 +20,13 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { domainsQuery } from '#lib/features/compute/api.js';
+	import { domainsQuery, servicesQuery } from '#lib/features/compute/api.js';
+	import RecentDeploys from '#lib/features/compute/RecentDeploys.svelte';
 	import ServicesView from '#lib/features/compute/ServicesView.svelte';
+	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
+	import Domains from '#lib/features/today/Domains.svelte';
+	import LiveDeploy from '#lib/features/today/LiveDeploy.svelte';
+	import Services from '#lib/features/today/Services.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -35,6 +40,7 @@
 	const env = $derived(shell.environments.find((e) => e.id === data.environmentId));
 	const tab = $derived(page.params.tab ?? '');
 	const TITLE: Record<string, () => string> = {
+		services: m.compute_tab_services,
 		deployments: m.compute_tab_deployments,
 		domains: m.compute_tab_domains,
 		logs: m.compute_tab_logs
@@ -45,8 +51,20 @@
 	let deploying = $state(false);
 	let deployWanted = $state(false);
 	const loadDeploy = patient(() => import('#lib/features/compute/DeployDialog.svelte'), true);
-	const canDeploy = $derived((tab === '' || tab === 'deployments') && shell.can('developer'));
+	const canDeploy = $derived(
+		(tab === '' || tab === 'services' || tab === 'deployments') && shell.can('developer')
+	);
 	let addingDomain = $state(false);
+	// The deployment that serves: the same request as the shell's, answered from the cache.
+	const summary = createQuery(() => ({
+		...projectSummaryQuery(project.id, data.environmentId),
+		enabled: tab === ''
+	}));
+	// Same cache entry as the Services tab: an environment with none gets its first-run state.
+	const services = createQuery(() => ({
+		...servicesQuery(data.environmentId),
+		enabled: tab === ''
+	}));
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
 	const domains = createQuery(() => ({
 		...domainsQuery(data.environmentId),
@@ -59,7 +77,7 @@
 {#if !shell.has('compute')}
 	<PillarUnavailable name={m.nav_compute()} />
 {:else if env}
-	<PageHeader title={(TITLE[tab] ?? m.compute_tab_services)()}>
+	<PageHeader title={(TITLE[tab] ?? m.compute_tab_overview)()}>
 		{#snippet actions()}
 			{#if canDeploy}
 				<Button
@@ -92,12 +110,48 @@
 					<DomainsView environmentId={env.id} bind:adding={addingDomain} />
 				{/snippet}
 			</Lazy>
+		{:else if tab === 'services'}
+			<ServicesView environmentId={env.id} environmentName={env.name} {production} />
 		{:else if tab === 'logs'}
 			<Lazy load={VIEWS.logs}>
 				{#snippet children(LogsView)}<LogsView environmentId={env.id} />{/snippet}
 			</Lazy>
 		{:else}
-			<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+			<!-- Overview: what runs, and what was shipped, lead; what serves and where it answers
+			     stand in the rail. -->
+			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+				<div class="grid min-w-0 gap-6">
+					{#if services.data && services.data.length === 0}
+						<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+					{:else}
+						<Services
+							environmentId={env.id}
+							compute={to.compute(ws.slug, project.id, env.name, 'services')}
+							more={m.compute_all_services()}
+						/>
+					{/if}
+					<RecentDeploys
+						environmentId={env.id}
+						activeId={summary.data?.compute?.active_deployment?.id ?? null}
+						deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
+					/>
+				</div>
+				<div class="grid min-w-0 gap-6">
+					{#if summary.data?.compute?.active_deployment}
+						<LiveDeploy
+							environmentId={env.id}
+							activeId={summary.data.compute.active_deployment.id}
+							deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
+						/>
+					{/if}
+					{#if shell.has('domains')}
+						<Domains
+							environmentId={env.id}
+							domains={to.compute(ws.slug, project.id, env.name, 'domains')}
+						/>
+					{/if}
+				</div>
+			</div>
 		{/if}
 	{/key}
 	{#if deployWanted}

@@ -200,13 +200,14 @@ function pick(item: Definition, href: ResolvedPathname): NavItem {
 }
 
 /**
- * The sections of a database: the same four for an environment's and for the Workspace DB. Its
- * overview is the area itself (the name in the page's row leads there).
+ * The sections of a database, the overview first: the same for an environment's and for the
+ * Workspace DB.
  */
 function databasePages(
 	href: (tab?: 'tables' | 'sql' | 'backups' | 'settings') => ResolvedPathname
 ): NavPage[] {
 	return [
+		{ id: 'db-overview', label: m.db_tab_overview(), href: href() },
 		{ id: 'db-tables', label: m.db_tab_tables(), href: href('tables') },
 		{ id: 'db-sql', label: m.db_tab_sql(), href: href('sql') },
 		{ id: 'db-backups', label: m.db_tab_backups(), href: href('backups') },
@@ -316,7 +317,12 @@ export function projectNav(shell: Shell): NavItem[] {
 			...(env && shell.has('compute')
 				? {
 						pages: [
-							{ id: 'compute-services', label: m.compute_tab_services(), href: compute() },
+							{ id: 'compute-overview', label: m.compute_tab_overview(), href: compute() },
+							{
+								id: 'compute-services',
+								label: m.compute_tab_services(),
+								href: compute('services')
+							},
 							{
 								id: 'compute-deployments',
 								label: m.compute_tab_deployments(),

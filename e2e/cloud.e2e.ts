@@ -364,7 +364,7 @@ for (const locale of ['en', 'id'] as const) {
 		await page.goto('/w/acme/projects');
 		await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
 		await expect(page).toHaveURL(/\/p\/[^/]+$/);
-		const compute = `${new URL(page.url()).pathname}/env/production/compute`;
+		const compute = `${new URL(page.url()).pathname}/env/production/compute/services`;
 		const dialog = page.getByRole('dialog');
 		const size = (name: string) => dialog.locator(`[data-size="${name}"]`);
 		const scale = async () => {
