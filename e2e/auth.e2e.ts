@@ -401,8 +401,10 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 	// The log is one endpoint's; a filter narrows it and a failed event can be sent again.
 	const rows = page.locator('tbody tr');
 	await expect(rows).toHaveCount(25);
-	await page.getByRole('button', { name: 'Show more' }).click();
+	// The pager's Next fetches the server's next page and steps onto it.
+	await page.getByRole('button', { name: 'Next page' }).click();
 	await expect(rows).toHaveCount(42);
+	await expect(page.getByTestId('table-pager')).toContainText('Showing 26–42 of 42');
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Failed' }).click();
 	await expect(rows).toHaveCount(1);

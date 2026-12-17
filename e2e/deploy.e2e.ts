@@ -190,7 +190,8 @@ test('database: the applied migrations are listed, newest first', async ({ page 
 	await expect(applied).toHaveCount(4);
 	await expect(applied.first()).toContainText('20261128_daily_report');
 	await expect(applied.last()).toContainText('20261002_init');
-	await expect(page.getByText('4 applied')).toBeVisible();
+	// The count sits beside the card's title.
+	await expect(page.getByRole('heading', { name: /^Migrations\s*4$/ })).toBeVisible();
 	expect(await axe(page)).toEqual([]);
 	expect(problems).toEqual([]);
 });

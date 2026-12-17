@@ -27,7 +27,7 @@
 <div
 	data-slot="table-container"
 	data-surface={inside ? undefined : 'card'}
-	class={cn('relative w-full', inside ? IN_CARD : 'table-card')}
+	class={cn('relative w-full min-w-0 overflow-hidden', inside ? IN_CARD : 'table-card')}
 >
 	<Paged {more}>
 		<table

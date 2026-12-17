@@ -121,14 +121,17 @@
 			     stand in the rail. -->
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 				<div class="grid min-w-0 gap-6">
-					{#if services.data && services.data.length === 0}
-						<ServicesView environmentId={env.id} environmentName={env.name} {production} />
-					{:else}
+					<!-- The compact list once there are services; while loading, with none yet, or when the
+					     list cannot be read, the Services view says which (skeleton, first-run state or
+					     notice), as on its own tab. -->
+					{#if services.data && services.data.length > 0}
 						<Services
 							environmentId={env.id}
 							compute={to.compute(ws.slug, project.id, env.name, 'services')}
 							more={m.compute_all_services()}
 						/>
+					{:else}
+						<ServicesView environmentId={env.id} environmentName={env.name} {production} />
 					{/if}
 					<RecentDeploys
 						environmentId={env.id}

@@ -130,7 +130,8 @@ test('keyboard: a row opens its details, Tab steps in and back, Esc returns to t
 		`${project}/billing/payments`
 	]) {
 		await page.goto(path);
-		const row = page.locator('main [data-row]').last();
+		// The last row on the page the pager shows.
+		const row = page.locator('main [data-row]:visible').last();
 		await expect(row, path).toBeVisible();
 		await row.focus();
 		await page.keyboard.press('Enter');
