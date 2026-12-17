@@ -13,8 +13,12 @@
 	import { consumeQueryFlag } from '#lib/components/common/useQueryFlag.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
+	import { approvalActionLabel } from '#lib/features/approvals/actions.js';
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
+	import Card from '#lib/components/common/Card.svelte';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import { computeKeys, restart, servicesQuery } from '#lib/features/compute/api.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { onClientReset } from '#lib/features/auth/session.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import VariableSheet, { type VariableDraft } from '#lib/features/variables/VariableSheet.svelte';
@@ -22,7 +26,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import ClockIcon from '@lucide/svelte/icons/clock';
-	import DatabaseIcon from '@lucide/svelte/icons/database';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -73,6 +76,32 @@
 	);
 	const existingKeys = $derived(new Set(rows.map((v) => v.key)));
 	const managedKeys = $derived(new Set(rows.filter((v) => v.managed).map((v) => v.key)));
+	const own = $derived(rows.filter((v) => !v.managed));
+	const managed = $derived(rows.filter((v) => v.managed));
+	/** Every change to this environment's keys that waits for a yes. */
+	const waiting = $derived([...pendingByKey.values()]);
+
+	// Whether the services run the values: a key saved is used from the next start.
+	const services = createQuery(() => ({
+		...servicesQuery(envId),
+		enabled: shell.has('compute')
+	}));
+	let restarting = $state(false);
+	async function restartStale() {
+		const ids = (services.data ?? [])
+			.filter((one) => one.config_stale)
+			.map((one) => one.service_id);
+		restarting = true;
+		try {
+			await restart(envId, ids);
+			toast.success(m.compute_restarting({ env: env?.name ?? '' }));
+			await queryClient.invalidateQueries({ queryKey: computeKeys.services(envId) });
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			restarting = false;
+		}
+	}
 	const pendingOnly = $derived(
 		[...pendingByKey.values()].filter((a) => !existingKeys.has(a.resource.key ?? ''))
 	);
@@ -181,12 +210,6 @@
 
 <PageHeader title={m.nav_variables()}>
 	{#snippet actions()}
-		{#if env && shell.has('databases')}
-			<Button variant="outline" href={to.database(ws.slug, data.projectId, env.name)}>
-				<DatabaseIcon aria-hidden="true" />
-				{m.nav_database()}
-			</Button>
-		{/if}
 		{#if canWrite}
 			<Button onclick={() => openEditor()}>{m.variables_add()}</Button>
 		{/if}
@@ -206,125 +229,174 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	{#if rows.length > 8}
-		<div class="relative mb-3 max-w-xs">
-			<SearchIcon
-				class="pointer-events-none absolute top-2 left-2.5 size-4 text-gray-11"
-				aria-hidden="true"
-			/>
-			<Input
-				type="search"
-				bind:value={search}
-				placeholder={m.variables_search()}
-				aria-label={m.variables_search()}
-				class="pl-8 font-mono"
-				autocomplete="off"
-				spellcheck={false}
-			/>
-		</div>
-	{/if}
-	<div>
-		<Table.Root>
-			<Table.Header>
-				<Table.Row class="hover:bg-transparent">
-					<Table.Head>{m.field_key()}</Table.Head>
-					<Table.Head class="hidden md:table-cell">{m.field_updated_by()}</Table.Head>
-					<Table.Head class="w-36 text-right">{m.field_updated()}</Table.Head>
-					{#if canWrite}
-						<Table.Head class="w-24"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+	<!-- The keys people set lead; what waits for a yes, and whether the services run the new
+	     values, stand in the rail. -->
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<div class="grid min-w-0 gap-6">
+			<Card title={m.nav_variables()} count={formatNumber(own.length)} flush>
+				{#snippet actions()}
+					{#if own.length > 8}
+						<div class="relative w-56">
+							<SearchIcon
+								class="pointer-events-none absolute top-2 left-2.5 size-4 text-gray-11"
+								aria-hidden="true"
+							/>
+							<Input
+								type="search"
+								bind:value={search}
+								placeholder={m.variables_search()}
+								aria-label={m.variables_search()}
+								class="h-8 pl-8 font-mono"
+								autocomplete="off"
+								spellcheck={false}
+							/>
+						</div>
 					{/if}
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each pendingOnly as approval (approval.id)}
-					<Table.Row>
-						<Table.Cell class="font-mono text-[13px]">{approval.resource.key}</Table.Cell>
-						<Table.Cell class="hidden md:table-cell">
-							<ActorLabel actor={approval.requested_by} />
-						</Table.Cell>
-						<Table.Cell class="text-right">
-							<a
-								href={to.approvals(ws.slug)}
-								class="inline-flex items-center gap-2 text-sm hover:underline"
-							>
-								<span class="dot text-amber" aria-hidden="true"></span>{m.approvals_waiting()}
-							</a>
-						</Table.Cell>
-						{#if canWrite}<Table.Cell></Table.Cell>{/if}
-					</Table.Row>
-				{/each}
-				{#each filtered as variable (variable.key)}
-					{@const pending = pendingByKey.get(variable.key)}
-					<Table.Row class="group">
-						<Table.Cell class="max-w-0 truncate font-mono text-[13px]">
-							{variable.key}
-							{#if variable.managed}
-								<span
-									class="ml-1.5 inline-flex align-[-2px] text-gray-11"
-									data-tooltip={m.variables_managed_hint()}
-									data-testid="variable-managed"
-								>
-									<LockIcon class="size-3.5" aria-hidden="true" />
-									<span class="sr-only">({m.variables_managed()})</span>
+				{/snippet}
+				<ul class="rows" data-testid="variables-list">
+					{#each filtered.filter((v) => !v.managed) as variable (variable.key)}
+						{@const pending = pendingByKey.get(variable.key)}
+						<li class="row min-h-10 gap-3 text-[13px]">
+							<span class="min-w-0 flex-1 truncate md:w-72 md:flex-none">
+								<code class="font-mono">{variable.key}</code>
+								{#if pending}
+									<a
+										href={to.approvals(ws.slug)}
+										class="ml-2 inline-flex items-center gap-1 text-xs text-warning-text hover:underline"
+									>
+										<ClockIcon class="size-3" aria-hidden="true" />{pending.action ===
+										'variable.delete'
+											? m.approvals_waiting_delete()
+											: m.approvals_waiting_change()}
+									</a>
+								{/if}
+							</span>
+							<span class="hidden min-w-0 flex-1 truncate text-gray-11 md:block">
+								<ActorLabel actor={variable.updated_by} /> ·
+								<RelativeTime iso={variable.updated_at} />
+							</span>
+							<RelativeTime
+								iso={variable.updated_at}
+								class="shrink-0 text-gray-11 tabular-nums md:hidden"
+							/>
+							{#if canWrite}
+								<span class="flex shrink-0 gap-0.5">
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.variables_edit_named({ key: variable.key })}
+										onclick={() => openEditor(variable.key)}
+									>
+										<PencilIcon aria-hidden="true" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.variables_delete_named({ key: variable.key })}
+										onclick={() => {
+											removing = variable.key;
+											confirmOpen = true;
+										}}
+									>
+										<Trash2Icon aria-hidden="true" />
+									</Button>
 								</span>
 							{/if}
-							{#if pending}
-								<a
-									href={to.approvals(ws.slug)}
-									class="ml-2 inline-flex items-center gap-1 font-sans text-xs text-warning-text hover:underline"
-								>
-									<ClockIcon class="size-3" aria-hidden="true" />{pending.action ===
-									'variable.delete'
-										? m.approvals_waiting_delete()
-										: m.approvals_waiting_change()}
-								</a>
-							{/if}
-						</Table.Cell>
-						<Table.Cell class="hidden md:table-cell">
-							<ActorLabel actor={variable.updated_by} />
-						</Table.Cell>
-						<Table.Cell class="text-right text-gray-11">
-							<RelativeTime iso={variable.updated_at} />
-						</Table.Cell>
-						{#if canWrite}
-							<Table.Cell class="text-right">
-								{#if !variable.managed}
-									<div class="flex justify-end gap-0.5">
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={m.variables_edit_named({ key: variable.key })}
-											onclick={() => openEditor(variable.key)}
-										>
-											<PencilIcon aria-hidden="true" />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											aria-label={m.variables_delete_named({ key: variable.key })}
-											onclick={() => {
-												removing = variable.key;
-												confirmOpen = true;
-											}}
-										>
-											<Trash2Icon aria-hidden="true" />
-										</Button>
-									</div>
-								{/if}
-							</Table.Cell>
+						</li>
+					{:else}
+						<li class="flex min-h-11 items-center px-5 text-[13px] text-gray-11">
+							{search ? m.variables_no_match() : m.variables_empty()}
+						</li>
+					{/each}
+				</ul>
+			</Card>
+
+			{#if managed.length > 0}
+				<Card title={m.db_managed_variables()} count={formatNumber(managed.length)} flush>
+					{#snippet actions()}
+						{#if env && shell.has('databases')}
+							<a
+								href={to.database(ws.slug, data.projectId, env.name)}
+								class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{m.nav_database()}
+							</a>
 						{/if}
-					</Table.Row>
-				{:else}
-					{#if search}
-						<Table.Row class="hover:bg-transparent">
-							<Table.Cell colspan={4} class="py-6 text-center text-gray-11">
-								{m.variables_no_match()}
-							</Table.Cell>
-						</Table.Row>
-					{/if}
-				{/each}
-			</Table.Body>
-		</Table.Root>
+					{/snippet}
+					<ul class="rows">
+						{#each managed as variable (variable.key)}
+							<li class="row min-h-10 gap-3 text-[13px]" data-testid="variable-managed-row">
+								<span class="flex min-w-0 flex-1 items-center gap-1.5">
+									<code class="truncate font-mono">{variable.key}</code>
+									<span class="inline-flex text-gray-11" data-testid="variable-managed">
+										<LockIcon class="size-3.5" aria-hidden="true" />
+										<span class="sr-only">({m.variables_managed()})</span>
+									</span>
+								</span>
+								<RelativeTime
+									iso={variable.updated_at}
+									class="w-20 shrink-0 text-right text-gray-11 tabular-nums"
+								/>
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+		</div>
+
+		<div class="grid min-w-0 gap-6 empty:hidden">
+			{#if waiting.length > 0}
+				<Card title={m.approvals_waiting()} count={formatNumber(waiting.length)} flush>
+					{#snippet actions()}
+						<a
+							href={to.approvals(ws.slug)}
+							class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{m.nav_approvals()}
+						</a>
+					{/snippet}
+					<ul class="rows">
+						{#each waiting as approval (approval.id)}
+							<li class="row min-h-11 py-2 text-[13px]">
+								<span class="min-w-0 flex-1">
+									<span class="flex min-w-0 items-baseline gap-1.5">
+										<span class="shrink-0 font-medium">{approvalActionLabel(approval.action)}</span>
+										<code class="truncate font-mono">{approval.resource.key}</code>
+									</span>
+									<span class="block truncate text-gray-11">
+										<ActorLabel actor={approval.requested_by} /> ·
+										<RelativeTime iso={approval.requested_at} />
+									</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+			{#if env && shell.has('compute') && (services.data?.length ?? 0) > 0}
+				{@const list = services.data ?? []}
+				{@const stale = list.filter((one) => one.config_stale)}
+				<Card title={m.compute_tab_services()} flush>
+					{#snippet actions()}
+						{#if canWrite && stale.length > 0}
+							<Button size="sm" variant="outline" disabled={restarting} onclick={restartStale}>
+								{m.compute_restart_all()}
+							</Button>
+						{/if}
+					{/snippet}
+					<ul class="rows" data-testid="variables-services">
+						{#each list as one (one.service_id)}
+							<li class="row min-h-10 gap-3 text-[13px]">
+								<code class="min-w-0 flex-1 truncate font-mono">{one.service_name}</code>
+								<span class={one.config_stale ? 'text-warning-text' : 'text-gray-11'}>
+									{one.config_stale ? m.variables_restart_needed() : m.variables_up_to_date()}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+		</div>
 	</div>
 {/if}
 

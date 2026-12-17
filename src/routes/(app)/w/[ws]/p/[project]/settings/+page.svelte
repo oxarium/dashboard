@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Card from '#lib/components/common/Card.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import { patient } from '#lib/patient.js';
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
@@ -68,62 +69,64 @@
 
 <PageHeader title={m.nav_project_settings()} />
 
-<div class="grid max-w-2xl gap-4">
-	<Card title={m.settings_general()}>
-		<form bind:this={formEl} onsubmit={rename} novalidate>
-			<div class="grid gap-4">
+<!-- What the project is made of leads; what it is called, and its end, stand in the rail. -->
+<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+	<div class="grid min-w-0 gap-6">
+		{#if shell.has('compute')}
+			{#await loadDeploysCard() then { default: DeploysCard }}
+				<DeploysCard projectId={project.id} workspaceId={ws.id} />
+			{/await}
+		{/if}
+		<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
+		{#if shell.has('compute')}
+			{#await loadDefinitionsCard() then { default: DefinitionsCard }}
+				<DefinitionsCard projectId={project.id} />
+			{/await}
+		{/if}
+	</div>
+
+	<div class="grid min-w-0 gap-6">
+		<Card title={m.settings_general()}>
+			<form bind:this={formEl} onsubmit={rename} novalidate class="grid gap-4">
 				<FormError message={form.error} calm={form.calm} />
 				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
 					{#snippet children(props)}
-						<Input
-							{...props}
-							bind:value={name}
-							maxlength={64}
-							autocomplete="off"
-							disabled={!shell.can('developer')}
-							oninput={() => form.clear('name')}
-						/>
+						<div class="flex gap-2">
+							<Input
+								{...props}
+								bind:value={name}
+								maxlength={64}
+								autocomplete="off"
+								disabled={!shell.can('developer')}
+								oninput={() => form.clear('name')}
+							/>
+							{#if shell.can('developer')}
+								<Button type="submit" variant="outline" disabled={!dirty || form.pending}>
+									{form.pending ? m.state_saving() : m.action_save()}
+								</Button>
+							{/if}
+						</div>
 					{/snippet}
 				</Field>
 				<div class="grid gap-1.5">
 					<span class="text-sm font-medium">{m.field_project_id()}</span>
-					<code class="w-fit font-mono text-[13px] select-all">
-						{project.id}
-					</code>
+					<span class="flex min-w-0 items-center gap-1">
+						<code class="truncate font-mono text-[13px] select-all">{project.id}</code>
+						<CopyButton value={project.id} variant="ghost" size="icon-sm" />
+					</span>
 				</div>
-			</div>
-			{#if shell.can('developer')}
-				<div class="flex justify-end pt-4">
-					<Button type="submit" disabled={!dirty || form.pending}>
-						{form.pending ? m.state_saving() : m.action_save()}
-					</Button>
-				</div>
-			{/if}
-		</form>
-	</Card>
+			</form>
+		</Card>
 
-	<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
-
-	{#if shell.has('compute')}
-		{#await loadDefinitionsCard() then { default: DefinitionsCard }}
-			<DefinitionsCard projectId={project.id} />
-		{/await}
-		{#await loadDeploysCard() then { default: DeploysCard }}
-			<DeploysCard projectId={project.id} workspaceId={ws.id} />
-		{/await}
-	{/if}
-
-	{#if shell.can('admin')}
-		<!-- What cannot be undone: the last card. -->
-		<Card title={m.projects_delete_title()} danger>
-			<div class="flex flex-wrap items-center gap-4">
-				<p class="min-w-0 flex-1 text-sm text-gray-11">{m.projects_delete_body()}</p>
-				<Button variant="destructive" onclick={() => (deleting = true)}>
+		{#if shell.can('admin')}
+			<!-- What cannot be undone: the last card. -->
+			<Card title={m.projects_delete_title()} danger>
+				<Button variant="destructive" class="w-full" onclick={() => (deleting = true)}>
 					{m.projects_delete_action()}
 				</Button>
-			</div>
-		</Card>
-	{/if}
+			</Card>
+		{/if}
+	</div>
 </div>
 
 <TypeToConfirm

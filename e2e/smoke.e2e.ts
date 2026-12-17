@@ -87,7 +87,9 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await expect(sheet.getByLabel('Key')).toHaveValue('DATABASE_URL');
 	await sheet.getByLabel('Value').fill('postgres://db.internal/billing');
 	await sheet.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('cell', { name: 'DATABASE_URL', exact: true })).toBeVisible();
+	await expect(
+		page.getByTestId('variables-list').getByText('DATABASE_URL', { exact: true })
+	).toBeVisible();
 	// Values are write-only: never rendered back.
 	await expect(page.getByText('postgres://db.internal/billing')).toHaveCount(0);
 
@@ -135,7 +137,9 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await expect(page.getByText('Change to API_KEY approved and applied.')).toBeVisible();
 
 	await page.goto(`${projectUrl.pathname}/env/production`);
-	await expect(page.getByRole('cell', { name: 'API_KEY', exact: true })).toBeVisible();
+	await expect(
+		page.getByTestId('variables-list').getByText('API_KEY', { exact: true })
+	).toBeVisible();
 
 	expect(problems).toEqual([]);
 });

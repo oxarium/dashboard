@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -49,27 +50,26 @@
 
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(registries.error)}
-	<section aria-labelledby="project-registries">
-		<div class="flex items-center gap-3 pb-3">
-			<h2 id="project-registries" class="flex-1 text-sm font-medium">
-				{m.registries_title()}
-			</h2>
+	<Card title={m.registries_title()} flush>
+		{#snippet actions()}
 			{#if admin}
 				<Button variant="outline" size="sm" onclick={() => edit(null)}>{m.registries_add()}</Button>
 			{/if}
-		</div>
+		{/snippet}
 		{#if registries.isPending}
-			<div class="border-t border-line py-4" aria-busy="true"><Skeleton class="h-6" /></div>
+			<div class="p-5" aria-busy="true"><Skeleton class="h-6" /></div>
 		{:else if registries.isError}
-			<div class="border-t border-line py-5">
+			<div class="p-5">
 				<QueryError error={registries.error} retry={() => registries.refetch()} />
 			</div>
 		{:else if registries.data.length === 0}
-			<p class="border-t border-line py-4 text-sm text-gray-11">{m.registries_empty()}</p>
+			<p class="flex min-h-11 items-center px-5 py-2.5 text-sm text-gray-11">
+				{m.registries_empty()}
+			</p>
 		{:else}
-			<ul aria-labelledby="project-registries">
+			<ul class="rows" aria-label={m.registries_title()}>
 				{#each registries.data as registry (registry.host)}
-					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2.5">
+					<li class="row flex-wrap gap-x-3 gap-y-1 py-2">
 						<div class="grid min-w-0 flex-1 leading-tight">
 							<span class="truncate font-mono text-[13px] font-medium">{registry.host}</span>
 							<span class="truncate text-[13px] text-gray-11">{registry.username}</span>
@@ -97,7 +97,7 @@
 				{/each}
 			</ul>
 		{/if}
-	</section>
+	</Card>
 {/if}
 
 {#if admin}
