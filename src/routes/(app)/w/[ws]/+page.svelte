@@ -264,7 +264,7 @@
 
 <!-- The greeting, what the workspace holds in one line, the two first actions and whether
      anything needs this person. -->
-<section class="pt-4 pb-8 sm:pt-8" aria-labelledby="overview-greeting">
+<header class="pt-4 pb-8 sm:pt-8" aria-labelledby="overview-greeting">
 	<h1
 		id="overview-greeting"
 		class="font-display text-[34px] leading-10 tracking-[-0.02em] sm:text-greeting"
@@ -355,7 +355,7 @@
 			</ul>
 		{/if}
 	</div>
-</section>
+</header>
 
 {#if summary.isError}
 	<div class="mb-6"><QueryError error={summary.error} retry={() => summary.refetch()} /></div>

@@ -28,6 +28,7 @@
 
 <li
 	class="relative grid content-start gap-3 rounded-lg border border-line bg-sheet p-4 shadow-(--elev-sm) transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-line-strong"
+	data-surface="card"
 	data-testid="project-card"
 >
 	<div class="flex items-start gap-3">

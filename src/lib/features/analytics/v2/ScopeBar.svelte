@@ -49,7 +49,12 @@
 	}
 </script>
 
-<div class="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="analytics-scope">
+<!-- The scope of every view below, on a card's surface like everything read on this page. -->
+<div
+	class="mb-6 flex min-h-12 flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-line bg-sheet px-5 py-2 shadow-(--elev-sm)"
+	data-surface="card"
+	data-testid="analytics-scope"
+>
 	{#if ranges}
 		<RangePicks />
 	{/if}

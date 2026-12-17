@@ -72,65 +72,66 @@
 	}
 </script>
 
-<div class="mb-3 flex flex-wrap items-center gap-2">
-	<Select.Root type="single" value={action} onValueChange={(value) => (action = value)}>
-		<Select.Trigger size="sm" aria-label={m.audit_filter_action()} class="min-w-36">
-			{actionText}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.audit_all_actions()}>{m.audit_all_actions()}</Select.Item>
-			{#each actionFilters as option (option.value)}
-				<Select.Item value={option.value} label={option.label()}>{option.label()}</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	{#if workspace}
-		<Select.Root type="single" value={actorType} onValueChange={(value) => (actorType = value)}>
-			<Select.Trigger size="sm" aria-label={m.audit_filter_actor()} class="min-w-32">
-				{actorText}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="" label={m.audit_all_actors()}>{m.audit_all_actors()}</Select.Item>
-				{#each actorTypes as option (option.value)}
-					<Select.Item value={option.value} label={option.label()}>{option.label()}</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-	{/if}
-	{#if workspace && projects.length > 0}
-		<Select.Root type="single" value={projectId} onValueChange={(value) => (projectId = value)}>
-			<Select.Trigger size="sm" aria-label={m.audit_filter_project()} class="min-w-36">
-				{projectText}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="" label={m.tokens_all_projects()}>
-					{m.tokens_all_projects()}
-				</Select.Item>
-				{#each projects as project (project.id)}
-					<Select.Item value={project.id} label={project.name}>{project.name}</Select.Item>
-				{/each}
-			</Select.Content>
-		</Select.Root>
-	{/if}
-	{#if filtered}
-		<Button
-			variant="ghost"
-			size="sm"
-			onclick={() => {
-				action = '';
-				actorType = '';
-				projectId = '';
-			}}
-		>
-			{m.audit_clear_filters()}
-		</Button>
-	{/if}
-</div>
-
 {#if events.isError && list.length === 0}
 	<QueryError error={events.error} retry={() => events.refetch()} />
 {:else}
 	<Card title={m.audit_events_card()} flush>
+		{#snippet toolbar()}
+			<Select.Root type="single" value={action} onValueChange={(value) => (action = value)}>
+				<Select.Trigger size="sm" aria-label={m.audit_filter_action()} class="min-w-36">
+					{actionText}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.audit_all_actions()}>{m.audit_all_actions()}</Select.Item>
+					{#each actionFilters as option (option.value)}
+						<Select.Item value={option.value} label={option.label()}>{option.label()}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			{#if workspace}
+				<Select.Root type="single" value={actorType} onValueChange={(value) => (actorType = value)}>
+					<Select.Trigger size="sm" aria-label={m.audit_filter_actor()} class="min-w-32">
+						{actorText}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="" label={m.audit_all_actors()}>{m.audit_all_actors()}</Select.Item>
+						{#each actorTypes as option (option.value)}
+							<Select.Item value={option.value} label={option.label()}>
+								{option.label()}
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{/if}
+			{#if workspace && projects.length > 0}
+				<Select.Root type="single" value={projectId} onValueChange={(value) => (projectId = value)}>
+					<Select.Trigger size="sm" aria-label={m.audit_filter_project()} class="min-w-36">
+						{projectText}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="" label={m.tokens_all_projects()}>
+							{m.tokens_all_projects()}
+						</Select.Item>
+						{#each projects as project (project.id)}
+							<Select.Item value={project.id} label={project.name}>{project.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{/if}
+			{#if filtered}
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						action = '';
+						actorType = '';
+						projectId = '';
+					}}
+				>
+					{m.audit_clear_filters()}
+				</Button>
+			{/if}
+		{/snippet}
 		{#if events.isPending}
 			<div class="px-5"><RowsSkeleton rows={10} columns={4} /></div>
 		{:else if list.length === 0}

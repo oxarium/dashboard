@@ -69,55 +69,6 @@
 	{/snippet}
 </PageHeader>
 
-<div class="mb-3 flex flex-wrap items-center gap-2">
-	<Select.Root
-		type="single"
-		value={pool ?? ''}
-		onValueChange={(value) => setFilter({ pool: value })}
-	>
-		<Select.Trigger size="sm" aria-label={m.servers_filter_pool()} class="min-w-32">
-			{pool ?? m.servers_all_pools()}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.servers_all_pools()}>{m.servers_all_pools()}</Select.Item>
-			{#each POOLS as option (option)}
-				<Select.Item value={option} label={option}>
-					<span class="font-mono text-[13px]">{option}</span>
-				</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	<Select.Root
-		type="single"
-		value={health ?? ''}
-		onValueChange={(value) => setFilter({ health: value })}
-	>
-		<Select.Trigger size="sm" aria-label={m.servers_filter_health()} class="min-w-32">
-			{health ? healthView(health).label : m.servers_all_health()}
-		</Select.Trigger>
-		<Select.Content>
-			<Select.Item value="" label={m.servers_all_health()}>{m.servers_all_health()}</Select.Item>
-			{#each NODE_HEALTH as option (option)}
-				<Select.Item value={option} label={healthView(option).label}>
-					{healthView(option).label}
-				</Select.Item>
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	<label class="flex items-center gap-2 px-1 text-sm">
-		<Checkbox
-			checked={includeRemoved}
-			onCheckedChange={(checked) => setFilter({ removed: checked })}
-		/>
-		{m.servers_include_removed()}
-	</label>
-	{#if filtered}
-		<Button variant="ghost" size="sm" href={to.nodes()} data-sveltekit-replacestate>
-			{m.audit_clear_filters()}
-		</Button>
-	{/if}
-</div>
-
 {#if nodes.isError && !nodes.data}
 	<QueryError error={nodes.error} retry={() => nodes.refetch()} />
 {:else}
@@ -126,6 +77,56 @@
 		count={nodes.data ? formatNumber(nodes.data.length) : undefined}
 		flush
 	>
+		{#snippet toolbar()}
+			<Select.Root
+				type="single"
+				value={pool ?? ''}
+				onValueChange={(value) => setFilter({ pool: value })}
+			>
+				<Select.Trigger size="sm" aria-label={m.servers_filter_pool()} class="min-w-32">
+					{pool ?? m.servers_all_pools()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.servers_all_pools()}>{m.servers_all_pools()}</Select.Item>
+					{#each POOLS as option (option)}
+						<Select.Item value={option} label={option}>
+							<span class="font-mono text-[13px]">{option}</span>
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<Select.Root
+				type="single"
+				value={health ?? ''}
+				onValueChange={(value) => setFilter({ health: value })}
+			>
+				<Select.Trigger size="sm" aria-label={m.servers_filter_health()} class="min-w-32">
+					{health ? healthView(health).label : m.servers_all_health()}
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item value="" label={m.servers_all_health()}>
+						{m.servers_all_health()}
+					</Select.Item>
+					{#each NODE_HEALTH as option (option)}
+						<Select.Item value={option} label={healthView(option).label}>
+							{healthView(option).label}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<label class="flex items-center gap-2 px-1 text-sm">
+				<Checkbox
+					checked={includeRemoved}
+					onCheckedChange={(checked) => setFilter({ removed: checked })}
+				/>
+				{m.servers_include_removed()}
+			</label>
+			{#if filtered}
+				<Button variant="ghost" size="sm" href={to.nodes()} data-sveltekit-replacestate>
+					{m.audit_clear_filters()}
+				</Button>
+			{/if}
+		{/snippet}
 		{#if nodes.isPending}
 			<div class="px-5"><RowsSkeleton rows={5} columns={6} /></div>
 		{:else if (nodes.data ?? []).length === 0}

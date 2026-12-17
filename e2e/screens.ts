@@ -54,6 +54,10 @@ export const WORKSPACE = (workspace: string) => [
 	`${workspace}/ledgers`,
 	`${workspace}/ledgers/credits`,
 	`${workspace}/database`,
+	`${workspace}/database/tables`,
+	`${workspace}/database/sql`,
+	`${workspace}/database/backups`,
+	`${workspace}/database/settings`,
 	'/account',
 	'/account/security',
 	'/account/sessions'
