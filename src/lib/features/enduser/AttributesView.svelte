@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { notOnServer } from '#lib/api/errors.js';
 	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { queryClient } from '#lib/api/query-client.js';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
@@ -47,27 +50,37 @@
 		void queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
 		toast.success(m.enduser_attr_deleted({ name: attribute.name }));
 	}
+
+	// A table inside a card: its first and last cells keep the card's padding.
 </script>
 
-{#if attributes.isPending}
-	<RowsSkeleton rows={3} columns={4} />
-{:else if attributes.isError}
-	{#if notOnServer(attributes.error)}
-		<WaitingForBackend name={m.enduser_tab_attributes()} />
-	{:else}
-		<QueryError error={attributes.error} retry={() => attributes.refetch()} />
-	{/if}
-{:else if attributes.data.length === 0}
-	<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()}>
-		{#snippet action()}
-			{#if mayDefine}
-				<Button onclick={() => (adding = true)}>{m.enduser_attr_add()}</Button>
+<Card
+	title={m.enduser_tab_attributes()}
+	count={attributes.data?.length ? formatNumber(attributes.data.length) : undefined}
+	flush
+>
+	{#if attributes.isPending}
+		<div class="p-5"><RowsSkeleton rows={3} columns={4} /></div>
+	{:else if attributes.isError}
+		<div class="p-5">
+			{#if notOnServer(attributes.error)}
+				<WaitingForBackend name={m.enduser_tab_attributes()} />
+			{:else}
+				<QueryError error={attributes.error} retry={() => attributes.refetch()} />
 			{/if}
-		{/snippet}
-	</EmptyState>
-{:else}
-	<div>
-		<Table.Root>
+		</div>
+	{:else if attributes.data.length === 0}
+		<div class="px-5 py-2">
+			<EmptyState title={m.enduser_attr_empty()} note={m.enduser_attr_empty_note()}>
+				{#snippet action()}
+					{#if mayDefine}
+						<Button onclick={() => (adding = true)}>{m.enduser_attr_add()}</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		<Table.Root class={IN_CARD}>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
@@ -89,10 +102,16 @@
 					<Table.Row>
 						<Table.Cell class="font-mono text-[13px] font-medium">{attribute.name}</Table.Cell>
 						<Table.Cell class="text-gray-11">{ATTRIBUTE_TYPE[attribute.type]()}</Table.Cell>
-						<Table.Cell class="hidden max-w-56 truncate text-gray-11 xl:table-cell">
+						<Table.Cell
+							class="hidden max-w-56 truncate text-gray-11 xl:table-cell"
+							data-tooltip={rulesText(attribute.type, attribute.validation) || undefined}
+						>
 							{rulesText(attribute.type, attribute.validation)}
 						</Table.Cell>
-						<Table.Cell class="hidden max-w-40 truncate md:table-cell">
+						<Table.Cell
+							class="hidden max-w-40 truncate md:table-cell"
+							data-tooltip={valueLabel(attribute.default) || undefined}
+						>
 							{valueLabel(attribute.default)}
 						</Table.Cell>
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
@@ -139,8 +158,8 @@
 				{/each}
 			</Table.Body>
 		</Table.Root>
-	</div>
-{/if}
+	{/if}
+</Card>
 
 {#if mayDefine}
 	<AttributeDialog bind:open={dialogOpen} {projectId} {editing} />

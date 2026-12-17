@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -32,17 +33,16 @@
 </script>
 
 {#if usable.length > 0}
-	<section aria-labelledby="user-balances">
-		<h2 id="user-balances" class="pb-3 text-sm font-medium">{m.user_balances()}</h2>
+	<Card title={m.user_balances()} flush>
 		{#if balances.isError}
-			<div class="border-t border-line py-5">
+			<div class="p-5">
 				<QueryError error={balances.error} retry={() => balances.refetch()} />
 			</div>
 		{:else}
-			<ul class="rows" aria-labelledby="user-balances">
+			<ul class="rows" aria-label={m.user_balances()}>
 				{#each usable as ledger (ledger.name)}
 					{@const balance = balances.data?.get(ledger.name) ?? 0}
-					<li class="flex items-center gap-4 py-2.5 text-sm">
+					<li class="row text-sm">
 						<a
 							href={to.ledger(ws.slug, ledger.name)}
 							class="min-w-0 flex-1 truncate rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -70,7 +70,7 @@
 				{/each}
 			</ul>
 		{/if}
-	</section>
+	</Card>
 	{#if adjusting}
 		<AdjustDialog
 			bind:open={adjustOpen}

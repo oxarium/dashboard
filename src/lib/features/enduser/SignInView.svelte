@@ -2,6 +2,7 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
@@ -142,36 +143,18 @@
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else}
 	{@const data = settings.data}
-	<div
-		class="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,44rem)_19rem]"
-	>
-		<div class="grid grid-cols-[minmax(0,1fr)] gap-9">
-			{#if data.login_url}
-				{@const url = data.login_url}
-				<section class="grid gap-1" aria-labelledby="signin-page-heading">
-					<div class="flex items-center gap-4">
-						<h2 id="signin-page-heading" class="text-sm font-medium">
-							{m.enduser_signin_page()}
-						</h2>
-						{#if shell.workspace}<SignInState workspaceId={shell.workspace.id} />{/if}
-					</div>
-					<div class="flex min-w-0 flex-wrap items-center gap-x-1">
-						<span class="min-w-0 truncate font-mono text-[13px]">{url}</span>
-						<CopyButton value={url} variant="ghost" size="icon-sm" />
-						<!-- The address comes from the API: it becomes a link only when it is plain https. -->
-						{#if url.startsWith('https://')}
-							<Button variant="ghost" size="sm" href={url} target="_blank" rel="noreferrer">
-								{m.enduser_open_page()}
-							</Button>
-						{/if}
-					</div>
-				</section>
-			{/if}
-
-			<section class="grid gap-2" aria-labelledby="methods-heading">
-				<h2 id="methods-heading" class="text-sm font-medium">
-					{m.enduser_methods()}
-				</h2>
+	<!-- The ways in and the look lead; the page's address and its picture stand in the rail. -->
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<div class="grid min-w-0 gap-6">
+			<Card title={m.enduser_methods()} flush>
+				{#snippet actions()}
+					<a
+						href={to.workspaceAuth(shell.workspace?.slug ?? '')}
+						class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{m.enduser_workspace_settings()}
+					</a>
+				{/snippet}
 				<ul class="rows">
 					{#each SIGN_IN_METHODS as method (method)}
 						{@const on = data.methods[method]}
@@ -191,22 +174,15 @@
 							{/if}
 						</li>
 					{/each}
-				</ul>
-				<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-gray-11">
 					{#if mayEdit && shown === 1}
-						<p id="method-last" class="flex-1">{m.enduser_method_last()}</p>
+						<li class="row text-[13px] text-gray-11">
+							<p id="method-last">{m.enduser_method_last()}</p>
+						</li>
 					{/if}
-					<a
-						href={to.workspaceAuth(shell.workspace?.slug ?? '')}
-						class="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{m.enduser_workspace_settings()}
-					</a>
-				</div>
-			</section>
+				</ul>
+			</Card>
 
-			<section class="grid gap-3" aria-labelledby="branding-heading">
-				<h2 id="branding-heading" class="text-sm font-medium">{m.enduser_branding()}</h2>
+			<Card title={m.enduser_branding()}>
 				<form bind:this={brandingEl} onsubmit={saveBranding} novalidate class="grid gap-4">
 					<FormError message={branding.error} />
 					<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
@@ -277,19 +253,69 @@
 						</div>
 					{/if}
 				</form>
-			</section>
+			</Card>
 
-			<section class="grid gap-2" aria-labelledby="app-heading">
-				<h2 id="app-heading" class="text-sm font-medium">
-					{m.enduser_app()}
-				</h2>
+			<UriList
+				label={m.enduser_redirects()}
+				urls={data.oidc.redirect_uris}
+				fixed={data.oidc.automatic_redirect_uris}
+				editable={mayEdit}
+				newLabel={m.enduser_redirect_new()}
+				placeholder="https://app.example.com/auth/callback"
+				empty={m.enduser_redirect_empty()}
+				onchange={(next) => change({ redirect_uris: next })}
+			/>
+			<UriList
+				label={m.enduser_logout_urls()}
+				urls={data.oidc.post_logout_redirect_uris}
+				editable={mayEdit}
+				newLabel={m.enduser_logout_new()}
+				placeholder="https://app.example.com/"
+				onchange={(next) => change({ post_logout_redirect_uris: next })}
+			/>
+		</div>
+
+		<div class="grid min-w-0 gap-6">
+			{#if data.login_url}
+				{@const url = data.login_url}
+				<Card title={m.enduser_signin_page()} flush>
+					{#snippet actions()}
+						{#if shell.workspace}<SignInState workspaceId={shell.workspace.id} />{/if}
+					{/snippet}
+					<ul class="rows">
+						<li class="row gap-1">
+							<span class="min-w-0 flex-1 truncate font-mono text-[13px]" data-tooltip={url}>
+								{url}
+							</span>
+							<CopyButton value={url} variant="ghost" size="icon-sm" />
+							<!-- The address comes from the API: it becomes a link only when it is plain https. -->
+							{#if url.startsWith('https://')}
+								<Button variant="ghost" size="sm" href={url} target="_blank" rel="noreferrer">
+									{m.enduser_open_page()}
+								</Button>
+							{/if}
+						</li>
+					</ul>
+				</Card>
+			{/if}
+
+			<Card title={m.enduser_preview()}>
+				<LoginPreview appName={draft.app_name} accent={draft.accent} methods={data.methods} />
+			</Card>
+
+			<Card title={m.enduser_app()} flush>
 				<dl class="rows">
 					{#each [{ label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
 						{#if row.value}
-							<div class="row">
-								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
-								<dd class="flex min-w-0 flex-1 items-center gap-3">
-									<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{row.value}</span>
+							<div class="row gap-3">
+								<dt class="w-20 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
+								<dd class="flex min-w-0 flex-1 items-center gap-1">
+									<span
+										class="min-w-0 flex-1 truncate font-mono text-[13px]"
+										data-tooltip={row.value}
+									>
+										{row.value}
+									</span>
 									<CopyButton
 										value={row.value}
 										label="{m.action_copy()}: {row.label}"
@@ -301,9 +327,9 @@
 						{/if}
 					{/each}
 					{#if env}
-						<div class="row">
-							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
-							<dd class="flex min-w-0 flex-1 items-center justify-end">
+						<div class="row gap-3">
+							<dt class="flex-1 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
+							<dd>
 								{#if admin}
 									<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
 										{m.enduser_secret_rotate()}
@@ -313,33 +339,7 @@
 						</div>
 					{/if}
 				</dl>
-				<div class="grid gap-5 pt-3">
-					<UriList
-						id="redirects"
-						label={m.enduser_redirects()}
-						urls={data.oidc.redirect_uris}
-						fixed={data.oidc.automatic_redirect_uris}
-						editable={mayEdit}
-						newLabel={m.enduser_redirect_new()}
-						placeholder="https://app.example.com/auth/callback"
-						empty={m.enduser_redirect_empty()}
-						onchange={(next) => change({ redirect_uris: next })}
-					/>
-					<UriList
-						id="logout"
-						label={m.enduser_logout_urls()}
-						urls={data.oidc.post_logout_redirect_uris}
-						editable={mayEdit}
-						newLabel={m.enduser_logout_new()}
-						placeholder="https://app.example.com/"
-						onchange={(next) => change({ post_logout_redirect_uris: next })}
-					/>
-				</div>
-			</section>
-		</div>
-
-		<div class="lg:sticky lg:top-6">
-			<LoginPreview appName={draft.app_name} accent={draft.accent} methods={data.methods} />
+			</Card>
 		</div>
 	</div>
 {/if}

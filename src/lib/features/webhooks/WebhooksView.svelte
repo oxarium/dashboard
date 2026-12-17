@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
@@ -139,6 +141,8 @@
 		await refresh();
 		toast.success(m.webhook_key_rotated());
 	}
+
+	// A table inside a card: its first and last cells keep the card's padding.
 </script>
 
 {#if !developer}
@@ -154,29 +158,15 @@
 	{@const list = webhooks.data.data}
 	{@const max = webhookLimit(webhooks.data)}
 	{@const [current, previous] = webhooks.data.signing_keys}
-	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
-		{#if list.length === 0}
-			<EmptyState icon="activity" title={m.webhook_empty({ env: environmentName })}>
-				{#snippet action()}
-					{#if mayEdit}
-						<Button
-							onclick={() => {
-								editing = undefined;
-								dialogOpen = true;
-							}}
-						>
-							{m.webhook_add()}
-						</Button>
-					{/if}
-				{/snippet}
-			</EmptyState>
-		{:else}
-			<section aria-labelledby="webhook-endpoints">
-				<div class="flex items-center gap-3 pb-2.5">
-					<h2 id="webhook-endpoints" class="text-sm font-medium">{m.webhook_endpoints()}</h2>
-					<span class="flex-1 text-[13px] text-gray-11 tabular-nums">
-						{m.webhook_count({ count: list.length, max })}
-					</span>
+	<!-- The endpoints and what was sent to them lead; the key that signs it stands in the rail. -->
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<div class="grid min-w-0 gap-6">
+			<Card
+				title={m.webhook_endpoints()}
+				count={list.length > 0 ? m.webhook_count({ count: list.length, max }) : undefined}
+				flush
+			>
+				{#snippet actions()}
 					{#if mayEdit}
 						<Button
 							size="sm"
@@ -189,139 +179,155 @@
 							{m.webhook_add()}
 						</Button>
 					{/if}
-				</div>
-				<ul class="rows" aria-labelledby="webhook-endpoints">
-					{#each list as endpoint (endpoint.id)}
-						<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-							<div class="grid min-w-0 flex-1 basis-64 gap-1">
-								<span class="truncate font-mono text-[13px] font-medium">{endpoint.url}</span>
-								<span
-									class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-gray-11"
-								>
+				{/snippet}
+				{#if list.length === 0}
+					<div class="px-5 py-2">
+						<EmptyState icon="activity" title={m.webhook_empty({ env: environmentName })} />
+					</div>
+				{:else}
+					<ul class="rows" aria-label={m.webhook_endpoints()}>
+						{#each list as endpoint (endpoint.id)}
+							<li class="row flex-wrap gap-x-3 gap-y-2 py-3">
+								<div class="grid min-w-0 flex-1 basis-64 gap-1">
 									<span
-										class={endpoint.events.includes('*') ? '' : 'truncate font-mono text-[12.5px]'}
+										class="truncate font-mono text-[13px] font-medium"
+										data-tooltip={endpoint.url}
 									>
-										{events(endpoint)}
+										{endpoint.url}
 									</span>
-									{#if endpoint.disabled_reason === 'failing'}
-										<span class="text-danger-text">{m.webhook_failing()}</span>
-									{:else if endpoint.last_delivery}
-										<span class="inline-flex items-center gap-1.5">
-											<StatusBadge view={deliveryStatusView(endpoint.last_delivery.status)} />
-											<RelativeTime iso={endpoint.last_delivery.at} />
+									<span
+										class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-gray-11"
+									>
+										<span
+											class={endpoint.events.includes('*')
+												? ''
+												: 'truncate font-mono text-[12.5px]'}
+										>
+											{events(endpoint)}
 										</span>
-									{:else}
-										<span>{m.webhook_never()}</span>
+										{#if endpoint.disabled_reason === 'failing'}
+											<span class="text-danger-text">{m.webhook_failing()}</span>
+										{:else if endpoint.last_delivery}
+											<span class="inline-flex items-center gap-1.5">
+												<StatusBadge view={deliveryStatusView(endpoint.last_delivery.status)} />
+												<RelativeTime iso={endpoint.last_delivery.at} />
+											</span>
+										{:else}
+											<span>{m.webhook_never()}</span>
+										{/if}
+									</span>
+								</div>
+								<div class="flex items-center gap-1">
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label={m.webhook_test_named({ url: endpoint.url })}
+										data-tooltip={m.webhook_test()}
+										disabled={busy !== undefined}
+										onclick={() => test(endpoint)}
+									>
+										<SendIcon aria-hidden="true" />
+									</Button>
+									{#if mayEdit}
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label={m.webhook_edit_named({ url: endpoint.url })}
+											onclick={() => {
+												editing = endpoint;
+												dialogOpen = true;
+											}}
+										>
+											<PencilIcon aria-hidden="true" />
+										</Button>
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											aria-label={m.webhook_remove_named({ url: endpoint.url })}
+											onclick={() => {
+												removing = endpoint;
+												removeOpen = true;
+											}}
+										>
+											<Trash2Icon aria-hidden="true" />
+										</Button>
 									{/if}
-								</span>
-							</div>
-							<div class="flex items-center gap-1">
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label={m.webhook_test_named({ url: endpoint.url })}
-									data-tooltip={m.webhook_test()}
-									disabled={busy !== undefined}
-									onclick={() => test(endpoint)}
-								>
-									<SendIcon aria-hidden="true" />
-								</Button>
-								{#if mayEdit}
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={m.webhook_edit_named({ url: endpoint.url })}
-										onclick={() => {
-											editing = endpoint;
-											dialogOpen = true;
-										}}
-									>
-										<PencilIcon aria-hidden="true" />
-									</Button>
-									<Button
-										variant="ghost"
-										size="icon-sm"
-										aria-label={m.webhook_remove_named({ url: endpoint.url })}
-										onclick={() => {
-											removing = endpoint;
-											removeOpen = true;
-										}}
-									>
-										<Trash2Icon aria-hidden="true" />
-									</Button>
-								{/if}
-							</div>
-							<Switch
-								checked={endpoint.enabled}
-								label={m.webhook_enabled_named({ url: endpoint.url })}
-								disabled={!mayEdit || busy !== undefined}
-								onchange={(next) =>
-									act(endpoint.id, () => updateWebhook(endpoint.id, { enabled: next }))}
-							/>
-						</li>
-					{/each}
-				</ul>
-			</section>
+								</div>
+								<Switch
+									checked={endpoint.enabled}
+									label={m.webhook_enabled_named({ url: endpoint.url })}
+									disabled={!mayEdit || busy !== undefined}
+									onchange={(next) =>
+										act(endpoint.id, () => updateWebhook(endpoint.id, { enabled: next }))}
+								/>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card>
 
 			{#if selected}
-				<section aria-labelledby="webhook-deliveries" class="grid gap-3">
-					<div class="flex flex-wrap items-center gap-2">
-						<h2 id="webhook-deliveries" class="flex-1 text-sm font-medium">
-							{m.webhook_deliveries()}
-						</h2>
-						{#if list.length > 1}
+				<Card title={m.webhook_deliveries()} flush>
+					{#snippet actions()}
+						<div class="flex flex-wrap items-center gap-2">
+							{#if list.length > 1}
+								<Select.Root
+									type="single"
+									value={selected.id}
+									onValueChange={(next) => (picked = next)}
+								>
+									<Select.Trigger
+										size="sm"
+										class="max-w-64 font-mono text-[12.5px]"
+										aria-label={m.webhook_endpoint()}
+									>
+										<span class="truncate">{new URL(selected.url).host}</span>
+									</Select.Trigger>
+									<Select.Content>
+										{#each list as endpoint (endpoint.id)}
+											<Select.Item value={endpoint.id} label={endpoint.url}>
+												<span class="font-mono text-[12.5px]">{endpoint.url}</span>
+											</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							{/if}
 							<Select.Root
 								type="single"
-								value={selected.id}
-								onValueChange={(next) => (picked = next)}
+								value={status ?? 'any'}
+								onValueChange={(next) => (status = STATUSES.find((option) => option === next))}
 							>
-								<Select.Trigger
-									size="sm"
-									class="max-w-64 font-mono text-[12.5px]"
-									aria-label={m.webhook_endpoint()}
-								>
-									<span class="truncate">{new URL(selected.url).host}</span>
+								<Select.Trigger size="sm" aria-label={m.field_status()}>
+									{status ? deliveryStatusView(status).label : m.webhook_status_any()}
 								</Select.Trigger>
 								<Select.Content>
-									{#each list as endpoint (endpoint.id)}
-										<Select.Item value={endpoint.id} label={endpoint.url}>
-											<span class="font-mono text-[12.5px]">{endpoint.url}</span>
+									<Select.Item value="any" label={m.webhook_status_any()}>
+										{m.webhook_status_any()}
+									</Select.Item>
+									{#each STATUSES as option (option)}
+										<Select.Item value={option} label={deliveryStatusView(option).label}>
+											{deliveryStatusView(option).label}
 										</Select.Item>
 									{/each}
 								</Select.Content>
 							</Select.Root>
-						{/if}
-						<Select.Root
-							type="single"
-							value={status ?? 'any'}
-							onValueChange={(next) => (status = STATUSES.find((option) => option === next))}
-						>
-							<Select.Trigger size="sm" aria-label={m.field_status()}>
-								{status ? deliveryStatusView(status).label : m.webhook_status_any()}
-							</Select.Trigger>
-							<Select.Content>
-								<Select.Item value="any" label={m.webhook_status_any()}>
-									{m.webhook_status_any()}
-								</Select.Item>
-								{#each STATUSES as option (option)}
-									<Select.Item value={option} label={deliveryStatusView(option).label}>
-										{deliveryStatusView(option).label}
-									</Select.Item>
-								{/each}
-							</Select.Content>
-						</Select.Root>
-					</div>
+						</div>
+					{/snippet}
 					{#if deliveries.isPending}
-						<RowsSkeleton rows={5} columns={4} />
+						<div class="p-5"><RowsSkeleton rows={5} columns={4} /></div>
 					{:else if deliveries.isError}
-						<QueryError error={deliveries.error} retry={() => deliveries.refetch()} />
+						<div class="p-5">
+							<QueryError error={deliveries.error} retry={() => deliveries.refetch()} />
+						</div>
 					{:else if rows.length === 0}
-						<EmptyState
-							title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
-						/>
+						<div class="px-5 py-2">
+							<EmptyState
+								title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
+							/>
+						</div>
 					{:else}
 						<div>
-							<Table.Root>
+							<Table.Root class={IN_CARD}>
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
 										<Table.Head>{m.webhook_col_event()}</Table.Head>
@@ -400,7 +406,7 @@
 							</Table.Root>
 						</div>
 						{#if deliveries.hasNextPage}
-							<div class="flex justify-center">
+							<div class="flex justify-center border-t border-line p-3">
 								<Button
 									variant="outline"
 									size="sm"
@@ -412,29 +418,33 @@
 							</div>
 						{/if}
 					{/if}
-				</section>
+				</Card>
 			{/if}
-		{/if}
+		</div>
 
 		{#if current}
-			<section aria-labelledby="webhook-key">
-				<div class="flex items-center gap-3 pb-2">
-					<h2 id="webhook-key" class="flex-1 text-sm font-medium">{m.webhook_key()}</h2>
+			<Card title={m.webhook_key()} flush class="min-w-0">
+				{#snippet actions()}
 					{#if admin}
 						<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
 							{m.webhook_key_rotate()}
 						</Button>
 					{/if}
-				</div>
+				{/snippet}
 				<dl class="rows">
-					<div class="flex items-center gap-3 py-2">
+					<div class="row gap-3">
 						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_id()}</dt>
-						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]">{current.key_id}</dd>
+						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]" data-tooltip={current.key_id}>
+							{current.key_id}
+						</dd>
 					</div>
-					<div class="flex items-center gap-3 py-2">
+					<div class="row gap-3">
 						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
-						<dd class="flex min-w-0 flex-1 items-center gap-3">
-							<span class="min-w-0 flex-1 truncate font-mono text-[13px]">
+						<dd class="flex min-w-0 flex-1 items-center gap-1">
+							<span
+								class="min-w-0 flex-1 truncate font-mono text-[13px]"
+								data-tooltip={current.public_key}
+							>
 								{current.public_key}
 							</span>
 							<CopyButton
@@ -447,11 +457,11 @@
 					</div>
 				</dl>
 				{#if previous?.retires_at}
-					<p class="py-2.5 text-[13px] text-gray-11">
+					<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
 						{m.webhook_key_previous({ id: previous.key_id, time: dateTime(previous.retires_at) })}
 					</p>
 				{/if}
-			</section>
+			</Card>
 		{/if}
 	</div>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -12,7 +13,6 @@
 	 * project's own hostnames) and cannot be removed; the rest is typed in, one at a time.
 	 */
 	let {
-		id,
 		label,
 		urls,
 		fixed = [],
@@ -22,7 +22,6 @@
 		empty,
 		onchange
 	}: {
-		id: string;
 		label: string;
 		urls: string[];
 		fixed?: string[];
@@ -34,6 +33,7 @@
 		onchange: (next: string[]) => Promise<unknown>;
 	} = $props();
 
+	const id = $props.id();
 	let draft = $state('');
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
@@ -58,21 +58,31 @@
 	}
 </script>
 
-<div>
-	<h3 id="{id}-heading" class="mb-2 text-[13px] font-medium">{label}</h3>
+<Card title={label} flush>
 	{#if urls.length + fixed.length === 0}
-		{#if empty}<p class="mb-3 text-sm text-warning-text">{empty}</p>{/if}
+		{#if empty}
+			<div
+				class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm last:rounded-b-lg last:border-b-0"
+				role="status"
+			>
+				{empty}
+			</div>
+		{/if}
 	{:else}
-		<ul class="rows mb-3" aria-labelledby="{id}-heading">
+		<ul class="rows" aria-label={label}>
 			{#each fixed as url, i (i)}
-				<li class="row min-h-10">
-					<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</span>
+				<li class="row">
+					<span class="min-w-0 flex-1 truncate font-mono text-[13px]" data-tooltip={url}>
+						{url}
+					</span>
 					<span class="shrink-0 text-[13px] text-gray-11">{m.enduser_redirect_automatic()}</span>
 				</li>
 			{/each}
 			{#each urls as url, i (i)}
-				<li class="row min-h-10">
-					<span class="min-w-0 flex-1 truncate font-mono text-[13px]">{url}</span>
+				<li class="row">
+					<span class="min-w-0 flex-1 truncate font-mono text-[13px]" data-tooltip={url}>
+						{url}
+					</span>
 					{#if editable}
 						<Button
 							variant="ghost"
@@ -91,7 +101,12 @@
 		</ul>
 	{/if}
 	{#if editable}
-		<form bind:this={formEl} onsubmit={add} novalidate class="grid gap-1.5">
+		<form
+			bind:this={formEl}
+			onsubmit={add}
+			novalidate
+			class={['grid gap-1.5 px-5 py-3', urls.length + fixed.length > 0 && 'border-t border-line']}
+		>
 			<div class="flex gap-2">
 				<Input
 					bind:value={draft}
@@ -118,7 +133,7 @@
 			{/if}
 		</form>
 	{/if}
-</div>
+</Card>
 
 {#if removing}
 	{@const url = removing}

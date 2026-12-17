@@ -16,10 +16,10 @@
 	const byEmail = $derived(methods.email_code || methods.password);
 </script>
 
-<figure class="grid gap-2">
-	<figcaption class="text-[13px] font-medium text-gray-11">{m.enduser_preview()}</figcaption>
+<!-- Its name is the title of the card it stands in. -->
+<figure>
 	<!-- A picture, not controls: nothing in it takes focus or is announced piece by piece. -->
-	<div class="rounded-2xl well p-4" inert aria-hidden="true">
+	<div class="rounded-lg well p-4" inert aria-hidden="true">
 		<div class="mx-auto grid max-w-64 gap-3.5 card rounded-xl px-5 py-6 text-center">
 			<span
 				class="mx-auto flex size-10 items-center justify-center rounded-xl text-base font-semibold shadow-sm"

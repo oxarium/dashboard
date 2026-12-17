@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { goto } from '$app/navigation';
@@ -238,18 +239,15 @@
 		{/if}
 	</header>
 
-	<div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-		<div class="grid gap-8">
-			<section aria-labelledby="user-attributes">
-				<h2 id="user-attributes" class="pb-3 text-sm font-medium">
-					{m.enduser_tab_attributes()}
-				</h2>
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+		<div class="grid min-w-0 gap-6">
+			<Card title={m.enduser_tab_attributes()} flush>
 				{#if attributes.isPending}
-					<div class="grid gap-3 border-t border-line py-4" aria-busy="true">
+					<div class="grid gap-3 p-5" aria-busy="true">
 						<Skeleton class="h-8" /><Skeleton class="h-8" />
 					</div>
 				{:else if attributes.isError}
-					<div class="border-t border-line py-5">
+					<div class="p-5">
 						{#if notOnServer(attributes.error)}
 							<WaitingForBackend name={m.enduser_tab_attributes()} />
 						{:else}
@@ -257,9 +255,7 @@
 						{/if}
 					</div>
 				{:else if attributes.data.length === 0}
-					<div
-						class="flex flex-wrap items-center gap-3 border-t border-line py-4 text-sm text-gray-11"
-					>
+					<div class="flex min-h-11 flex-wrap items-center gap-3 px-5 py-2.5 text-sm text-gray-11">
 						<span class="flex-1">{m.enduser_user_no_attributes()}</span>
 						{#if mayEdit}
 							<Button
@@ -274,7 +270,7 @@
 				{:else}
 					<form bind:this={formEl} onsubmit={save} novalidate>
 						{#if form.error}
-							<div class="border-t border-line pt-4">
+							<div class="px-5 pt-4">
 								<FormError message={form.error} calm={form.calm} />
 							</div>
 						{/if}
@@ -282,7 +278,7 @@
 							{@const id = `user-attribute-${attribute.name}`}
 							{@const error = form.fields[attribute.name]}
 							<div
-								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
+								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
 							>
 								<label for={id} class="grid gap-0.5 sm:pt-1.5">
 									<span class="font-mono text-[13px] font-medium">{attribute.name}</span>
@@ -318,7 +314,7 @@
 							</div>
 						{/each}
 						{#if mayEdit}
-							<div class="flex border-t border-line py-3">
+							<div class="flex border-t border-line px-5 py-3">
 								<Button type="submit" disabled={!dirty || form.pending}>
 									{form.pending ? m.state_saving() : m.action_save()}
 								</Button>
@@ -326,7 +322,7 @@
 						{/if}
 					</form>
 				{/if}
-			</section>
+			</Card>
 			{#if shell.has('billing')}
 				<UserAccess {projectId} {userId} email={data.email} />
 			{/if}
@@ -335,28 +331,22 @@
 			{/if}
 		</div>
 
-		<div class="grid gap-8">
-			<section aria-labelledby="user-sessions">
-				<div class="flex flex-wrap items-center gap-3">
-					<div class="grid flex-1 gap-0.5">
-						<h2 id="user-sessions" class="text-sm font-medium">{m.enduser_sessions()}</h2>
-						<p class="text-sm text-gray-11">{sessionsText(data.sessions)}</p>
-					</div>
+		<div class="grid min-w-0 gap-6">
+			<Card title={m.enduser_sessions()} flush>
+				{#snippet actions()}
 					{#if admin && data.sessions > 0}
 						<Button variant="outline" size="sm" onclick={() => (signOutOpen = true)}>
 							{m.enduser_sign_out()}
 						</Button>
 					{/if}
-				</div>
-			</section>
+				{/snippet}
+				<p class="flex min-h-11 items-center px-5 py-2.5 text-sm">{sessionsText(data.sessions)}</p>
+			</Card>
 
-			<section aria-labelledby="user-projects">
-				<h2 id="user-projects" class="pb-3 text-sm font-medium">
-					{m.enduser_col_projects()}
-				</h2>
-				<ul aria-labelledby="user-projects">
+			<Card title={m.enduser_col_projects()} flush>
+				<ul class="rows" aria-label={m.enduser_col_projects()}>
 					{#each data.used_projects as used (used.id)}
-						<li class="flex items-center gap-3 border-t border-line py-3">
+						<li class="row gap-3 py-2">
 							<Monogram name={used.name} seed={used.id} class="size-8 shrink-0 text-[13px]" />
 							<div class="grid min-w-0 flex-1 leading-tight">
 								{#if used.id === projectId}
@@ -381,7 +371,7 @@
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 		</div>
 	</div>
 
