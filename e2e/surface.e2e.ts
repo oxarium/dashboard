@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { AREAS, open } from './screens';
 
 /**
- * Nothing is read on the paper (owner, order 38): every table, list, form, filter control, chart
+ * Nothing is read on the paper: every table, list, form, filter control, chart
  * and notice sits on a card's surface. The test looks at what is painted under each one: the
  * nearest ancestor with a background of its own must not be the textured page. And every table
  * shows its pager, even on one page.

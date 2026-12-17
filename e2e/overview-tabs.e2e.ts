@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { open } from './screens';
 
 /**
- * A section that has an overview opens on it (owner, order 38): "Overview" is its first tab and is
+ * A section that has an overview opens on it: "Overview" is its first tab and is
  * selected when the section is entered by its own address. Sections without overview content keep
  * their first section first (Auth opens on Users).
  */

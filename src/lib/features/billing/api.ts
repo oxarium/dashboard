@@ -277,7 +277,7 @@ export const reviewPayment = (
 /**
  * Records a refund made outside the platform (at the provider, or by bank transfer). `key`
  * makes a repeat of the same refund harmless: the server requires an `Idempotency-Key` here,
- * which the contract does not list yet (reported to the lead), hence the cast.
+ * which the contract does not list yet, hence the cast.
  */
 export const markRefunded = (
 	projectId: string,

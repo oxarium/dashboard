@@ -201,7 +201,7 @@ components:
 
 # Design System: Oxarium console
 
-<!-- Provenance: recorded after the build (dashboard at git a845dd2, finish verdict: ship) from the shipped code; refreshed from the shipped code after the owner's addenda 3 and 4 (fonts, paper tile, page art, sidebar, data patterns). dashboard/CLAUDE.md still says blue is primary; the shipped primary is terracotta and this file records that. The direction was pinned whole by the owner's words (order 34); no concept seed. PRODUCT.md was written from the owner's documents and still awaits the owner's confirmation. Light values are in the frontmatter; the dark theme ("the same paper at night") is in .impeccable/design.json. -->
+<!-- Provenance: recorded from the shipped code (dashboard at git a845dd2) and refreshed from it after later changes (fonts, paper tile, page art, sidebar, data patterns). dashboard/CLAUDE.md still says blue is primary; the shipped primary is terracotta and this file records that. Light values are in the frontmatter; the dark theme ("the same paper at night") is in .impeccable/design.json. -->
 
 ## Overview
 

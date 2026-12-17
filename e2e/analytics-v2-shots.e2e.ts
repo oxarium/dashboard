@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { open } from './screens';
 
-// Screenshots of the analytics v2 sections for the report (order 33). Run on demand:
+// Screenshots of the analytics v2 sections. Run on demand:
 // SHOTS=<dir> npx playwright test analytics-v2-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
