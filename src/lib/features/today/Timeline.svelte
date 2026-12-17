@@ -3,7 +3,7 @@
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { actionLabel } from '#lib/features/audit/actions.js';
-	import { shortDate } from '#lib/i18n/format.js';
+	import { dateTime, shortDate, timeOfDay } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
@@ -72,12 +72,21 @@
 				last.times += 1;
 			else items.push({ event, times: 1 });
 		}
-		const groups: { key: string; name: string; items: Item[] }[] = [];
+		// Under an earlier day's heading a row gives its clock time: "2 days ago" under "Yesterday"
+		// (36 h rounds up) reads as a contradiction.
+		const today = new Date().toDateString();
+		const groups: { key: string; name: string; today: boolean; items: Item[] }[] = [];
 		for (const item of items.slice(0, max)) {
 			const key = dayKey(item.event.occurred_at);
 			const group = groups.at(-1);
 			if (group?.key === key) group.items.push(item);
-			else groups.push({ key, name: dayName(item.event.occurred_at), items: [item] });
+			else
+				groups.push({
+					key,
+					name: dayName(item.event.occurred_at),
+					today: key === today,
+					items: [item]
+				});
 		}
 		return groups;
 	});
@@ -113,7 +122,16 @@
 						{#if times > 1}<span class="shrink-0 text-gray-11 tabular-nums">×{times}</span>{/if}
 						<span class="flex shrink-0 items-center gap-1 text-gray-11">
 							<span class="max-w-20 truncate"><ActorLabel actor={event.actor} /></span>
-							· <RelativeTime iso={event.occurred_at} />
+							·
+							{#if day.today}
+								<RelativeTime iso={event.occurred_at} />
+							{:else}
+								<time
+									datetime={event.occurred_at}
+									data-tooltip={dateTime(event.occurred_at)}
+									class="whitespace-nowrap tabular-nums">{timeOfDay(event.occurred_at)}</time
+								>
+							{/if}
 						</span>
 					</a>
 				</li>
