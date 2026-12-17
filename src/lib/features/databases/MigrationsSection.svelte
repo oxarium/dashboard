@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import { notOnServer } from '#lib/api/errors.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -24,25 +25,30 @@
 
 <!-- A server from before migrations has nothing to show here. -->
 {#if !notOnServer(migrations.error)}
-	<section aria-labelledby="db-migrations" class="grid gap-3">
-		<div class="flex flex-wrap items-baseline gap-3">
-			<h2 id="db-migrations" class="text-sm font-medium">{m.db_migrations()}</h2>
-			{#if newestFirst.length > 0}
-				<span class="text-sm text-gray-11">
-					{m.db_migrations_count({ count: newestFirst.length })}
-				</span>
+	<Card
+		title={m.db_migrations()}
+		count={newestFirst.length > 0 ? String(newestFirst.length) : undefined}
+		flush
+	>
+		{#snippet actions()}
+			{#if !all && newestFirst.length > FIRST}
+				<Button variant="ghost" size="sm" onclick={() => (all = true)}>
+					{m.db_migrations_show_all({ count: newestFirst.length })}
+				</Button>
 			{/if}
-		</div>
+		{/snippet}
 		{#if migrations.isPending}
-			<RowsSkeleton rows={2} columns={3} />
+			<div class="px-5"><RowsSkeleton rows={2} columns={3} /></div>
 		{:else if migrations.isError}
-			<QueryError error={migrations.error} retry={() => migrations.refetch()} />
+			<div class="p-5">
+				<QueryError error={migrations.error} retry={() => migrations.refetch()} />
+			</div>
 		{:else if newestFirst.length === 0}
-			<p class="text-sm text-gray-11">{m.db_migrations_empty()}</p>
+			<p class="px-5 py-4 text-sm text-gray-11">{m.db_migrations_empty()}</p>
 		{:else}
-			<ul class="rows" aria-labelledby="db-migrations" data-testid="db-migrations">
+			<ul class="rows" aria-label={m.db_migrations()} data-testid="db-migrations">
 				{#each shown as migration (migration.name)}
-					<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
+					<li class="row flex-wrap gap-y-1 py-2 text-sm">
 						<code class="min-w-0 truncate font-mono text-[13px]">{migration.name}</code>
 						<code class="font-mono text-xs text-gray-11" title={migration.sha256}>
 							{migration.sha256.slice(0, 12)}
@@ -57,11 +63,6 @@
 					</li>
 				{/each}
 			</ul>
-			{#if !all && newestFirst.length > FIRST}
-				<Button variant="outline" size="sm" class="w-fit" onclick={() => (all = true)}>
-					{m.db_migrations_show_all({ count: newestFirst.length })}
-				</Button>
-			{/if}
 		{/if}
-	</section>
+	</Card>
 {/if}

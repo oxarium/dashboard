@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { dbKeys } from './keys';
 	import { queryClient } from '#lib/api/query-client.js';
@@ -58,17 +60,9 @@
 </script>
 
 <div class="grid gap-6">
-	<section aria-labelledby="restore-window" class="grid gap-3">
-		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<h2 id="restore-window" class="text-sm font-medium">{m.db_restore_window()}</h2>
-			<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-				<span>{backupModeLabel(db.backup.mode)}</span>
-				<span>{m.db_window_retention({ days: db.backup.retention_days })}</span>
-				{#if db.backup.storage_bytes != null}
-					<span>{m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}</span>
-				{/if}
-			</span>
-			<div class="ml-auto flex gap-2">
+	<Card title={m.db_restore_window()}>
+		{#snippet actions()}
+			<div class="flex gap-2">
 				<GatedButton gate={backupGate} disabled={starting} onclick={startBackup}>
 					{starting ? m.state_working() : m.db_backup_now()}
 				</GatedButton>
@@ -82,81 +76,91 @@
 					{m.db_restore()}
 				</GatedButton>
 			</div>
-		</div>
-
-		{#if db.restored_from}
-			<p class="text-sm text-gray-11" data-testid="restored-from">
-				{'time' in db.restored_from.target
-					? m.db_restored_from_time({
-							ref: db.restored_from.ref,
-							time: dateTime(db.restored_from.target.time)
-						})
-					: m.db_restored_from_backup({
-							ref: db.restored_from.ref,
-							backup: db.restored_from.target.backup
-						})}
-			</p>
-		{/if}
-
-		{#if db.backup.retention_failed_at}
-			<div class="notice grid gap-1 text-sm" role="status">
-				<p>
-					<span>
-						{m.db_backup_retention_failing({ time: dateTime(db.backup.retention_failed_at) })}
-					</span>
-				</p>
-				{#if db.backup.retention_error}
-					<code class="pl-6 font-mono text-[12px] break-words">{db.backup.retention_error}</code>
+		{/snippet}
+		<div class="grid gap-3">
+			<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
+				<span>{backupModeLabel(db.backup.mode)}</span>
+				<span>{m.db_window_retention({ days: db.backup.retention_days })}</span>
+				{#if db.backup.storage_bytes != null}
+					<span>{m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}</span>
 				{/if}
-			</div>
-		{/if}
-		{#if !db.backup.healthy && !db.backup.retention_failed_at}
-			<p class="notice" role="status">
-				{m.db_message_archive_failing()}
 			</p>
-		{/if}
 
-		{#if backups.isPending}
-			<RowsSkeleton rows={1} columns={2} />
-		{:else if window.earliest && window.latest}
-			<div class="grid gap-2" data-testid="restore-window">
-				<div class="relative h-2 rounded-full bg-accent-subtle" aria-hidden="true">
-					<div class="absolute inset-0 rounded-full bg-accent-text/25"></div>
-					{#each list as backup (backup.name)}
-						<span
-							class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent-text"
-							style:left="{windowPosition(backup.finished_at, window)}%"
-						></span>
-					{/each}
-				</div>
-				<div class="flex flex-wrap justify-between gap-2 text-xs text-gray-11 tabular-nums">
-					<span><time datetime={window.earliest}>{dateTime(window.earliest)}</time></span>
-					<span><time datetime={window.latest}>{dateTime(window.latest)}</time></span>
-				</div>
-				<p class="sr-only">
-					{m.db_window_range({ from: dateTime(window.earliest), to: dateTime(window.latest) })}
+			{#if db.restored_from}
+				<p class="text-sm text-gray-11" data-testid="restored-from">
+					{'time' in db.restored_from.target
+						? m.db_restored_from_time({
+								ref: db.restored_from.ref,
+								time: dateTime(db.restored_from.target.time)
+							})
+						: m.db_restored_from_backup({
+								ref: db.restored_from.ref,
+								backup: db.restored_from.target.backup
+							})}
 				</p>
-			</div>
-		{:else}
-			<p class="text-sm text-gray-11">
-				{m.db_restore_window_none()}
-			</p>
-		{/if}
-	</section>
+			{/if}
 
-	<section aria-labelledby="backup-list" class="grid gap-3">
-		<h2 id="backup-list" class="text-sm font-medium">{m.db_tab_backups()}</h2>
+			{#if db.backup.retention_failed_at}
+				<div class="notice grid gap-1 text-sm" role="status">
+					<p>
+						<span>
+							{m.db_backup_retention_failing({ time: dateTime(db.backup.retention_failed_at) })}
+						</span>
+					</p>
+					{#if db.backup.retention_error}
+						<code class="pl-6 font-mono text-[12px] break-words">{db.backup.retention_error}</code>
+					{/if}
+				</div>
+			{/if}
+			{#if !db.backup.healthy && !db.backup.retention_failed_at}
+				<p class="notice" role="status">
+					{m.db_message_archive_failing()}
+				</p>
+			{/if}
+
+			{#if backups.isPending}
+				<RowsSkeleton rows={1} columns={2} />
+			{:else if window.earliest && window.latest}
+				<div class="grid gap-2" data-testid="restore-window">
+					<div class="relative h-2 rounded-full bg-accent-subtle" aria-hidden="true">
+						<div class="absolute inset-0 rounded-full bg-accent-text/25"></div>
+						{#each list as backup (backup.name)}
+							<span
+								class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent-text"
+								style:left="{windowPosition(backup.finished_at, window)}%"
+							></span>
+						{/each}
+					</div>
+					<div class="flex flex-wrap justify-between gap-2 text-xs text-gray-11 tabular-nums">
+						<span><time datetime={window.earliest}>{dateTime(window.earliest)}</time></span>
+						<span><time datetime={window.latest}>{dateTime(window.latest)}</time></span>
+					</div>
+					<p class="sr-only">
+						{m.db_window_range({ from: dateTime(window.earliest), to: dateTime(window.latest) })}
+					</p>
+				</div>
+			{:else}
+				<p class="text-sm text-gray-11">
+					{m.db_restore_window_none()}
+				</p>
+			{/if}
+		</div>
+	</Card>
+
+	<Card title={m.db_tab_backups()} count={list.length ? String(list.length) : undefined} flush>
 		{#if backups.isPending}
-			<RowsSkeleton rows={4} columns={4} />
+			<div class="px-5"><RowsSkeleton rows={4} columns={4} /></div>
 		{:else if backups.isError}
-			<QueryError error={backups.error} retry={() => backups.refetch()} />
+			<div class="p-5">
+				<QueryError error={backups.error} retry={() => backups.refetch()} />
+			</div>
 		{:else if list.length === 0}
-			<p class="text-sm text-gray-11">
+			<p class="px-5 py-4 text-sm text-gray-11">
 				{m.db_backups_empty()}
 			</p>
 		{:else}
 			<div>
-				<Table.Root>
+				<Table.Root class={IN_CARD}>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_finished()}</Table.Head>
@@ -194,7 +198,7 @@
 				</Table.Root>
 			</div>
 		{/if}
-	</section>
+	</Card>
 </div>
 
 {#if backups.data}

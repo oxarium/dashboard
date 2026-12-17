@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import type { Database, MetricsRange } from '#lib/api/types.js';
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -122,77 +123,83 @@
 	});
 </script>
 
-<section aria-labelledby="db-health" class="grid gap-4" data-testid="db-health">
-	<div class="flex flex-wrap items-center gap-3">
-		<h2 id="db-health" class="min-w-0 flex-1 text-sm font-medium">{m.db_health()}</h2>
-		<fieldset>
-			<legend class="sr-only">{m.analytics_range()}</legend>
-			<div class="picks">
-				{#each METRICS_RANGES as option (option)}
-					<label class="pick">
-						<input
-							type="radio"
-							name="db-health-range-{db.id}"
-							value={option}
-							checked={range === option}
-							class="sr-only"
-							onchange={() => {
-								range = option;
-								active = undefined;
-							}}
-						/>
-						{RANGE_LABEL[option]()}
-					</label>
-				{/each}
-			</div>
-		</fieldset>
-	</div>
-
-	{#if metrics.isPending}
-		<RowsSkeleton rows={4} columns={2} />
-	{:else if metrics.isError}
-		<QueryError error={metrics.error} retry={() => metrics.refetch()} />
-	{:else if view}
-		<ul class="grid gap-1.5" data-testid="db-health-notes">
-			{#each view.notes as note (note.text)}
-				{@const Icon = NOTE[note.tone].icon}
-				<li class="flex items-start gap-2 text-sm">
-					<Icon class={cn('mt-0.5 size-4 shrink-0', NOTE[note.tone].class)} aria-hidden="true" />
-					<span>{note.text}</span>
-				</li>
-			{/each}
-		</ul>
-
-		<div class="grid gap-3 md:grid-cols-2" class:opacity-60={metrics.isPlaceholderData}>
-			{#each view.charts as chart (chart.key)}
-				<div data-testid="db-graph-{chart.key}">
-					<AreaChart
-						points={chart.points}
-						name={chart.name}
-						format={chart.format}
-						tick={chart.tick ?? chart.format}
-						integer={chart.integer ?? false}
-						binary={chart.binary ?? false}
-						when={view.when}
-						whenLong={view.whenLong}
-						whenHeading={m.chart_time()}
-						height={150}
-						bands={view.bands}
-						markers={view.markers}
-						ceiling={chart.ceiling}
-						bind:active
-					>
-						{#snippet header()}
-							<h3 class="text-[13px] font-medium">{chart.name}</h3>
-							<p class="text-xs text-gray-11">{chart.hint}</p>
-						{/snippet}
-					</AreaChart>
+<!-- How it has done: the range sits in the title row, the notes, charts and changes below. -->
+<div data-testid="db-health">
+	<Card title={m.db_health()}>
+		{#snippet actions()}
+			<fieldset>
+				<legend class="sr-only">{m.analytics_range()}</legend>
+				<div class="picks">
+					{#each METRICS_RANGES as option (option)}
+						<label class="pick">
+							<input
+								type="radio"
+								name="db-health-range-{db.id}"
+								value={option}
+								checked={range === option}
+								class="sr-only"
+								onchange={() => {
+									range = option;
+									active = undefined;
+								}}
+							/>
+							{RANGE_LABEL[option]()}
+						</label>
+					{/each}
 				</div>
-			{/each}
-		</div>
+			</fieldset>
+		{/snippet}
+		<div class="grid gap-4">
+			{#if metrics.isPending}
+				<RowsSkeleton rows={4} columns={2} />
+			{:else if metrics.isError}
+				<QueryError error={metrics.error} retry={() => metrics.refetch()} />
+			{:else if view}
+				<ul class="grid gap-1.5" data-testid="db-health-notes">
+					{#each view.notes as note (note.text)}
+						{@const Icon = NOTE[note.tone].icon}
+						<li class="flex items-start gap-2 text-sm">
+							<Icon
+								class={cn('mt-0.5 size-4 shrink-0', NOTE[note.tone].class)}
+								aria-hidden="true"
+							/>
+							<span>{note.text}</span>
+						</li>
+					{/each}
+				</ul>
 
-		{#key range}
-			<ChangesTimeline annotations={view.data.annotations ?? []} />
-		{/key}
-	{/if}
-</section>
+				<div class="grid gap-3 md:grid-cols-2" class:opacity-60={metrics.isPlaceholderData}>
+					{#each view.charts as chart (chart.key)}
+						<div data-testid="db-graph-{chart.key}">
+							<AreaChart
+								points={chart.points}
+								name={chart.name}
+								format={chart.format}
+								tick={chart.tick ?? chart.format}
+								integer={chart.integer ?? false}
+								binary={chart.binary ?? false}
+								when={view.when}
+								whenLong={view.whenLong}
+								whenHeading={m.chart_time()}
+								height={150}
+								bands={view.bands}
+								markers={view.markers}
+								ceiling={chart.ceiling}
+								bind:active
+							>
+								{#snippet header()}
+									<h3 class="text-[13px] font-medium">{chart.name}</h3>
+									<p class="text-xs text-gray-11">{chart.hint}</p>
+								{/snippet}
+							</AreaChart>
+						</div>
+					{/each}
+				</div>
+
+				{#key range}
+					<ChangesTimeline annotations={view.data.annotations ?? []} />
+				{/key}
+			{/if}
+		</div>
+	</Card>
+</div>

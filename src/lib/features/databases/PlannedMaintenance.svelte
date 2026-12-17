@@ -42,13 +42,19 @@
 </script>
 
 {#if work}
+	<!-- A card of its own, tinted while it waits: what will happen to this database and when. -->
 	<section
-		class="notice flex flex-wrap items-start gap-3 {className}"
+		class={[
+			'flex flex-wrap items-start gap-3 rounded-lg border px-5 py-4 shadow-(--elev-sm)',
+			work.urgent ? 'border-red/50 bg-danger-subtle' : 'border-line bg-warning-subtle',
+			className
+		]}
+		data-card
 		aria-labelledby="planned-{db.id}"
 		data-testid="planned-maintenance"
 	>
 		<div class="grid min-w-0 flex-1 gap-1 text-sm">
-			<h2 id="planned-{db.id}" class="flex flex-wrap items-center gap-2 font-medium">
+			<h2 id="planned-{db.id}" class="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
 				{plannedTitle(work, hosted)}
 				{#if work.urgent}
 					<span class="font-normal text-danger-text">

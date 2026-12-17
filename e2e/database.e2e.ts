@@ -53,9 +53,10 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	await expect(page.getByText('feat-onboarding has no database.')).toBeVisible();
 	await page.getByRole('button', { name: 'Create database' }).click();
 	await expect(page.getByTestId('db-progress')).toContainText('Creating the database');
-	// Ready is the calm state: the progress goes and the header says nothing.
+	// Ready: the progress goes and the header says so in a word.
 	await expect(page.getByTestId('db-progress')).toHaveCount(0, { timeout: 15_000 });
 	await expect(header(page).getByText('Creating')).toHaveCount(0);
+	await expect(header(page).getByText('Ready')).toBeVisible();
 	await expect(
 		page.getByRole('listitem').filter({ hasText: 'DATABASE_URL' }).first()
 	).toBeVisible();
@@ -134,7 +135,7 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 
 	// 5. Managed variables are locked: no edit or delete.
 	await page.goto(`${project}/env/production`);
-	const managed = page.getByRole('row', { name: /DATABASE_URL/ }).first();
+	const managed = page.getByTestId('variable-managed-row').filter({ hasText: 'DATABASE_URL' });
 	await expect(managed.getByTestId('variable-managed')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Change value of DATABASE_URL' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Delete DATABASE_URL' })).toHaveCount(0);
