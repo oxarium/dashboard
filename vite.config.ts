@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { cspDirectives } from './csp.config.js';
+import { thirdPartyNotices } from './third-party.config.js';
 
 const MOCK_ENTRY = '#lib/mock/index.js';
 const MOCK_STUB = '\0oxarium-mock-disabled';
@@ -104,7 +105,8 @@ export default defineConfig(({ mode }) => {
 				// Checks for a new deployment; the next navigation then does a full page load.
 				version: { pollInterval: 15 * 60_000 }
 			}),
-			paraglideVitePlugin(paraglideOptions)
+			paraglideVitePlugin(paraglideOptions),
+			thirdPartyNotices(fileURLToPath(new URL('.', import.meta.url)))
 		],
 		server: { port: 5180, strictPort: true, proxy },
 		preview: { port: 4180, strictPort: true, proxy },
