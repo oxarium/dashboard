@@ -129,8 +129,10 @@
 								<time
 									datetime={event.occurred_at}
 									data-tooltip={dateTime(event.occurred_at)}
-									class="whitespace-nowrap tabular-nums">{timeOfDay(event.occurred_at)}</time
+									class="whitespace-nowrap tabular-nums"
 								>
+									{timeOfDay(event.occurred_at)}
+								</time>
 							{/if}
 						</span>
 					</a>
