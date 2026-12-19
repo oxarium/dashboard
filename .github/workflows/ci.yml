@@ -47,6 +47,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # ESLint's type information reads the tsconfig that SvelteKit generates.
+      - run: npx svelte-kit sync
       - name: Prettier, ESLint, class names
         run: npm run lint
 
