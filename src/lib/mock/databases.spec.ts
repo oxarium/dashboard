@@ -184,7 +184,7 @@ describe('mock databases: lifecycle with injected time', () => {
 		expect(database.status).toBe('ready');
 		expect(database.instance!.state).toBe('running');
 		expect(database.backups).toHaveLength(1);
-		expect(databaseView(db, database, t0 + 3_000).sleep_after_s).toBe(600);
+		expect(databaseView(db, database, t0 + 3_000).sleep_after_s).toBe(3600);
 
 		let t = run(db, t0 + TIMING.provision, 85_000);
 		expect(database.status).toBe('ready');

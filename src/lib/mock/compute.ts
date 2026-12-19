@@ -226,7 +226,7 @@ function runtimeFor(
 			: paid
 				? { cpu_millis: 500, memory_bytes: 512 * MIB }
 				: { cpu_millis: 250, memory_bytes: 256 * MIB },
-		sleep_after_s: definition.kind === 'worker' || definition.kind === 'cron' || paid ? null : 300,
+		sleep_after_s: definition.kind === 'worker' || definition.kind === 'cron' || paid ? null : 1800,
 		public: serves,
 		config_stale: false,
 		instances: [],
@@ -1608,7 +1608,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 						cpu_millis: Math.min(runtime.resources.cpu_millis, FREE_TIER.cpu_millis),
 						memory_bytes: Math.min(runtime.resources.memory_bytes, FREE_TIER.memory_bytes)
 					};
-					runtime.sleep_after_s ??= 300;
+					runtime.sleep_after_s ??= 1800;
 				}
 			}
 			return json(200, runtime);

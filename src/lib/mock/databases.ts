@@ -4,7 +4,7 @@
 // Timings (TIMING): provisioning → ready 2 s; restoring → ready 3 s; moving → ready 3 s;
 // deleting → gone 1.5 s; "backup now" finishes after 2 s; extensions install or drop in 2 s.
 // A free database with no client connections sleeps after 90 s without a query, schema read or
-// login (the API still says `sleep_after_s: 600`); override the 90 s with
+// login (the API still says `sleep_after_s: 3600`); override the 90 s with
 // sessionStorage['oxarium-mock-db-sleep-s']. Its next query or schema read wakes it (+400 ms).
 import type {
 	Actor,
@@ -73,7 +73,7 @@ export const TIERS: Record<
 		cpu_millis: 250,
 		memory_bytes: 256 * MIB,
 		quota_bytes: GIB,
-		sleep_after_s: 600,
+		sleep_after_s: 3600,
 		mode: 'daily'
 	},
 	paid: {
