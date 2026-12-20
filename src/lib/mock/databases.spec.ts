@@ -641,6 +641,74 @@ describe('mock databases: API', () => {
 		expect(write.status).toBe(403);
 	});
 
+	it('names the project of each Workspace DB user and reveals a password only on request', async () => {
+		const db = demoDb();
+		const ws = db.workspaces[0].id;
+		as(db, 'Rani');
+		const created = await call(db, 'POST', `/v1/workspaces/${ws}/database`);
+		const id = String(created.body.id);
+		run(db, Date.now(), TIMING.provision + 250);
+		const got = await call(db, 'GET', `/v1/databases/${id}`);
+		const connection = got.body.connection as {
+			users: Record<string, string>;
+			user_projects: Record<string, { project_id: string; project_name: string }>;
+		};
+		const [role, project] = Object.entries(connection.user_projects)[0];
+		expect(connection.users[role]).toBeDefined();
+		expect(JSON.stringify(got.body)).not.toMatch(/password/i);
+
+		const revealed = await call(db, 'POST', `/v1/databases/${id}/connection/reveal`, {
+			body: { project_id: project.project_id }
+		});
+		expect(revealed.status).toBe(200);
+		const { user, password, url } = revealed.body as unknown as Record<string, string>;
+		expect(user).toBe(connection.users[role]);
+		expect(url).toBe(`postgres://${user}:${password}@db.oxarium.internal:5432/main`);
+		const audited = db.audit.find((e) => e.action === 'database.credentials_revealed');
+		expect(audited?.metadata).toMatchObject({ role, project_id: project.project_id });
+		expect(JSON.stringify(audited)).not.toContain(password);
+
+		const unknown = await call(db, 'POST', `/v1/databases/${id}/connection/reveal`, {
+			body: { role: 'nobody' }
+		});
+		expect(unknown.status).toBe(422);
+		as(db, 'Sari');
+		const developer = await call(db, 'POST', `/v1/databases/${id}/connection/reveal`, {
+			body: { role }
+		});
+		expect(developer.status).toBe(403);
+	});
+
+	it('lets an operator of a self-hosted server give a database more memory, if it fits', async () => {
+		const db = demoDb();
+		const database = byRef(db, STOREFRONT);
+		const operator = db.accounts.find((a) => db.operators.some((o) => o.account_id === a.id))!;
+		as(db, operator.name.split(' ')[0]);
+		const patch = (memory_bytes: number) =>
+			call(db, 'PATCH', `/v1/databases/${database.id}`, { body: { memory_bytes } });
+
+		expect((await patch(512 * 2 ** 20)).status).toBe(200);
+		expect(database.memory_bytes).toBe(512 * 2 ** 20);
+		expect(db.audit.find((e) => e.action === 'database.updated')?.metadata).toMatchObject({
+			memory_bytes: { to: 512 * 2 ** 20 }
+		});
+
+		// The node's capacity object may be shared with other demo databases: put it back.
+		const node = db.nodes.find((n) => n.id === database.instance?.node_id)!;
+		const capacity = node.capacity;
+		node.capacity = { ...capacity, memory_bytes: 2 ** 30 };
+		const full = await patch(32 * 2 ** 30);
+		node.capacity = capacity;
+		expect([full.status, JSON.stringify(full.body)]).toEqual([
+			422,
+			expect.stringContaining('does_not_fit')
+		]);
+		expect(database.memory_bytes).toBe(512 * 2 ** 20);
+
+		db.operators = [];
+		expect((await patch(256 * 2 ** 20)).status).toBe(403);
+	});
+
 	it('lets operators list, re-tier and move databases', async () => {
 		const db = demoDb();
 		const list = await call(db, 'GET', '/v1/admin/databases?tier=free');

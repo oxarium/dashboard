@@ -21,6 +21,8 @@ import type {
 	QueryRequest,
 	QueryResult,
 	RestoreTarget,
+	RevealCredentialsRequest,
+	RevealedCredentials,
 	WorkspaceDatabaseAccess,
 	WorkspaceDatabaseGrant
 } from '#lib/api/types.js';
@@ -39,6 +41,8 @@ addErrorCopy({
 	// An operator's move to a node of another architecture (database.md): data files are not portable.
 	restore_arch_mismatch: m.error_restore_arch_mismatch
 });
+// A self-hosted server's memory change that the server has no room for (422 on memory_bytes).
+addErrorCopy({}, { does_not_fit: () => m.field_does_not_fit() });
 
 /** Status is polled every 5 s while it is changing and the tab is visible; otherwise not at all. */
 export const POLL_MS = 5_000;
@@ -263,6 +267,18 @@ export const updateDatabase = (databaseId: string, statementTimeoutMs: number): 
 	);
 
 /**
+ * Self-hosted servers: an operator's new memory limit. The server checks its room first
+ * (`422 does_not_fit`); the database restarts in place.
+ */
+export const resizeDatabase = (databaseId: string, memoryBytes: number): Promise<Database> =>
+	unwrap(
+		draftApi.PATCH('/v1/databases/{database_id}', {
+			...dbPath(databaseId),
+			body: { memory_bytes: memoryBytes }
+		})
+	) as Promise<Database>;
+
+/**
  * The hour a week planned restarts and image updates may start in (#35); null clears it. The
  * draft's status also has `archived` (#44), which the released types do not know yet: cast.
  */
@@ -342,6 +358,18 @@ export const rotateCredentials = (
 			...dbPath(databaseId),
 			body: { role }
 		})
+	);
+
+/**
+ * The password and URL of one user: `role`, or on the Workspace DB `project_id`. Admin+ only,
+ * audited, rate-limited; the only call that returns a password, so nothing caches it.
+ */
+export const revealCredentials = (
+	databaseId: string,
+	body: RevealCredentialsRequest
+): Promise<RevealedCredentials> =>
+	unwrap(
+		draftApi.POST('/v1/databases/{database_id}/connection/reveal', { ...dbPath(databaseId), body })
 	);
 
 const extensionPath = (databaseId: string, name: ExtensionName) => ({

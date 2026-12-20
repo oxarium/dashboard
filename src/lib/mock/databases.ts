@@ -656,6 +656,7 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 	const newest = database.backups.at(-1);
 	const lastBackup = newest ? Date.parse(newest.finished_at) : null;
 	const users: Record<string, string> = {};
+	const userProjects: Record<string, { project_id: string; project_name: string }> = {};
 	if (database.kind === 'project') {
 		for (const role of ['app', 'migration', 'readonly']) users[role] = `${role}.${database.ref}`;
 	} else {
@@ -663,6 +664,7 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 		for (const project of db.projects.filter((p) => p.workspace_id === database.workspace_id)) {
 			const role = projectRole(project);
 			users[role] = `${role}.${database.ref}`;
+			userProjects[role] = { project_id: project.id, project_name: project.name };
 		}
 	}
 	return {
@@ -693,6 +695,7 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 			port: 5432,
 			database: 'main',
 			users,
+			user_projects: userProjects,
 			variables: managedKeys(database)
 		},
 		backup: {

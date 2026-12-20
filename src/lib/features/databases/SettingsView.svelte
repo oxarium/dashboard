@@ -39,6 +39,7 @@
 	} from './api';
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
+	import MemoryCard from './MemoryCard.svelte';
 	import { localWindow, utcHour, weekdayName, WEEKDAYS } from './maintenance';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
 
@@ -245,6 +246,9 @@
 			</dl>
 		</div>
 	</Card>
+	{#if !shell.cloud}
+		<MemoryCard />
+	{/if}
 	<Card title={m.db_statement_timeout()}>
 		<div class="grid gap-3">
 			<form class="flex flex-wrap items-end gap-3" onsubmit={saveTimeout} novalidate>

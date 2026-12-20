@@ -1038,7 +1038,7 @@ export interface paths {
         put?: never;
         /**
          * Create a workspace (caller becomes owner) on a plan
-         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (platform-billing.md "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
+         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (platform billing "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
          */
         post: {
             parameters: {
@@ -1421,7 +1421,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * @description `team` is hidden (platform-billing.md "Plans")
+                         * @description `team` is hidden (platform billing "Plans")
                          * @enum {string}
                          */
                         plan: "free" | "pro";
@@ -1554,7 +1554,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A checkout that adds prepaid credit for usage above the plan (owner) */
+        /** A checkout that adds prepaid credit for usage above the plan (owner, admin; platform billing "Usage above the plan"); 409 conflict on a plan without usage prices (free) */
         post: {
             parameters: {
                 query?: never;
@@ -1567,7 +1567,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        amount_idr: number;
+                        /** @description Minor units of the workspace's currency: IDR 25000–10000000, USD (cents) 500–100000; otherwise 422 validation_failed (field amount) */
+                        amount: number;
                     };
                 };
             };
@@ -1581,6 +1582,7 @@ export interface paths {
                         "application/json": components["schemas"]["PlatformCheckout"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
@@ -4037,6 +4039,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/instance/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every settings group of this installation (operators only; secrets never returned) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["InstanceSetting"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instance/settings/{group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: components["parameters"]["SettingsGroup"];
+            };
+            cookie?: never;
+        };
+        /** One settings group (operators only; secrets shown as set or not) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: components["parameters"]["SettingsGroup"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceSetting"];
+                    };
+                };
+            };
+        };
+        /**
+         * Set a group (operators only, a signed-in person with MFA; never a token)
+         * @description The whole group is checked live before anything is stored (a test mail to the caller, a test object
+         *     written, read and deleted, the OAuth client's credentials at the provider, the bot's token, the shard's
+         *     health). A secret left out keeps its stored value. Stored sealed with the instance's encryption key,
+         *     audited (`instance.settings_changed`, the group and field names, never values). The backend then restarts
+         *     itself (`restart: true`) to apply it; under systemd or compose that takes a few seconds and queues
+         *     requests instead of refusing them. A group set in the environment answers 409 `set_in_environment`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: components["parameters"]["SettingsGroup"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InstanceSettingInput"];
+                };
+            };
+            responses: {
+                /** @description Stored; the backend restarts to apply it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceSetting"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Forget the stored group (operators only, MFA); the backend restarts without it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: components["parameters"]["SettingsGroup"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forgotten; the backend restarts */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instance/settings/{group}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group: components["parameters"]["SettingsGroup"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the group the backend runs with now, changing nothing (operators only, MFA) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    group: components["parameters"]["SettingsGroup"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The check passed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @description What was checked */
+                            detail: string;
+                        };
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/operators": {
         parameters: {
             query?: never;
@@ -4365,7 +4549,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Change settings (admin+, humans only) */
+        /** Change settings (admin+, humans only); on a self-hosted server an operator may also change memory and tier */
         patch: {
             parameters: {
                 query?: never;
@@ -4835,6 +5019,54 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/databases/{database_id}/connection/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                database_id: components["parameters"]["DatabaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The password and URL of one database user (admin+, humans only; rate-limited; audited without the secret)
+         * @description Nothing else returns a password. Answered with Cache-Control: no-store. Audited as database.credentials_revealed (role and project, never the secret). 10 at once per account, then one a minute (429 with Retry-After).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    database_id: components["parameters"]["DatabaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevealCredentialsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: "no-store";
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RevealedCredentials"];
+                    };
                 };
             };
         };
@@ -5399,7 +5631,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every workspace (admin.md); q matches name, slug, owner email */
+        /** Every workspace (the operator rules); q matches name, slug, owner email */
         get: {
             parameters: {
                 query?: {
@@ -10768,7 +11000,7 @@ export interface paths {
         };
         /**
          * The uploaded proof of a manual transfer, streamed by the API
-         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, platform-billing.md "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
+         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, platform billing "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
          */
         get: {
             parameters: {
@@ -11608,7 +11840,7 @@ export interface paths {
         put?: never;
         /**
          * Analytics v2: the overview (totals and their series, top pages, entry pages, sources, campaigns, countries, devices, browsers, systems, events)
-         * @description Body: `range`, and optional `time_zone`, `compare` and `filters` as in the general query. The answer is the general query's for `visitors, sessions, pageviews, views_per_session, bounce_rate, session_seconds` (series by hour up to 2 days, by day beyond), plus `pages`, `entry_pages`, `sources`, `campaigns`, `countries`, `devices`, `browsers`, `operating_systems` and `events`: the top 10 rows of each. At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         * @description Body: `range`, and optional `time_zone`, `compare` and `filters` as in the general query, and `exact`. Unless `filters` or `exact: true` are given or an erasure is pending, read from rollups as of the last flush (every 5 minutes; `refreshed_at`) and cached until the next: `estimated: true`, visitors from HyperLogLog sketches (about ±1.6 %), hours whose middle lies in the range. The answer is the general query's for `visitors, sessions, pageviews, views_per_session, bounce_rate, session_seconds` (series by hour up to 2 days, by day beyond), plus `pages`, `entry_pages`, `sources`, `campaigns`, `countries`, `devices`, `browsers`, `operating_systems` and `events`: the top 10 rows of each. At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
          */
         post: {
             parameters: {
@@ -11627,6 +11859,11 @@ export interface paths {
                         /** @enum {string} */
                         compare?: "none" | "previous_period" | "previous_year";
                         filters?: components["schemas"]["AnalyticsV2Filter"][];
+                        /**
+                         * @description Read every event: exact visitors, slower over long ranges.
+                         * @default false
+                         */
+                        exact?: boolean;
                     };
                 };
             };
@@ -11852,7 +12089,7 @@ export interface paths {
         put?: never;
         /**
          * Analytics v2: the read-only SQL console
-         * @description One SELECT over the view `events` (this environment's flushed events). Anything else: `422 validation_failed` (`not_read_only`, or the statement's error). Over 10 000 rows, 5 MiB or 10 s: `422 query_too_large`. Answer: `columns`, `rows` (arrays), `row_count`, `duration_ms`. Audited as `analytics.sql_run` with the statement's SHA-256, never its text. Developer and up, or a token with `metrics:read`. Limits and errors as for the general query.
+         * @description One SELECT over the view `events` (this environment's flushed events). Anything else: `422 validation_failed` (`not_read_only`, `syntax_error`, or the statement's error). Over 10 000 rows, 5 MiB or 10 s: `422 query_too_large`. Answer: `columns`, `rows` (arrays), `row_count`, `duration_ms`. Audited as `analytics.sql_run` with the statement's SHA-256, never its text. Developer and up, or a token with `metrics:read`. Limits and errors as for the general query.
          */
         post: {
             parameters: {
@@ -12070,7 +12307,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AnalyticsSettings"];
+                        "application/json": components["schemas"]["AnalyticsV2Settings"];
                     };
                 };
             };
@@ -12090,7 +12327,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["AnalyticsSettingsUpdate"];
+                    "application/json": components["schemas"]["AnalyticsV2SettingsUpdate"];
                 };
             };
             responses: {
@@ -12100,7 +12337,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AnalyticsSettings"];
+                        "application/json": components["schemas"]["AnalyticsV2Settings"];
                     };
                 };
                 422: components["responses"]["Problem"];
@@ -12164,7 +12401,7 @@ export interface paths {
         };
         /**
          * Analytics v2: visitors in the last 5 and 30 minutes, events per minute, and what is on now
-         * @description At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         * @description From memory: the last 30 minutes as one-minute counters kept by `oxa-analytics` (`estimated: true`: visitors are sketches, about ±1.6 %). At most 2 queries at once per environment (`429 rate_limited`) and 4 per `oxa-analytics` (`503` with `Retry-After`, also while it is down). Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
          */
         get: {
             parameters: {
@@ -12208,6 +12445,288 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Analytics v2: identified users seen in the range
+         * @description A user's events are those naming the user and every event of a session the user was identified in (the page views before `identify` count). Erased users never appear. Viewer, or a token with `metrics:read`. `501` without `ANALYTICS_V2=on`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default `30d`; or `from` and `to` */
+                    last?: "30m" | "24h" | "7d" | "30d" | "90d" | "12mo";
+                    from?: string;
+                    to?: string;
+                    /** @description Default: the project's */
+                    time_zone?: string;
+                    /** @description User ids starting with this */
+                    search?: string;
+                    sort?: "last_seen" | "events" | "revenue";
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            users: {
+                                user_id?: string;
+                                /** Format: date-time */
+                                first_seen?: string;
+                                /** Format: date-time */
+                                last_seen?: string;
+                                sessions?: number;
+                                /** @description Events other than page views */
+                                events?: number;
+                                pageviews?: number;
+                                /** @description The first event's `utm_source`, else its referrer source, else `direct` */
+                                first_source?: string;
+                                first_campaign?: string | null;
+                                country?: string | null;
+                                device?: string | null;
+                                revenue?: {
+                                    currency?: string;
+                                    minor?: number;
+                                }[];
+                            }[];
+                            /** @description Users matching */
+                            total: number;
+                            estimated: boolean;
+                        };
+                    };
+                };
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/analytics/v2/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Analytics v2: one user's timeline, newest first
+         * @description Events grouped into sessions, newest first; `next_before` pages back. Viewer, or a token with `metrics:read`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default `90d`; or `from` and `to` */
+                    last?: "30m" | "24h" | "7d" | "30d" | "90d" | "12mo";
+                    from?: string;
+                    to?: string;
+                    time_zone?: string;
+                    /** @description The previous page's `next_before` */
+                    before?: string;
+                    /** @description Events per page */
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    user_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user_id: string;
+                            /** Format: date-time */
+                            first_seen?: string | null;
+                            /** Format: date-time */
+                            last_seen?: string | null;
+                            sessions?: number;
+                            events?: number;
+                            pageviews?: number;
+                            timeline: Record<string, never>[];
+                            /** Format: date-time */
+                            next_before: string | null;
+                            estimated: boolean;
+                        };
+                    };
+                };
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics/annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Analytics annotations, with deployments to production
+         * @description Notes and the releases that went live in production, by local date in the project's time zone, oldest first; at most 400 days. Viewer, or a token with `metrics:read`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Default: 89 days before `to` */
+                    from?: string;
+                    /** @description Default: today (UTC) */
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AnalyticsAnnotation"][];
+                        };
+                    };
+                };
+                501: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a note on a date
+         * @description At most 1 000 notes a project (`422` `too_many` on `text`). Developer and up, or a token with `projects:write`. Audit: `analytics.annotation_created`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsAnnotation"];
+                    };
+                };
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/analytics/annotations/{annotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                annotation_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a note
+         * @description Deployments are not removable. Developer and up, or a token with `projects:write`. Audit: `analytics.annotation_deleted`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    annotation_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                501: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -12954,6 +13473,78 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description `source`: `environment` (set in backend.env / compose; read-only here), `api` (stored by this API),
+         *     `unset`. `values` holds the non-secret fields; `secrets` says per secret field whether it is set.
+         *     `applied` is false between a change and the restart that applies it.
+         */
+        InstanceSetting: {
+            /** @enum {string} */
+            group: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
+            /** @enum {string} */
+            source: "environment" | "api" | "unset";
+            applied: boolean;
+            /** @description Only on a PUT */
+            restart?: boolean;
+            values: {
+                [key: string]: unknown;
+            };
+            secrets: {
+                [key: string]: "set" | "unset";
+            };
+            /** Format: date-time */
+            updated_at?: string | null;
+            /** Format: email */
+            updated_by?: string | null;
+        };
+        /** @description The fields of the group in the path (others are refused). Secrets are write-only. */
+        InstanceSettingInput: components["schemas"]["SmtpSettingsInput"] | components["schemas"]["StorageSettingsInput"] | components["schemas"]["OauthSettingsInput"] | components["schemas"]["TelegramSettingsInput"] | components["schemas"]["AnalyticsSettingsInput"];
+        SmtpSettingsInput: {
+            /** @description Secret. smtps://user:pass@host:465 or smtp://user:pass@host:587 (STARTTLS); as MAIL_SMTP_URL */
+            url?: string;
+            /** @description As MAIL_FROM, e.g. "Oxarium <login@example.com>" */
+            from: string;
+        };
+        StorageSettingsInput: {
+            /** Format: uri */
+            endpoint: string;
+            region: string;
+            bucket: string;
+            prefix?: string;
+            force_path_style?: boolean;
+            access_key_id: string;
+            /** @description Secret */
+            secret_access_key?: string;
+        };
+        /** @description Console sign-in with GitHub and Google. A provider without a client id is off. */
+        OauthSettingsInput: {
+            github_client_id?: string | null;
+            /** @description Secret */
+            github_client_secret?: string;
+            google_client_id?: string | null;
+            /** @description Secret */
+            google_client_secret?: string;
+        };
+        /** @description The alerts bot (alerts.md). Operator notices are cloud-only. */
+        TelegramSettingsInput: {
+            /** @description Secret */
+            bot_token?: string;
+            bot_username: string;
+            /** @description Secret; without it the bot polls */
+            webhook_secret?: string;
+        };
+        AnalyticsSettingsInput: {
+            /**
+             * @description embedded: inside the backend (default); shard: an oxa-analytics server
+             * @enum {string}
+             */
+            mode: "embedded" | "shard" | "off";
+            /** @description unix:/path, http://127.0.0.1:port or https://host:port */
+            shard_url?: string;
+            shard_tls_sha256?: string;
+            /** @description Secret; a TCP shard's token */
+            shard_token?: string;
+        };
         /** @enum {string} */
         PlatformPlanName: "free" | "pro" | "team" | "enterprise" | "self_host";
         /** @enum {string} */
@@ -12968,7 +13559,7 @@ export interface components {
             /** @description In the plan view of a workspace: the price in its currency */
             price?: number;
             /**
-             * @description The workspace's currency (platform-billing.md "Currencies")
+             * @description The workspace's currency (platform billing "Currencies")
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -12992,6 +13583,10 @@ export interface components {
             unit_prices: {
                 [key: string]: number;
             };
+            /** @description US cents per unit above the included amount, by meter (absent: not billed); drawn from a USD workspace's credit */
+            unit_prices_usd?: {
+                [key: string]: number;
+            };
             /** @description Share of live payment volume, e.g. 0.007 */
             fee_rate: number;
         };
@@ -13009,6 +13604,10 @@ export interface components {
                 [key: string]: number;
             };
             unit_prices: {
+                [key: string]: number;
+            };
+            /** @description Absent: unchanged */
+            unit_prices_usd?: {
                 [key: string]: number;
             };
             fee_rate: number;
@@ -13107,15 +13706,15 @@ export interface components {
              * @description Copy of credit while the currency is IDR
              */
             credit_idr?: number;
-            /** @description What must be paid now (creation, renewal within 7 days of the end or overdue, an upgrade), with its open checkout if one exists */
+            /** @description What must be paid now (creation, renewal within 7 days of the end or overdue, an upgrade, add-ons, or usage: a negative credit balance as large as the plan's price), with its open checkout if one exists. A smaller negative balance is added to the renewal. */
             due?: null | {
                 /** @enum {string} */
-                purpose: "creation" | "renewal" | "upgrade" | "add_on";
+                purpose: "creation" | "renewal" | "upgrade" | "add_on" | "usage";
                 plan?: components["schemas"]["PlatformPlanName"];
                 /** @description Minor units of currency */
                 amount: number;
                 /**
-                 * @description The workspace's currency (platform-billing.md "Currencies")
+                 * @description The workspace's currency (platform billing "Currencies")
                  * @enum {string}
                  */
                 currency: "IDR" | "USD";
@@ -13161,9 +13760,11 @@ export interface components {
                 included: number;
                 /** @description Quantity above the included amount */
                 billable: number;
-                /** @description null = not billed on this plan */
+                /** @description Rupiah; null = not billed on this plan */
                 unit_price: number | null;
                 charge_idr: number;
+                /** @description The billable quantity priced in the workspace's currency (minor units) */
+                charge?: number;
             }[];
             /** @description Per project, the meters with a quantity */
             projects: {
@@ -13177,6 +13778,22 @@ export interface components {
             lines: components["schemas"]["PlatformInvoiceLine"][];
             /** @description What the invoice for this month comes (or came) to; 0 when platform billing is off */
             total_idr: number;
+            /**
+             * @description The workspace's currency (of meters[].charge and credit)
+             * @enum {string}
+             */
+            currency?: "IDR" | "USD";
+            /** @description Prepaid credit (platform billing on; platform billing "Usage above the plan") */
+            credit?: {
+                /** @description Minor units; negative when usage ran on after the credit was used up */
+                balance: number;
+                /** @description The last top-up; credit_low fires at or below 20 % of it */
+                last_topup: number | null;
+                /** @description What the month drew so far, by meter (minor units) */
+                drawn: {
+                    [key: string]: number;
+                };
+            };
         };
         PlatformInvoiceLine: {
             /**
@@ -13263,11 +13880,53 @@ export interface components {
             /** Format: date-time */
             expires_at: string | null;
         };
-        AnalyticsSettingsUpdate: {
-            enabled?: boolean;
-            /** @enum {string} */
+        AnalyticsV2Settings: {
+            enabled: boolean;
+            time_zone: string;
+            /**
+             * @description Not served yet (routes snapshot, later)
+             * @enum {string}
+             */
             identity?: "daily" | "persistent";
+            /** @description Not served yet (routes snapshot, later) */
             collect_titles?: boolean;
+            digest: {
+                /** @enum {string} */
+                schedule: "off" | "daily" | "weekly";
+                email_member_ids: string[];
+                telegram: {
+                    chat_id: string;
+                    bot_token: components["schemas"]["SecretSet"];
+                } | null;
+            };
+            export: {
+                destination: {
+                    endpoint: string;
+                    region: string;
+                    bucket: string;
+                    /** @description Empty or ending with a slash */
+                    prefix: string;
+                    access_key_id: string;
+                    secret_access_key: components["schemas"]["SecretSet"];
+                } | null;
+                monthly: boolean;
+            };
+            environments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description null: no platform billing (the shard's default applies) */
+                retention_days: number | null;
+                /** Format: date */
+                first_day: string | null;
+            }[];
+        };
+        /** @description A stored secret (never returned) */
+        SecretSet: {
+            set: boolean;
+        };
+        /** @description `enabled`, `time_zone` and the excluded paths stay on PATCH /v1/projects/{id}/analytics/settings. */
+        AnalyticsV2SettingsUpdate: {
             digest?: {
                 /** @enum {string} */
                 schedule?: "off" | "daily" | "weekly";
@@ -13279,7 +13938,10 @@ export interface components {
             };
             export?: {
                 destination?: {
-                    /** Format: uri */
+                    /**
+                     * Format: uri
+                     * @description https, public addresses only
+                     */
                     endpoint: string;
                     /** @default auto */
                     region: string;
@@ -13288,6 +13950,7 @@ export interface components {
                     access_key_id: string;
                     secret_access_key?: string;
                 } | null;
+                /** @description Needs a destination */
                 monthly?: boolean;
             };
         };
@@ -13300,6 +13963,40 @@ export interface components {
         } | {
             /** @example 7d */
             last: string;
+        };
+        AnalyticsAnnotation: {
+            /**
+             * Format: uuid
+             * @description The note's id
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "note" | "deployment";
+            /**
+             * Format: date
+             * @description The local date in the project's time zone
+             */
+            date: string;
+            /** @description A note, or `Deployment #12: <first line of the commit message>` (`Rollback`, `Promotion`, `Restart`) */
+            text: string;
+            /**
+             * Format: date-time
+             * @description When the release went live
+             */
+            at: string;
+            created_by: {
+                /** @enum {string} */
+                type?: "account" | "token";
+                name?: string;
+            };
+            /** @description Deployments only */
+            deployment?: {
+                /** Format: uuid */
+                id?: string;
+                number?: number;
+                /** @description The first 12 characters */
+                sha?: string | null;
+            };
         };
         AnalyticsShard: {
             /** Format: uuid */
@@ -13406,7 +14103,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -13437,8 +14134,8 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` (insights.md "Web analytics v2"; its routes answer `501` without it); `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -13474,12 +14171,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /**
-             * @description platform-billing.md "Currencies"; null with platform billing off
+             * @description platform billing "Currencies"; null with platform billing off
              * @enum {string|null}
              */
             currency?: "IDR" | "USD" | null;
             /**
-             * @description platform-billing.md "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
+             * @description platform billing "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
              * @enum {string}
              */
             status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
@@ -13493,7 +14190,7 @@ export interface components {
         };
         PlatformCheckout: {
             /** @enum {string} */
-            purpose: "creation" | "renewal" | "upgrade" | "add_on" | "credit";
+            purpose: "creation" | "renewal" | "upgrade" | "add_on" | "credit" | "usage";
             /**
              * Format: uri
              * @description The billing pillar's /pay/<token> page
@@ -13502,7 +14199,7 @@ export interface components {
             /** @description Minor units of currency */
             amount: number;
             /**
-             * @description The workspace's currency (platform-billing.md "Currencies")
+             * @description The workspace's currency (platform billing "Currencies")
              * @enum {string}
              */
             currency: "IDR" | "USD";
@@ -13730,7 +14427,7 @@ export interface components {
             name: string;
             plan?: components["schemas"]["PlatformPlanName"];
             /**
-             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (platform-billing.md "Currencies")
+             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (platform billing "Currencies")
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -14517,6 +15214,14 @@ export interface components {
                 users: {
                     [key: string]: string;
                 };
+                /** @description Workspace DB: the project each role of `users` belongs to, by the same key (a project DB: empty). Passwords are never here: see POST /v1/databases/{id}/connection/reveal. */
+                user_projects?: {
+                    [key: string]: {
+                        /** Format: uuid */
+                        project_id: string;
+                        project_name: string;
+                    };
+                };
                 /** @description Managed variables that hold the URLs */
                 variables: string[];
             };
@@ -14528,9 +15233,13 @@ export interface components {
                 earliest_restore_at: string | null;
                 /**
                  * Format: date-time
-                 * @description pitr: the later of the last archived WAL and the last WAL tail time (seconds behind); daily: the newest backup
+                 * @description pitr: the later of the last archived WAL and the last WAL tail time (seconds behind); daily: the last archived WAL when pitr_days is set, else the newest backup
                  */
                 latest_restore_at: string | null;
+                /** @description Days back a restore to a time may go (database.md "Retention by plan", "Self-hosted servers"); null: daily databases restore by backup only */
+                pitr_days?: number | null;
+                /** @description Days a finished backup can be downloaded; null: any retained backup */
+                download_days?: number | null;
                 /** Format: date-time */
                 last_backup_at: string | null;
                 /** @description false while WAL archiving fails, retention failed twice in a row, or no backup in 36 h */
@@ -14573,6 +15282,13 @@ export interface components {
             maintenance_window?: null | components["schemas"]["MaintenanceWindow"];
             /** @description Traffic-control rules (database.md "Traffic control"); null removes them */
             traffic?: null | components["schemas"]["TrafficRules"];
+            /** @description Self-hosted servers only, and only an operator (database.md "Self-hosted servers"): the memory limit. Applied in place (G1). 422 memory_bytes does_not_fit when the server has no room for it; follows_plan in the cloud edition; 403 for a non-operator. */
+            memory_bytes?: number;
+            /**
+             * @description Self-hosted servers only, and only an operator, as memory_bytes. A tier change takes the tier's settings, backup mode and sleep; 409 database_busy while a restore or move runs.
+             * @enum {string}
+             */
+            tier?: "free" | "paid";
         };
         TrafficRules: {
             /**
@@ -14712,6 +15428,30 @@ export interface components {
             /** @enum {string} */
             role: "app" | "migration";
         };
+        /** @description Exactly one: role (a key of connection.users) or project_id (Workspace DB: that project's role) */
+        RevealCredentialsRequest: {
+            /** @example app */
+            role?: string;
+            /** Format: uuid */
+            project_id?: string;
+        };
+        RevealedCredentials: {
+            /** @example app */
+            role: string;
+            /**
+             * @description Router user name
+             * @example app.k3x9p2m7q4r8tz
+             */
+            user: string;
+            password: string;
+            /** @description postgres://<user>:<password>@db.oxarium.internal:5432/main, as the managed variable has it */
+            url: string;
+            /**
+             * Format: uuid
+             * @description Workspace DB: the role's project
+             */
+            project_id?: string | null;
+        };
         Extension: {
             name: components["schemas"]["ExtensionName"];
             installed: boolean;
@@ -14824,7 +15564,7 @@ export interface components {
             memory_bytes: number;
         };
         /**
-         * @description The prepaid states of platform-billing.md, and `pending_deletion` until restored or purged (leaving.md)
+         * @description The prepaid states of platform billing, and `pending_deletion` until restored or purged (leaving.md)
          * @enum {string}
          */
         AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended" | "pending_deletion";
@@ -16719,8 +17459,11 @@ export interface components {
             summary: string;
             detail: Record<string, never>;
         };
-        /** @enum {string} */
-        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed";
+        /**
+         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on
+         * @enum {string}
+         */
+        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "credit_low";
         AlertRule: {
             rule: components["schemas"]["AlertRuleName"];
             enabled: boolean;
@@ -16853,6 +17596,7 @@ export interface components {
         };
     };
     parameters: {
+        SettingsGroup: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
         WorkspaceId: string;
         ProjectId: string;
         EnvironmentId: string;

@@ -65,6 +65,7 @@ const LABELS: Record<string, () => string> = {
 	'database.restore_requested': m.audit_database_restore_requested,
 	'database.restored': m.audit_database_restored,
 	'database.credentials_rotated': m.audit_database_credentials_rotated,
+	'database.credentials_revealed': m.audit_database_credentials_revealed,
 	'database.extension_added': m.audit_database_extension_added,
 	'database.extension_removed': m.audit_database_extension_removed,
 	'database.query': m.audit_database_query,

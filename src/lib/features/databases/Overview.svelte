@@ -18,6 +18,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { revokeSession, sessionsQuery } from './api';
+	import ConnectionUser from './ConnectionUser.svelte';
 	import { useDatabase } from './context.svelte';
 	import DatabaseHealth from './DatabaseHealth.svelte';
 	import MigrationsSection from './MigrationsSection.svelte';
@@ -37,7 +38,19 @@
 		(sessions.data ?? []).filter((s) => Date.parse(s.expires_at) > Date.now())
 	);
 
-	const users = $derived(Object.entries(db.connection.users));
+	// "User · <project>" on the Workspace DB, "User · app" on a project's own database.
+	const users = $derived(
+		Object.entries(db.connection.users).map(([role, user]) => {
+			const project = db.connection.user_projects?.[role];
+			return {
+				role,
+				user,
+				projectId: project?.project_id ?? null,
+				label: m.db_user_named({ name: project?.project_name ?? role })
+			};
+		})
+	);
+	const revealGate = $derived(database.gate('reveal'));
 	// The weakest login this person may create decides whether the button works at all.
 	const loginGate = $derived(database.gate('session_readonly'));
 
@@ -64,7 +77,7 @@
 	<div class="grid min-w-0 gap-6">
 		<PlannedMaintenance {db} />
 		{#if database.gate('view').allowed}
-			<DatabaseHealth {db} />
+			<DatabaseHealth {db} sizeHref="{database.tab('settings')}#db-memory" />
 		{/if}
 		<!-- A database that is still being made has no migrations to list (the API answers 409). -->
 		{#if database.gate('view').allowed && isQueryable(db.status)}
@@ -109,7 +122,7 @@
 			<dl class="rows text-[13px]">
 				{#each [{ label: m.db_host(), value: db.connection.host }, { label: m.field_port(), value: String(db.connection.port) }, { label: m.db_database_name(), value: db.connection.database }] as row (row.label)}
 					<div class="row min-h-10 gap-3">
-						<dt class="w-20 shrink-0 text-gray-11">{row.label}</dt>
+						<dt class="w-28 shrink-0 text-gray-11">{row.label}</dt>
 						<!-- The copy button sits inside the value: a list group takes only terms and values. -->
 						<dd class="flex min-w-0 flex-1 items-center gap-1">
 							<span class="min-w-0 truncate font-mono">{row.value}</span>
@@ -122,21 +135,8 @@
 						</dd>
 					</div>
 				{/each}
-				{#each users as [role, user] (role)}
-					<div class="row min-h-10 gap-3">
-						<dt class="w-20 shrink-0 truncate text-gray-11">
-							<span class="font-mono text-xs">{role}</span>
-						</dt>
-						<dd class="flex min-w-0 flex-1 items-center gap-1">
-							<span class="min-w-0 truncate font-mono" title={user}>{user}</span>
-							<CopyButton
-								value={user}
-								label={m.db_copy_named({ name: user })}
-								variant="ghost"
-								size="icon-sm"
-							/>
-						</dd>
-					</div>
+				{#each users as row (row.role)}
+					<ConnectionUser databaseId={db.id} {...row} gate={revealGate} />
 				{/each}
 			</dl>
 			{#if db.connection.variables.length > 0}

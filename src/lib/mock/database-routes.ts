@@ -34,6 +34,7 @@ import {
 	changeReason,
 	empty,
 	fail,
+	isOperator,
 	json,
 	now,
 	paginate,
@@ -46,6 +47,7 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
+import { fitsOn } from './fleet';
 import {
 	uuid,
 	type DatabaseApprovalPayload,
@@ -605,6 +607,34 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 					statement_timeout_ms: { from, to: timeout }
 				});
 			}
+			const memory = ctx.body.memory_bytes;
+			if (memory !== undefined) {
+				// Self-hosted servers only, and only an operator (database.md "Self-hosted servers").
+				if (ctx.db.cloud || ctx.db.hosted) fail(422, 'validation_failed');
+				const p = ctx.principal;
+				if (p?.kind !== 'account' || !isOperator(ctx.db, p.account.id)) fail(403, 'forbidden');
+				validate([
+					[
+						'memory_bytes',
+						Number.isInteger(memory) &&
+							(memory as number) >= 128 * 2 ** 20 &&
+							(memory as number) <= 32 * 2 ** 30,
+						'invalid_format'
+					]
+				]);
+				if (['restoring', 'moving'].includes(database.status)) fail(409, 'database_busy');
+				const node = ctx.db.nodes.find((n) => n.id === database.instance?.node_id);
+				const more = (memory as number) - database.memory_bytes;
+				if (node && more > 0 && !fitsOn(ctx.db, node, 0, more))
+					validate([['memory_bytes', false, 'does_not_fit']]);
+				if (memory !== database.memory_bytes) {
+					const from = database.memory_bytes;
+					database.memory_bytes = memory as number;
+					auditDatabase(ctx, database, 'database.updated', {
+						memory_bytes: { from, to: memory }
+					});
+				}
+			}
 			const current = database.maintenance_window ?? null;
 			if (window !== undefined && JSON.stringify(window) !== JSON.stringify(current)) {
 				database.maintenance_window = window;
@@ -828,6 +858,41 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				);
 			doRotate(ctx, database, role as 'app' | 'migration');
 			return empty();
+		}
+	],
+
+	[
+		'POST',
+		'/v1/databases/:database/connection/reveal',
+		(ctx) => {
+			const database = databaseOr404(ctx);
+			// People who are admin+ only: a token gets 403 and no approval (database.md).
+			authorize(ctx, database, 'admin', false);
+			const view = databaseView(ctx.db, database);
+			const role = str(ctx.body, 'role');
+			const projectId = str(ctx.body, 'project_id');
+			const byProject = Object.entries(view.connection.user_projects).find(
+				([, p]) => p.project_id === projectId
+			)?.[0];
+			const key = projectId ? byProject : role;
+			validate([
+				[
+					projectId ? 'project_id' : 'role',
+					Boolean(key && view.connection.users[key]),
+					role || projectId ? 'invalid_format' : 'required'
+				]
+			]);
+			const user = view.connection.users[key as string];
+			// The managed variable holds the URL when there is one; other users get a fresh one.
+			const url =
+				ctx.db.variables.find((v) => v.value?.startsWith(`postgres://${user}:`))?.value ??
+				`postgres://${user}:${newPassword()}@db.oxarium.internal:5432/main`;
+			const password = url.slice(`postgres://${user}:`.length).split('@')[0];
+			auditDatabase(ctx, database, 'database.credentials_revealed', {
+				role: key,
+				...(projectId ? { project_id: projectId } : {})
+			});
+			return json(200, { role: key, user, password, url, project_id: projectId || null });
 		}
 	],
 

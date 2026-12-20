@@ -36,7 +36,14 @@
 	 * axis (one crosshair moves them all), each against its limit where it has one, with asleep
 	 * and down stretches shaded and what changed marked; the same changes listed below.
 	 */
-	let { db }: { db: Pick<Database, 'id'> } = $props();
+	let {
+		db,
+		sizeHref
+	}: {
+		db: Pick<Database, 'id'>;
+		/** A self-hosted server: where its operator gives the database more memory. */
+		sizeHref?: string;
+	} = $props();
 	const shell = useShell();
 
 	const RANGE_LABEL: Record<MetricsRange, () => string> = {
@@ -129,7 +136,8 @@
 </script>
 
 <!-- What needs doing comes first, as its own card: a limit came close or was hit. In the cloud a
-     bigger size is one step away (the workspace plan); a server's owner sizes it on the server. -->
+     bigger size is one step away (the workspace plan); on a self-hosted server its operator sizes
+     it in the database's settings. -->
 {#if view && view.notes.some((note) => note.tone === 'warning' || note.tone === 'danger')}
 	{@const urgent = view.notes.some((note) => note.tone === 'danger')}
 	<section
@@ -155,6 +163,10 @@
 		</div>
 		{#if shell.cloud && page.params.ws}
 			<Button href={to.workspacePlan(page.params.ws)} variant="outline" size="sm" class="shrink-0">
+				{m.db_upgrade_size()}
+			</Button>
+		{:else if !shell.cloud && sizeHref}
+			<Button href={sizeHref} variant="outline" size="sm" class="shrink-0">
 				{m.db_upgrade_size()}
 			</Button>
 		{/if}

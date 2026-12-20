@@ -12,7 +12,8 @@ export const RULE: Record<AlertRuleName, () => string> = {
 	webhook_failing: m.alert_rule_webhook_failing,
 	payment_connection_error: m.alert_rule_payment_connection_error,
 	domain_certificate: m.alert_rule_domain_certificate,
-	ledger_integrity_failed: m.alert_rule_ledger_integrity_failed
+	ledger_integrity_failed: m.alert_rule_ledger_integrity_failed,
+	credit_low: m.alert_rule_credit_low
 };
 
 export const alertStatusView = (alert: Pick<Alert, 'status'>): StatusView =>

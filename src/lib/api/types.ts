@@ -88,10 +88,13 @@ type DraftDatabaseFields = Pick<
 	DraftDatabase,
 	'restored_from' | 'maintenance_window' | 'maintenance'
 >;
-export type Database = Omit<S['Database'], 'backup'> & {
+export type Database = Omit<S['Database'], 'backup' | 'connection'> & {
 	backup: S['Database']['backup'] &
 		Pick<DraftDatabase['backup'], 'retention_failed_at' | 'retention_error' | 'storage_bytes'>;
+	connection: S['Database']['connection'] & Pick<DraftDatabase['connection'], 'user_projects'>;
 } & DraftDatabaseFields;
+export type RevealCredentialsRequest = DraftComponents['schemas']['RevealCredentialsRequest'];
+export type RevealedCredentials = DraftComponents['schemas']['RevealedCredentials'];
 export type MaintenanceWindow = DraftComponents['schemas']['MaintenanceWindow'];
 export type Weekday = NonNullable<MaintenanceWindow['weekday']>;
 export type ScheduledMaintenance = DraftComponents['schemas']['ScheduledMaintenance'];

@@ -20,7 +20,8 @@ const TABLE: Record<DbAction, [string, string]> = {
 	settings: ['admin', 'admin'],
 	delete: ['admin', 'admin'],
 	workspace_create: ['admin', 'admin'],
-	workspace_access: ['admin', 'admin']
+	workspace_access: ['admin', 'admin'],
+	reveal: ['admin', 'admin']
 };
 const RANK = ['viewer', 'developer', 'admin', 'owner'];
 const atLeast = (role: Role | undefined, min: string) =>

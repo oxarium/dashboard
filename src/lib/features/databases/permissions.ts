@@ -20,7 +20,8 @@ export type DbAction =
 	| 'settings'
 	| 'delete'
 	| 'workspace_create'
-	| 'workspace_access';
+	| 'workspace_access'
+	| 'reveal';
 
 export type Gate = { allowed: true; reason?: undefined } | { allowed: false; reason: string };
 
@@ -41,7 +42,8 @@ const MIN_ROLE: Record<DbAction, readonly [base: Role, production: Role]> = {
 	settings: ['admin', 'admin'],
 	delete: ['admin', 'admin'],
 	workspace_create: ['admin', 'admin'],
-	workspace_access: ['admin', 'admin']
+	workspace_access: ['admin', 'admin'],
+	reveal: ['admin', 'admin']
 };
 
 /** The role check alone. `production`: the environment is production, or it is the Workspace DB. */
@@ -58,7 +60,14 @@ export function roleGate(role: Role | undefined, action: DbAction, production: b
 
 /** Whether the database's current state allows the action (restoring and moving lock changes). */
 export function statusGate(status: DatabaseStatus, action: DbAction): Gate {
-	if (action === 'view' || action === 'create' || action === 'workspace_create') return ALLOWED;
+	// A password lives in the control plane: it can be read whatever the database is doing.
+	if (
+		action === 'view' ||
+		action === 'create' ||
+		action === 'workspace_create' ||
+		action === 'reveal'
+	)
+		return ALLOWED;
 	if (status === 'deleting') return { allowed: false, reason: m.db_locked_deleting() };
 	if (status === 'restoring') return { allowed: false, reason: m.db_locked_restoring() };
 	if (status === 'moving') return { allowed: false, reason: m.db_locked_moving() };
