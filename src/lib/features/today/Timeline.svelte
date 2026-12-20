@@ -2,10 +2,12 @@
 	import type { AuditEvent } from '#lib/api/types.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
+	import { now } from '#lib/components/common/now.svelte.js';
 	import { actionLabel } from '#lib/features/audit/actions.js';
 	import { dateTime, shortDate, timeOfDay } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import { groupByDay, type DayGroup } from './days.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
@@ -50,51 +52,21 @@
 	const iconOf = (action: string): Component =>
 		ICONS.find(([prefix]) => action.startsWith(prefix))?.[1] ?? ActivityIcon;
 
-	const dayKey = (iso: string) => new Date(iso).toDateString();
-	function dayName(iso: string): string {
-		const day = dayKey(iso);
-		if (day === new Date().toDateString()) return m.today_day_today();
-		if (day === new Date(Date.now() - 86_400_000).toDateString()) return m.today_yesterday();
-		return shortDate(iso);
-	}
-
-	type Item = { event: AuditEvent; times: number };
-	const days = $derived.by(() => {
-		const items: Item[] = [];
-		for (const event of events) {
-			const last = items.at(-1);
-			if (
-				last &&
-				last.event.action === event.action &&
-				last.event.resource?.name === event.resource?.name &&
-				dayKey(last.event.occurred_at) === dayKey(event.occurred_at)
-			)
-				last.times += 1;
-			else items.push({ event, times: 1 });
-		}
-		// Under an earlier day's heading a row gives its clock time: "2 days ago" under "Yesterday"
-		// (36 h rounds up) reads as a contradiction.
-		const today = new Date().toDateString();
-		const groups: { key: string; name: string; today: boolean; items: Item[] }[] = [];
-		for (const item of items.slice(0, max)) {
-			const key = dayKey(item.event.occurred_at);
-			const group = groups.at(-1);
-			if (group?.key === key) group.items.push(item);
-			else
-				groups.push({
-					key,
-					name: dayName(item.event.occurred_at),
-					today: key === today,
-					items: [item]
-				});
-		}
-		return groups;
-	});
+	// Headings and the relative times under them read the same clock in the viewer's zone. Under
+	// an earlier day's heading a row gives its clock time: "2 days ago" under "Yesterday" (36 h
+	// rounds up) reads as a contradiction.
+	const days = $derived(groupByDay(events, now.current, max));
+	const dayName = (day: DayGroup) =>
+		day.kind === 'today'
+			? m.today_day_today()
+			: day.kind === 'yesterday'
+				? m.today_yesterday()
+				: shortDate(day.first);
 </script>
 
 <div class="@container grid gap-1 pb-2" data-testid="today-timeline">
 	{#each days as day (day.key)}
-		<h3 class="px-5 pt-3 pb-1 text-xs font-medium text-gray-11">{day.name}</h3>
+		<h3 class="px-5 pt-3 pb-1 text-xs font-medium text-gray-11">{dayName(day)}</h3>
 		<ul>
 			{#each day.items as { event, times } (event.id)}
 				{@const Icon = iconOf(event.action)}
@@ -123,7 +95,7 @@
 						<span class="flex shrink-0 items-center gap-1 text-gray-11">
 							<span class="max-w-20 truncate"><ActorLabel actor={event.actor} /></span>
 							·
-							{#if day.today}
+							{#if day.kind === 'today'}
 								<RelativeTime iso={event.occurred_at} />
 							{:else}
 								<time
