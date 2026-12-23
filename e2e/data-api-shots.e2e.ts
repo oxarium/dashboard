@@ -97,3 +97,50 @@ for (const theme of ['light', 'dark'] as const) {
 		await shot('7-new-table-owner', false);
 	});
 }
+
+// A project with 40 tables: the switch shows the first names of what opens and the count of the
+// rest, what stays closed in one line; the dialog scrolls and its buttons stay.
+for (const [theme, width] of [
+	['light', 1440],
+	['dark', 1440],
+	['light', 390]
+] as const) {
+	test(`data API switch with 40 tables, ${theme}, ${width} px`, async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+		await page.addInitScript((theme) => {
+			localStorage.setItem('theme', theme);
+			localStorage.setItem('locale', 'id');
+			sessionStorage.setItem('oxarium-mock-latency', '0');
+			sessionStorage.setItem('oxarium-mock-many-tables', '1');
+		}, theme);
+		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+		await page.goto('/?mock=demo');
+		await expect(page).toHaveURL(/\/w\/acme$/);
+		await page.goto('/w/acme/projects');
+		await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+		await expect(page).toHaveURL(/\/p\/[^/]+$/);
+		const project = new URL(page.url()).pathname;
+		await settle(page, `${project}/env/production/database/settings`);
+		const shot = async (name: string) => {
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: `${DIR}/data-api-8-many-${name}-${theme}-${width}.png` });
+		};
+
+		await page.getByTestId('data-api-turn-on').click();
+		const preview = page.getByTestId('data-api-preview');
+		await expect(preview).toBeVisible();
+		await expect(
+			preview.getByRole('button', { name: /^Tampilkan \d+ lainnya$/ }).first()
+		).toBeVisible();
+		await shot('first');
+		await preview
+			.getByRole('button', { name: /^Tampilkan \d+ lainnya$/ })
+			.first()
+			.click();
+		await preview.getByTestId('data-api-group-closed').locator('summary').click();
+		await page.getByTestId('data-api-server').scrollIntoViewIfNeeded();
+		await expect(page.getByTestId('data-api-confirm')).toBeInViewport();
+		await shot('all');
+	});
+}

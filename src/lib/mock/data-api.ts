@@ -110,16 +110,79 @@ export function dataApiOf(db: MockDb, projectId: string): MockDataApi {
 	});
 }
 
+/**
+ * A project with many tables, for the pictures: sessionStorage['oxarium-mock-many-tables'] = '1'
+ * adds these to `public`, open, without a policy and closed in turn.
+ */
+const MANY = [
+	'accounts',
+	'addresses',
+	'api_keys',
+	'audit_log',
+	'banners',
+	'brands',
+	'carts',
+	'cart_items',
+	'categories',
+	'comments',
+	'coupons',
+	'currencies',
+	'deliveries',
+	'discounts',
+	'favorites',
+	'gift_cards',
+	'invoices',
+	'invoice_lines',
+	'messages',
+	'newsletters',
+	'notifications',
+	'pages',
+	'prices',
+	'refunds',
+	'returns',
+	'reviews',
+	'shipments',
+	'stock',
+	'stores',
+	'subscriptions',
+	'suppliers',
+	'tags',
+	'taxes',
+	'wishlists'
+];
+const manyTables = () =>
+	typeof sessionStorage !== 'undefined' &&
+	sessionStorage.getItem('oxarium-mock-many-tables') === '1';
+
+function manySecurity(key: string): MockTableSecurity | undefined {
+	const i = MANY.findIndex((name) => `public.${name}` === key);
+	if (i < 0) return undefined;
+	return [
+		{ rls: true, policies: [READ_ALL] },
+		{ rls: true, policies: [] },
+		{ rls: false, policies: [] }
+	][i % 3];
+}
+
 function securityOf(database: MockDatabase, key: string): MockTableSecurity {
 	database.table_security ??= {};
 	return (database.table_security[key] ??= DEMO[key]
 		? structuredClone(DEMO[key])
-		: { rls: false, policies: [] });
+		: structuredClone(manySecurity(key) ?? { rls: false, policies: [] }));
 }
 
 /** The database's catalogue: the sample one and the tables made in the console's form. */
 export function catalogWith(database: MockDatabase): SampleSchema[] {
-	const created = database.created_tables ?? [];
+	const created = [
+		...(database.created_tables ?? []),
+		...(manyTables()
+			? MANY.map((name) => ({
+					schema: 'public',
+					name,
+					columns: [{ name: 'id', type: 'uuid', nullable: false, primary_key: true, default: null }]
+				}))
+			: [])
+	];
 	if (created.length === 0) return catalogFor(database.catalog);
 	return catalogFor(database.catalog).map((schema) => ({
 		...schema,
