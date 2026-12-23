@@ -1536,7 +1536,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const key = ctx.params.key ?? '';
 			const body = ctx.body;
 			const text = (name: string) =>
-				typeof body[name] === 'string' ? (body[name] as string).trim() : undefined;
+				typeof body[name] === 'string' ? body[name].trim() : undefined;
 			const preset = PRESETS.some(([k]) => k === key);
 			const builtin = key === 'email_code' || key === 'password';
 			if (!preset && !builtin && !auth.providers?.[key]) fail(404, 'not_found');
@@ -1578,7 +1578,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			if (auth.enabled && !views.some((w) => w.enabled)) {
 				if (builtin) auth.methods = { ...auth.methods, [key]: true };
 				else if (key === 'google') auth.methods = { ...auth.methods, google: true };
-				else auth.providers![key]!.enabled = true;
+				else auth.providers![key].enabled = true;
 				fail(422, 'validation_failed', [{ field: 'enabled', code: 'required' }]);
 			}
 			return json(
