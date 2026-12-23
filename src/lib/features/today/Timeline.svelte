@@ -92,16 +92,21 @@
 							</code>
 						{/if}
 						{#if times > 1}<span class="shrink-0 text-gray-11 tabular-nums">×{times}</span>{/if}
-						<span class="flex shrink-0 items-center gap-1 text-gray-11">
-							<span class="max-w-20 truncate"><ActorLabel actor={event.actor} /></span>
-							·
+						<!-- Who and when: the name gives way (with "…") only once the row is full. -->
+						<span class="flex min-w-0 shrink items-center gap-1 text-gray-11">
+							<span class="flex min-w-0" title={event.actor.name}>
+								<ActorLabel actor={event.actor} />
+							</span>
+							<span class="shrink-0" aria-hidden="true">·</span>
 							{#if day.kind === 'today'}
-								<RelativeTime iso={event.occurred_at} />
+								<span class="shrink-0 whitespace-nowrap">
+									<RelativeTime iso={event.occurred_at} />
+								</span>
 							{:else}
 								<time
 									datetime={event.occurred_at}
 									data-tooltip={dateTime(event.occurred_at)}
-									class="whitespace-nowrap tabular-nums"
+									class="shrink-0 whitespace-nowrap tabular-nums"
 								>
 									{timeOfDay(event.occurred_at)}
 								</time>
