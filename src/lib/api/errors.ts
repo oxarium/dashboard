@@ -108,10 +108,12 @@ export const CORE_CODES = [
 	'account_is_operator',
 	'project_suspended',
 	// Platform billing (compute.md "Plan limits"): a custom domain over the plan's count, a
-	// third Free project started while two run, Free compute while the servers are full.
+	// third Free project started while two run, Free compute while the servers are full, a
+	// build while the workspace's credit is used up.
 	'plan_limit',
 	'free_active_limit',
 	'capacity',
+	'credit_exhausted',
 	// Instance mail over its hourly quota (auth.md); a workspace being deleted (leaving.md).
 	'mail_quota_exceeded',
 	'workspace_pending_deletion'

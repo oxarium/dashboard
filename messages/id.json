@@ -1402,6 +1402,7 @@
 	"error_confirmation_mismatch": "Nama yang diketik tidak sama.",
 	"error_conflict": "Data berubah atau sudah ada. Muat ulang lalu coba lagi.",
 	"error_connection_check_failed": "Penyedia menolak kunci ini. Periksa lalu coba lagi.",
+	"error_credit_exhausted": "Kredit workspace sudah habis, jadi build baru ditahan. Isi ulang dulu.",
 	"error_csrf_rejected": "Permintaan ditolak demi keamanan. Muat ulang halaman lalu coba lagi.",
 	"error_database_busy": "Database sedang dipulihkan atau dipindahkan. Coba lagi setelah siap.",
 	"error_database_exists": "Environment ini sudah punya database.",
