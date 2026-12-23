@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMfaSetupRequired } from '#lib/api/client.js';
+	import RecentSignInDialog from './RecentSignInDialog.svelte';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { inArea, placeNav, shortcutTarget } from '#lib/features/shell/nav.js';
@@ -245,6 +246,7 @@
 		<MfaSetupDialog bind:open={mfaOpen} />
 	{/await}
 {/if}
+<RecentSignInDialog />
 {#if toasterWanted}
 	{#await loadTooltips() then { default: TooltipLayer }}
 		<TooltipLayer />
