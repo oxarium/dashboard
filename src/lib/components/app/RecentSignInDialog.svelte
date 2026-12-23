@@ -101,7 +101,8 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content>
+	<!-- Asked from anywhere, often from inside another dialog: it opens over it. -->
+	<Dialog.Content above>
 		<form bind:this={formEl} class="grid gap-4" onsubmit={submit} novalidate>
 			<Dialog.Header>
 				<Dialog.Title>{m.recent_title()}</Dialog.Title>
