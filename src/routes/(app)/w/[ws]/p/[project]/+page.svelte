@@ -7,6 +7,7 @@
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -181,6 +182,8 @@
 			};
 		return null;
 	});
+	// Nothing deployed yet: the first deploy fills the wide column instead of a line in the rail.
+	const firstDeploy = $derived(Boolean(start) && summary.data?.compute?.services === 0);
 
 	// Approving answers at once and can be taken back for a few seconds: the request leaves when
 	// the time is up (or when the page is left), so "Undo" never has to undo anything on the server.
@@ -330,7 +333,7 @@
 		<Card title={m.today_needs()}>
 			<QueryError error={summary.error} retry={() => summary.refetch()} />
 		</Card>
-	{:else if settled && (needs.length > 0 || start)}
+	{:else if settled && (needs.length > 0 || (start && !firstDeploy))}
 		<Card
 			title={m.today_needs()}
 			count={needs.length > 0 ? formatNumber(needs.length) : undefined}
@@ -380,7 +383,7 @@
 						{/if}
 					</li>
 				{/each}
-				{#if start}
+				{#if start && !firstDeploy}
 					<li class="row py-2">
 						<a href={start.href} data-row class="min-w-0 flex-1 text-[13px] font-medium">
 							{start.text}
@@ -422,6 +425,17 @@
 				</p>
 			{/if}
 		</Card>
+	{/if}
+{/snippet}
+
+{#snippet firstDeployCard()}
+	{#if env && firstDeploy}
+		<EmptyGuide
+			icon="container"
+			title={m.compute_empty({ env: env.name })}
+			code="oxa deploy --env {env.name}"
+			codeLabel={m.compute_empty_command()}
+		/>
 	{/if}
 {/snippet}
 
@@ -475,6 +489,7 @@
 	<!-- What runs leads; what waits and what changed stand in the rail. On a phone the
 	     columns dissolve so what waits on you comes first. -->
 	<div class="grid min-w-0 gap-6 max-lg:contents">
+		{@render firstDeployCard()}
 		{@render deployCard()}
 		{@render trafficCard()}
 		{@render servicesCard()}
