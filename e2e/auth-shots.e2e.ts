@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 // SHOTS=<dir> npx playwright test auth-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
+// The browser's own controls (the date field) speak the reader's language too.
+test.use({ locale: 'id-ID', timezoneId: 'Asia/Jakarta' });
 
 async function settle(page: Page, path: string) {
 	await page.goto(path);
