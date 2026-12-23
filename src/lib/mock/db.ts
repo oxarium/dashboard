@@ -133,7 +133,7 @@ export type DatabaseApprovalPayload =
 	| { kind: 'create'; environment_id: string }
 	| { kind: 'backup' }
 	| { kind: 'restore'; target: RestoreTarget }
-	| { kind: 'rotate'; role: 'app' | 'migration' }
+	| { kind: 'rotate'; role: 'app' | 'migration'; immediately?: boolean }
 	| { kind: 'extension'; name: ExtensionName; install: boolean }
 	/** database.session / database.query: nothing runs; the requester retries with X-Approval-Id. */
 	| { kind: 'retry' };
@@ -287,6 +287,8 @@ export type MockDatabase = {
 	next: MockDbInstance | null;
 	/** When deleting expired backups last failed, and why (#33); absent after a success. */
 	retention_failed?: { at: string; error: string };
+	/** Logins whose old password still works after a rotation: until when (ms). */
+	previous_until?: Record<string, number>;
 	/** Restore into a new database (#30): the source and the point. */
 	restored_from?: { database_id: string; ref: string; target: RestoreTarget };
 	/** The hour a week planned work may start in (#35); absent or null: none. */

@@ -1239,8 +1239,6 @@
 	"db_restored_from_backup": "Restored from {ref}, backup {backup}.",
 	"db_restored_from_time": "Restored from {ref} as it was at {time}.",
 	"db_rotate": "Rotate",
-	"db_rotate_body": "The old password stops working now. {variable} gets the new one; restart apps that use it.",
-	"db_rotate_body_generic": "The old password stops working now. Apps that use it need the new one.",
 	"db_rotate_named": "Rotate the {role} password",
 	"db_rotate_title": "Rotate the {role} password?",
 	"db_rotated": "The {role} password was changed.",
@@ -3361,5 +3359,17 @@
 	"enduser_invite_again": "Send again",
 	"enduser_invite_sent_again": "Invitation sent again to {email}",
 	"enduser_state_invitation_expired": "Invitation expired",
-	"enduser_state_invited": "Invited, not accepted yet"
+	"enduser_state_invited": "Invited, not accepted yet",
+	"db_rotate_question": "Has the password leaked?",
+	"db_rotate_not_leaked": "No",
+	"db_rotate_not_leaked_body": "Your app restarts by itself with the new one. The old one works until then, 24 hours at most.",
+	"db_rotate_leaked": "Yes",
+	"db_rotate_leaked_body": "The old one and every connection made with it end now. Your app is interrupted until it has restarted.",
+	"db_rotate_in_progress": "The last change of this password hasn't finished, so the old one still works. If it has leaked, choose Yes.",
+	"db_rotate_now": "End it now",
+	"db_previous_until": "The old password still works until {time}",
+	"db_previews_login": "Previews · {project}",
+	"db_rotate_previews_title": "New password for the previews of {project}?",
+	"db_rotate_previews_named": "New password for the previews of {project}",
+	"db_rotated_previews": "The previews of {project} have a new password."
 }

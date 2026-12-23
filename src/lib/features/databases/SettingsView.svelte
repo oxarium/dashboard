@@ -35,6 +35,7 @@
 		installExtension,
 		refreshDatabase,
 		rotateCredentials,
+		rotatePreviewLogin,
 		setMaintenanceWindow,
 		unarchiveDatabase,
 		updateDatabase
@@ -47,6 +48,8 @@
 	import MemoryCard from './MemoryCard.svelte';
 	import { localDay, localHours, utcDay, weekdayName, WEEKDAYS } from './maintenance';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
+	import RotateDialog from './RotateDialog.svelte';
+	import { dayTime } from '#lib/i18n/format.js';
 
 	const database = useDatabase();
 	const db = $derived(database.db);
@@ -178,23 +181,45 @@
 
 	// ------------------------------------------------------------------------- passwords
 	const rotateGate = $derived(database.gate('rotate'));
-	let rotating = $state<'app' | 'migration' | null>(null);
+	/** The login being given a new password: one of the database's, or a project's previews'. */
+	type Rotating =
+		| { kind: 'role'; role: 'app' | 'migration' }
+		| { kind: 'previews'; projectId: string; project: string };
+	let rotating = $state<Rotating | null>(null);
 	let rotateOpen = $state(false);
 	const ROTATABLE = ['app', 'migration'] as const;
 	const VARIABLE = { app: 'DATABASE_URL', migration: 'DATABASE_MIGRATION_URL' } as const;
-	const rotateBody = $derived.by(() => {
-		if (!rotating) return '';
-		const variable = VARIABLE[rotating];
-		return db.connection.variables.includes(variable)
-			? m.db_rotate_body({ variable })
-			: m.db_rotate_body_generic();
-	});
+	// Logins whose old password still works after a rotation, until when (a newer field: older
+	// servers leave it out).
+	const previousUntil = $derived(
+		(db.connection as { previous_until?: Record<string, string> }).previous_until ?? {}
+	);
+	// The Workspace DB: each project's previews have a login of their own.
+	const previewLogins = $derived(
+		db.kind === 'workspace'
+			? Object.values(db.connection.user_projects ?? {}).sort((a, b) =>
+					a.project_name.localeCompare(b.project_name)
+				)
+			: []
+	);
+	const rotateTitle = $derived(
+		rotating?.kind === 'previews'
+			? m.db_rotate_previews_title({ project: rotating.project })
+			: m.db_rotate_title({ role: rotating?.kind === 'role' ? rotating.role : '' })
+	);
 
-	async function rotate() {
-		const role = rotating;
-		if (!role) return;
-		const result = await rotateCredentials(db.id, role);
-		toast.success(result.kind === 'pending' ? m.db_change_pending() : m.db_rotated({ role }));
+	async function rotate(immediately: boolean) {
+		const target = rotating;
+		if (!target) return;
+		if (target.kind === 'previews') {
+			await rotatePreviewLogin(target.projectId, immediately);
+			toast.success(m.db_rotated_previews({ project: target.project }));
+		} else {
+			const result = await rotateCredentials(db.id, target.role, immediately);
+			toast.success(
+				result.kind === 'pending' ? m.db_change_pending() : m.db_rotated({ role: target.role })
+			);
+		}
 		void refreshDatabase(db);
 	}
 
@@ -335,17 +360,51 @@
 					<div class="grid gap-3">
 						<ul class="-my-2.5 divide-y divide-line">
 							{#each ROTATABLE as role (role)}
-								<li class="flex flex-wrap items-center gap-3 py-2.5">
-									<span class="font-mono text-[13px]">{role}</span>
-									{#if db.connection.variables.includes(VARIABLE[role])}
-										<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
-									{/if}
+								<li class="flex flex-wrap items-center gap-3 py-2.5" data-testid="db-login-{role}">
+									<div class="grid min-w-0 gap-0.5">
+										<div class="flex flex-wrap items-baseline gap-3">
+											<span class="font-mono text-[13px]">{role}</span>
+											{#if db.connection.variables.includes(VARIABLE[role])}
+												<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
+											{/if}
+										</div>
+										{#if previousUntil[role]}
+											<span class="text-[13px] text-gray-11">
+												{m.db_previous_until({ time: dayTime(previousUntil[role]) })}
+											</span>
+										{/if}
+									</div>
 									<GatedButton
 										class="ml-auto"
 										gate={rotateGate}
 										label={m.db_rotate_named({ role })}
 										onclick={() => {
-											rotating = role;
+											rotating = { kind: 'role', role };
+											rotateOpen = true;
+										}}
+									>
+										{m.db_rotate()}
+									</GatedButton>
+								</li>
+							{/each}
+							{#each previewLogins as login (login.project_id)}
+								<li
+									class="flex flex-wrap items-center gap-3 py-2.5"
+									data-testid="db-login-previews"
+								>
+									<span class="text-[13px]">
+										{m.db_previews_login({ project: login.project_name })}
+									</span>
+									<GatedButton
+										class="ml-auto"
+										gate={rotateGate}
+										label={m.db_rotate_previews_named({ project: login.project_name })}
+										onclick={() => {
+											rotating = {
+												kind: 'previews',
+												projectId: login.project_id,
+												project: login.project_name
+											};
 											rotateOpen = true;
 										}}
 									>
@@ -520,13 +579,7 @@
 	tone="default"
 	onConfirm={pause}
 />
-<ConfirmDialog
-	bind:open={rotateOpen}
-	title={m.db_rotate_title({ role: rotating ?? '' })}
-	description={rotateBody}
-	confirmLabel={m.db_rotate()}
-	onConfirm={rotate}
-/>
+<RotateDialog bind:open={rotateOpen} title={rotateTitle} onrotate={rotate} />
 <TypeToConfirm
 	bind:open={deleteOpen}
 	title={m.db_delete_title({ ref: db.ref })}

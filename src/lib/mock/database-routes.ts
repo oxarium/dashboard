@@ -39,8 +39,10 @@ import {
 	json,
 	now,
 	paginate,
+	projectById,
 	requireAccount,
 	requireOperator,
+	requireRole,
 	requireScope,
 	roleIn,
 	str,
@@ -70,6 +72,7 @@ import {
 	createDatabase,
 	newRef,
 	databaseView,
+	projectRole,
 	environmentOf,
 	extensionDependents,
 	extensionsView,
@@ -346,9 +349,29 @@ function doRestore(ctx: Ctx, database: MockDatabase, target: RestoreTarget): voi
 	});
 }
 
-function doRotate(ctx: Ctx, database: MockDatabase, role: 'app' | 'migration'): void {
+/** The old password lasts until the app has restarted: here 24 h, the most it may. */
+const PREVIOUS_FOR = 24 * 60 * 60 * 1000;
+
+/** One rotation of a login at a time, unless the password leaked (database.md). */
+function rotationInProgress(database: MockDatabase, role: string, immediately: boolean) {
+	if (!immediately && (database.previous_until?.[role] ?? 0) > Date.now())
+		fail(409, 'rotation_in_progress');
+}
+
+function doRotate(
+	ctx: Ctx,
+	database: MockDatabase,
+	role: 'app' | 'migration',
+	immediately = false
+): void {
 	writeManagedVariables(ctx.db, database, Date.now(), role);
-	auditDatabase(ctx, database, 'database.credentials_rotated', { role });
+	database.previous_until ??= {};
+	if (immediately) delete database.previous_until[role];
+	else database.previous_until[role] = Date.now() + PREVIOUS_FOR;
+	auditDatabase(ctx, database, 'database.credentials_rotated', {
+		role,
+		...(immediately ? { immediately: true } : {})
+	});
 }
 
 function doExtension(ctx: Ctx, database: MockDatabase, name: ExtensionName, install: boolean) {
@@ -405,7 +428,8 @@ export function applyDatabaseApproval(ctx: Ctx, approval: MockApproval): void {
 	if (!database || database.status === 'deleting') return;
 	try {
 		if (payload.kind === 'backup') doBackup(asRequester, database);
-		else if (payload.kind === 'rotate') doRotate(asRequester, database, payload.role);
+		else if (payload.kind === 'rotate')
+			doRotate(asRequester, database, payload.role, payload.immediately);
 		else if (payload.kind === 'extension') {
 			if (payload.install || extensionDependents(database, payload.name).length === 0)
 				doExtension(asRequester, database, payload.name, payload.install);
@@ -849,15 +873,48 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				['role', role === 'app' || role === 'migration', role ? 'invalid_format' : 'required']
 			]);
 			if (database.status === 'deleting') fail(409, 'database_busy');
+			const immediately = ctx.body.immediately === true;
+			rotationInProgress(database, role, immediately);
 			if (decision === 'approval')
 				return holdForApproval(
 					ctx,
 					approvalTarget(ctx, database),
 					'database.credentials_rotate',
 					`new password for ${role}`,
-					{ kind: 'rotate', role: role as 'app' | 'migration' }
+					{ kind: 'rotate', role: role as 'app' | 'migration', immediately }
 				);
-			doRotate(ctx, database, role as 'app' | 'migration');
+			doRotate(ctx, database, role as 'app' | 'migration', immediately);
+			return empty();
+		}
+	],
+
+	[
+		'POST',
+		'/v1/projects/:project/workspace-database/rotate-preview',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			// People who are admin+ only.
+			requireAccount(ctx);
+			requireRole(ctx, project.workspace_id, 'admin');
+			const database = ctx.db.databases.find(
+				(d) =>
+					d.kind === 'workspace' &&
+					d.workspace_id === project.workspace_id &&
+					d.status !== 'deleting'
+			);
+			if (!database) fail(404, 'not_found');
+			const workspace = database as MockDatabase;
+			const role = `${projectRole(project)}_preview`;
+			const immediately = ctx.body.immediately === true;
+			rotationInProgress(workspace, role, immediately);
+			workspace.previous_until ??= {};
+			if (immediately) delete workspace.previous_until[role];
+			else workspace.previous_until[role] = Date.now() + PREVIOUS_FOR;
+			auditDatabase(ctx, workspace, 'database.credentials_rotated', {
+				role: 'preview',
+				project_id: project.id,
+				...(immediately ? { immediately: true } : {})
+			});
 			return empty();
 		}
 	],

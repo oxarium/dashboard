@@ -349,16 +349,30 @@ export const archiveDatabase = (databaseId: string) =>
 export const unarchiveDatabase = (databaseId: string) =>
 	unwrap(draftApi.POST('/v1/databases/{database_id}/unarchive', dbPath(databaseId)));
 
+/**
+ * A new password for `role`. Without `immediately` the old one works until the app has restarted
+ * with the new one (24 h at most); with it, the old one and its connections end now (it leaked).
+ */
 export const rotateCredentials = (
 	databaseId: string,
-	role: 'app' | 'migration'
+	role: 'app' | 'migration',
+	immediately = false
 ): Promise<Change<undefined>> =>
 	change<undefined>(
-		api.POST('/v1/databases/{database_id}/credentials/rotate', {
+		draftApi.POST('/v1/databases/{database_id}/credentials/rotate', {
 			...dbPath(databaseId),
-			body: { role }
+			body: { role, immediately }
 		})
 	);
+
+/** A new password for the project's preview login on the Workspace DB; its previews restart. */
+export const rotatePreviewLogin = (projectId: string, immediately = false): Promise<void> =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/workspace-database/rotate-preview', {
+			params: { path: { project_id: projectId } },
+			body: { immediately }
+		})
+	).then(() => undefined);
 
 /**
  * The password and URL of one user: `role`, or on the Workspace DB `project_id`. Admin+ only,

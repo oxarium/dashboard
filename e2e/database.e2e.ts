@@ -368,3 +368,31 @@ test('database: paused and resumed from its settings', async ({ page }) => {
 	});
 	await expect(header(page)).not.toContainText('Restoring');
 });
+
+test('database: a new password keeps the old one until the restart, unless it leaked', async ({
+	page
+}) => {
+	const project = await storefront(page);
+	await page.goto(`${project}/env/production/database/settings`);
+	const app = page.getByTestId('db-login-app');
+	await expect(app).not.toContainText('The old password still works');
+
+	// Not leaked (the answer already chosen): the old one keeps working until the app restarts.
+	await app.getByRole('button', { name: 'Rotate the app password' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Rotate the app password?' });
+	const question = dialog.getByTestId('db-rotate-question');
+	await expect(question.getByRole('radio', { name: /^No/ })).toBeChecked();
+	await dialog.getByRole('button', { name: 'Rotate' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(app).toContainText('The old password still works until');
+
+	// A second change while that one runs: only the leaked way goes through, and the dialog says so.
+	await app.getByRole('button', { name: 'Rotate the app password' }).click();
+	await dialog.getByRole('button', { name: 'Rotate' }).click();
+	await expect(question.getByRole('alert')).toContainText('If it has leaked, choose Yes.');
+	await expect(question.getByRole('radio', { name: /^Yes/ })).toBeFocused();
+	await question.getByText('Yes', { exact: true }).click();
+	await dialog.getByRole('button', { name: 'End it now' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(app).not.toContainText('The old password still works');
+});

@@ -1239,8 +1239,6 @@
 	"db_restored_from_backup": "Dipulihkan dari {ref}, backup {backup}.",
 	"db_restored_from_time": "Dipulihkan dari {ref} seperti pada {time}.",
 	"db_rotate": "Ganti",
-	"db_rotate_body": "Kata sandi lama langsung tidak berlaku. {variable} mendapat yang baru; jalankan ulang aplikasi yang memakainya.",
-	"db_rotate_body_generic": "Kata sandi lama langsung tidak berlaku. Aplikasi yang memakainya perlu kata sandi baru.",
 	"db_rotate_named": "Ganti kata sandi {role}",
 	"db_rotate_title": "Ganti kata sandi {role}?",
 	"db_rotated": "Kata sandi {role} sudah diganti.",
@@ -3361,5 +3359,17 @@
 	"enduser_invite_again": "Kirim lagi",
 	"enduser_invite_sent_again": "Undangan dikirim lagi ke {email}",
 	"enduser_state_invitation_expired": "Undangan kedaluwarsa",
-	"enduser_state_invited": "Diundang, belum diterima"
+	"enduser_state_invited": "Diundang, belum diterima",
+	"db_rotate_question": "Apakah kata sandinya bocor?",
+	"db_rotate_not_leaked": "Tidak",
+	"db_rotate_not_leaked_body": "Aplikasi Anda memulai ulang sendiri dengan yang baru. Yang lama tetap berlaku sampai saat itu, paling lama 24 jam.",
+	"db_rotate_leaked": "Ya",
+	"db_rotate_leaked_body": "Yang lama dan setiap koneksi yang dibuka dengannya berakhir sekarang. Aplikasi Anda terputus sampai selesai memulai ulang.",
+	"db_rotate_in_progress": "Penggantian terakhir kata sandi ini belum selesai, jadi yang lama masih berlaku. Jika bocor, pilih Ya.",
+	"db_rotate_now": "Akhiri sekarang",
+	"db_previous_until": "Kata sandi lama masih berlaku sampai {time}",
+	"db_previews_login": "Pratinjau · {project}",
+	"db_rotate_previews_title": "Kata sandi baru untuk pratinjau {project}?",
+	"db_rotate_previews_named": "Kata sandi baru untuk pratinjau {project}",
+	"db_rotated_previews": "Pratinjau {project} punya kata sandi baru."
 }

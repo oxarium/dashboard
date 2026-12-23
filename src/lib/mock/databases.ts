@@ -697,7 +697,12 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 			database: 'main',
 			users,
 			user_projects: userProjects,
-			variables: managedKeys(database)
+			variables: managedKeys(database),
+			previous_until: Object.fromEntries(
+				Object.entries(database.previous_until ?? {})
+					.filter(([role, until]) => role in users && until > now)
+					.map(([role, until]) => [role, iso(until)])
+			)
 		},
 		backup: {
 			mode: TIERS[database.tier].mode,
