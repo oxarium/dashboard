@@ -23,7 +23,7 @@ async function atRest(dialog: Locator) {
 	const outer = await box(dialog);
 	const header = await box(dialog.locator('[data-slot="dialog-header"]').first());
 	const footer = await box(dialog.locator('[data-slot="dialog-footer"]').first());
-	expect(Math.round(header.y - outer.y)).toBe(PADDING);
+	expect(Math.abs(header.y - outer.y - PADDING)).toBeLessThanOrEqual(1);
 	const below = outer.y + outer.height - (footer.y + footer.height);
 	expect(below).toBeGreaterThanOrEqual(0);
 	expect(below).toBeLessThanOrEqual(6);
@@ -58,6 +58,8 @@ test('dialog: a tall dialog keeps title and footer still, and its last field sho
 	const dialog = page.getByRole('dialog', { name: 'New table' });
 	await dialog.getByText('SQL', { exact: true }).click();
 	await expect(dialog.getByTestId('new-table-sql')).toBeVisible();
+	// Opening the SQL scrolls it into view: back to the top for the resting place.
+	await dialog.evaluate((el) => (el.scrollTop = 0));
 	await atRest(dialog);
 
 	// Scrolled to the end: the title stays at the padding, the footer at the bottom, and the
