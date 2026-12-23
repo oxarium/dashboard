@@ -18,7 +18,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { formatNumber } from '#lib/i18n/format.js';
+	import { countLabel } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
@@ -26,22 +26,22 @@
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { to } from '#lib/routes.js';
-	import { attributesQuery, authKeys, projectAuthQuery, usersQuery } from './api';
+	import { attributesQuery, authKeys, projectAuthQuery } from './api';
 	import {
 		ACCOUNT_STATES,
 		STATE_DOT,
 		accountName,
-		accountState,
+		accountsQuery,
 		banAccount,
 		deleteAccount,
 		stateLabel,
 		unbanAccount,
 		stateName,
+		wayLabel,
 		type Account,
 		type AccountState
 	} from './accounts';
 	import BanDialog from './BanDialog.svelte';
-	import { METHOD } from './labels';
 	import ValueInput from './ValueInput.svelte';
 
 	/** The accounts of this project: who signs in to its app, each with its state. */
@@ -75,7 +75,7 @@
 
 	const settings = createQuery(() => projectAuthQuery(projectId));
 	const users = createInfiniteQuery(() => ({
-		...usersQuery(projectId, { search, state: only, attribute: attribute?.name ?? '', value }),
+		...accountsQuery(projectId, { search, status: only, attribute: attribute?.name ?? '', value }),
 		placeholderData: keepPreviousData
 	}));
 	// One source: the server's rows. While a new filter is asked, the old rows stay, dimmed.
@@ -125,7 +125,7 @@
 <!-- The accounts, full width: state is a column, the way to sign in has its own tab. -->
 <Card
 	title={m.enduser_tab_users()}
-	count={total !== undefined && total > 0 ? formatNumber(total) : undefined}
+	count={total !== undefined && total > 0 ? countLabel(total) : undefined}
 	flush
 	class="min-w-0"
 >
@@ -284,14 +284,14 @@
 									<span
 										class="inline-flex items-center gap-2 whitespace-nowrap"
 										data-testid="account-state"
-										data-tooltip={user.banned_reason ?? undefined}
+										data-tooltip={user.ban?.reason ?? undefined}
 									>
-										<span class={['dot', STATE_DOT[accountState(user)]]} aria-hidden="true"></span>
+										<span class={['dot', STATE_DOT[user.status]]} aria-hidden="true"></span>
 										{stateLabel(user)}
 									</span>
 								</Table.Cell>
 								<Table.Cell class="hidden text-gray-11 md:table-cell">
-									{user.methods.map((method) => METHOD[method]()).join(', ')}
+									{user.methods.map(wayLabel).join(', ')}
 								</Table.Cell>
 								<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 									{#if user.last_seen_at}
@@ -316,7 +316,9 @@
 												{/snippet}
 											</DropdownMenu.Trigger>
 											<DropdownMenu.Content align="end">
-												{#if user.status === 'banned'}
+												{#if user.ban?.everywhere}
+													<!-- The workspace's ban is lifted on the person's page only. -->
+												{:else if user.status === 'banned'}
 													<DropdownMenu.Item onSelect={() => unban(user)}>
 														{m.enduser_unban()}
 													</DropdownMenu.Item>

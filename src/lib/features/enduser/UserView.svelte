@@ -8,9 +8,6 @@
 	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
-	import FieldError from '#lib/components/common/FieldError.svelte';
-	import FormError from '#lib/components/common/FormError.svelte';
-	import { FormController } from '#lib/components/common/form.svelte.js';
 	import Monogram from '#lib/components/common/Monogram.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -30,35 +27,28 @@
 	import UserBalances from '#lib/features/ledger/UserBalances.svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
+	import { attributesQuery, authKeys, type AttributeValue } from './api';
 	import {
-		attributesQuery,
-		authKeys,
-		exportUser,
-		setUserAttributes,
-		userQuery,
-		type AttributeValue
-	} from './api';
-	import {
-		SET_BY,
 		STATE_DOT,
+		accountKeys,
 		accountName,
-		accountState,
+		accountQuery,
 		banAccount,
 		deleteAccount,
 		endSessions,
 		eventText,
+		exportAccount,
 		sendPasswordLink,
+		setAccountAttributes,
+		setByLabel,
 		stateLabel,
 		unbanAccount,
 		wayLabel,
 		type AccountDetail,
-		type AccountSession,
-		type WayIn
+		type AccountSession
 	} from './accounts';
+	import AttributesCard from './AttributesCard.svelte';
 	import BanDialog from './BanDialog.svelte';
-	import { valueLabel, valueProblemText } from './labels';
-	import ValueInput from './ValueInput.svelte';
-	import { parseValue, valueText } from './values';
 
 	/**
 	 * One account of this project: its state, the ways in and who set them, what happened to it,
@@ -73,59 +63,28 @@
 	const admin = $derived(shell.can('admin'));
 	const mayEdit = $derived(shell.can('developer'));
 	const back = $derived(to.projectAuth(ws, projectId));
-	/** Read under the workspace (with this project's attributes); acted on in the project. */
-	const ref = $derived({ workspaceId: shell.workspace?.id ?? '', userId, projectId });
+	/** Read and acted on in this project only. */
 	const account = $derived({ projectId, userId });
 
-	const user = createQuery(() => userQuery(ref));
+	const user = createQuery(() => accountQuery(account));
 	const attributes = createQuery(() => attributesQuery(projectId));
 	const data = $derived<AccountDetail | undefined>(user.data);
 	const name = $derived(data ? accountName(data) : '');
 	// An address tells two people of the same name apart: dialogs and toasts use it.
 	const address = $derived(data ? (data.email ?? name) : '');
 
-	// A server without the draft fields still lists the ways in, without who or when.
-	const ways = $derived<WayIn[]>(
-		data?.ways_in ??
-			(data?.methods ?? []).map((kind) => ({
-				kind,
-				detail: null,
-				set_by: 'person' as const,
-				created_at: '',
-				last_used_at: null
-			}))
-	);
+	const ways = $derived(data?.ways_in ?? []);
+	// The workspace's ban is lifted on the person's page only.
+	const everywhere = $derived(data?.ban?.everywhere === true);
 	const hasPassword = $derived(ways.some((way) => way.kind === 'password'));
 
-	// The form holds text; what was typed for one person must not leak to the next.
-	let drafts = $state<Record<string, string>>({});
-	let formEl = $state<HTMLFormElement | null>(null);
-	const form = new FormController(() => formEl);
-	const stored = (key: string) => valueText(data?.attributes[key]);
-	const draft = (key: string) => drafts[key] ?? stored(key);
-	const dirty = $derived(Object.keys(drafts).some((key) => drafts[key] !== stored(key)));
-
-	async function save(event: SubmitEvent) {
-		event.preventDefault();
-		const errors: Record<string, string> = {};
-		const changes: Record<string, AttributeValue> = {};
-		for (const attribute of attributes.data ?? []) {
-			if (draft(attribute.name) === stored(attribute.name)) continue;
-			const parsed = parseValue(attribute, draft(attribute.name));
-			if (parsed.ok) changes[attribute.name] = parsed.value;
-			else errors[attribute.name] = valueProblemText(parsed.problem, attribute.validation);
-		}
-		if (!form.setFields(errors)) return;
-		await form.run(async () => {
-			queryClient.setQueryData(
-				authKeys.user(projectId, userId),
-				await setUserAttributes(ref, changes)
-			);
-			drafts = {};
-			// A list filtered by attribute may now be different.
-			void queryClient.invalidateQueries({ queryKey: [...authKeys.all(projectId), 'users'] });
-			toast.success(m.enduser_user_saved());
-		});
+	async function saveAttributes(changes: Record<string, AttributeValue>) {
+		queryClient.setQueryData(
+			accountKeys.one(account),
+			await setAccountAttributes(account, changes)
+		);
+		// A list filtered by attribute may now be different.
+		void queryClient.invalidateQueries({ queryKey: [...authKeys.all(projectId), 'users'] });
 	}
 
 	let banOpen = $state(false);
@@ -163,7 +122,8 @@
 			() => sendPasswordLink(account),
 			() => toast.success(m.acct_password_link_sent({ email: address }))
 		);
-	const device = (session: AccountSession) => `${session.browser} · ${session.os}`;
+	const device = (session: AccountSession) =>
+		[session.browser, session.os].filter(Boolean).join(' · ') || m.acct_device_unknown();
 	const endOne = (session: AccountSession) =>
 		act(
 			() => endSessions(account, session.id),
@@ -187,7 +147,7 @@
 		if (!data) return;
 		exporting = true;
 		try {
-			const text = JSON.stringify(await exportUser(ref), null, 2);
+			const text = JSON.stringify(await exportAccount(account), null, 2);
 			const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
 			const link = document.createElement('a');
 			link.href = url;
@@ -201,12 +161,6 @@
 			exporting = false;
 		}
 	}
-	const sessionsText = (count: number) =>
-		count === 0
-			? m.enduser_sessions_none()
-			: count === 1
-				? m.enduser_sessions_one()
-				: m.enduser_sessions_open({ count });
 	const json = (value: Record<string, unknown>) => JSON.stringify(value, null, 2);
 </script>
 
@@ -239,7 +193,7 @@
 		<QueryError error={user.error} retry={() => user.refetch()} />
 	{/if}
 {:else if data}
-	{@const current = accountState(data)}
+	{@const current = data.status}
 	<header class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-4">
 		<Monogram
 			{name}
@@ -256,11 +210,11 @@
 				{#if data.name && data.email}
 					<span class="wrap-anywhere">{data.email}</span>
 				{/if}
-				<span>{m.acct_joined({ date: shortDate(data.joined_at ?? data.created_at) })}</span>
+				<span>{m.acct_joined({ date: shortDate(data.joined_at) })}</span>
 			</p>
-			{#if current === 'banned' && data.banned_reason}
+			{#if current === 'banned' && data.ban?.reason}
 				<p class="text-sm wrap-anywhere text-danger-text">
-					{m.enduser_banned_for({ reason: data.banned_reason })}
+					{m.enduser_banned_for({ reason: data.ban.reason })}
 				</p>
 			{/if}
 			{#if data.person}
@@ -268,7 +222,9 @@
 					href={to.workspacePerson(ws, data.person.id)}
 					class="inline-flex w-fit items-center gap-0.5 rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					{m.acct_person({ name: data.person.name ?? data.person.email })}
+					{data.person.accounts === 1
+						? m.acct_person_accounts_one()
+						: m.acct_person_accounts({ count: data.person.accounts })}
 					<ChevronRightIcon class="size-4" aria-hidden="true" />
 				</a>
 			{/if}
@@ -301,7 +257,7 @@
 							</Table.Row>
 						</Table.Header>
 						<Table.Body>
-							{#each ways as way (way.kind + (way.detail ?? ''))}
+							{#each ways as way (way.id)}
 								<Table.Row>
 									<Table.Cell>
 										<div class="grid min-w-0 leading-tight">
@@ -312,7 +268,7 @@
 										</div>
 									</Table.Cell>
 									<Table.Cell class="hidden text-gray-11 sm:table-cell">
-										{data.ways_in ? SET_BY[way.set_by]() : '—'}
+										{setByLabel(way.set_by)}
 									</Table.Cell>
 									<Table.Cell class="hidden text-gray-11 md:table-cell">
 										{way.created_at ? shortDate(way.created_at) : '—'}
@@ -368,17 +324,13 @@
 
 			<Card title={m.enduser_sessions()} flush>
 				{#snippet actions()}
-					{#if admin && data.sessions > 0}
+					{#if admin && data.sessions.length > 0}
 						<Button variant="outline" size="sm" onclick={() => (signOutOpen = true)}>
 							{m.enduser_sign_out()}
 						</Button>
 					{/if}
 				{/snippet}
-				{#if !data.session_list}
-					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm">
-						{sessionsText(data.sessions)}
-					</p>
-				{:else if data.session_list.length === 0}
+				{#if data.sessions.length === 0}
 					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm text-gray-11">
 						{m.acct_sessions_none()}
 					</p>
@@ -397,7 +349,7 @@
 							</Table.Row>
 						</Table.Header>
 						<Table.Body>
-							{#each data.session_list as session (session.id)}
+							{#each data.sessions as session (session.id)}
 								<Table.Row>
 									<Table.Cell class="font-medium">{device(session)}</Table.Cell>
 									<Table.Cell class="hidden text-gray-11 sm:table-cell">
@@ -429,7 +381,9 @@
 				<!-- What cannot be taken back, last: in this project only. -->
 				<Card title={m.acct_last_group()} danger class="min-w-0 max-[1099px]:order-last">
 					<div class="flex flex-wrap gap-2">
-						{#if current === 'banned'}
+						{#if everywhere}
+							<!-- Lifted on the person's page, which the header links to. -->
+						{:else if current === 'banned'}
 							<Button variant="outline" disabled={busy} onclick={unban}>{m.enduser_unban()}</Button>
 						{:else}
 							<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
@@ -443,77 +397,14 @@
 		</div>
 
 		<div class="grid min-w-0 gap-6 max-[1099px]:contents">
-			<Card title={m.enduser_tab_attributes()} flush>
-				{#if attributes.isPending}
-					<div class="grid gap-3 p-5" aria-busy="true">
-						<Skeleton class="h-8" /><Skeleton class="h-8" />
-					</div>
-				{:else if attributes.isError}
-					<div class="p-5">
-						{#if notOnServer(attributes.error)}
-							<WaitingForBackend name={m.enduser_tab_attributes()} />
-						{:else}
-							<QueryError error={attributes.error} retry={() => attributes.refetch()} />
-						{/if}
-					</div>
-				{:else if attributes.data.length === 0}
-					<div class="flex min-h-11 flex-wrap items-center gap-3 px-5 py-2.5 text-sm text-gray-11">
-						<span class="flex-1">{m.enduser_user_no_attributes()}</span>
-						{#if mayEdit}
-							<Button
-								href={to.projectAuth(ws, projectId, 'attributes')}
-								variant="outline"
-								size="sm"
-							>
-								{m.enduser_user_define()}
-							</Button>
-						{/if}
-					</div>
-				{:else}
-					<form bind:this={formEl} onsubmit={save} novalidate>
-						{#if form.error}
-							<div class="px-5 pt-4">
-								<FormError message={form.error} calm={form.calm} />
-							</div>
-						{/if}
-						{#each attributes.data as attribute (attribute.id)}
-							{@const id = `user-attribute-${attribute.name}`}
-							{@const error = form.fields[attribute.name]}
-							<!-- The input enforces the rules; a broken one is said on the field. -->
-							<div class="grid gap-1.5 border-t border-line px-5 py-3 first:border-t-0">
-								<label for={id} class="font-mono text-[13px] font-medium">{attribute.name}</label>
-								{#if mayEdit}
-									<div class="grid gap-1.5">
-										<ValueInput
-											{id}
-											{attribute}
-											disabled={form.pending}
-											aria-invalid={error ? true : undefined}
-											aria-describedby={error ? `${id}-error` : undefined}
-											onchange={() => form.clear(attribute.name)}
-											bind:value={
-												() => draft(attribute.name), (next) => (drafts[attribute.name] = next)
-											}
-										/>
-										<FieldError id="{id}-error" message={error} />
-									</div>
-								{:else}
-									<p {id} class="text-sm wrap-anywhere">
-										{valueLabel(data.attributes[attribute.name]) || '—'}
-									</p>
-								{/if}
-							</div>
-						{/each}
-						{#if mayEdit}
-							<div class="flex border-t border-line px-5 py-3">
-								<Button type="submit" disabled={!dirty || form.pending}>
-									{form.pending ? m.state_saving() : m.action_save()}
-								</Button>
-							</div>
-						{/if}
-					</form>
-				{/if}
-			</Card>
+			<AttributesCard
+				title={m.enduser_tab_attributes()}
+				definitions={attributes}
+				values={data.attributes as Record<string, AttributeValue>}
+				{mayEdit}
+				defineHref={to.projectAuth(ws, projectId, 'attributes')}
+				onsave={saveAttributes}
+			/>
 			{#if shell.has('billing')}
 				<UserAccess {projectId} {userId} email={address} />
 			{/if}
