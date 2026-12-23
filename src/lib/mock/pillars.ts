@@ -607,7 +607,7 @@ export function seedDemoPillars(db: MockDb): void {
 
 // ------------------------------------------------------------------ views
 
-/** The preset providers, in the order the console lists them (auth-parity section 5). */
+/** The preset providers, in the order the console lists them. */
 const PRESETS = [
 	['google', 'Google'],
 	['apple', 'Apple'],
@@ -1517,7 +1517,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			return json(200, workspaceAuthView(ctx.db, ws.id));
 		}
 	],
-	// Proposed: one list of the ways in; a workspace admin sets each (auth-parity section 5).
+	// Proposed: one list of the ways in; a workspace admin sets each.
 	[
 		'GET',
 		'/v1/workspaces/:workspace/auth/providers',
