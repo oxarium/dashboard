@@ -253,6 +253,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm this session, for actions that need a recent sign-in
+         * @description Send `code` (a TOTP or recovery code) when two-step verification is on, else `password`; the other one is refused (`422`). Good for 10 minutes and for this session only (README "Recent sign-in").
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code?: string;
+                        /** Format: password */
+                        password?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Confirmed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -1038,7 +1086,7 @@ export interface paths {
         put?: never;
         /**
          * Create a workspace (caller becomes owner) on a plan
-         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (platform billing "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
+         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (docs/cloud/platform-billing.md "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
          */
         post: {
             parameters: {
@@ -1421,7 +1469,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * @description `team` is hidden (platform billing "Plans")
+                         * @description `team` is hidden (docs/cloud/platform-billing.md "Plans")
                          * @enum {string}
                          */
                         plan: "free" | "pro";
@@ -1554,7 +1602,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A checkout that adds prepaid credit for usage above the plan (owner, admin; platform billing "Usage above the plan"); 409 conflict on a plan without usage prices (free) */
+        /** A checkout that adds prepaid credit for usage above the plan (owner, admin; docs/cloud/platform-billing.md "Usage above the plan"); 409 conflict on a plan without usage prices (free) */
         post: {
             parameters: {
                 query?: never;
@@ -5631,7 +5679,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every workspace (the operator rules); q matches name, slug, owner email */
+        /** Every workspace (docs/cloud/admin.md); q matches name, slug, owner email */
         get: {
             parameters: {
                 query?: {
@@ -9224,7 +9272,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** People who use this project (AU-06, AT-05) */
+        /**
+         * The accounts of this project, newest first (AU-06, AT-05)
+         * @description By `joined_at`, then `id`. An imported account keeps its old time, so ids say nothing about the order.
+         */
         get: {
             parameters: {
                 query?: {
@@ -9232,7 +9283,7 @@ export interface paths {
                     cursor?: components["parameters"]["Cursor"];
                     /** @description Prefix of the email or the name */
                     search?: string;
-                    status?: components["schemas"]["EndUserStatus"];
+                    status?: components["schemas"]["EndUserAccountStatus"];
                     /** @description Attribute name; only together with `value` */
                     attribute?: string;
                     /** @description Exact value (as text) */
@@ -9252,9 +9303,448 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EndUserPage"];
+                        "application/json": components["schemas"]["EndUserAccountPage"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /** One account, by its id in this project (its `sub`) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccountDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete the account from this project (admin; human-only)
+         * @description The person goes with their last account only when nothing else is theirs (docs/auth-parity.md, `deleteUser`). `user.deleted` goes to this project.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The address, or the id of an account without one */
+                        confirm: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ban the account in this project only (admin; a token's request waits for approval `user.ban`)
+         * @description Ends its sessions at once. Banning again replaces the reason and the end.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndUserBanRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccount"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lift this project's ban
+         * @description A ban of the person (`ban.everywhere`) is lifted on the workspace only: `409 conflict` here.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccount"];
+                    };
+                };
+                /** @description Waiting for approval */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign the account out of this project on every device */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sessions and refresh tokens deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+                session_id: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End one session of the account */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                    session_id: components["parameters"]["SessionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ended */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/password-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mail the account's address a link to set a new password (admin)
+         * @description The same mail as `resetPasswordForEmail`, with its limits. The answer never holds the link. `409 conflict`: the account has no address, or the project offers no passwords.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set or clear (null) attribute values of one account
+         * @description The project's own attributes and the shared ones. A person in the console may write every shared one; a token pinned to a project only those that name the project as a writer (docs/auth-parity.md, rule 8).
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["AttributeValue"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccountDetail"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/users/{user_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Everything stored about the account in this project (admin; human-only; UU PDP)
+         * @description Nothing of another project, and nothing that belongs to the person only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A JSON document */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
@@ -9276,7 +9766,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Every person of the workspace */
+        /** The people of the workspace, newest first (an account without a person is not here) */
         get: {
             parameters: {
                 query?: {
@@ -9326,11 +9816,14 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** One person with projects used, attributes and sessions */
+        /** One person with their accounts in every project, what is theirs in the workspace, and the shared attributes */
         get: {
             parameters: {
                 query?: {
-                    /** @description Also include this project's own attributes */
+                    /**
+                     * @deprecated
+                     * @description Until 0.1.0: also this project's own attributes. Use the account's page of the project.
+                     */
                     project_id?: string;
                 };
                 header?: never;
@@ -9408,7 +9901,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ban (admin; a token's request waits for approval `user.ban`) */
+        /**
+         * Ban the person everywhere (admin; a token's request waits for approval `user.ban`)
+         * @description Holds for every account, for the workspace's sign-in pages and for a project they would enter later. It is a ban of its own: lifting it leaves a project's own ban.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -9421,9 +9917,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        reason: string;
-                    };
+                    "application/json": components["schemas"]["EndUserBanRequest"];
                 };
             };
             responses: {
@@ -9468,7 +9962,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lift a ban */
+        /** Lift the ban of the person */
         post: {
             parameters: {
                 query?: never;
@@ -11000,7 +11494,7 @@ export interface paths {
         };
         /**
          * The uploaded proof of a manual transfer, streamed by the API
-         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, platform billing "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
+         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, docs/cloud/platform-billing.md "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
          */
         get: {
             parameters: {
@@ -13559,7 +14053,7 @@ export interface components {
             /** @description In the plan view of a workspace: the price in its currency */
             price?: number;
             /**
-             * @description The workspace's currency (platform billing "Currencies")
+             * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -13714,7 +14208,7 @@ export interface components {
                 /** @description Minor units of currency */
                 amount: number;
                 /**
-                 * @description The workspace's currency (platform billing "Currencies")
+                 * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
                  * @enum {string}
                  */
                 currency: "IDR" | "USD";
@@ -13783,7 +14277,7 @@ export interface components {
              * @enum {string}
              */
             currency?: "IDR" | "USD";
-            /** @description Prepaid credit (platform billing on; platform billing "Usage above the plan") */
+            /** @description Prepaid credit (platform billing on; docs/cloud/platform-billing.md "Usage above the plan") */
             credit?: {
                 /** @description Minor units; negative when usage ran on after the credit was used up */
                 balance: number;
@@ -14103,7 +14597,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -14156,6 +14650,11 @@ export interface components {
             mfa_enabled: boolean;
             /** @description True when this account must turn on two-step verification before it can change anything (owners, admins and operators, see README "Two-step verification"). */
             mfa_required: boolean;
+            /**
+             * @description How this account confirms a recent sign-in (`POST /v1/auth/confirm`, README "Recent sign-in"); `sign_in`: it has neither a second factor nor a password, and signs in again.
+             * @enum {string}
+             */
+            confirm_with: "totp" | "password" | "sign_in";
             /** @description Instance operator (manages servers). The first account is one. */
             operator: boolean;
             /** Format: date-time */
@@ -14171,12 +14670,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /**
-             * @description platform billing "Currencies"; null with platform billing off
+             * @description docs/cloud/platform-billing.md "Currencies"; null with platform billing off
              * @enum {string|null}
              */
             currency?: "IDR" | "USD" | null;
             /**
-             * @description platform billing "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
+             * @description docs/cloud/platform-billing.md "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
              * @enum {string}
              */
             status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
@@ -14199,7 +14698,7 @@ export interface components {
             /** @description Minor units of currency */
             amount: number;
             /**
-             * @description The workspace's currency (platform billing "Currencies")
+             * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
              * @enum {string}
              */
             currency: "IDR" | "USD";
@@ -14427,7 +14926,7 @@ export interface components {
             name: string;
             plan?: components["schemas"]["PlatformPlanName"];
             /**
-             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (platform billing "Currencies")
+             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (docs/cloud/platform-billing.md "Currencies")
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -15564,7 +16063,7 @@ export interface components {
             memory_bytes: number;
         };
         /**
-         * @description The prepaid states of platform billing, and `pending_deletion` until restored or purged (leaving.md)
+         * @description The prepaid states of docs/cloud/platform-billing.md, and `pending_deletion` until restored or purged (leaving.md)
          * @enum {string}
          */
         AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended" | "pending_deletion";
@@ -16679,6 +17178,141 @@ export interface components {
             redirect_uris?: string[];
             post_logout_redirect_uris?: string[];
         };
+        EndUserBan: {
+            /** @description null when a project key banned without one */
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description null = until it is lifted
+             */
+            until: string | null;
+            /** @description The person is banned in the workspace; only the workspace lifts it */
+            everywhere: boolean;
+            /** Format: date-time */
+            at: string;
+        };
+        EndUserBanRequest: {
+            reason: string;
+            /**
+             * Format: date-time
+             * @description In the future; null or missing = until it is lifted
+             */
+            until?: string | null;
+        };
+        /** @description One way to sign in. */
+        EndUserWayIn: {
+            id: string;
+            /** @description `password`, `email_code`, `passkey`, `phone_code`, or the key of a provider (`google`, `github`, a custom one) */
+            kind: string;
+            /** @description The address at the provider */
+            detail: string | null;
+            /**
+             * @description Who set it; null: not known (set before 0.1.0), or nobody had to (`email_code`)
+             * @enum {string|null}
+             */
+            set_by: "user" | "admin" | "key" | "import" | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /**
+             * Format: date-time
+             * @description For a password or a mailed code: from the sessions that are still open
+             */
+            last_used_at: string | null;
+        };
+        EndUserSession: {
+            /** Format: uuid */
+            id: string;
+            /** @example Chrome */
+            browser: string | null;
+            /** @example macOS */
+            os: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_active_at: string;
+        };
+        /** @description A change of an account or of how one signs in to it. Sign-ins are not here. The newest 100 of an account are kept, and go with it. */
+        EndUserEvent: {
+            id: string;
+            /**
+             * @description `password_ended`: the owner of the address proved it, and nobody had vouched for the password (docs/auth-parity.md, rule 3). `joined`: the account became a person's.
+             * @enum {string}
+             */
+            kind: "address_confirmed" | "address_changed" | "password_set" | "password_ended" | "way_added" | "way_removed" | "joined" | "banned" | "unbanned";
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            by?: "user" | "admin" | "key" | "import";
+            /** @description `way_added`, `way_removed`: the `kind` of the way in; `password_ended`: how the address was proved */
+            way?: string;
+        };
+        /**
+         * @description The first that fits - banned, anonymous (no address), unconfirmed (an address nobody proved), active.
+         * @enum {string}
+         */
+        EndUserAccountStatus: "active" | "unconfirmed" | "anonymous" | "banned";
+        /** @description The account of one project (docs/auth-parity.md, "Accounts and people"). */
+        EndUserAccount: {
+            /**
+             * Format: uuid
+             * @description Its `sub`: unique in this project only
+             */
+            id: string;
+            /**
+             * Format: email
+             * @description null for an anonymous account
+             */
+            email: string | null;
+            /** Format: date-time */
+            email_confirmed_at: string | null;
+            phone: string | null;
+            name: string | null;
+            /**
+             * Format: uri
+             * @description For apps (the `picture` claim). The dashboard shows initials and does not load it.
+             */
+            picture_url: string | null;
+            status: components["schemas"]["EndUserAccountStatus"];
+            ban: components["schemas"]["EndUserBan"] | null;
+            /** @description The `kind` of each way in */
+            methods: string[];
+            /** Format: date-time */
+            joined_at: string;
+            /** Format: date-time */
+            last_seen_at: string | null;
+        };
+        EndUserAccountDetail: components["schemas"]["EndUserAccount"] & {
+            ways_in: components["schemas"]["EndUserWayIn"][];
+            /** @description Open ones, the last active first; at most 100 */
+            sessions: components["schemas"]["EndUserSession"][];
+            /** @description Newest first */
+            events: components["schemas"]["EndUserEvent"][];
+            /** @description By attribute name; an attribute without a stored value holds its default */
+            attributes: {
+                [key: string]: components["schemas"]["AttributeValue"];
+            };
+            user_metadata: {
+                [key: string]: unknown;
+            };
+            app_metadata: {
+                [key: string]: unknown;
+            };
+            /** @description Whose account it is; null when it has not joined a person, and always for a token pinned to a project */
+            person: {
+                /** Format: uuid */
+                id: string;
+                /** @description Their accounts in the workspace */
+                accounts: number;
+            } | null;
+        };
+        EndUserAccountPage: {
+            data: components["schemas"]["EndUserAccount"][];
+            next_cursor: string | null;
+            total?: components["schemas"]["ListTotal"];
+        };
+        /** @description How many match, on the first page only (without `cursor`). Counted up to 10 001, which means "more than 10 000": counting every row of a large table costs more than the page. */
+        ListTotal: number;
+        /** @description A person of the workspace. */
         EndUser: {
             /** Format: uuid */
             id: string;
@@ -16692,40 +17326,44 @@ export interface components {
              */
             picture_url: string | null;
             status: components["schemas"]["EndUserStatus"];
-            banned_reason?: string | null;
-            methods: components["schemas"]["SignInMethod"][];
-            /** @description How many projects of the workspace the person has used */
+            ban: components["schemas"]["EndUserBan"] | null;
+            /** @description The `kind` of each way in that is theirs in the workspace */
+            methods: string[];
+            /** @description How many projects they have an account in */
             projects: number;
-            /**
-             * Format: date-time
-             * @description First use of the project asked about; null in the workspace list
-             */
-            joined_at: string | null;
+            /** @description The projects used last */
+            used_projects: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             last_seen_at: string | null;
         };
-        EndUserPage: {
-            data: components["schemas"]["EndUser"][];
-            next_cursor: string | null;
-        };
         EndUserDetail: components["schemas"]["EndUser"] & {
-            used_projects: {
-                /** Format: uuid */
-                id: string;
-                name: string;
-                /** Format: date-time */
-                joined_at: string;
-                /** Format: date-time */
-                last_seen_at: string | null;
-            }[];
-            /** @description By attribute name; an attribute without a stored value holds its default */
+            /** @description One per project, the last seen first */
+            accounts: (components["schemas"]["EndUserAccount"] & {
+                project: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+            })[];
+            /** @description Set on the workspace's sign-in pages; they open every account of the person */
+            ways_in: components["schemas"]["EndUserWayIn"][];
+            /** @description Single sign-on sessions, the last active first; at most 100 */
+            sessions: components["schemas"]["EndUserSession"][];
+            /** @description The shared attributes, by name; one without a stored value holds its default */
             attributes: {
                 [key: string]: components["schemas"]["AttributeValue"];
             };
-            /** @description Open sign-in sessions */
-            sessions: number;
+        };
+        EndUserPage: {
+            data: components["schemas"]["EndUser"][];
+            next_cursor: string | null;
+            total?: components["schemas"]["ListTotal"];
         };
         /** @enum {string} */
         AttributeType: "string" | "number" | "boolean" | "enum" | "date" | "json";
