@@ -301,7 +301,13 @@
 						<text
 							x={x(index)}
 							y={height - 6}
-							text-anchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
+							text-anchor={kind === 'bars'
+								? 'middle'
+								: index === 0
+									? 'start'
+									: index === points.length - 1
+										? 'end'
+										: 'middle'}
 							class="fill-gray-11 text-[11px] tabular-nums"
 						>
 							{when(points[index]?.at ?? '')}
