@@ -2,7 +2,8 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Problem, ProblemCode } from './types';
 
 /** Client-side failure codes that never come from the server. */
-export type ClientErrorCode = 'network' | 'unknown';
+/** `cancelled`: the person declined to confirm their sign-in, so nothing was sent; say nothing. */
+export type ClientErrorCode = 'network' | 'unknown' | 'cancelled';
 export type ErrorCode = ProblemCode | ClientErrorCode;
 
 /**
@@ -40,9 +41,11 @@ export class ApiError extends Error {
 		// made, and the language may change while it is on screen.
 		Object.defineProperty(this, 'message', {
 			get: () =>
-				(this.code === 'rate_limited' && this.retryAfterS !== undefined
-					? WAIT_COPY.rateLimited?.(this.retryAfterS)
-					: undefined) ?? errorMessage(this.code)
+				this.code === 'cancelled'
+					? ''
+					: ((this.code === 'rate_limited' && this.retryAfterS !== undefined
+							? WAIT_COPY.rateLimited?.(this.retryAfterS)
+							: undefined) ?? errorMessage(this.code))
 		});
 		this.status = init.status;
 		this.code = init.code;
@@ -126,7 +129,7 @@ const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 	network: m.error_network,
 	unknown: m.error_unknown
 };
-const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown']);
+const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown', 'cancelled']);
 const FIELD_COPY: Record<string, (field: string) => string> = {};
 /** Sentences that name a wait; they load with the rest of the copy (`error-copy.ts`). */
 const WAIT_COPY: { rateLimited?: (seconds: number) => string } = {};

@@ -22,6 +22,25 @@ export function onMfaSetupRequired(listener: Listener | undefined): void {
 	mfaSetupListener = listener;
 }
 
+/**
+ * Registered by the signed-in shell: asked when an action needs a recent sign-in (`403
+ * recent_sign_in_required`, README "Recent sign-in"). It confirms the sign-in and answers true,
+ * or answers false when the person declines. One question at a time: requests refused together
+ * wait for the same answer.
+ */
+type Confirm = () => Promise<boolean>;
+let confirmListener: Confirm | undefined;
+let asking: Promise<boolean> | undefined;
+
+export function onRecentSignInRequired(listener: Confirm | undefined): void {
+	confirmListener = listener;
+}
+
+function confirmSignIn(listener: Confirm): Promise<boolean> {
+	asking ??= listener().finally(() => (asking = undefined));
+	return asking;
+}
+
 const SESSION_GONE = new Set(['unauthenticated', 'session_expired']);
 
 async function problemCode(response: Response): Promise<string | undefined> {
@@ -79,18 +98,32 @@ async function request(method: string, path: string, init: Init = {}): Promise<R
 
 	const json = init.body !== undefined;
 	// `globalThis.fetch` is read at call time so the development mock can replace it.
-	const response = await globalThis.fetch(url, {
-		method,
-		credentials: 'include',
-		headers: {
-			Accept: 'application/json',
-			...(json ? { 'Content-Type': 'application/json' } : {}),
-			...init.params?.header
-		},
-		...(json ? { body: JSON.stringify(init.body) } : {}),
-		...(init.cache ? { cache: init.cache } : {})
-	});
+	const send = () =>
+		globalThis.fetch(url, {
+			method,
+			credentials: 'include',
+			headers: {
+				Accept: 'application/json',
+				...(json ? { 'Content-Type': 'application/json' } : {}),
+				...init.params?.header
+			},
+			...(json ? { body: JSON.stringify(init.body) } : {}),
+			...(init.cache ? { cache: init.cache } : {})
+		});
+	let response = await send();
 	await notify(response);
+	// An action that outlives a stolen session: confirm the sign-in, then send the same request
+	// once more. Declined: nothing was done, and the caller hears it as `cancelled`.
+	const listener = confirmListener;
+	if (
+		response.status === 403 &&
+		listener &&
+		(await problemCode(response)) === 'recent_sign_in_required'
+	) {
+		if (!(await confirmSignIn(listener))) throw new ApiError({ status: 0, code: 'cancelled' });
+		response = await send();
+		await notify(response);
+	}
 
 	const text = response.status === 204 ? '' : await response.text();
 	if (response.ok) return { data: text ? (JSON.parse(text) as unknown) : undefined, response };
