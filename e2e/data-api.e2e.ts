@@ -48,25 +48,19 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	const dialog = enableDialog(page);
 	const preview = dialog.getByTestId('data-api-preview');
 	await expect(preview.getByRole('region', { name: /^Open/ })).toContainText('public.customers');
-	// Granted by the project's SQL with RLS off: open, and said in red for what it is.
-	await expect(
-		preview
-			.getByRole('region', { name: /^Open/ })
-			.getByRole('listitem')
-			.filter({ hasText: 'public.events' })
-	).toContainText('Open without protection: RLS is off');
+	// Granted by the project's SQL with RLS off: switching on takes that grant back, so it is
+	// closed, and listed without unfolding with the reason the project can fix.
+	await expect(preview.getByRole('region', { name: /^Open/ })).not.toContainText('public.events');
 	await expect(preview.getByRole('region', { name: /^No policy/ })).toContainText('public.orders');
-	// What stays closed is one line with its number until opened.
 	const closed = preview.getByTestId('data-api-group-closed');
-	await expect(closed.locator('summary')).toContainText('Closed');
-	await expect(closed.getByRole('listitem').first()).toBeHidden();
-	await closed.locator('summary').click();
-	await expect(
-		closed.getByRole('listitem').filter({ hasText: 'public.order_items' })
-	).toContainText('RLS off');
-	await expect(
-		closed.getByRole('listitem').filter({ hasText: 'public.active_customers' })
-	).toContainText('View skips RLS');
+	await expect(closed.getByRole('heading')).toContainText('Closed');
+	for (const table of ['public.events', 'public.order_items'])
+		await expect(closed.getByRole('listitem').filter({ hasText: table })).toContainText('RLS off');
+	// The rest of what stays closed is one line until opened.
+	const view = closed.getByRole('listitem').filter({ hasText: 'public.active_customers' });
+	await expect(view).toBeHidden();
+	await closed.getByRole('button', { name: /^Show \d+ more$/ }).click();
+	await expect(view).toContainText('View skips RLS');
 
 	// Tables already use RLS, so the project says whether its own server obeys it: nothing chosen.
 	const server = dialog.getByTestId('data-api-server');

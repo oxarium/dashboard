@@ -51,6 +51,19 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.getByTestId('data-api-turn-on').click();
 		await expect(page.getByTestId('data-api-preview')).toBeVisible();
 		await shot('2-preview', false);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.waitForTimeout(300);
+		await page.screenshot({ path: `${DIR}/data-api-2-preview-${theme}-390.png` });
+		await page.setViewportSize({ width: 1440, height: 900 });
+		// "Aktifkan" before either answer: the question says one is needed, and has the focus.
+		await page.getByTestId('data-api-confirm').click();
+		await expect(page.getByTestId('data-api-server').getByRole('alert')).toBeVisible();
+		await expect(page.getByTestId('data-api-server').getByRole('radio').first()).toBeFocused();
+		await shot('2a-server-required', false);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.waitForTimeout(300);
+		await page.screenshot({ path: `${DIR}/data-api-2a-server-required-${theme}-390.png` });
+		await page.setViewportSize({ width: 1440, height: 900 });
 		// The app's server obeys RLS here, so the advice and the fix show what that costs.
 		await page
 			.getByTestId('data-api-server')
@@ -152,11 +165,9 @@ for (const [theme, width] of [
 			preview.getByRole('button', { name: /^Tampilkan \d+ lainnya$/ }).first()
 		).toBeVisible();
 		await shot('first');
-		await preview
-			.getByRole('button', { name: /^Tampilkan \d+ lainnya$/ })
-			.first()
-			.click();
-		await preview.getByTestId('data-api-group-closed').locator('summary').click();
+		// Every group unfolded, the closed one too.
+		const more = preview.getByRole('button', { name: /^Tampilkan \d+ lainnya$/ });
+		while ((await more.count()) > 0) await more.first().click();
 		await page.getByTestId('data-api-server').scrollIntoViewIfNeeded();
 		await expect(page.getByTestId('data-api-confirm')).toBeInViewport();
 		await shot('all');

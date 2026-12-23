@@ -258,8 +258,16 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 	};
 }
 
-/** Every object of the exposed schemas and what it lets the API's two roles do. */
-export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApiObject'][] {
+/**
+ * Every object of the exposed schemas and what it lets the API's two roles do. `enabled`: the
+ * API is on. While it is off a grant on a table without RLS counts as closed: switching on takes
+ * such a grant back. The demo's `granted` stands for the app's own SQL granting it again since.
+ */
+export function objectsOf(
+	database: MockDatabase,
+	schemas: string[],
+	enabled: boolean
+): S['DataApiObject'][] {
 	const out: S['DataApiObject'][] = [];
 	const tables = catalogWith(database).flatMap((schema) =>
 		schema.locked
@@ -297,8 +305,8 @@ export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApi
 			continue;
 		}
 		const all: S['DataApiPrivilege'][] = ['select', 'insert', 'update', 'delete'];
-		// Granted with RLS off: open all the same, and nothing protects its rows.
-		const unprotected = !security.rls && security.granted === true;
+		// Granted with RLS off while the API is on: open all the same, and nothing protects its rows.
+		const unprotected = enabled && !security.rls && security.granted === true;
 		const open = (security.rls && !security.revoked) || unprotected;
 		out.push({
 			...base,
@@ -618,7 +626,11 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 				ctx.url.searchParams.get('environment_id') ?? ''
 			);
 			return json(200, {
-				data: objectsOf(database, dataApiOf(ctx.db, project.id).schemas),
+				data: objectsOf(
+					database,
+					dataApiOf(ctx.db, project.id).schemas,
+					dataApiOf(ctx.db, project.id).enabled
+				),
 				truncated: false,
 				rls_tables: rlsTables(database)
 			});
@@ -637,7 +649,11 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			return json(200, {
 				data: adviceOf(
 					database,
-					objectsOf(database, dataApiOf(ctx.db, project.id).schemas),
+					objectsOf(
+						database,
+						dataApiOf(ctx.db, project.id).schemas,
+						dataApiOf(ctx.db, project.id).enabled
+					),
 					dataApiOf(ctx.db, project.id).server_bypasses_rls
 				)
 			});

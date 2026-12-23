@@ -51,6 +51,11 @@
 	/** Names shown of what opens before "Show N more". */
 	const FIRST = 8;
 	let expanded = $state<Partial<Record<DataApiObject['state'], boolean>>>({});
+	/**
+	 * Closed for a reason the project can fix (RLS off, its grants taken away): the tables people
+	 * will miss in their app, so they are listed without unfolding; the rest behind "Show N more".
+	 */
+	const fixable = (o: DataApiObject) => o.reason === 'rls_off' || o.reason === 'revoked';
 	const name = (o: DataApiObject) =>
 		`${o.schema}.${o.name}${o.kind === 'function' ? `(${o.signature ?? ''})` : ''}`;
 
@@ -130,7 +135,36 @@
 					<div class="grid gap-4" data-testid="data-api-preview">
 						{#each groups as group (group.state)}
 							{@const word = OBJECT_STATE[group.state]}
-							{#if group.state === 'closed'}
+							{@const missed = group.items.filter(fixable)}
+							{#if group.state === 'closed' && missed.length > 0}
+								{@const all = [...missed, ...group.items.filter((o) => !fixable(o))]}
+								{@const shown = expanded.closed ? all : missed.slice(0, FIRST)}
+								<section
+									aria-labelledby="data-api-group-closed"
+									class="grid gap-1.5"
+									data-testid="data-api-group-closed"
+								>
+									<h3
+										id="data-api-group-closed"
+										class="flex items-center gap-2 text-sm font-medium"
+									>
+										<span class={word.dot} aria-hidden="true"></span>
+										{word.label()}
+										<span class="font-normal text-gray-11 tabular-nums">{group.items.length}</span>
+									</h3>
+									{@render list(shown)}
+									{#if shown.length < all.length}
+										<Button
+											variant="link"
+											size="sm"
+											class="justify-self-start"
+											onclick={() => (expanded.closed = true)}
+										>
+											{m.data_api_show_more({ count: all.length - shown.length })}
+										</Button>
+									{/if}
+								</section>
+							{:else if group.state === 'closed'}
 								<details class="group grid gap-1.5" data-testid="data-api-group-closed">
 									<summary
 										class="flex cursor-pointer items-center gap-2 text-sm font-medium select-none"
