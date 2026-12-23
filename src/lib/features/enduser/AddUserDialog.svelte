@@ -102,7 +102,7 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="sm:max-w-lg">
 		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
 			<Dialog.Header>
 				<Dialog.Title>{m.enduser_add()}</Dialog.Title>
@@ -128,7 +128,7 @@
 				{#if taken && form.fields.email}
 					<a
 						href={userHref(taken.id)}
-						class="w-fit rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						class="w-fit rounded text-sm text-accent-text underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						data-testid="add-user-taken"
 					>
 						{m.enduser_add_taken_open()}
