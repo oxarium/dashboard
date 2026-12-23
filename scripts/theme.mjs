@@ -21,6 +21,13 @@ const BRAND = '#c9542c';
 const IDENTITY = { sea: '#0b6f78', violet: '#6541c9', magenta: '#a82a70' };
 /** OKLCH lightness of the dark ground and of the dark text: their distance is the contrast. */
 const DARK = { ground: 0.245, text: 0.935 };
+/**
+ * At night the paper's fibres are screened over it (`--paper-blend: screen`), which lifts the page
+ * about 4 % of the way to white: #24201b is drawn as 45,41,36. A card is judged against the paper
+ * as drawn, and stands at least this far off it, texture included (the light theme: 1.22).
+ */
+const DARK_TILE_LIFT = 0.041;
+const CARD_ON_PAPER = 1.2;
 
 // ---------------------------------------------------------------- colour maths (OKLab, sRGB)
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -74,6 +81,17 @@ function luminance(value) {
 	const [r, g, b] = rgb(value);
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+/** The colour a ground is drawn as once a lift of `amount` is screened over it. */
+function screened(value, amount) {
+	const channels = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255);
+	return `#${channels
+		.map((c) =>
+			Math.round((1 - (1 - c) * (1 - amount)) * 255)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
+}
 function ratio(x, y) {
 	const [hi, lo] = [luminance(x), luminance(y)].sort((p, q) => q - p);
 	return (hi + 0.05) / (lo + 0.05);
@@ -110,7 +128,13 @@ function theme(dark, brandSource = BRAND) {
 	const ground = n(0);
 	// The sidebar lies on deeper paper than the page; cards are a lighter sheet on top.
 	const deep = n(dark ? -0.03 : 0.028);
-	const sheet = dark ? n(0.05) : '#fffefc';
+	// Dark: a clear step above the paper as drawn, so a card never seems to lie on the page itself.
+	let sheetAt = 0.05;
+	if (dark) {
+		const drawn = screened(ground, DARK_TILE_LIFT);
+		while (ratio(n(sheetAt), drawn) < CARD_ON_PAPER) sheetAt += 0.005;
+	}
+	const sheet = dark ? n(sheetAt) : '#fffefc';
 	const ramp = STEPS.map(n);
 	const fills = [ground, deep, sheet, ramp[1], ramp[2]];
 	const text = n(1);
@@ -122,8 +146,9 @@ function theme(dark, brandSource = BRAND) {
 		4.5,
 		dark ? 0.004 : -0.004
 	);
-	const hairline = dark ? n(position(lab(BASE.hairline)[0])) : BASE.hairline;
-	const lineStrong = n(position(lab(BASE.hairline)[0]) + 0.07);
+	// Dark: the edge is a step above the card, so it shows against the card and the paper alike.
+	const hairline = dark ? n(sheetAt + 0.075) : BASE.hairline;
+	const lineStrong = dark ? n(sheetAt + 0.13) : n(position(lab(BASE.hairline)[0]) + 0.07);
 	// Borders of controls need 3:1 against what they sit on.
 	const control = readable(neutral(0.42, dark), [ground, sheet], 3, dark ? 0.004 : -0.004);
 
@@ -148,14 +173,19 @@ function theme(dark, brandSource = BRAND) {
 	// A solid red button carries white text in both themes, and still stands out from the ground.
 	let button = lab(STATE.red);
 	if (dark) {
-		// It stands off the page and off a card (the lighter of the two grounds in dark).
+		// It stands off the page and off a card (the lighter of the two grounds in dark), as far as
+		// its white text still reads: the words come first, so the lift stops at 4.5:1.
 		for (
 			let i = 0;
 			i < 100 && Math.min(ratio(hex(button), ground), ratio(hex(button), sheet)) < 3.05;
 			i++
-		)
-			button = withL(button, button[0] + 0.004);
+		) {
+			const lifted = withL(button, button[0] + 0.004);
+			if (ratio('#ffffff', hex(lifted)) < 4.5) break;
+			button = lifted;
+		}
 		if (ratio('#ffffff', hex(button)) < 4.5) throw new Error('no red for the solid button');
+		if (ratio(hex(button), ground) < 3) throw new Error('the solid red is lost on the page');
 	}
 
 	const identity = Object.fromEntries(
