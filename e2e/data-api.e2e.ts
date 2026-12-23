@@ -190,6 +190,9 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	await expect(sql).toContainText(
 		'create policy "App server" on public.notes for all to app using (true) with check (true);'
 	);
+	// Taller than the window with its SQL open: the title and the buttons stand still.
+	await expect(form.getByRole('button', { name: 'Create table' })).toBeInViewport();
+	await expect(form.getByRole('heading', { name: 'New table' })).toBeInViewport();
 	await form.getByRole('button', { name: 'Create table' }).click();
 	await expect(form).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'public.notes' })).toBeVisible();

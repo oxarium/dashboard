@@ -95,6 +95,11 @@ for (const theme of ['light', 'dark'] as const) {
 		await form.getByText('Hanya pemilik baris').click();
 		await form.getByText('SQL', { exact: true }).click();
 		await shot('7-new-table-owner', false);
+		// In a short window only the middle scrolls: the title and the buttons stand still.
+		await page.setViewportSize({ width: 1440, height: 640 });
+		await page.waitForTimeout(300);
+		await page.screenshot({ path: `${DIR}/data-api-7b-new-table-short-window-${theme}.png` });
+		await page.setViewportSize({ width: 1440, height: 900 });
 	});
 }
 
