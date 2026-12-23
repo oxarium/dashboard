@@ -37,6 +37,9 @@
 		unarchiveDatabase,
 		updateDatabase
 	} from './api';
+	import AdviceCard from '#lib/features/data-api/AdviceCard.svelte';
+	import DataApiCard from '#lib/features/data-api/DataApiCard.svelte';
+	import { dataApiQuery } from '#lib/features/data-api/api.js';
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import MemoryCard from './MemoryCard.svelte';
@@ -45,6 +48,11 @@
 
 	const database = useDatabase();
 	const db = $derived(database.db);
+	// The Data API card's own query: while it is on, its advice stands beside it.
+	const dataApi = createQuery(() => ({
+		...dataApiQuery(db.project_id ?? ''),
+		enabled: db.kind === 'project' && Boolean(db.project_id)
+	}));
 
 	// ------------------------------------------------------------------ statement timeout
 	const settingsGate = $derived(database.gate('settings'));
@@ -232,10 +240,27 @@
 	}
 </script>
 
-<!-- Wide: what configures the database on the left, its schedule and extensions on the right,
-     the destructive group across the bottom. Narrow: one column in the same order. -->
+<!-- Wide: the project's Data API across the top (a project database only), then what configures
+     the database on the left, its schedule and extensions on the right, the destructive group
+     across the bottom. Narrow: one column in the same order. -->
 <div class="@container">
 	<div class="grid gap-4">
+		{#if db.kind === 'project' && db.project_id}
+			<div
+				class={cn('grid items-start gap-4', dataApi.data?.enabled && '@4xl:grid-cols-2')}
+				data-testid="db-settings-data-api"
+			>
+				<DataApiCard projectId={db.project_id} admin={shell.can('admin')} />
+				{#if db.environment_id && dataApi.data?.enabled}
+					<AdviceCard
+						projectId={db.project_id}
+						environmentId={db.environment_id}
+						databaseId={db.id}
+						gate={database.gate('query_write')}
+					/>
+				{/if}
+			</div>
+		{/if}
 		<div class="grid items-start gap-4 @4xl:grid-cols-2">
 			<div class="grid gap-4" data-testid="db-settings-config">
 				<Card title={m.db_identity()}>

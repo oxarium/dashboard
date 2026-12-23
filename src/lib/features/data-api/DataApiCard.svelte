@@ -1,0 +1,194 @@
+<script lang="ts">
+	import { queryClient } from '#lib/api/query-client.js';
+	import Card from '#lib/components/common/Card.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import Switch from '#lib/components/common/Switch.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { formatNumber } from '#lib/i18n/format.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+	import {
+		dataApiKeys,
+		dataApiQuery,
+		updateDataApi,
+		type DataApi,
+		type DataApiUpdate
+	} from './api';
+	import EnableDialog from './EnableDialog.svelte';
+	import { ENV_STATE } from './labels';
+
+	/**
+	 * One switch for the project's Data API, every environment at once. Off: what switching on would
+	 * open is shown before anything changes. On: where each environment answers and the key an app
+	 * passes with it.
+	 */
+	let { projectId, admin }: { projectId: string; admin: boolean } = $props();
+
+	const api = createQuery(() => dataApiQuery(projectId));
+	let enableOpen = $state(false);
+	let offOpen = $state(false);
+	let saving = $state<keyof DataApiUpdate>();
+
+	function settled(next: DataApi) {
+		queryClient.setQueryData(dataApiKeys.all(projectId), next);
+		// What is open, and the findings, follow the switch and the options.
+		void queryClient.invalidateQueries({ queryKey: dataApiKeys.all(projectId) });
+	}
+	async function set(change: Partial<DataApiUpdate>) {
+		if (!api.data) return;
+		saving = Object.keys(change)[0] as keyof DataApiUpdate;
+		try {
+			settled(await updateDataApi(projectId, api.data, change));
+			toast.success(m.data_api_saved());
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			saving = undefined;
+		}
+	}
+</script>
+
+<Card title={m.data_api()} flush>
+	{#snippet actions()}
+		{#if api.data && !api.data.enabled && admin}
+			<Button size="sm" data-testid="data-api-turn-on" onclick={() => (enableOpen = true)}>
+				{m.data_api_turn_on()}
+			</Button>
+		{/if}
+	{/snippet}
+	{#if api.isPending}
+		<RowsSkeleton rows={3} columns={3} />
+	{:else if api.isError}
+		<div class="p-5"><QueryError error={api.error} retry={() => api.refetch()} /></div>
+	{:else if api.data}
+		{@const data = api.data}
+		{#if !data.enabled}
+			<div class="row gap-3" data-testid="data-api-state">
+				<span class="flex-1 text-sm">{m.data_api_off()}</span>
+				<span class="inline-flex items-center gap-2 text-sm text-gray-11">
+					<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>
+					{m.data_api_state_off()}
+				</span>
+			</div>
+		{:else}
+			<Table.Root>
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head>{m.data_api_col_environment()}</Table.Head>
+						<Table.Head>{m.field_status()}</Table.Head>
+						<Table.Head>{m.data_api_col_url()}</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each data.environments as env (env.environment_id)}
+						{@const envState = ENV_STATE[env.state]}
+						<Table.Row data-testid="data-api-env-{env.name}">
+							<Table.Cell class="font-medium">{env.name}</Table.Cell>
+							<Table.Cell>
+								<span class="inline-flex items-center gap-2 whitespace-nowrap">
+									<span class={envState.dot} aria-hidden="true"></span>
+									{envState.label()}
+								</span>
+								{#if env.state_reason}
+									<span class="block text-[12.5px] text-gray-11">{env.state_reason}</span>
+								{/if}
+							</Table.Cell>
+							<Table.Cell>
+								{#if env.url}
+									<span class="flex min-w-0 items-center gap-1">
+										<span class="min-w-0 truncate font-mono text-[13px]">{env.url}</span>
+										<CopyButton
+											value={env.url}
+											label="{m.action_copy()}: {env.name}"
+											variant="ghost"
+											size="icon-sm"
+										/>
+									</span>
+								{:else}
+									<span class="text-gray-11">—</span>
+								{/if}
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+			<dl class="rows border-t border-line text-sm">
+				<div class="row gap-3">
+					<dt class="w-44 shrink-0 text-gray-11">{m.enduser_publishable_key()}</dt>
+					<dd class="flex min-w-0 flex-1 items-center gap-1">
+						<span class="min-w-0 truncate font-mono text-[13px]">{data.publishable_key}</span>
+						<CopyButton
+							value={data.publishable_key}
+							label="{m.action_copy()}: {m.enduser_publishable_key()}"
+							variant="ghost"
+							size="icon-sm"
+						/>
+					</dd>
+				</div>
+				<div class="row gap-3">
+					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_schemas()}</dt>
+					<dd class="min-w-0 flex-1 font-mono text-[13px]">{data.schemas.join(', ')}</dd>
+				</div>
+				<div class="row gap-3">
+					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
+					<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
+				</div>
+				<div class="row gap-3">
+					<dt id="data-api-auto-rls" class="flex-1 text-gray-11">{m.data_api_auto_rls()}</dt>
+					<dd>
+						<Switch
+							checked={data.auto_rls}
+							labelledby="data-api-auto-rls"
+							disabled={!admin || saving !== undefined}
+							onchange={(next) => set({ auto_rls: next })}
+						/>
+					</dd>
+				</div>
+				<div class="row gap-3">
+					<dt id="data-api-anon-count" class="flex-1 text-gray-11">{m.data_api_anon_count()}</dt>
+					<dd>
+						<Switch
+							checked={data.anon_exact_count}
+							labelledby="data-api-anon-count"
+							disabled={!admin || saving !== undefined}
+							onchange={(next) => set({ anon_exact_count: next })}
+						/>
+					</dd>
+				</div>
+				{#if admin}
+					<div class="row gap-3">
+						<span class="flex-1 text-gray-11">
+							{data.enabled_by
+								? m.data_api_on_since({ name: data.enabled_by.name })
+								: m.data_api_state_on()}
+						</span>
+						<Button variant="outline" size="sm" onclick={() => (offOpen = true)}>
+							{m.data_api_turn_off()}
+						</Button>
+					</div>
+				{/if}
+			</dl>
+		{/if}
+	{/if}
+</Card>
+
+{#if api.data && !api.data.enabled}
+	<EnableDialog bind:open={enableOpen} {projectId} api={api.data} onenabled={settled} />
+{/if}
+<ConfirmDialog
+	bind:open={offOpen}
+	title={m.data_api_turn_off_title()}
+	description={m.data_api_turn_off_body()}
+	confirmLabel={m.data_api_turn_off()}
+	onConfirm={async () => {
+		if (!api.data) return;
+		settled(await updateDataApi(projectId, api.data, { enabled: false }));
+		toast.success(m.data_api_turned_off());
+	}}
+/>
