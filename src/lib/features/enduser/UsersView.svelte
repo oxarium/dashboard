@@ -94,10 +94,12 @@
 
 	let adding = $state(false);
 	const userHref = (id: string) => to.projectUser(shell.workspace?.slug ?? '', projectId, id);
-	// The new account's page says what happened.
+	// What happened is a toast; the new account's page then shows its state.
 	function added(account: Account, invited: boolean) {
+		const email = account.email ?? accountName(account);
+		toast.success(invited ? m.enduser_added_invite({ email }) : m.enduser_added_direct({ email }));
 		void refresh();
-		void goto(`${userHref(account.id)}?added=${invited ? 'invite' : 'direct'}`);
+		void goto(userHref(account.id));
 	}
 
 	let target = $state<Account>();

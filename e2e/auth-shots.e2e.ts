@@ -120,7 +120,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await dialog.getByRole('button', { name: 'Buat' }).click();
 			await shot('2-direct');
 			await dialog.getByRole('button', { name: 'Tambah pengguna' }).click();
-			await page.waitForURL(/\?added=direct$/);
+			await page.waitForURL(/\/auth\/users\/[^/?]+$/);
 
 			await open();
 			await dialog.getByRole('textbox', { name: 'Email' }).fill('baru@example.com');
@@ -131,8 +131,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await open();
 			await dialog.getByRole('textbox', { name: 'Email' }).fill('diundang@example.com');
 			await dialog.getByRole('button', { name: 'Kirim undangan' }).click();
-			await page.waitForURL(/\?added=invite$/);
-			await expect(page.getByTestId('user-added')).toBeVisible();
+			await page.waitForURL(/\/auth\/users\/[^/?]+$/);
+			await expect(
+				page.getByRole('heading', { name: 'diundang@example.com', level: 1 })
+			).toBeVisible();
 			await shot('4-invited-user');
 			await settle(page, `${project}/auth`);
 			await shot('5-list-invited');

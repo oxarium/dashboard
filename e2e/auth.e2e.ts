@@ -696,10 +696,10 @@ test('auth: add a user by invitation or at once, and an address the project has'
 	await expect(dialog.getByRole('radio', { name: /Send an invitation/ })).toBeChecked();
 	await dialog.getByRole('textbox', { name: 'Email' }).fill('new.person@example.com');
 	await dialog.getByRole('button', { name: 'Send invitation' }).click();
-	await page.waitForURL(/\/auth\/users\/[^/]+\?added=invite$/);
-	await expect(page.getByTestId('user-added')).toHaveText(
-		'Invitation sent to new.person@example.com. The link is good for 7 days.'
-	);
+	await page.waitForURL(/\/auth\/users\/[^/?]+$/);
+	await expect(
+		page.getByText('Invitation sent to new.person@example.com. The link is good for 7 days.')
+	).toBeVisible();
 	await expect(page.getByTestId('account-state')).toHaveText('Invited, not accepted yet');
 	await expect(page.getByText(/^Link good until /)).toBeVisible();
 	await page.getByRole('button', { name: 'Send again' }).click();
@@ -721,10 +721,8 @@ test('auth: add a user by invitation or at once, and an address the project has'
 	await dialog.getByRole('button', { name: 'Generate' }).click();
 	await expect(dialog.getByLabel('Password (optional)')).toHaveValue(/^[A-Za-z0-9]{20}$/);
 	await dialog.getByRole('button', { name: 'Add user' }).click();
-	await page.waitForURL(/\/auth\/users\/[^/]+\?added=direct$/);
-	await expect(page.getByTestId('user-added')).toHaveText(
-		'at.once@example.com was added and can sign in now.'
-	);
+	await page.waitForURL(/\/auth\/users\/[^/?]+$/);
+	await expect(page.getByText('at.once@example.com was added and can sign in now.')).toBeVisible();
 
 	// An address this project has: said beside the field, with the way to that user.
 	await projectAuth(page);

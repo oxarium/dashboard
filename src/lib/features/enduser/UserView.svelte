@@ -56,16 +56,7 @@
 	 * One account of this project: its state, the ways in and who set them, what happened to it,
 	 * its sessions and attributes. It answers "why can't they sign in?" before anything else.
 	 */
-	let {
-		projectId,
-		userId,
-		added
-	}: {
-		projectId: string;
-		userId: string;
-		/** Just added from the list: by an invitation, or at once. */
-		added?: 'invite' | 'direct';
-	} = $props();
+	let { projectId, userId }: { projectId: string; userId: string } = $props();
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace?.slug ?? '');
@@ -267,14 +258,6 @@
 		{/if}
 	</header>
 
-	{#if added}
-		<p class="notice mb-6" role="status" data-testid="user-added">
-			{added === 'invite'
-				? m.enduser_added_invite({ email: address })
-				: m.enduser_added_direct({ email: address })}
-		</p>
-	{/if}
-
 	<!-- Tables need the width and stand on the left; what is edited or read beside them, right. -->
 	<!-- One column below 1100 px: the columns dissolve and the last group stays last. -->
 	<div class="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
@@ -415,6 +398,10 @@
 					</Table.Root>
 				{/if}
 			</Card>
+			<!-- What they may use stands under the sessions, so that both columns end near each other. -->
+			{#if shell.has('billing')}
+				<UserAccess {projectId} {userId} email={address} />
+			{/if}
 			{#if admin}
 				<!-- What cannot be taken back, last: in this project only. -->
 				<Card title={m.acct_last_group()} danger class="min-w-0 max-[1099px]:order-last">
@@ -443,9 +430,6 @@
 				defineHref={to.projectAuth(ws, projectId, 'attributes')}
 				onsave={saveAttributes}
 			/>
-			{#if shell.has('billing')}
-				<UserAccess {projectId} {userId} email={address} />
-			{/if}
 			{#if shell.has('ledger') && shell.can('developer')}
 				<UserBalances {projectId} {userId} email={address} />
 			{/if}
