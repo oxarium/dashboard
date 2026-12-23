@@ -103,7 +103,7 @@ jobs:
       - name: Layout, database and smoke tests in the browser
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test layout database smoke auth auth-shots
+          npx playwright test layout database smoke auth auth-shots recent-sign-in
         env:
           SHOTS: ${{ runner.temp }}/shots
       - name: Keep the screenshots and traces
