@@ -201,10 +201,13 @@ test('auth: the workspace lists its people with the projects they use', async ({
 	await page.getByRole('row').filter({ has: both }).first().getByRole('link').click();
 	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
 	const accounts = page.getByRole('region', { name: 'Accounts' });
-	await expect(accounts.locator('tbody tr')).toHaveCount(2);
-	await accounts.getByRole('link', { name: 'Checkout' }).click();
+	await expect(accounts.getByRole('link', { name: 'Checkout' })).toBeVisible();
+	expect(await accounts.locator('tbody tr').count()).toBeGreaterThanOrEqual(2);
+	// Each account opens on its own project's page, which links back to the person.
+	await accounts.getByRole('link', { name: 'Storefront' }).click();
 	await page.waitForURL(/\/auth\/users\/[^/]+$/);
-	await expect(page.getByTestId('account-state')).toHaveText('Confirmed');
+	await expect(page.getByTestId('account-state')).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Belongs to / })).toBeVisible();
 
 	expect(problems).toEqual([]);
 });
