@@ -33,7 +33,13 @@ export function relativeTime(
 	});
 	for (const [unit, seconds] of UNITS) {
 		if (abs >= seconds || unit === 'second') {
-			return rtf.format(Math.round(diffSeconds / seconds), unit);
+			const value = Math.round(diffSeconds / seconds);
+			// Indonesian's short day is "h", which reads as hours beside "jam": spell "hari".
+			if (style === 'narrow' && unit === 'day' && locale.startsWith('id')) {
+				const n = new Intl.NumberFormat(locale).format(Math.abs(value));
+				return value < 0 ? `${n} hari lalu` : `dalam ${n} hari`;
+			}
+			return rtf.format(value, unit);
 		}
 	}
 	return rtf.format(0, 'second');

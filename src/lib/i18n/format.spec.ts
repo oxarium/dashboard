@@ -33,6 +33,14 @@ describe('relativeTime', () => {
 		expect(relativeTime(ago(8 * 24 * 3600), NOW, 'en-GB', 'narrow')).toBe('1 wk ago');
 		expect(relativeTime(ago(10), NOW, 'en-GB', 'narrow')).toBe('now');
 	});
+	it('spells days in Indonesian, so they never read as hours', () => {
+		expect(relativeTime(ago(6 * 24 * 3600), NOW, 'id-ID', 'narrow')).toBe('6 hari lalu');
+		expect(relativeTime(ago(2 * 3600), NOW, 'id-ID', 'narrow')).toBe('2 jam lalu');
+		expect(
+			relativeTime(new Date(NOW + 3 * 24 * 3600 * 1000).toISOString(), NOW, 'id-ID', 'narrow')
+		).toBe('dalam 3 hari');
+		expect(relativeTime(ago(6 * 24 * 3600), NOW, 'en-GB', 'narrow')).toBe('6 days ago');
+	});
 	it('handles the future', () => {
 		expect(relativeTime(new Date(NOW + 7 * 24 * 3600 * 1000).toISOString(), NOW, 'en-GB')).toBe(
 			'next week'
