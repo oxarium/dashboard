@@ -35,7 +35,7 @@
 		ok: { label: m.sender_dns_ok, dot: 'dot text-moss' },
 		missing: { label: m.sender_dns_missing, dot: 'dot text-amber' },
 		invalid: { label: m.sender_dns_invalid, dot: 'dot text-amber' },
-		unknown: { label: m.sender_dns_unknown, dot: 'dot-hollow text-gray-9' }
+		unknown: { label: m.sender_dns_unknown, dot: 'dot dot-hollow text-gray-9' }
 	};
 </script>
 
@@ -69,7 +69,7 @@
 						{status.label()}
 					</span>
 					{#each check.records as record, i (i)}
-						<span class="flex w-full min-w-0 items-start gap-0.5 pl-16 text-gray-11">
+						<span class="flex w-full min-w-0 items-start gap-0.5 pl-20 text-gray-11">
 							<span class="min-w-0 py-1 font-mono break-all">{record}</span>
 							<CopyButton value={record} variant="ghost" size="icon-sm" />
 						</span>

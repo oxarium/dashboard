@@ -43,7 +43,7 @@
 	const STATE = {
 		on: { label: m.wsauth_way_on, dot: 'dot text-moss' },
 		off: { label: m.wsauth_way_off, dot: 'dot text-gray-9' },
-		unset: { label: m.wsauth_way_unset, dot: 'dot-hollow text-gray-9' }
+		unset: { label: m.wsauth_way_unset, dot: 'dot dot-hollow text-gray-9' }
 	};
 	const wayState = (way: Way) => (way.enabled ? 'on' : way.configured ? 'off' : 'unset');
 
