@@ -17424,8 +17424,8 @@ export interface components {
             /** @description A table made by SQL or a migration gets row level security at once */
             auto_rls: boolean;
             /**
-             * @description Whether the app's own connection (`DATABASE_URL`) and the console's table view skip row level security, as
-             *     `postgres` does at Supabase. `false`: they obey the policies like everyone else. Null until somebody decided.
+             * @description Whether the app's own connection (`DATABASE_URL`) and the console's table view skip row level security, as the
+             *     owner of a table does. `false`: they obey the policies like everyone else. Null until somebody decided.
              *     It stays when the Data API is switched off.
              */
             server_bypasses_rls: boolean | null;
