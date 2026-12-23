@@ -533,7 +533,9 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 	// Webhooks live in the project's settings now; the old address leads there.
 	await page.goto(page.url().replace(/\/auth.*$/, '/auth/webhooks'));
 	await page.waitForURL(/\/env\/production\/webhooks$/);
-	await expect(page.getByRole('heading', { name: 'Webhooks', level: 1 })).toBeVisible();
+	await expect(
+		page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'Webhooks' })
+	).toBeVisible();
 	const endpoints = page.getByRole('list', { name: 'Endpoints' });
 	await expect(endpoints.getByRole('listitem')).toHaveCount(2);
 	await expect(endpoints).toContainText('Turned off after 3 days of failures');
