@@ -53,9 +53,9 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	await expect(
 		closed.getByRole('listitem').filter({ hasText: 'public.order_items' })
 	).toContainText('RLS off');
-	await expect(closed.getByRole('listitem').filter({ hasText: 'public.payments' })).toContainText(
-		'Access revoked'
-	);
+	await expect(
+		closed.getByRole('listitem').filter({ hasText: 'public.active_customers' })
+	).toContainText('View skips RLS');
 
 	// Switching on needs a recent sign-in: cancel and nothing happened, nothing said.
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));

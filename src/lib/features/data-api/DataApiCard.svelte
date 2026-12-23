@@ -77,11 +77,12 @@
 				</span>
 			</div>
 		{:else}
-			<Table.Root>
+			<!-- Fixed columns: a long address shortens with "…" instead of widening the card. -->
+			<Table.Root class="table-fixed">
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
-						<Table.Head>{m.data_api_col_environment()}</Table.Head>
-						<Table.Head>{m.field_status()}</Table.Head>
+						<Table.Head class="w-32">{m.data_api_col_environment()}</Table.Head>
+						<Table.Head class="w-32">{m.field_status()}</Table.Head>
 						<Table.Head>{m.data_api_col_url()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
@@ -89,20 +90,24 @@
 					{#each data.environments as env (env.environment_id)}
 						{@const envState = ENV_STATE[env.state]}
 						<Table.Row data-testid="data-api-env-{env.name}">
-							<Table.Cell class="font-medium">{env.name}</Table.Cell>
+							<Table.Cell class="truncate font-medium" title={env.name}>{env.name}</Table.Cell>
 							<Table.Cell>
 								<span class="inline-flex items-center gap-2 whitespace-nowrap">
 									<span class={envState.dot} aria-hidden="true"></span>
 									{envState.label()}
 								</span>
 								{#if env.state_reason}
-									<span class="block text-[12.5px] text-gray-11">{env.state_reason}</span>
+									<span class="block text-[12.5px] whitespace-normal text-gray-11">
+										{env.state_reason}
+									</span>
 								{/if}
 							</Table.Cell>
 							<Table.Cell>
 								{#if env.url}
 									<span class="flex min-w-0 items-center gap-1">
-										<span class="min-w-0 truncate font-mono text-[13px]">{env.url}</span>
+										<span class="min-w-0 truncate font-mono text-[13px]" title={env.url}>
+											{env.url}
+										</span>
 										<CopyButton
 											value={env.url}
 											label="{m.action_copy()}: {env.name}"
