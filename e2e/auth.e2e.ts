@@ -149,6 +149,7 @@ test('auth: an account says why it cannot sign in, ends a session, is banned for
 	const open = await sessions.locator('tbody tr').count();
 	if (open > 0) {
 		await sessions
+			.locator('tbody')
 			.getByRole('button', { name: /^Sign out / })
 			.first()
 			.click();
@@ -220,7 +221,7 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 	await tabs(page).getByRole('link', { name: 'Sign-up' }).click();
 
 	// Sign-up: open, and the address confirmed first, until someone changes it.
-	await expect(page.getByRole('heading', { name: 'Sign-up', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sign-up', level: 2 })).toBeVisible();
 	const method = (name: string) => page.getByRole('switch', { name });
 	await expect(method('New accounts')).toBeChecked();
 	await expect(page.getByText('Anyone can sign up')).toBeVisible();
