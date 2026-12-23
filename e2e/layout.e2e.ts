@@ -275,6 +275,12 @@ for (const theme of ['light', 'dark'] as const) {
 		string,
 		(page: Page, at: { workspace: string; project: string }) => Promise<string>
 	][] = [
+		// Today of a project with nothing deployed yet (the shots' today-0).
+		[
+			'today-0',
+			(page, { workspace }) =>
+				firstLink(page, `${workspace}/projects`, 'main a[href*="/p/"]:has-text("Billing API")')
+		],
 		['webhooks', async (_, { project }) => `${project}/env/production/webhooks`],
 		['sign-up', async (_, { project }) => `${project}/auth/sign-up`],
 		['workspace sign-in', async (_, { workspace }) => `${workspace}/sign-in`],
