@@ -6,6 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { dataApiObjectsQuery, updateDataApi, type DataApi, type DataApiObject } from './api';
@@ -15,6 +16,10 @@
 	 * Before the switch: what it opens to the internet, read from production's database. Tables
 	 * without row level security stay closed, and say why. Switching on asks for a recent sign-in
 	 * (the API layer does that); a server too old for it says so here.
+	 *
+	 * When production already has tables with RLS, the project says once whether its own server
+	 * (`DATABASE_URL`) skips it: nothing is chosen for it, because either wrong answer hurts (the
+	 * app's pages go empty, or customers' rows mix).
 	 */
 	let {
 		open = $bindable(false),
@@ -45,13 +50,36 @@
 	const name = (o: DataApiObject) =>
 		`${o.schema}.${o.name}${o.kind === 'function' ? `(${o.signature ?? ''})` : ''}`;
 
+	const ask = $derived(api.server_bypasses_rls === null && (objects.data?.rls_tables ?? 0) > 0);
+	let server = $state<boolean>();
+	let serverMissing = $state(false);
+	$effect(() => {
+		if (!open) return;
+		server = undefined;
+		serverMissing = false;
+	});
+	const SERVER = [
+		{ value: true, label: m.data_api_server_skips, risk: m.data_api_server_skips_risk },
+		{ value: false, label: m.data_api_server_obeys, risk: m.data_api_server_obeys_risk }
+	];
+
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 	async function enable(event: SubmitEvent) {
 		event.preventDefault();
+		if (ask && server === undefined) {
+			serverMissing = true;
+			formEl?.querySelector<HTMLInputElement>('input[name="server-bypasses-rls"]')?.focus();
+			return;
+		}
 		// A server too old for the Data API answers `data_api_not_ready`; its copy names the fix.
 		await form.run(async () => {
-			onenabled(await updateDataApi(projectId, api, { enabled: true }));
+			onenabled(
+				await updateDataApi(projectId, api, {
+					enabled: true,
+					...(ask && server !== undefined ? { server_bypasses_rls: server } : {})
+				})
+			);
 			open = false;
 			toast.success(m.data_api_turned_on());
 		});
@@ -76,7 +104,10 @@
 				{:else if objects.isError}
 					<QueryError error={objects.error} retry={() => objects.refetch()} />
 				{:else}
-					<div class="grid max-h-80 gap-4 overflow-y-auto" data-testid="data-api-preview">
+					<div
+						class={cn('grid gap-4 overflow-y-auto', ask ? 'max-h-56' : 'max-h-80')}
+						data-testid="data-api-preview"
+					>
 						{#each groups as group (group.state)}
 							{@const word = OBJECT_STATE[group.state]}
 							<section aria-labelledby="data-api-group-{group.state}" class="grid gap-1.5">
@@ -101,6 +132,45 @@
 							</section>
 						{/each}
 					</div>
+					{#if ask || form.fields.server_bypasses_rls}
+						{@const problem = serverMissing
+							? m.data_api_server_required()
+							: form.fields.server_bypasses_rls}
+						<fieldset
+							class="grid gap-2 border-t border-line pt-4"
+							aria-describedby={problem ? 'server-bypasses-rls-error' : undefined}
+							data-testid="data-api-server"
+						>
+							<legend class="mb-2 text-sm font-medium">{m.data_api_server_question()}</legend>
+							{#each SERVER as option (option.value)}
+								<label
+									class={cn(
+										'grid cursor-pointer gap-0.5 rounded-lg border px-3 py-2 text-sm has-focus-visible:ring-2 has-focus-visible:ring-ring',
+										server === option.value ? 'border-accent-line bg-accent-subtle' : 'border-line'
+									)}
+								>
+									<input
+										type="radio"
+										name="server-bypasses-rls"
+										class="sr-only"
+										required
+										checked={server === option.value}
+										onchange={() => {
+											server = option.value;
+											serverMissing = false;
+										}}
+									/>
+									<span class="font-medium">{option.label()}</span>
+									<span class="text-[13px] text-gray-11">{option.risk()}</span>
+								</label>
+							{/each}
+							{#if problem}
+								<p id="server-bypasses-rls-error" class="text-[13px] text-danger-text" role="alert">
+									{problem}
+								</p>
+							{/if}
+						</fieldset>
+					{/if}
 				{/if}
 			{/if}
 			<Dialog.Footer>
