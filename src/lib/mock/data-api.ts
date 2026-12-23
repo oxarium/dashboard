@@ -8,6 +8,7 @@ import type { components } from '#lib/api/schema-draft.js';
 import { fail, json, projectById, requireRole, type Ctx, type Handler } from './context';
 import type { MockDatabase, MockDb } from './db';
 import { catalogFor, type ColumnType, type SampleSchema } from './catalog';
+import { projectRef } from './ref';
 
 type S = components['schemas'];
 type Policy = S['DataApiPolicy'];
@@ -209,9 +210,15 @@ export function catalogWith(database: MockDatabase): SampleSchema[] {
 	}));
 }
 
+/** The project's ref, as the server names its API host and its publishable key. */
+function refOf(db: MockDb, projectId: string): string {
+	const project = db.projects.find((p) => p.id === projectId);
+	return project ? projectRef(project) : projectId.replace(/-/g, '').slice(0, 10);
+}
+
 /** The address of the project's API host: production at its root, a preview under `/preview/<name>`. */
-export function apiHost(projectId: string): string {
-	return `https://${projectId.replace(/-/g, '').slice(0, 10)}.apps.oxarium.app`;
+function apiHost(db: MockDb, projectId: string): string {
+	return `https://${refOf(db, projectId)}.apps.oxarium.app`;
 }
 
 function view(db: MockDb, projectId: string): S['DataApi'] {
@@ -222,7 +229,7 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 		...api,
 		// State saved before the setting existed has none: undecided.
 		server_bypasses_rls: api.server_bypasses_rls ?? null,
-		publishable_key: `oxp_${projectId.replace(/-/g, '').slice(0, 24)}`,
+		publishable_key: refOf(db, projectId),
 		environments: db.environments
 			.filter((env) => env.project_id === projectId)
 			.sort((a, b) => (a.kind === 'production' ? -1 : b.kind === 'production' ? 1 : 0))
@@ -232,8 +239,8 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 				);
 				const url = api.enabled
 					? env.kind === 'production'
-						? apiHost(projectId)
-						: `${apiHost(projectId)}/preview/${env.name}`
+						? apiHost(db, projectId)
+						: `${apiHost(db, projectId)}/preview/${env.name}`
 					: null;
 				return {
 					environment_id: env.id,
