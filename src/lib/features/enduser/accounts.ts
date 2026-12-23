@@ -37,9 +37,25 @@ export function banLabel(ban: EndUserBan): string {
 	return ban.until ? m.enduser_state_banned_until({ date: shortDate(ban.until) }) : LABEL.banned();
 }
 
-/** The state in words; a ban says where and until when. */
-export const stateLabel = (account: Pick<Account, 'status' | 'ban'>): string =>
-	account.status === 'banned' && account.ban ? banLabel(account.ban) : LABEL[account.status]();
+/** Whether an invitation waits for the person, and whether its link still works. */
+export function invitationOf(
+	account: { status: AccountState; invitation?: Account['invitation'] },
+	now = Date.now()
+): 'waiting' | 'expired' | null {
+	if (account.status !== 'unconfirmed' || !account.invitation) return null;
+	return Date.parse(account.invitation.expires_at) > now ? 'waiting' : 'expired';
+}
+
+/** The state in words; a ban says where and until when, an invitation whether it still works. */
+export function stateLabel(
+	account: Pick<Account, 'status' | 'ban'> & { invitation?: Account['invitation'] }
+): string {
+	if (account.status === 'banned' && account.ban) return banLabel(account.ban);
+	const invitation = invitationOf(account);
+	if (invitation === 'waiting') return m.enduser_state_invited();
+	if (invitation === 'expired') return m.enduser_state_invitation_expired();
+	return LABEL[account.status]();
+}
 
 export const stateName = (state: AccountState | ''): string =>
 	state === '' ? m.enduser_filter_all() : LABEL[state]();
@@ -238,3 +254,28 @@ export const exportAccount = (ref: AccountRef): Promise<unknown> =>
 			params: { path: path(ref) }
 		})
 	);
+
+export type NewAccount = Schemas['EndUserAccountCreate'];
+
+/** Adds an account to the project (`invite`: mails an invitation instead). Admins, people only. */
+export const createAccount = (projectId: string, body: NewAccount): Promise<Account> =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/users', {
+			params: { path: { project_id: projectId } },
+			body
+		})
+	);
+
+/** The project's account with exactly this address, if the list finds one. */
+export async function accountByEmail(
+	projectId: string,
+	email: string
+): Promise<Account | undefined> {
+	const page = await unwrap(
+		draftApi.GET('/v1/projects/{project_id}/users', {
+			params: { path: { project_id: projectId }, query: { limit: 50, search: email } }
+		})
+	);
+	const wanted = email.trim().toLowerCase();
+	return page.data.find((account) => account.email?.toLowerCase() === wanted);
+}

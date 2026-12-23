@@ -21,7 +21,9 @@
 	import { countLabel, dayTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import { goto } from '$app/navigation';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -41,6 +43,7 @@
 		type Account,
 		type AccountState
 	} from './accounts';
+	import AddUserDialog from './AddUserDialog.svelte';
 	import BanDialog from './BanDialog.svelte';
 	import ValueInput from './ValueInput.svelte';
 
@@ -89,6 +92,14 @@
 	// An address tells two people of the same name apart: menus, dialogs and toasts use it.
 	const address = (user: Account) => user.email ?? accountName(user);
 
+	let adding = $state(false);
+	const userHref = (id: string) => to.projectUser(shell.workspace?.slug ?? '', projectId, id);
+	// The new account's page says what happened.
+	function added(account: Account, invited: boolean) {
+		void refresh();
+		void goto(`${userHref(account.id)}?added=${invited ? 'invite' : 'direct'}`);
+	}
+
 	let target = $state<Account>();
 	let banOpen = $state(false);
 	let deleteOpen = $state(false);
@@ -129,6 +140,14 @@
 	flush
 	class="min-w-0"
 >
+	{#snippet actions()}
+		{#if admin && list.length > 0}
+			<Button size="sm" onclick={() => (adding = true)}>
+				<PlusIcon aria-hidden="true" />
+				{m.enduser_add()}
+			</Button>
+		{/if}
+	{/snippet}
 	{#if users.isPending}
 		<div class="p-5"><RowsSkeleton rows={6} columns={5} /></div>
 	{:else if users.isError && notOnServer(users.error)}
@@ -139,9 +158,17 @@
 		<div class="px-5 py-2">
 			<EmptyState icon="users-round" title={m.enduser_empty()}>
 				{#snippet action()}
-					{#if settings.data?.login_url}
-						<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />
-					{/if}
+					<div class="flex flex-wrap gap-2">
+						{#if settings.data?.login_url}
+							<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />
+						{/if}
+						{#if admin}
+							<Button size="sm" onclick={() => (adding = true)}>
+								<PlusIcon aria-hidden="true" />
+								{m.enduser_add()}
+							</Button>
+						{/if}
+					</div>
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -268,7 +295,7 @@
 										/>
 										<div class="grid min-w-0 leading-tight">
 											<a
-												href={to.projectUser(shell.workspace?.slug ?? '', projectId, user.id)}
+												href={userHref(user.id)}
 												class={cn(
 													'truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
 													!user.name && !user.email && 'text-gray-11'
@@ -359,6 +386,14 @@
 		{/if}
 	{/if}
 </Card>
+
+<AddUserDialog
+	bind:open={adding}
+	{projectId}
+	{userHref}
+	minPassword={settings.data?.api_auth?.password_min_length ?? 10}
+	onAdded={added}
+/>
 
 {#if target}
 	{@const user = target}

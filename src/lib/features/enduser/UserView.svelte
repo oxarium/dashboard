@@ -34,10 +34,12 @@
 		accountName,
 		accountQuery,
 		banAccount,
+		createAccount,
 		deleteAccount,
 		endSessions,
 		eventText,
 		exportAccount,
+		invitationOf,
 		sendPasswordLink,
 		setAccountAttributes,
 		setByLabel,
@@ -54,7 +56,16 @@
 	 * One account of this project: its state, the ways in and who set them, what happened to it,
 	 * its sessions and attributes. It answers "why can't they sign in?" before anything else.
 	 */
-	let { projectId, userId }: { projectId: string; userId: string } = $props();
+	let {
+		projectId,
+		userId,
+		added
+	}: {
+		projectId: string;
+		userId: string;
+		/** Just added from the list: by an invitation, or at once. */
+		added?: 'invite' | 'direct';
+	} = $props();
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace?.slug ?? '');
@@ -116,6 +127,13 @@
 		act(
 			() => unbanAccount(account),
 			() => toast.success(m.enduser_unbanned_toast({ email: address }))
+		);
+	const invitation = $derived(data ? invitationOf(data) : null);
+	// The same call as adding: a new link, the older one ends.
+	const inviteAgain = () =>
+		act(
+			() => createAccount(projectId, { email: address, invite: true }),
+			() => toast.success(m.enduser_invite_sent_again({ email: address }))
 		);
 	const passwordLink = () =>
 		act(
@@ -212,6 +230,18 @@
 				{/if}
 				<span>{m.acct_joined({ date: shortDate(data.joined_at) })}</span>
 			</p>
+			{#if invitation}
+				<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-11">
+					{#if invitation === 'waiting' && data.invitation}
+						<span>{m.enduser_invitation_until({ date: dayTime(data.invitation.expires_at) })}</span>
+					{/if}
+					{#if admin}
+						<Button size="sm" variant="outline" disabled={busy} onclick={inviteAgain}>
+							{m.enduser_invite_again()}
+						</Button>
+					{/if}
+				</p>
+			{/if}
 			{#if current === 'banned' && data.ban?.reason}
 				<p class="text-sm wrap-anywhere text-danger-text">
 					{m.enduser_banned_for({ reason: data.ban.reason })}
@@ -236,6 +266,14 @@
 			</Button>
 		{/if}
 	</header>
+
+	{#if added}
+		<p class="notice mb-6" role="status" data-testid="user-added">
+			{added === 'invite'
+				? m.enduser_added_invite({ email: address })
+				: m.enduser_added_direct({ email: address })}
+		</p>
+	{/if}
 
 	<!-- Tables need the width and stand on the left; what is edited or read beside them, right. -->
 	<!-- One column below 1100 px: the columns dissolve and the last group stays last. -->
