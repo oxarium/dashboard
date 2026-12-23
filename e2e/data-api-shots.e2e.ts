@@ -81,12 +81,17 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(page.getByTestId('table-api-state')).toBeVisible();
 		await shot('5-tables', false);
 
-		// A new table with automatic RLS on: RLS locked on, a ready policy chosen, its SQL open.
+		// A new table with automatic RLS on: RLS on, a ready policy chosen, its SQL open.
 		await page.getByRole('button', { name: 'Tabel baru' }).click();
 		const form = page.getByRole('dialog', { name: 'Tabel baru' });
 		await form.getByLabel('Nama', { exact: true }).fill('notes');
 		await form.getByLabel('Nama kolom 1').fill('body');
 		await shot('6-new-table-no-policy', false);
+		// RLS can be switched off: the table is closed, and the form says who can still read it.
+		await form.getByRole('switch').click();
+		await expect(form.getByTestId('rls-off-line')).toBeVisible();
+		await shot('6b-new-table-rls-off', false);
+		await form.getByRole('switch').click();
 		await form.getByText('Hanya pemilik baris').click();
 		await form.getByText('SQL', { exact: true }).click();
 		await shot('7-new-table-owner', false);
