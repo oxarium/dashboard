@@ -56,10 +56,19 @@
 
 <Card title={m.data_api()} flush>
 	{#snippet actions()}
-		{#if api.data && !api.data.enabled && admin}
-			<Button size="sm" data-testid="data-api-turn-on" onclick={() => (enableOpen = true)}>
-				{m.data_api_turn_on()}
-			</Button>
+		{#if api.data && !api.data.enabled}
+			<span
+				class="inline-flex items-center gap-2 text-sm text-gray-11"
+				data-testid="data-api-state"
+			>
+				<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>
+				{m.data_api_state_off()}
+			</span>
+			{#if admin}
+				<Button size="sm" data-testid="data-api-turn-on" onclick={() => (enableOpen = true)}>
+					{m.data_api_turn_on()}
+				</Button>
+			{/if}
 		{/if}
 	{/snippet}
 	{#if api.isPending}
@@ -69,13 +78,7 @@
 	{:else if api.data}
 		{@const data = api.data}
 		{#if !data.enabled}
-			<div class="row gap-3" data-testid="data-api-state">
-				<span class="flex-1 text-sm">{m.data_api_off()}</span>
-				<span class="inline-flex items-center gap-2 text-sm text-gray-11">
-					<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>
-					{m.data_api_state_off()}
-				</span>
-			</div>
+			<p class="row text-sm text-gray-11">{m.data_api_off()}</p>
 		{:else}
 			<!-- Fixed columns: a long address shortens with "…" instead of widening the card. -->
 			<Table.Root class="table-fixed">
