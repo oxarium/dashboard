@@ -46,7 +46,8 @@ describe('project summary', () => {
 			body.databases.find((d) => d.environment_id === production.id)?.id ?? null
 		);
 		expect(body.compute).not.toBeNull();
-		expect(body.auth).toBeNull();
+		// The demo workspace has sign-in on: the auth pillar counts the project's users.
+		expect((body.auth as { users: number } | null)?.users).toBeGreaterThan(0);
 	});
 
 	it('counts the services of the environment asked for', async () => {
