@@ -122,6 +122,8 @@ export const CORE_CODES = [
 	// Instance mail over its hourly quota (auth.md); a workspace being deleted (leaving.md).
 	'mail_quota_exceeded',
 	'workspace_pending_deletion',
+	// The workspace's plan is unpaid: it holds nothing new until it is paid.
+	'payment_required',
 	// A server settings group that backend.env sets is read-only in the console (self-host.md).
 	'set_in_environment'
 ] as const satisfies readonly ErrorCode[];
