@@ -7,6 +7,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -234,7 +235,19 @@
 											serverMissing = false;
 										}}
 									/>
-									<span class="font-medium">{option.label()}</span>
+									<!-- The check, not the tint alone, says which is chosen (forced colours drop the tint). -->
+									<span
+										class={cn(
+											'flex items-center justify-between gap-2 font-medium',
+											server === option.value && 'text-accent-text'
+										)}
+									>
+										{option.label()}
+										<CheckIcon
+											class={cn('size-4 shrink-0', server !== option.value && 'invisible')}
+											aria-hidden="true"
+										/>
+									</span>
 									<span class="text-[13px] text-gray-11">{option.risk()}</span>
 								</label>
 							{/each}

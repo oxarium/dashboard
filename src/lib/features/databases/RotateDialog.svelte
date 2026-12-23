@@ -6,6 +6,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import CheckIcon from '@lucide/svelte/icons/check';
 
 	/**
 	 * A new password for one login, asking one thing: has the old one leaked? No (chosen): the app
@@ -88,14 +89,24 @@
 							class="sr-only"
 							onchange={() => (leaked = option.leaked)}
 						/>
-						<span class={cn('text-sm font-medium', leaked === option.leaked && 'text-accent-text')}>
+						<!-- The check, not the tint alone, says which is chosen (forced colours drop the tint). -->
+						<span
+							class={cn(
+								'flex items-center justify-between gap-2 text-sm font-medium',
+								leaked === option.leaked && 'text-accent-text'
+							)}
+						>
 							{option.title()}
+							<CheckIcon
+								class={cn('size-4 shrink-0', leaked !== option.leaked && 'invisible')}
+								aria-hidden="true"
+							/>
 						</span>
 						<span class="text-sm text-gray-11">{option.body()}</span>
 					</label>
 				{/each}
 				{#if inProgress && !leaked}
-					<p id="rotate-in-progress" class="text-[13px] text-danger-text" role="alert">
+					<p id="rotate-in-progress" class="text-[13px] text-warning-text" role="alert">
 						{m.db_rotate_in_progress()}
 					</p>
 				{/if}

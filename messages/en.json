@@ -1241,7 +1241,7 @@
 	"db_rotate": "Rotate",
 	"db_rotate_named": "Rotate the {role} password",
 	"db_rotate_title": "Rotate the {role} password?",
-	"db_rotated": "The {role} password was changed.",
+	"db_rotated": "The {role} password was rotated.",
 	"db_row_title": "Row {row}",
 	"db_rows_estimate": "≈ {count} rows",
 	"db_rows_none": "No rows.",
