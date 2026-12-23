@@ -79,6 +79,14 @@ async function blankBeside(page: Page, limit = 300): Promise<string[]> {
 	}, limit);
 }
 
+/** The address of the first link on a page, waiting for the page to show one. */
+async function firstLink(page: Page, path: string, selector: string): Promise<string> {
+	await settle(page, path);
+	const link = page.locator(selector).first();
+	await expect(link, `${path}: ${selector}`).toBeVisible();
+	return (await link.getAttribute('href'))!;
+}
+
 /** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
 async function shot(page: Page, name: string) {
 	if (!DIR) return;
@@ -194,36 +202,38 @@ for (const theme of ['light', 'dark'] as const) {
 		if (theme === 'light') await shot(page, 'db-settings-900-light');
 	});
 
-	test(`auth and webhook pages leave no blank paper beside a column (${theme})`, async ({
-		page
-	}) => {
-		test.setTimeout(120_000);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		const { workspace, project } = await open(page, theme, 'id');
-		const pages: [string, string][] = [
-			['webhooks', `${project}/env/production/webhooks`],
-			['sign-up', `${project}/auth/sign-up`],
-			['workspace-sign-in', `${workspace}/sign-in`]
-		];
-		await settle(page, `${project}/auth`);
-		const account = await page.locator('main a[href*="/auth/users/"]').first().getAttribute('href');
-		expect(account).toBeTruthy();
-		pages.push(['account', account!]);
-		await settle(page, account!);
-		const person = await page
-			.locator(`main a[href^="${workspace}/users/"]`)
-			.first()
-			.getAttribute('href');
-		expect(person).toBeTruthy();
-		pages.push(['person', person!]);
-		const found: string[] = [];
-		for (const [name, path] of pages) {
-			await settle(page, path);
-			for (const blank of await blankBeside(page)) found.push(`${name}: ${blank}`);
-			await shot(page, `blank-${name}-${theme}`);
-		}
-		expect(found).toEqual([]);
-	});
+	// One test per page, so a failure names it. Each finds its own address: an account page from
+	// the users list, the person from the account page.
+	const BLANK: [
+		string,
+		(page: Page, at: { workspace: string; project: string }) => Promise<string>
+	][] = [
+		['webhooks', async (_, { project }) => `${project}/env/production/webhooks`],
+		['sign-up', async (_, { project }) => `${project}/auth/sign-up`],
+		['workspace sign-in', async (_, { workspace }) => `${workspace}/sign-in`],
+		[
+			'account',
+			(page, at) => firstLink(page, `${at.project}/auth`, 'main a[href*="/auth/users/"]')
+		],
+		[
+			'person',
+			async (page, at) =>
+				firstLink(
+					page,
+					await firstLink(page, `${at.project}/auth`, 'main a[href*="/auth/users/"]'),
+					`main a[href^="${at.workspace}/users/"]`
+				)
+		]
+	];
+	for (const [name, find] of BLANK) {
+		test(`${name} leaves no blank paper beside a column (${theme})`, async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			const at = await open(page, theme, 'id');
+			await settle(page, await find(page, at));
+			await shot(page, `blank-${name.replace(' ', '-')}-${theme}`);
+			expect(await blankBeside(page)).toEqual([]);
+		});
+	}
 
 	test(`the workspace database page fits its window (${theme})`, async ({ page }) => {
 		test.setTimeout(120_000);
