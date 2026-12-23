@@ -37,28 +37,35 @@
 		<Skeleton class="h-20 w-full" />
 	{:else}
 		{@const size = data.size_bytes ?? 0}
-		<div class="grid gap-4" data-testid="today-database-card">
-			<Meter
-				label={m.field_size()}
-				used={bytes(size)}
-				limit={bytes(data.quota_bytes)}
-				share={percent(size, data.quota_bytes)}
-				over={size > data.quota_bytes}
-			/>
-			<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
-				<dt class="text-gray-11">{m.db_connections()}</dt>
-				<dd class="text-right tabular-nums">{formatNumber(data.connections ?? 0)}</dd>
-				<dt class="text-gray-11">{m.db_last_backup()}</dt>
-				<dd class="text-right">
-					{#if data.backup.last_backup_at}
-						<RelativeTime iso={data.backup.last_backup_at} />
-					{:else}
-						<span class="text-gray-11">{m.db_backups_empty()}</span>
-					{/if}
-				</dd>
-				<dt class="text-gray-11">Postgres</dt>
-				<dd class="text-right tabular-nums">{data.postgres_version}</dd>
-			</dl>
+		<!-- Alone in a wide column, the facts stand beside the meter instead of at its far edge. -->
+		<div class="@container" data-testid="today-database-card">
+			<div class="grid gap-4 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-end @xl:gap-10">
+				<Meter
+					label={m.field_size()}
+					used={bytes(size)}
+					limit={bytes(data.quota_bytes)}
+					share={percent(size, data.quota_bytes)}
+					over={size > data.quota_bytes}
+				/>
+				<dl
+					class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px] @xl:grid-flow-col @xl:grid-cols-none @xl:grid-rows-2 @xl:gap-x-8"
+				>
+					<dt class="text-gray-11">{m.db_connections()}</dt>
+					<dd class="text-right tabular-nums @xl:text-left">
+						{formatNumber(data.connections ?? 0)}
+					</dd>
+					<dt class="text-gray-11">{m.db_last_backup()}</dt>
+					<dd class="text-right @xl:text-left">
+						{#if data.backup.last_backup_at}
+							<RelativeTime iso={data.backup.last_backup_at} />
+						{:else}
+							<span class="text-gray-11">{m.db_backups_empty()}</span>
+						{/if}
+					</dd>
+					<dt class="text-gray-11">Postgres</dt>
+					<dd class="text-right tabular-nums @xl:text-left">{data.postgres_version}</dd>
+				</dl>
+			</div>
 		</div>
 	{/if}
 </Card>

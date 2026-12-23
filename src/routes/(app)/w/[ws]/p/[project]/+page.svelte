@@ -478,7 +478,8 @@
 		{@render deployCard()}
 		{@render trafficCard()}
 		{@render servicesCard()}
-		<div class="grid items-start gap-6 empty:hidden xl:grid-cols-2">
+		<!-- Two compact cards share a row; one alone takes the width (Domains can render nothing). -->
+		<div class="grid items-start gap-6 empty:hidden xl:has-[>:nth-child(2)]:grid-cols-2">
 			{@render databaseCard()}
 			{@render domainsCard()}
 		</div>
