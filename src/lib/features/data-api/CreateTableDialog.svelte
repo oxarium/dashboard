@@ -4,6 +4,7 @@
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import Switch from '#lib/components/common/Switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -28,6 +29,7 @@
 		databaseId,
 		apiOn,
 		autoRls,
+		serverBypassesRls,
 		schemas,
 		oncreated
 	}: {
@@ -35,6 +37,8 @@
 		databaseId: string;
 		apiOn: boolean;
 		autoRls: boolean;
+		/** While the app's own server obeys RLS, a new table needs a policy for it too. */
+		serverBypassesRls: boolean | null;
 		schemas: string[];
 		oncreated: (schema: string, table: string) => void;
 	} = $props();
@@ -61,6 +65,8 @@
 	let columns = $state<{ name: string; type: string }[]>([{ name: '', type: 'text' }]);
 	let rls = $state(true);
 	let policy = $state<PolicyChoice>('none');
+	let forServer = $state(true);
+	const askServer = $derived(serverBypassesRls === false);
 
 	// A fresh form each time it opens; a refetch of the schemas while it is open changes nothing.
 	$effect(() => {
@@ -71,6 +77,7 @@
 		columns = [{ name: '', type: 'text' }];
 		rls = true;
 		policy = 'none';
+		forServer = true;
 	});
 
 	const table = $derived(`${ident(schema)}.${ident(name.trim() || 'table_name')}`);
@@ -104,6 +111,10 @@
 				`create policy "Everyone can read" on ${table} for select to anon, authenticated using (true);`
 			);
 		}
+		if (askServer && forServer)
+			out.push(
+				`create policy "App server" on ${table} for all to app using (true) with check (true);`
+			);
 		return out;
 	});
 
@@ -252,6 +263,12 @@
 					<p class="text-sm text-gray-11" data-testid="policy-line" aria-live="polite">
 						{POLICY_LINE[policy]()}
 					</p>
+					{#if askServer}
+						<label class="flex items-center gap-2.5 text-sm" data-testid="new-table-server-policy">
+							<Checkbox bind:checked={forServer} />
+							{m.data_api_policy_server()}
+						</label>
+					{/if}
 				{/if}
 			</div>
 

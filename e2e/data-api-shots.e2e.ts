@@ -51,6 +51,12 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.getByTestId('data-api-turn-on').click();
 		await expect(page.getByTestId('data-api-preview')).toBeVisible();
 		await shot('2-preview', false);
+		// The app's server obeys RLS here, so the advice and the fix show what that costs.
+		await page
+			.getByTestId('data-api-server')
+			.getByText('Ya, saya memisahkan pelanggan dengan RLS')
+			.click();
+		await shot('2b-server-chosen', false);
 		await page.getByTestId('data-api-confirm').click();
 		await expect(page.getByTestId('data-api-confirm')).toHaveCount(0);
 

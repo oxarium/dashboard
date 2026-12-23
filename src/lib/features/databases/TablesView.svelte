@@ -230,6 +230,7 @@
 		databaseId={database.db.id}
 		apiOn={api.data?.enabled ?? false}
 		autoRls={api.data?.auto_rls ?? true}
+		serverBypassesRls={api.data?.server_bypasses_rls ?? null}
 		schemas={(schemas.data ?? []).filter((schema) => !schema.locked).map((schema) => schema.name)}
 		oncreated={(schema, table) => {
 			if (projectId) void queryClient.invalidateQueries({ queryKey: dataApiKeys.all(projectId) });

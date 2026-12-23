@@ -57,6 +57,15 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 		closed.getByRole('listitem').filter({ hasText: 'public.active_customers' })
 	).toContainText('View skips RLS');
 
+	// Tables already use RLS, so the project says whether its own server obeys it: nothing chosen.
+	const server = dialog.getByTestId('data-api-server');
+	await expect(server.getByRole('radio', { checked: true })).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Turn on' }).click();
+	await expect(server.getByRole('alert')).toHaveText('Choose one.');
+	await expect(recent(page)).toHaveCount(0);
+	await server.getByText('No, my server sees every row').click();
+	await expect(server.getByRole('alert')).toHaveCount(0);
+
 	// Switching on needs a recent sign-in: cancel and nothing happened, nothing said.
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
 	await dialog.getByRole('button', { name: 'Turn on' }).click();
@@ -88,6 +97,16 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 		.allInnerTexts();
 	for (const row of others) if (row.includes('https://')) expect(row).toContain('/preview/');
 
+	// The answer is a setting of its own; obeying RLS warns first and asks for no sign-in.
+	const bypass = card(page).getByRole('switch', { name: 'App server skips RLS' });
+	await expect(bypass).toBeChecked();
+	await bypass.click();
+	const obey = page.getByRole('alertdialog');
+	await expect(obey).toContainText('only the rows a policy gives to the role app');
+	await obey.getByRole('button', { name: 'Obey RLS' }).click();
+	await expect(recent(page)).toHaveCount(0);
+	await expect(bypass).not.toBeChecked();
+
 	// Switching off asks for no sign-in, even with the session an hour old.
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
 	await card(page).getByRole('button', { name: 'Turn off' }).click();
@@ -104,8 +123,14 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	const project = await storefront(page);
 	await page.goto(`${project}/env/production/database/settings`);
 	await card(page).getByRole('button', { name: 'Turn on' }).click();
+	await enableDialog(page).getByText('Yes, I keep customers apart with RLS').click();
 	await enableDialog(page).getByRole('button', { name: 'Turn on' }).click();
 	await expect(enableDialog(page)).toHaveCount(0);
+
+	// The app's server obeys RLS: a table with RLS and no policy for it looks empty to it.
+	await expect(
+		page.getByRole('region', { name: 'Advice' }).getByTestId('advice-no_policy_for_server').first()
+	).toContainText("No policy lets your app's server see this table.");
 
 	// The advice names a table without RLS; its fix shows the SQL before it runs.
 	const advice = page.getByRole('region', { name: 'Advice' });
@@ -156,6 +181,11 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	);
 	await expect(sql).toContainText('alter table public.notes enable row level security;');
 	await expect(sql).toContainText('using (user_id = (select auth.uid()))');
+	// While the app's server obeys RLS, the form gives it every row of the new table, unless unticked.
+	await expect(form.getByTestId('new-table-server-policy').getByRole('checkbox')).toBeChecked();
+	await expect(sql).toContainText(
+		'create policy "App server" on public.notes for all to app using (true) with check (true);'
+	);
 	await form.getByRole('button', { name: 'Create table' }).click();
 	await expect(form).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'public.notes' })).toBeVisible();

@@ -285,6 +285,10 @@ for (const theme of ['light', 'dark'] as const) {
 				const path = `${project}/env/production/database/settings`;
 				await page.goto(path);
 				await page.getByTestId('data-api-turn-on').click();
+				await page
+					.getByTestId('data-api-server')
+					.getByText('Tidak, server saya melihat semua baris')
+					.click();
 				await page.getByTestId('data-api-confirm').click();
 				await expect(page.getByTestId('data-api-confirm')).toHaveCount(0);
 				return path;
