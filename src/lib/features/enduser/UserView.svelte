@@ -356,7 +356,7 @@
 						{m.acct_sessions_none()}
 					</p>
 				{:else}
-					<Table.Root class={IN_CARD}>
+					<Table.Root class={IN_CARD} perPage={10}>
 						<Table.Header>
 							<Table.Row class="hover:bg-transparent">
 								<Table.Head>{m.acct_col_device()}</Table.Head>

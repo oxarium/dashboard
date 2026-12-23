@@ -14,7 +14,16 @@
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 
-	let { more, children }: { more?: More; children: Snippet } = $props();
+	let {
+		more,
+		perPage = 25,
+		children
+	}: {
+		more?: More;
+		/** Rows per page at first (one of the pager's sizes); the reader can change it. */
+		perPage?: 10 | 25 | 50 | 100;
+		children: Snippet;
+	} = $props();
 
 	let box = $state<HTMLDivElement | null>(null);
 	// The wrapped table is its direct content, there from the first render.
@@ -24,7 +33,8 @@
 	// page, the page, and the way to the pages before and after. The rows are the body's own, so
 	// no caller has to count them.
 	const SIZES = [10, 25, 50, 100];
-	let size = $state(25);
+	// svelte-ignore state_referenced_locally
+	let size = $state(perPage);
 	let page = $state(0);
 	// Rows in the body: the ones loaded so far.
 	let rows = $state(0);

@@ -10,12 +10,15 @@
 		class: className,
 		card: _card = false,
 		more,
+		perPage,
 		children,
 		...restProps
 	}: WithElementRef<HTMLTableAttributes> & {
 		/** Kept for old callers: a table is always on a card now, see below. */
 		card?: boolean;
 		more?: More;
+		/** Rows per page at first; 25 without it. */
+		perPage?: 10 | 25 | 50 | 100;
 	} = $props();
 
 	// A table is read on a card's surface, never on the paper: inside a card it takes the card's
@@ -29,7 +32,7 @@
 	data-surface={inside ? undefined : 'card'}
 	class={cn('relative w-full min-w-0 overflow-hidden', inside ? IN_CARD : 'table-card')}
 >
-	<Paged {more}>
+	<Paged {more} {perPage}>
 		<table
 			bind:this={ref}
 			data-slot="table"
