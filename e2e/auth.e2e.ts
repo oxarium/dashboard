@@ -102,7 +102,8 @@ test('auth: every account says its state, and the card and the pager count the s
 	const pager = page.getByTestId('table-pager');
 	await expect(pager).toContainText('Showing 1–25 of 64');
 	await expect(pager).toContainText('Page 1 of 3');
-	const states = page.getByTestId('account-state');
+	// Rows past the page stay in the table, hidden.
+	const states = page.locator('tbody tr:not([hidden]) [data-testid="account-state"]');
 	await expect(states).toHaveCount(25);
 	for (const text of await states.allTextContents())
 		expect(text.trim()).toMatch(/^(Confirmed|Not confirmed|Anonymous|Banned( until .+)?)$/);
