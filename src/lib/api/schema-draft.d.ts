@@ -10662,6 +10662,7 @@ export interface paths {
                                 /** @example 5 */
                                 webhooks_per_environment: number;
                             };
+                            /** @description The keys that sign the events of this kind of environment (production, or all previews) */
                             signing_keys: components["schemas"]["WebhookSigningKey"][];
                         };
                     };
@@ -10912,7 +10913,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** New Ed25519 signing key; the previous one stays listed for 24 hours (admin) */
+        /** New Ed25519 signing key for production's events or the previews'; the previous one stays listed for 24 hours (admin) */
         post: {
             parameters: {
                 query?: never;
@@ -10922,7 +10923,18 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Whose key: production's, or the one all previews of the project share
+                         * @default production
+                         * @enum {string}
+                         */
+                        environment?: "production" | "preview";
+                    };
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
