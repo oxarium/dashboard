@@ -371,6 +371,7 @@ export function projectNav(shell: Shell): NavItem[] {
 				? {
 						pages: [
 							{ id: 'auth-users', label: m.enduser_tab_users(), href: auth() },
+							{ id: 'auth-sign-up', label: m.enduser_tab_signup(), href: auth('sign-up') },
 							{ id: 'auth-sign-in', label: m.enduser_tab_signin(), href: auth('sign-in') },
 							{
 								id: 'auth-attributes',

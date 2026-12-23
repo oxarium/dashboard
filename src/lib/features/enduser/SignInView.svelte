@@ -10,33 +10,28 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import SecretValue from '#lib/components/common/SecretValue.svelte';
-	import Switch from '#lib/components/common/Switch.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
 		authKeys,
 		projectAuthQuery,
 		rotateSecretKey,
-		SIGN_IN_METHODS,
 		updateProjectAuth,
 		type ProjectAuth,
-		type ProjectAuthUpdate,
-		type SignInMethod
+		type ProjectAuthUpdate
 	} from './api';
-	import { HEX_COLOUR, METHOD } from './labels';
+	import { HEX_COLOUR } from './labels';
 	import LoginPreview from './LoginPreview.svelte';
 	import SignInState from './SignInState.svelte';
 	import UriList from './UriList.svelte';
 
 	/**
-	 * What this project adds to the workspace's sign-in: which of the workspace's ways it shows,
-	 * what the page looks like, and where sign-in may send people back to.
+	 * What this project's sign-in page looks like, and where sign-in may send people back to.
 	 */
 	let { projectId }: { projectId: string } = $props();
 
@@ -47,24 +42,6 @@
 	const store = (next: ProjectAuth) => queryClient.setQueryData(authKeys.settings(projectId), next);
 	const change = async (update: ProjectAuthUpdate) =>
 		store(await updateProjectAuth(projectId, update));
-
-	// --- ways to sign in: the workspace decides what exists, a project may turn some off
-	let switching = $state<SignInMethod>();
-	const shown = $derived(SIGN_IN_METHODS.filter((method) => settings.data?.methods[method]).length);
-	const offForWorkspace = (data: ProjectAuth, method: SignInMethod) =>
-		!data.methods[method] && !data.disabled_methods.includes(method);
-	async function toggle(method: SignInMethod, on: boolean) {
-		const off = (settings.data?.disabled_methods ?? []).filter((other) => other !== method);
-		if (!on) off.push(method);
-		switching = method;
-		try {
-			await change({ disabled_methods: off });
-		} catch (error) {
-			toastFailure(error);
-		} finally {
-			switching = undefined;
-		}
-	}
 
 	// --- branding: edited as a draft (the preview follows), saved together
 	const TEXT = ['app_name', 'accent', 'terms_url', 'privacy_url'] as const;
@@ -143,45 +120,9 @@
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else}
 	{@const data = settings.data}
-	<!-- The ways in and the look lead; the page's address and its picture stand in the rail. -->
+	<!-- The look leads; the page's address and its picture stand in the rail. -->
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 		<div class="grid min-w-0 gap-6">
-			<Card title={m.enduser_methods()} flush>
-				{#snippet actions()}
-					<a
-						href={to.workspaceAuth(shell.workspace?.slug ?? '')}
-						class="rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{m.enduser_workspace_settings()}
-					</a>
-				{/snippet}
-				<ul class="rows">
-					{#each SIGN_IN_METHODS as method (method)}
-						{@const on = data.methods[method]}
-						{@const last = on && shown === 1}
-						<li class="row">
-							<span id="method-{method}" class="flex-1">{METHOD[method]()}</span>
-							{#if offForWorkspace(data, method)}
-								<span class="text-[13px] text-gray-11">{m.enduser_method_off_workspace()}</span>
-							{:else}
-								<Switch
-									checked={on}
-									labelledby="method-{method}"
-									describedby={last ? 'method-last' : undefined}
-									disabled={!mayEdit || last || switching !== undefined}
-									onchange={(next) => toggle(method, next)}
-								/>
-							{/if}
-						</li>
-					{/each}
-					{#if mayEdit && shown === 1}
-						<li class="row text-[13px] text-gray-11">
-							<p id="method-last">{m.enduser_method_last()}</p>
-						</li>
-					{/if}
-				</ul>
-			</Card>
-
 			<Card title={m.enduser_branding()}>
 				<form bind:this={brandingEl} onsubmit={saveBranding} novalidate class="grid gap-4">
 					<FormError message={branding.error} />

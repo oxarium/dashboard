@@ -4,7 +4,7 @@ import { to } from '#lib/routes.js';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
-const TABS = new Set(['sign-in', 'attributes']);
+const TABS = new Set(['sign-up', 'sign-in', 'attributes']);
 
 export const load: PageLoad = async ({ params, parent }) => {
 	// Webhooks moved to the project's settings, per environment: old links land there.

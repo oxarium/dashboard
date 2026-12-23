@@ -4,6 +4,7 @@
 	// The sections after Users load when they are opened, or when the pointer or the focus
 	// reaches their tab.
 	const VIEWS = {
+		'sign-up': () => import('#lib/features/enduser/SignUpView.svelte'),
 		'sign-in': () => import('#lib/features/enduser/SignInView.svelte'),
 		attributes: () => import('#lib/features/enduser/AttributesView.svelte')
 	};
@@ -31,6 +32,7 @@
 	const project = $derived(shell.project!);
 	const tab = $derived(page.params.tab ?? '');
 	const TITLE: Record<string, () => string> = {
+		'sign-up': m.enduser_tab_signup,
 		'sign-in': m.enduser_tab_signin,
 		attributes: m.enduser_tab_attributes
 	};
@@ -87,7 +89,11 @@
 	{:else if settings.data && (signIn.data || signIn.isError)}
 		<!-- Not before the answer: with sign-in off the API refuses every question below (409). -->
 		{#key project.id}
-			{#if tab === 'sign-in'}
+			{#if tab === 'sign-up'}
+				<Lazy load={VIEWS['sign-up']}>
+					{#snippet children(SignUpView)}<SignUpView projectId={project.id} />{/snippet}
+				</Lazy>
+			{:else if tab === 'sign-in'}
 				<Lazy load={VIEWS['sign-in']}>
 					{#snippet children(SignInView)}<SignInView projectId={project.id} />{/snippet}
 				</Lazy>

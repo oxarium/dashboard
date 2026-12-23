@@ -64,6 +64,8 @@ export type MockPillars = {
 	/** What the project adds to the workspace's sign-in. */
 	auth: {
 		disabled_methods: SignInMethod[];
+		/** Draft: who may open an account here, and whether the address is confirmed first. */
+		signup: { open: boolean; confirm_email: boolean };
 		branding: AuthBranding;
 		redirect_uris: string[];
 		post_logout_redirect_uris: string[];
@@ -137,6 +139,7 @@ function emptyPillars(project: MockProject, seed = 1): MockPillars {
 	return {
 		auth: {
 			disabled_methods: [],
+			signup: { open: true, confirm_email: true },
 			branding: {
 				app_name: project.name,
 				accent: '#0b7a75',
@@ -609,7 +612,11 @@ function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	};
 }
 
-function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): ProjectAuth {
+function projectAuthView(
+	db: MockDb,
+	project: MockProject,
+	state: MockPillars
+): ProjectAuth & { signup: MockPillars['auth']['signup'] } {
 	const ws = workspaceAuthView(db, project.workspace_id);
 	const off = new Set(state.auth.disabled_methods);
 	const clientId = `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`;
@@ -625,6 +632,7 @@ function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): 
 			password: ws.methods.password && !off.has('password')
 		},
 		disabled_methods: state.auth.disabled_methods,
+		signup: { ...state.auth.signup },
 		branding: state.auth.branding,
 		oidc: {
 			issuer: ws.issuer,
@@ -1388,6 +1396,14 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 					['disabled_methods', METHODS.some((key) => ws[key] && !off.includes(key)), 'required']
 				]);
 				state.auth.disabled_methods = off;
+			}
+			const signup = ctx.body.signup as Record<string, unknown> | undefined;
+			if (signup && typeof signup === 'object') {
+				for (const key of ['open', 'confirm_email'] as const) {
+					if (!(key in signup)) continue;
+					validate([[`signup.${key}`, typeof signup[key] === 'boolean', 'invalid_format']]);
+					state.auth.signup[key] = signup[key] as boolean;
+				}
 			}
 			const branding = ctx.body.branding as Record<string, unknown> | undefined;
 			if (branding && typeof branding === 'object') {
