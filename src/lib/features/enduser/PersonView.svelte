@@ -125,7 +125,7 @@
 		</div>
 	</header>
 
-	<div class="grid max-w-4xl gap-6">
+	<div class="grid gap-6">
 		<Card title={m.people_accounts()} flush>
 			<Table.Root class={IN_CARD}>
 				<Table.Header>
