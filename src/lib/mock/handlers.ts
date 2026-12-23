@@ -145,7 +145,13 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 								'github',
 								'ledger',
 								'platform_billing',
-								...PILLAR_FEATURES,
+								// A server without oxa-analytics: sessionStorage['oxarium-mock-analytics'] = '0'.
+								...PILLAR_FEATURES.filter(
+									(feature) =>
+										feature !== 'analytics' ||
+										typeof sessionStorage === 'undefined' ||
+										sessionStorage.getItem('oxarium-mock-analytics') !== '0'
+								),
 								// oxa-analytics (insights.md "Web analytics v2"); off with
 								// sessionStorage['oxarium-mock-analytics-v2'] = '0'.
 								...(analyticsV2On() ? (['analytics_v2'] as const) : [])

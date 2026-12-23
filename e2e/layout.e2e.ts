@@ -1,0 +1,153 @@
+import { expect, test, type Page } from '@playwright/test';
+import { AREAS, open } from './screens';
+
+/**
+ * The shell's layout holds on every screen: the page scrolls inside its panel and the document
+ * itself never does (a bare strip under the shell), and Today leaves no hole beside a card.
+ * With SHOTS=<dir> the Today, database and settings screens are also saved for a look.
+ */
+const DIR = process.env.SHOTS;
+
+async function settle(page: Page, path: string) {
+	await page.goto(path);
+	await expect(page.locator('main h1').first(), path).toBeVisible({ timeout: 15_000 });
+	await page.waitForLoadState('networkidle');
+	await expect(page.locator('main [aria-busy="true"]:visible'), path).toHaveCount(0);
+}
+
+/** How far the document scrolls past the window (0 when only the page panel scrolls). */
+async function documentOverflow(page: Page): Promise<number> {
+	return page.evaluate(() => {
+		const root = document.scrollingElement ?? document.documentElement;
+		return Math.max(root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth);
+	});
+}
+
+/** Grids in the page with fewer cards than columns: an empty column beside a card. */
+async function holes(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const out: string[] = [];
+		for (const el of document.querySelectorAll('main *')) {
+			const style = getComputedStyle(el);
+			if (style.display !== 'grid' || style.gridAutoFlow.startsWith('column')) continue;
+			const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length;
+			if (columns < 2) continue;
+			const items = [...el.children].filter((child) => {
+				const box = child.getBoundingClientRect();
+				return box.width > 0 && box.height > 0;
+			});
+			if (items.length > 0 && items.length < columns)
+				out.push(
+					`${items.length} of ${columns} columns filled: ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)}`
+				);
+		}
+		return out;
+	});
+}
+
+async function shot(page: Page, name: string) {
+	if (!DIR) return;
+	await page.waitForTimeout(400);
+	await page.screenshot({ path: `${DIR}/${name}.png`, fullPage: true });
+}
+
+const PER_TEST = 8;
+for (const [area, screens] of AREAS) {
+	const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
+	for (let part = 0; part < parts; part++) {
+		test(`the document never scrolls: ${area} screens, part ${part + 1} of ${parts}`, async ({
+			page
+		}) => {
+			test.setTimeout(120_000);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			const at = await open(page, 'light', 'id');
+			const found: string[] = [];
+			for (const path of screens(at).slice(part * PER_TEST, (part + 1) * PER_TEST)) {
+				await settle(page, path);
+				const overflow = await documentOverflow(page);
+				if (overflow > 0) found.push(`${path}: the document scrolls ${overflow}px`);
+			}
+			expect(found).toEqual([]);
+		});
+	}
+}
+
+/** Signs in to the self-hosted demo (the owner, also its operator) in Indonesian. */
+async function selfHosted(page: Page, theme: 'light' | 'dark', analytics = true) {
+	await page.addInitScript(
+		([theme, analytics]) => {
+			localStorage.setItem('theme', theme);
+			localStorage.setItem('locale', 'id');
+			sessionStorage.setItem('oxarium-mock-latency', '0');
+			if (!analytics) sessionStorage.setItem('oxarium-mock-analytics', '0');
+		},
+		[theme, analytics] as const
+	);
+	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.waitForLoadState('networkidle');
+	const hrefs = await page
+		.locator('main a[href*="/p/"]')
+		.evaluateAll((links) => [
+			...new Set(
+				links
+					.map((a) => a.getAttribute('href')?.match(/^\/w\/[^/]+\/p\/[^/?#]+/)?.[0])
+					.filter((href): href is string => Boolean(href))
+			)
+		]);
+	expect(hrefs.length).toBeGreaterThan(0);
+	return hrefs;
+}
+
+for (const theme of ['light', 'dark'] as const) {
+	for (const analytics of [true, false]) {
+		test(`Today leaves no hole beside a card (${theme}, analytics ${analytics ? 'on' : 'off'})`, async ({
+			page
+		}) => {
+			test.setTimeout(120_000);
+			const found: string[] = [];
+			for (const width of [1280, 1440]) {
+				await page.setViewportSize({ width, height: 900 });
+				const projects = await selfHosted(page, theme, analytics);
+				for (const [i, project] of projects.entries()) {
+					await settle(page, project);
+					for (const hole of await holes(page)) found.push(`${project} at ${width}: ${hole}`);
+					if (width === 1440)
+						await shot(page, `today-${i}-analytics-${analytics ? 'on' : 'off'}-${theme}`);
+				}
+			}
+			expect(found).toEqual([]);
+		});
+	}
+
+	test(`database settings use the width; the workspace database page fits (${theme})`, async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await selfHosted(page, theme);
+		await settle(page, '/w/acme/database');
+		expect(await documentOverflow(page)).toBe(0);
+		await shot(page, `workspace-db-${theme}`);
+
+		await settle(page, '/w/acme/database/settings');
+		const config = await page.getByTestId('db-settings-config').boundingBox();
+		const schedule = await page.getByTestId('db-settings-schedule').boundingBox();
+		expect(config && schedule).toBeTruthy();
+		// Side by side: the schedule column starts where the configuration column ends.
+		expect(schedule!.x).toBeGreaterThan(config!.x + config!.width - 1);
+		expect(Math.abs(schedule!.y - config!.y)).toBeLessThan(2);
+		// The unit is in the query-timeout field, not its label.
+		await expect(page.locator('#db-timeout-unit')).toHaveText('detik');
+		await shot(page, `db-settings-${theme}`);
+
+		// A narrow window: one column, the same order.
+		await page.setViewportSize({ width: 900, height: 900 });
+		const narrowConfig = await page.getByTestId('db-settings-config').boundingBox();
+		const narrowSchedule = await page.getByTestId('db-settings-schedule').boundingBox();
+		expect(narrowSchedule!.y).toBeGreaterThan(narrowConfig!.y + narrowConfig!.height - 1);
+		if (theme === 'light') await shot(page, 'db-settings-900-light');
+	});
+}
