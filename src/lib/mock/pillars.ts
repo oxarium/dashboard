@@ -149,6 +149,18 @@ export type MockWorkspaceAuth = {
 	person_bans?: Record<string, { reason: string; until: string | null; at: string }>;
 	/** People signed out of the workspace's sign-in pages. */
 	person_signed_out?: string[];
+	/** Providers besides Google (which keeps `methods.google` and `google`), by key. */
+	providers?: Record<string, MockProvider>;
+};
+export type MockProvider = {
+	enabled: boolean;
+	client_id: string | null;
+	has_client_secret: boolean;
+	team_id?: string | null;
+	key_id?: string | null;
+	/** Custom providers only. */
+	name?: string;
+	issuer?: string;
 };
 
 export const PILLAR_FEATURES = ['auth', 'billing', 'analytics'] as const;
@@ -485,6 +497,10 @@ export function seedDemoPillars(db: MockDb): void {
 			client_id: '482719305566-k2h8v0q1r7.apps.googleusercontent.com',
 			has_client_secret: true
 		};
+		// GitHub was set up once and is off for now.
+		auth.providers = {
+			github: { enabled: false, client_id: 'Iv23liQ4mZ8wXk2pT9aB', has_client_secret: true }
+		};
 		auth.attributes = [
 			attribute('plan', {
 				type: 'enum',
@@ -558,6 +574,8 @@ export function seedDemoPillars(db: MockDb): void {
 		const rand = random(23);
 		const state = (db.pillars[checkout.id] = emptyPillars(checkout, 23));
 		state.reference_prefix = 'CO';
+		// Checkout pays by order number: it signs people in by email code only.
+		state.auth.disabled_methods = ['google'];
 		state.users = people(rand, 18);
 		shareAddresses(storefront && db.pillars[storefront.id]?.users, state.users, 5);
 		state.products = [
@@ -588,6 +606,80 @@ export function seedDemoPillars(db: MockDb): void {
 }
 
 // ------------------------------------------------------------------ views
+
+/** The preset providers, in the order the console lists them (auth-parity section 5). */
+const PRESETS = [
+	['google', 'Google'],
+	['apple', 'Apple'],
+	['github', 'GitHub'],
+	['microsoft', 'Microsoft'],
+	['facebook', 'Facebook'],
+	['discord', 'Discord'],
+	['x', 'X'],
+	['linkedin', 'LinkedIn']
+] as const;
+
+function providerReady(key: string, p: MockProvider | undefined): boolean {
+	if (!p?.client_id || !p.has_client_secret) return false;
+	return key !== 'apple' || Boolean(p.team_id && p.key_id);
+}
+
+/** Every way into the workspace's sign-in, as `GET …/auth/providers` answers. */
+function wayViews(db: MockDb, workspaceId: string) {
+	const auth = workspaceAuthOf(db, workspaceId);
+	const issuer = workspaceAuthView(db, workspaceId).issuer;
+	const projects = workspaceProjects(db, workspaceId);
+	const offIn = (key: string) =>
+		projects
+			.filter((p) =>
+				(db.pillars?.[p.id]?.auth.disabled_methods as string[] | undefined)?.includes(key)
+			)
+			.map((p) => ({ id: p.id, name: p.name }));
+	const base = {
+		team_id: null,
+		key_id: null,
+		issuer: null,
+		redirect_uri: null
+	};
+	const builtins = (['email_code', 'password'] as const).map((key) => ({
+		...base,
+		key,
+		kind: 'builtin' as const,
+		name: null,
+		enabled: auth.methods[key],
+		configured: true,
+		client_id: null,
+		has_client_secret: false,
+		off_in: offIn(key)
+	}));
+	const provider = (key: string, kind: 'preset' | 'custom', name: string, p?: MockProvider) => ({
+		...base,
+		key,
+		kind,
+		name,
+		enabled: p?.enabled ?? false,
+		configured: kind === 'custom' ? true : providerReady(key, p),
+		client_id: p?.client_id ?? null,
+		has_client_secret: p?.has_client_secret ?? false,
+		team_id: p?.team_id ?? null,
+		key_id: p?.key_id ?? null,
+		issuer: p?.issuer ?? null,
+		redirect_uri: issuer ? `${issuer}/callback/${key.replace(':', '-')}` : null,
+		off_in: offIn(key)
+	});
+	const presets = PRESETS.map(([key, name]) =>
+		provider(
+			key,
+			'preset',
+			name,
+			key === 'google' ? { enabled: auth.methods.google, ...auth.google } : auth.providers?.[key]
+		)
+	);
+	const custom = Object.entries(auth.providers ?? {})
+		.filter(([key]) => key.startsWith('custom:'))
+		.map(([key, p]) => provider(key, 'custom', p.name ?? key, p));
+	return [...builtins, ...presets, ...custom];
+}
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
@@ -1425,6 +1517,124 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			return json(200, workspaceAuthView(ctx.db, ws.id));
 		}
 	],
+	// Proposed: one list of the ways in; a workspace admin sets each (auth-parity section 5).
+	[
+		'GET',
+		'/v1/workspaces/:workspace/auth/providers',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			return json(200, { data: wayViews(ctx.db, ws.id) });
+		}
+	],
+	[
+		'PUT',
+		'/v1/workspaces/:workspace/auth/providers/:key',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			const key = ctx.params.key ?? '';
+			const body = ctx.body;
+			const text = (name: string) =>
+				typeof body[name] === 'string' ? (body[name] as string).trim() : undefined;
+			const preset = PRESETS.some(([k]) => k === key);
+			const builtin = key === 'email_code' || key === 'password';
+			if (!preset && !builtin && !auth.providers?.[key]) fail(404, 'not_found');
+			const enabled = typeof body.enabled === 'boolean' ? body.enabled : undefined;
+			if (builtin) {
+				if (enabled !== undefined) auth.methods = { ...auth.methods, [key]: enabled };
+			} else {
+				const before: MockProvider =
+					key === 'google'
+						? { enabled: auth.methods.google, ...auth.google }
+						: (auth.providers?.[key] ?? {
+								enabled: false,
+								client_id: null,
+								has_client_secret: false
+							});
+				const next: MockProvider = { ...before };
+				if (text('client_id') !== undefined) next.client_id = text('client_id') || null;
+				if (text('client_secret')) next.has_client_secret = true;
+				if (text('team_id') !== undefined) next.team_id = text('team_id') || null;
+				if (text('key_id') !== undefined) next.key_id = text('key_id') || null;
+				if (text('name')) next.name = text('name');
+				if (text('issuer')) next.issuer = text('issuer');
+				if (enabled !== undefined) next.enabled = enabled;
+				validate([
+					['client_id', !next.enabled || Boolean(next.client_id), 'required'],
+					['client_secret', !next.enabled || next.has_client_secret, 'required'],
+					['team_id', key !== 'apple' || !next.enabled || Boolean(next.team_id), 'required'],
+					['key_id', key !== 'apple' || !next.enabled || Boolean(next.key_id), 'required']
+				]);
+				if (key === 'google') {
+					auth.methods = { ...auth.methods, google: next.enabled };
+					auth.google = { client_id: next.client_id, has_client_secret: next.has_client_secret };
+				} else {
+					auth.providers = { ...auth.providers, [key]: next };
+				}
+			}
+			// People keep at least one way in while sign-in is on.
+			const views = wayViews(ctx.db, ws.id);
+			if (auth.enabled && !views.some((w) => w.enabled)) {
+				if (builtin) auth.methods = { ...auth.methods, [key]: true };
+				else if (key === 'google') auth.methods = { ...auth.methods, google: true };
+				else auth.providers![key]!.enabled = true;
+				fail(422, 'validation_failed', [{ field: 'enabled', code: 'required' }]);
+			}
+			return json(
+				200,
+				wayViews(ctx.db, ws.id).find((w) => w.key === key)
+			);
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/auth/providers',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			const name = str(ctx.body, 'name').trim();
+			const issuer = str(ctx.body, 'issuer').trim();
+			const clientId = str(ctx.body, 'client_id').trim();
+			validate([
+				['name', name.length > 0 && name.length <= 60, 'required'],
+				['issuer', /^https:\/\/[a-z0-9.-]+(\/[^\s]*)?$/i.test(issuer), 'invalid_format'],
+				['client_id', clientId.length > 0, 'required'],
+				['client_secret', str(ctx.body, 'client_secret').length > 0, 'required']
+			]);
+			const slug =
+				name
+					.toLowerCase()
+					.replace(/[^a-z0-9]+/g, '-')
+					.replace(/^-|-$/g, '') || 'oidc';
+			const key = `custom:${slug}`;
+			if (auth.providers?.[key]) fail(409, 'conflict');
+			auth.providers = {
+				...auth.providers,
+				[key]: { enabled: true, client_id: clientId, has_client_secret: true, name, issuer }
+			};
+			return json(
+				201,
+				wayViews(ctx.db, ws.id).find((w) => w.key === key)
+			);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/workspaces/:workspace/auth/providers/:key',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			const key = ctx.params.key ?? '';
+			// Presets are turned off, never removed.
+			if (!key.startsWith('custom:') || !auth.providers?.[key]) fail(404, 'not_found');
+			const { [key]: _gone, ...rest } = auth.providers!;
+			auth.providers = rest;
+			return empty();
+		}
+	],
 	[
 		'GET',
 		'/v1/workspaces/:workspace/auth/sender/dns',
@@ -1482,7 +1692,13 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const enabled = typeof body.enabled === 'boolean' ? body.enabled : auth.enabled;
 			validate([
 				// People must keep at least one way in, and Google needs its client.
-				['methods', !enabled || Object.values(methods).some(Boolean), 'required'],
+				[
+					'methods',
+					!enabled ||
+						Object.values(methods).some(Boolean) ||
+						Object.values(auth.providers ?? {}).some((p) => p.enabled),
+					'required'
+				],
 				[
 					'google.client_id',
 					!methods.google || (Boolean(google.client_id) && google.has_client_secret),

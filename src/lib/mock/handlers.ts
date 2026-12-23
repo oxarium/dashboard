@@ -1836,6 +1836,9 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 		/^\/v1\/workspaces\/[^/]+\/auth$/,
 		(b) => ['methods', 'google', 'providers', 'sender', 'custom_domain'].some((key) => key in b)
 	],
+	['PUT', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
+	['POST', /^\/v1\/workspaces\/[^/]+\/auth\/providers$/],
+	['DELETE', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
 	['DELETE', /^\/v1\/workspaces\/[^/]+$/],
 	['DELETE', /^\/v1\/projects\/[^/]+$/],
 	['DELETE', /^\/v1\/databases\/[^/]+$/],
