@@ -74,6 +74,7 @@ export const PROJECT = (project: string) => [
 	// A free environment: its services sleep when idle, and their rows say so.
 	`${project}/env/preview/compute`,
 	`${project}/auth`,
+	`${project}/auth/sign-up`,
 	`${project}/auth/sign-in`,
 	`${project}/auth/attributes`,
 	`${project}/env/production/webhooks`,

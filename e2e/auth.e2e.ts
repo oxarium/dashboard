@@ -217,23 +217,39 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 }) => {
 	const problems = watch(page);
 	await openAuth(page);
-	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+	await tabs(page).getByRole('link', { name: 'Sign-up' }).click();
+
+	// Sign-up: open, and the address confirmed first, until someone changes it.
+	await expect(page.getByRole('heading', { name: 'Sign-up', level: 1 })).toBeVisible();
+	const method = (name: string) => page.getByRole('switch', { name });
+	await expect(method('New accounts')).toBeChecked();
+	await expect(page.getByText('Anyone can sign up')).toBeVisible();
+	await expect(method('Confirm the email address first')).toBeChecked();
+	await method('New accounts').click();
+	await expect(method('New accounts')).not.toBeChecked();
+	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+	await method('New accounts').click();
+	await expect(method('New accounts')).toBeChecked();
 
 	// The workspace decides which ways exist; a project may hide some of them.
-	const preview = page.locator('figure');
-	const method = (name: string) => page.getByRole('switch', { name });
-	await expect(preview).toContainText('Email me a code');
-	await expect(preview).toContainText('Continue with Google');
 	await expect(page.getByText('Off for the workspace')).toBeVisible();
 	await expect(method('Password')).toHaveCount(0);
 	// The last way in cannot be turned off.
 	await method('Google').click();
 	await expect(method('Google')).not.toBeChecked();
-	await expect(preview).not.toContainText('Continue with Google');
 	await expect(method('Email code')).toBeDisabled();
 	await expect(page.getByText('One way to sign in must stay on.')).toBeVisible();
+
+	// The sign-in page's picture follows.
+	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+	const preview = page.locator('figure');
+	await expect(preview).toContainText('Email me a code');
+	await expect(preview).not.toContainText('Continue with Google');
+	await tabs(page).getByRole('link', { name: 'Sign-up' }).click();
 	await method('Google').click();
 	await expect(method('Email code')).toBeEnabled();
+	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+	await expect(preview).toContainText('Continue with Google');
 
 	// Branding is a draft until saved; a wrong colour is caught before sending.
 	const save = page.getByRole('button', { name: 'Save' });
@@ -489,7 +505,7 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 
 	// The project now offers the password too.
 	await projectAuth(page);
-	await tabs(page).getByRole('link', { name: 'Sign-in' }).click();
+	await tabs(page).getByRole('link', { name: 'Sign-up' }).click();
 	await expect(method('Password')).toBeChecked();
 
 	// Turning sign-in off names the workspace; the project then says where to turn it on.

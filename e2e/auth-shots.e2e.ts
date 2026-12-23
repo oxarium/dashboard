@@ -47,6 +47,8 @@ for (const theme of ['light', 'dark'] as const) {
 			await settle(page, (await user.getAttribute('href'))!);
 			await shot('2-user');
 		}
+		await settle(page, `${project}/auth/sign-up`);
+		await shot('3-sign-up');
 		await settle(page, `${project}/auth/sign-in`);
 		await shot('3-sign-in');
 		await settle(page, `${project}/auth/attributes`);
