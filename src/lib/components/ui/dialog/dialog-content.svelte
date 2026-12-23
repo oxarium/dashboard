@@ -44,7 +44,7 @@
 		     close button stays last in the DOM, so opening focuses the dialog's first field; only
 		     its wrapper is shown first. -->
 		{#if showCloseButton}
-			<div class="sticky top-5 z-20 order-first -mb-4 h-0">
+			<div class="sticky top-0 z-20 order-first -mb-4 h-0">
 				<DialogPrimitive.Close data-slot="dialog-close">
 					{#snippet child({ props })}
 						<Button variant="ghost" class="absolute -top-3 -right-3" size="icon-sm" {...props}>

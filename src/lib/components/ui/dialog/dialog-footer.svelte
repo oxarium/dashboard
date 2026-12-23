@@ -20,8 +20,10 @@
 	bind:this={ref}
 	data-slot="dialog-footer"
 	class={cn(
-		// Stands still at the bottom of a scrolling dialog, opaque; the shadow covers the gap below.
-		'sticky bottom-1 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] p-4 shadow-[0_0.25rem_0_var(--popover)] sm:flex-row sm:justify-end',
+		// Stands still at the bottom of a scrolling dialog, opaque: -bottom-4 hangs it over the
+		// padding as -mb-4 does at rest (sticky counts from inside the padding); the shadow covers
+		// the gap below.
+		'sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] p-4 shadow-[0_0.25rem_0_var(--popover)] sm:flex-row sm:justify-end',
 		className
 	)}
 	{...restProps}
