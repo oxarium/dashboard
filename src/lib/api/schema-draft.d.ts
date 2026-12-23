@@ -16205,7 +16205,7 @@ export interface components {
             immediately?: components["schemas"]["RotateImmediately"];
         };
         /**
-         * @description The password has leaked: end the old one, and every connection opened with it, now. Otherwise it ends when the app has restarted (database.md "A rotation does not interrupt the app"). Not served yet: the old password ends at once, open connections stay.
+         * @description The password has leaked: end the old one, and every connection opened with it, now. Otherwise it ends when the app has restarted (database.md "A rotation does not interrupt the app").
          * @default false
          */
         RotateImmediately: boolean;
@@ -17547,7 +17547,9 @@ export interface components {
              */
             state: "open" | "no_policy" | "closed";
             /**
-             * @description Why it is closed. `revoked`: the project's own SQL took the grants away. `not_switched_on`: nobody granted
+             * @description Why it is closed. With `state: open` it is the reason it should be closed: a role holds a grant on it all
+             *     the same (`open_against_rules` in the advice).
+             *     `revoked`: the project's own SQL took the grants away. `not_switched_on`: nobody granted
              *     `EXECUTE` on this signature. `search_path_not_fixed`: a `SECURITY DEFINER` function that finds names through
              *     the caller's `search_path`. `kind_not_supported`: materialized views and foreign tables have no row level
              *     security.
@@ -17570,7 +17572,7 @@ export interface components {
         };
         DataApiAdvice: {
             /** @enum {string} */
-            rule: "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "no_policy_for_server" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
+            rule: "open_against_rules" | "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "no_policy_for_server" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
             /**
              * @description Which rule has which: docs/data-api.md section 6. `error` = somebody can read or write now what they should not
              * @enum {string}
