@@ -14,7 +14,9 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { consumeQueryFlag } from '#lib/components/common/useQueryFlag.svelte.js';
 	import EnvironmentsCard from '#lib/features/environments/EnvironmentsCard.svelte';
-	import { deleteProject, renameProject } from '#lib/features/projects/api.js';
+	import { deleteProject, projectEndQuery, renameProject } from '#lib/features/projects/api.js';
+	import { formatNumber, tag } from '#lib/i18n/format.js';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -31,6 +33,31 @@
 	const form = new FormController(() => formEl);
 	const dirty = $derived(name.trim() !== project.name);
 	let deleting = $state(false);
+	// The number of what goes with it, never a list; read when the dialog opens.
+	const ending = createQuery(() => ({ ...projectEndQuery(project.id), enabled: deleting }));
+	const one = (count: number) => new Intl.PluralRules(tag()).select(count) === 'one';
+	const deleteBody = $derived.by(() => {
+		const end = ending.data;
+		const parts = [
+			end && end.users > 0
+				? (one(end.users) ? m.projects_delete_users_one : m.projects_delete_users)({
+						count: formatNumber(end.users)
+					})
+				: null,
+			end && end.databases > 0
+				? (one(end.databases) ? m.projects_delete_databases_one : m.projects_delete_databases)({
+						count: formatNumber(end.databases)
+					})
+				: null
+		].filter((part): part is string => part !== null);
+		const goes =
+			parts.length === 2
+				? m.projects_delete_goes_two({ first: parts[0], second: parts[1] })
+				: parts.length === 1
+					? m.projects_delete_goes_one({ what: parts[0] })
+					: null;
+		return goes ? `${goes} ${m.projects_delete_body()}` : m.projects_delete_body();
+	});
 	let creatingEnvironment = $state(false);
 	consumeQueryFlag('environment', () => (creatingEnvironment = true));
 
@@ -132,7 +159,7 @@
 <TypeToConfirm
 	bind:open={deleting}
 	title={m.projects_delete_title()}
-	description={m.projects_delete_body()}
+	description={deleteBody}
 	name={project.name}
 	confirmLabel={m.projects_delete_action()}
 	onConfirm={remove}

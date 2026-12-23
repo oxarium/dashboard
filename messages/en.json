@@ -3371,5 +3371,11 @@
 	"db_previews_login": "Previews · {project}",
 	"db_rotate_previews_title": "New password for the previews of {project}?",
 	"db_rotate_previews_named": "New password for the previews of {project}",
-	"db_rotated_previews": "The previews of {project} have a new password."
+	"db_rotated_previews": "The previews of {project} have a new password.",
+	"projects_delete_users_one": "{count} user account",
+	"projects_delete_users": "{count} user accounts",
+	"projects_delete_databases_one": "{count} database",
+	"projects_delete_databases": "{count} databases",
+	"projects_delete_goes_one": "It takes {what} with it.",
+	"projects_delete_goes_two": "It takes {first} and {second} with it."
 }

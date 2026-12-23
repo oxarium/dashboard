@@ -1,7 +1,25 @@
-import { api, unwrap } from '#lib/api/client.js';
+import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { Project } from '#lib/api/types.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+
+/**
+ * What goes with a project when it is deleted, as the counting job last counted it: the accounts
+ * of its users (they end, auth.md "An account ends in one place") and its databases.
+ */
+export const projectEndQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: ['project', projectId, 'end'],
+		queryFn: async () => {
+			const summary = await unwrap(
+				draftApi.GET('/v1/projects/{project_id}/summary', {
+					params: { path: { project_id: projectId } }
+				})
+			);
+			return { users: summary.auth?.users ?? 0, databases: summary.databases.length };
+		},
+		staleTime: 5_000
+	});
 
 export const projectsQuery = (workspaceId: string) =>
 	infiniteQueryOptions({

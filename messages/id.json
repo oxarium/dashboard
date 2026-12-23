@@ -3371,5 +3371,11 @@
 	"db_previews_login": "Pratinjau · {project}",
 	"db_rotate_previews_title": "Kata sandi baru untuk pratinjau {project}?",
 	"db_rotate_previews_named": "Kata sandi baru untuk pratinjau {project}",
-	"db_rotated_previews": "Pratinjau {project} punya kata sandi baru."
+	"db_rotated_previews": "Pratinjau {project} punya kata sandi baru.",
+	"projects_delete_users_one": "{count} akun pengguna",
+	"projects_delete_users": "{count} akun pengguna",
+	"projects_delete_databases_one": "{count} database",
+	"projects_delete_databases": "{count} database",
+	"projects_delete_goes_one": "{what} ikut terhapus.",
+	"projects_delete_goes_two": "{first} dan {second} ikut terhapus."
 }

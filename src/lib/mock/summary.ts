@@ -5,6 +5,7 @@ import type { components } from '#lib/api/schema.js';
 import { computeOf } from './compute';
 import { approvalView, fail, json, projectById, type Handler } from './context';
 import type { MockDb } from './db';
+import { pillarsOf, workspaceAuthOf } from './pillars';
 
 type Summary = components['schemas']['ProjectSummary'];
 type SummaryDeployment = components['schemas']['ProjectSummaryDeployment'];
@@ -80,7 +81,16 @@ export const summaryRoutes: [method: string, pattern: string, handler: Handler][
 				database: databases.find((d) => d.environment_id === env.id) ?? null,
 				databases,
 				compute: off('oxarium-mock-pillars') ? null : computeSummary(db, project.id, env.id),
-				auth: null,
+				// Draft: the counts while the workspace has sign-in on.
+				auth: (workspaceAuthOf(db, project.workspace_id).enabled
+					? {
+							enabled: true,
+							login_url: null,
+							users: pillarsOf(db, project).users.length,
+							new_users_7d: 0,
+							sign_ins_24h: 0
+						}
+					: null) as Summary['auth'],
 				billing: null,
 				analytics: null,
 				approvals: {
