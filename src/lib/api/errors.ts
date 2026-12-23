@@ -124,6 +124,8 @@ export const CORE_CODES = [
 	'workspace_pending_deletion',
 	// The workspace's plan is unpaid: it holds nothing new until it is paid.
 	'payment_required',
+	// The Data API needs a newer server: it is updated first.
+	'data_api_not_ready',
 	// A server settings group that backend.env sets is read-only in the console (self-host.md).
 	'set_in_environment'
 ] as const satisfies readonly ErrorCode[];
