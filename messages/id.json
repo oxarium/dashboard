@@ -1035,6 +1035,7 @@
 	"data_api_server_required": "Pilih salah satu.",
 	"data_api_server_skips": "Tidak, server saya melihat semua baris",
 	"data_api_server_skips_risk": "Bila server Anda memisahkan pelanggan dengan RLS, baris mereka akan tercampur.",
+	"data_api_show_more": "Tampilkan {count} lainnya",
 	"data_api_state_failed": "Gagal",
 	"data_api_state_no_database": "Tanpa database",
 	"data_api_state_off": "Mati",

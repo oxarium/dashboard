@@ -1035,6 +1035,7 @@
 	"data_api_server_required": "Choose one.",
 	"data_api_server_skips": "No, my server sees every row",
 	"data_api_server_skips_risk": "If your server keeps customers apart with RLS, their rows will mix.",
+	"data_api_show_more": "Show {count} more",
 	"data_api_state_failed": "Failed",
 	"data_api_state_no_database": "No database",
 	"data_api_state_off": "Off",

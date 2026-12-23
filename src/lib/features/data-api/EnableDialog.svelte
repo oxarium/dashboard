@@ -47,6 +47,9 @@
 			.map((state) => ({ state, items: all.filter((o) => o.state === state) }))
 			.filter((group) => group.items.length > 0);
 	});
+	/** Names shown of what opens before "Show N more". */
+	const FIRST = 8;
+	let expanded = $state<Partial<Record<DataApiObject['state'], boolean>>>({});
 	const name = (o: DataApiObject) =>
 		`${o.schema}.${o.name}${o.kind === 'function' ? `(${o.signature ?? ''})` : ''}`;
 
@@ -57,6 +60,7 @@
 		if (!open) return;
 		server = undefined;
 		serverMissing = false;
+		expanded = {};
 	});
 	const SERVER = [
 		{ value: true, label: m.data_api_server_skips, risk: m.data_api_server_skips_risk },
@@ -86,6 +90,19 @@
 	}
 </script>
 
+{#snippet list(items: DataApiObject[])}
+	<ul class="grid gap-1 text-[13px]">
+		{#each items as item (name(item))}
+			<li class="flex items-baseline gap-3">
+				<span class="min-w-0 flex-1 truncate font-mono" title={name(item)}>{name(item)}</span>
+				{#if item.reason}
+					<span class="shrink-0 text-gray-11">{CLOSED_REASON[item.reason]()}</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-xl">
 		<form bind:this={formEl} class="grid gap-4" onsubmit={enable} novalidate>
@@ -104,32 +121,47 @@
 				{:else if objects.isError}
 					<QueryError error={objects.error} retry={() => objects.refetch()} />
 				{:else}
-					<div
-						class={cn('grid gap-4 overflow-y-auto', ask ? 'max-h-56' : 'max-h-80')}
-						data-testid="data-api-preview"
-					>
+					<!-- No inner scroll: a list here must never look complete when it is not. The dialog
+					     scrolls, its buttons stay. What opens shows its first names and the count of the
+					     rest; what stays closed is one line until opened. -->
+					<div class="grid gap-4" data-testid="data-api-preview">
 						{#each groups as group (group.state)}
 							{@const word = OBJECT_STATE[group.state]}
-							<section aria-labelledby="data-api-group-{group.state}" class="grid gap-1.5">
-								<h3
-									id="data-api-group-{group.state}"
-									class="flex items-center gap-2 text-sm font-medium"
-								>
-									<span class={word.dot} aria-hidden="true"></span>
-									{word.label()}
-									<span class="font-normal text-gray-11 tabular-nums">{group.items.length}</span>
-								</h3>
-								<ul class="grid gap-1 text-[13px]">
-									{#each group.items as item (name(item))}
-										<li class="flex items-baseline gap-3">
-											<span class="min-w-0 flex-1 truncate font-mono">{name(item)}</span>
-											{#if item.reason}
-												<span class="text-gray-11">{CLOSED_REASON[item.reason]()}</span>
-											{/if}
-										</li>
-									{/each}
-								</ul>
-							</section>
+							{#if group.state === 'closed'}
+								<details class="grid gap-1.5" data-testid="data-api-group-closed">
+									<summary
+										class="flex cursor-pointer items-center gap-2 text-sm font-medium select-none"
+									>
+										<span class={word.dot} aria-hidden="true"></span>
+										{word.label()}
+										<span class="font-normal text-gray-11 tabular-nums">{group.items.length}</span>
+									</summary>
+									{@render list(group.items)}
+								</details>
+							{:else}
+								{@const shown = expanded[group.state] ? group.items : group.items.slice(0, FIRST)}
+								<section aria-labelledby="data-api-group-{group.state}" class="grid gap-1.5">
+									<h3
+										id="data-api-group-{group.state}"
+										class="flex items-center gap-2 text-sm font-medium"
+									>
+										<span class={word.dot} aria-hidden="true"></span>
+										{word.label()}
+										<span class="font-normal text-gray-11 tabular-nums">{group.items.length}</span>
+									</h3>
+									{@render list(shown)}
+									{#if shown.length < group.items.length}
+										<Button
+											variant="link"
+											size="sm"
+											class="justify-self-start"
+											onclick={() => (expanded[group.state] = true)}
+										>
+											{m.data_api_show_more({ count: group.items.length - shown.length })}
+										</Button>
+									{/if}
+								</section>
+							{/if}
 						{/each}
 					</div>
 					{#if ask || form.fields.server_bypasses_rls}

@@ -49,7 +49,11 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	const preview = dialog.getByTestId('data-api-preview');
 	await expect(preview.getByRole('region', { name: /^Open/ })).toContainText('public.customers');
 	await expect(preview.getByRole('region', { name: /^No policy/ })).toContainText('public.orders');
-	const closed = preview.getByRole('region', { name: /^Closed/ });
+	// What stays closed is one line with its number until opened.
+	const closed = preview.getByTestId('data-api-group-closed');
+	await expect(closed.locator('summary')).toContainText('Closed');
+	await expect(closed.getByRole('listitem').first()).toBeHidden();
+	await closed.locator('summary').click();
 	await expect(
 		closed.getByRole('listitem').filter({ hasText: 'public.order_items' })
 	).toContainText('RLS off');
