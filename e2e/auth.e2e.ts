@@ -169,6 +169,42 @@ test('auth: an account says why it cannot sign in, ends a session, is banned for
 	await expect(ban).toHaveCount(0);
 	await expect(page.getByTestId('account-state')).toHaveText(/^Banned until /);
 
+	// The account belongs to a person: their page lists every account they have.
+	await page.getByRole('link', { name: /^Belongs to / }).click();
+	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
+	const accounts = page.getByRole('region', { name: 'Accounts' });
+	await expect(accounts.getByRole('link', { name: 'Storefront' })).toBeVisible();
+	await expect(
+		accounts.getByRole('row').filter({ hasText: 'Storefront' }).getByTestId('account-state')
+	).toHaveText(/^Banned until /);
+
+	expect(problems).toEqual([]);
+});
+
+test('auth: the workspace lists its people with the projects they use', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page
+		.getByRole('navigation', { name: 'Workspace navigation' })
+		.getByRole('link', { name: 'Users', exact: true })
+		.click();
+	await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
+
+	// One count for the card and the pager.
+	const pager = page.getByTestId('table-pager');
+	await expect(pager).toContainText(/Showing 1–25 of \d+/);
+	// Someone with accounts in Storefront and Checkout opens on both.
+	const shared = page.getByTestId('person-projects').filter({ hasText: 'Checkout' }).first();
+	await expect(shared).toContainText('Storefront');
+	await page.getByRole('row').filter({ has: shared }).getByRole('link').click();
+	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
+	const accounts = page.getByRole('region', { name: 'Accounts' });
+	await expect(accounts.locator('tbody tr')).toHaveCount(2);
+	await accounts.getByRole('link', { name: 'Checkout' }).click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	await expect(page.getByTestId('account-state')).toHaveText('Confirmed');
+
 	expect(problems).toEqual([]);
 });
 

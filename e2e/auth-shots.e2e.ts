@@ -55,5 +55,17 @@ for (const theme of ['light', 'dark'] as const) {
 		await shot('5-webhooks');
 		await settle(page, '/w/acme/sign-in');
 		await shot('6-workspace-sign-in');
+		await settle(page, '/w/acme/users');
+		await shot('7-people');
+		// Someone with accounts in more than one project.
+		const shared = page
+			.getByRole('row')
+			.filter({ has: page.getByTestId('person-projects').filter({ hasText: ',' }) })
+			.getByRole('link')
+			.first();
+		if ((await shared.count()) > 0) {
+			await settle(page, (await shared.getAttribute('href'))!);
+			await shot('8-person');
+		}
 	});
 }
