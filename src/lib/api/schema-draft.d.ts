@@ -1086,7 +1086,7 @@ export interface paths {
         put?: never;
         /**
          * Create a workspace (caller becomes owner) on a plan
-         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front (docs/cloud/platform-billing.md "Prepaid plans"); unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
+         * @description With platform billing on, `plan` is required (one of `GET /v1/plans`). `free` starts at once. A paid plan creates the workspace `pending_payment` with `checkout`, the first period, paid up front; unpaid after 72 h it is deleted. `enterprise` answers `403 forbidden`. With platform billing off, `plan` is optional and ignored (the plan is `self_host`).
          */
         post: {
             parameters: {
@@ -1469,7 +1469,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * @description `team` is hidden (docs/cloud/platform-billing.md "Plans")
+                         * @description `team` is hidden
                          * @enum {string}
                          */
                         plan: "free" | "pro";
@@ -1602,7 +1602,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A checkout that adds prepaid credit for usage above the plan (owner, admin; docs/cloud/platform-billing.md "Usage above the plan"); 409 conflict on a plan without usage prices (free) */
+        /** A checkout that adds prepaid credit for usage above the plan (owner, admin); 409 conflict on a plan without usage prices (free) */
         post: {
             parameters: {
                 query?: never;
@@ -5679,7 +5679,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every workspace (docs/cloud/admin.md); q matches name, slug, owner email */
+        /** Every workspace; q matches name, slug, owner email */
         get: {
             parameters: {
                 query?: {
@@ -11494,7 +11494,7 @@ export interface paths {
         };
         /**
          * The uploaded proof of a manual transfer, streamed by the API
-         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project, docs/cloud/platform-billing.md "Prepaid plans") needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
+         * @description The file itself, never a storage URL: the dashboard fetches it with its session and shows it from a `blob:` URL. Answered with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` and `Content-Security-Policy: sandbox`. Readers need `billing:read`; audited. The proof of a platform payment (the operator's billing project) needs a project admin instead (`403 forbidden` for developers and tokens): it is a customer's bank document. Operators read it through the admin console.
          */
         get: {
             parameters: {
@@ -14053,7 +14053,7 @@ export interface components {
             /** @description In the plan view of a workspace: the price in its currency */
             price?: number;
             /**
-             * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
+             * @description The workspace's currency
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -14208,7 +14208,7 @@ export interface components {
                 /** @description Minor units of currency */
                 amount: number;
                 /**
-                 * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
+                 * @description The workspace's currency
                  * @enum {string}
                  */
                 currency: "IDR" | "USD";
@@ -14277,7 +14277,7 @@ export interface components {
              * @enum {string}
              */
             currency?: "IDR" | "USD";
-            /** @description Prepaid credit (platform billing on; docs/cloud/platform-billing.md "Usage above the plan") */
+            /** @description Prepaid credit (platform billing on) */
             credit?: {
                 /** @description Minor units; negative when usage ran on after the credit was used up */
                 balance: number;
@@ -14670,12 +14670,12 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /**
-             * @description docs/cloud/platform-billing.md "Currencies"; null with platform billing off
+             * @description Null with platform billing off
              * @enum {string|null}
              */
             currency?: "IDR" | "USD" | null;
             /**
-             * @description docs/cloud/platform-billing.md "Prepaid plans"; `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
+             * @description `pending_deletion` (leaving.md) until restored or purged; otherwise always `active` with platform billing off
              * @enum {string}
              */
             status?: "active" | "pending_payment" | "grace" | "suspended" | "pending_deletion";
@@ -14698,7 +14698,7 @@ export interface components {
             /** @description Minor units of currency */
             amount: number;
             /**
-             * @description The workspace's currency (docs/cloud/platform-billing.md "Currencies")
+             * @description The workspace's currency
              * @enum {string}
              */
             currency: "IDR" | "USD";
@@ -14926,7 +14926,7 @@ export interface components {
             name: string;
             plan?: components["schemas"]["PlatformPlanName"];
             /**
-             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD (docs/cloud/platform-billing.md "Currencies")
+             * @description Default: IDR for an Indonesian or absent Accept-Language, else USD
              * @enum {string}
              */
             currency?: "IDR" | "USD";
@@ -16063,7 +16063,7 @@ export interface components {
             memory_bytes: number;
         };
         /**
-         * @description The prepaid states of docs/cloud/platform-billing.md, and `pending_deletion` until restored or purged (leaving.md)
+         * @description The prepaid states, and `pending_deletion` until restored or purged (leaving.md)
          * @enum {string}
          */
         AdminWorkspaceStatus: "pending_payment" | "active" | "grace" | "suspended" | "pending_deletion";
@@ -17143,6 +17143,17 @@ export interface components {
             state_reason: string | null;
             /** Format: uri */
             login_url: string | null;
+            /** @description What an app passes to supabase-js: `createClient(url, publishable_key)` (auth.md "The project's API host") */
+            api: {
+                /**
+                 * Format: uri
+                 * @description null while sign-in is off
+                 * @example https://p4k9x2m7qa.apps.example.com
+                 */
+                url: string | null;
+                /** @description Public: it names the project and opens nothing by itself */
+                publishable_key: string;
+            };
             /** @description What a person sees for this project (workspace methods minus `disabled_methods`) */
             methods: {
                 google: boolean;
