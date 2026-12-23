@@ -63,13 +63,19 @@ export type AttributeUpdate = Pick<
 	'writable_by' | 'include_in_session' | 'default' | 'validation'
 >;
 
-/** `attribute` + `value`: only users whose attribute has exactly this value (AT-05). */
+/**
+ * `attribute` + `value`: only users whose attribute has exactly this value (AT-05). `state`: one
+ * account state; `banned` is the contract's `status`, the others are a draft query (`state`).
+ */
 export type UserFilters = {
 	search: string;
-	status: EndUserStatus | '';
+	state: 'confirmed' | 'unconfirmed' | 'anonymous' | 'banned' | '';
 	attribute: string;
 	value: string;
 };
+
+/** A page of accounts; `total` counts every account the filters match (draft). */
+export type EndUserPage = Schemas['EndUserPage'] & { total?: number };
 
 /** One person, with what the list leaves out (AU-06: the projects they use). */
 export type EndUserDetail = Omit<Schemas['EndUserDetail'], 'attributes'> & {
@@ -172,8 +178,10 @@ export const rotateSecretKey = (environmentId: string) =>
 export const usersQuery = (projectId: string, filters: UserFilters) =>
 	infiniteQueryOptions({
 		queryKey: authKeys.users(projectId, filters),
-		queryFn: ({ pageParam }) =>
-			unwrap(
+		queryFn: async ({ pageParam }): Promise<EndUserPage> => {
+			const draft: object =
+				filters.state && filters.state !== 'banned' ? { state: filters.state } : {};
+			return unwrap(
 				draftApi.GET('/v1/projects/{project_id}/users', {
 					params: {
 						path: { project_id: projectId },
@@ -181,7 +189,8 @@ export const usersQuery = (projectId: string, filters: UserFilters) =>
 							limit: 50,
 							...(pageParam ? { cursor: pageParam } : {}),
 							...(filters.search ? { search: filters.search } : {}),
-							...(filters.status ? { status: filters.status } : {}),
+							...(filters.state === 'banned' ? { status: 'banned' as const } : {}),
+							...draft,
 							// Half a filter filters nothing.
 							...(filters.attribute && filters.value !== ''
 								? { attribute: filters.attribute, value: filters.value }
@@ -189,7 +198,8 @@ export const usersQuery = (projectId: string, filters: UserFilters) =>
 						}
 					}
 				})
-			),
+			);
+		},
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined
 	});

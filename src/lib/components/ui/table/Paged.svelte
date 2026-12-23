@@ -1,6 +1,10 @@
 <script lang="ts" module>
-	/** More rows the server has: the pager's Next fetches them when the last page is reached. */
-	export type More = { has: boolean; loading: boolean; load: () => unknown };
+	/**
+	 * More rows the server has: the pager's Next fetches them when the last page is reached.
+	 * `total`: the server's count of every row, when it gives one. Header, pager and pages then say
+	 * the same number; without it the pager names the page only.
+	 */
+	export type More = { has: boolean; loading: boolean; load: () => unknown; total?: number };
 </script>
 
 <script lang="ts">
@@ -22,14 +26,15 @@
 	const SIZES = [10, 25, 50, 100];
 	let size = $state(25);
 	let page = $state(0);
-	let total = $state(0);
+	// Rows in the body: the ones loaded so far.
+	let rows = $state(0);
 	let waiting = $state(false);
 
 	$effect(() => {
 		const table = ref;
 		if (!table) return;
 		const count = () => {
-			total = [...table.tBodies].reduce((sum, body) => sum + body.rows.length, 0);
+			rows = [...table.tBodies].reduce((sum, body) => sum + body.rows.length, 0);
 		};
 		count();
 		const watch = new MutationObserver(count);
@@ -37,14 +42,20 @@
 		return () => watch.disconnect();
 	});
 
-	const pages = $derived(Math.max(1, Math.ceil(total / size)));
+	// Every row there is: the server's count, or the loaded ones when nothing more waits. `null`:
+	// unknown, so no "of N" is made up.
+	const total = $derived<number | null>(
+		typeof more?.total === 'number' ? Math.max(more.total, rows) : more?.has ? null : rows
+	);
+	const loaded = $derived(Math.max(1, Math.ceil(rows / size)));
+	const pages = $derived(total === null ? null : Math.max(1, Math.ceil(total / size)));
 	// Rows that arrive or leave keep the page in range.
 	$effect(() => {
-		if (page > pages - 1) page = pages - 1;
+		if (page > loaded - 1) page = loaded - 1;
 	});
 	// After "Next" asked the server for more, step forward once they are here.
 	$effect(() => {
-		if (waiting && !more?.loading && total > (page + 1) * size) {
+		if (waiting && !more?.loading && rows > (page + 1) * size) {
 			waiting = false;
 			page += 1;
 		}
@@ -53,7 +64,7 @@
 	$effect(() => {
 		const table = ref;
 		if (!table) return;
-		void total;
+		void rows;
 		const from = page * size;
 		let i = 0;
 		for (const body of table.tBodies)
@@ -63,12 +74,13 @@
 			}
 	});
 
-	const from = $derived(total === 0 ? 0 : page * size + 1);
-	const to = $derived(Math.min(total, (page + 1) * size));
-	const canNext = $derived(page < pages - 1 || Boolean(more?.has));
+	const from = $derived(rows === 0 ? 0 : page * size + 1);
+	const to = $derived(Math.min(rows, (page + 1) * size));
+	const canNext = $derived(page < loaded - 1 || Boolean(more?.has));
+	const count = $derived(total === null ? `${formatNumber(rows)}+` : formatNumber(total));
 
 	function next() {
-		if (page < pages - 1) page += 1;
+		if (page < loaded - 1) page += 1;
 		else if (more?.has && !more.loading) {
 			waiting = true;
 			void more.load();
@@ -90,18 +102,10 @@
 	>
 		<p class="tabular-nums" aria-live="polite">
 			<span class="max-sm:hidden">
-				{m.table_showing({
-					from: formatNumber(from),
-					to: formatNumber(to),
-					total: `${formatNumber(total)}${more?.has ? '+' : ''}`
-				})}
+				{m.table_showing({ from: formatNumber(from), to: formatNumber(to), total: count })}
 			</span>
 			<span class="sm:hidden">
-				{m.table_showing_short({
-					from: formatNumber(from),
-					to: formatNumber(to),
-					total: `${formatNumber(total)}${more?.has ? '+' : ''}`
-				})}
+				{m.table_showing_short({ from: formatNumber(from), to: formatNumber(to), total: count })}
 			</span>
 		</p>
 		<label class="flex items-center gap-2 max-sm:hidden">
@@ -119,7 +123,11 @@
 		</label>
 		<div class="ml-auto flex items-center gap-1">
 			<span class="mr-2 tabular-nums max-sm:hidden">
-				{m.table_page_of({ page: formatNumber(page + 1), pages: formatNumber(pages) })}
+				{#if pages === null}
+					{m.table_page({ page: formatNumber(page + 1) })}
+				{:else}
+					{m.table_page_of({ page: formatNumber(page + 1), pages: formatNumber(pages) })}
+				{/if}
 			</span>
 			<button
 				type="button"

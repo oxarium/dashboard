@@ -92,6 +92,39 @@ test('auth: find a user, ban and lift the ban, delete by typing the email', asyn
 	expect(problems).toEqual([]);
 });
 
+test('auth: every account says its state, and the card and the pager count the same', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+
+	// One number from the server: Storefront has 64 accounts, 25 a page.
+	const pager = page.getByTestId('table-pager');
+	await expect(pager).toContainText('Showing 1–25 of 64');
+	await expect(pager).toContainText('Page 1 of 3');
+	const states = page.getByTestId('account-state');
+	await expect(states).toHaveCount(25);
+	for (const text of await states.allTextContents())
+		expect(text.trim()).toMatch(/^(Confirmed|Not confirmed|Anonymous|Banned( until .+)?)$/);
+
+	// The state filter narrows the list, and the count follows it.
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Not confirmed' }).click();
+	await expect(states.first()).toHaveText('Not confirmed');
+	const shown = await states.count();
+	expect(shown).toBeGreaterThan(0);
+	for (const text of await states.allTextContents()) expect(text.trim()).toBe('Not confirmed');
+	await expect(pager).toContainText(`of ${shown}`);
+	await expect(pager).toContainText('Page 1 of 1');
+
+	// A ban for a while says until when.
+	await page.getByRole('combobox', { name: 'Status' }).click();
+	await page.getByRole('option', { name: 'Banned' }).click();
+	await expect(states.filter({ hasText: /^Banned until / })).toHaveCount(1);
+
+	expect(problems).toEqual([]);
+});
+
 test('auth: sign-in methods, branding with preview, redirect URLs, secret key', async ({
 	page
 }) => {

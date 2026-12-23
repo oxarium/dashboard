@@ -57,6 +57,9 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
+/** An account with the dashboard's draft fields (features/enduser/accounts.ts). */
+export type MockUser = EndUser & { banned_until?: string | null };
+
 export type MockPillars = {
 	/** What the project adds to the workspace's sign-in. */
 	auth: {
@@ -65,7 +68,7 @@ export type MockPillars = {
 		redirect_uris: string[];
 		post_logout_redirect_uris: string[];
 	};
-	users: EndUser[];
+	users: MockUser[];
 	/** Project-scope definitions; the workspace's are in `MockWorkspaceAuth`. */
 	attributes: Attribute[];
 	/** People signed out everywhere since they were last seen. */
@@ -188,8 +191,8 @@ export function dropPillars(db: MockDb, projectId: string): void {
 
 const FIRST = ['Ayu', 'Bagus', 'Citra', 'Dewi', 'Eko', 'Fitri', 'Gilang', 'Hana', 'Indra', 'Joko'];
 const LAST = ['Saputra', 'Wulandari', 'Hidayat', 'Permata', 'Nugroho', 'Maharani', 'Kurniawan'];
-function people(rand: () => number, count: number): EndUser[] {
-	const users: EndUser[] = [];
+function people(rand: () => number, count: number): MockUser[] {
+	const users: MockUser[] = [];
 	for (let i = 0; i < count; i += 1) {
 		const first = FIRST[Math.floor(rand() * FIRST.length)] ?? 'Ayu';
 		const last = LAST[Math.floor(rand() * LAST.length)] ?? 'Saputra';
@@ -214,6 +217,14 @@ function people(rand: () => number, count: number): EndUser[] {
 		if (user && rand() < 0.03) {
 			user.status = 'banned';
 			user.banned_reason = 'Chargeback fraud';
+		}
+		// More states, without another draw (the rest of the demo stays as it
+		// was): some never confirmed their address, one is banned for a week.
+		if (user && i % 9 === 4) user.email_verified = false;
+		if (user && i === 6) {
+			user.status = 'banned';
+			user.banned_reason = 'Spam';
+			user.banned_until = new Date(Date.now() + 7 * DAY).toISOString();
 		}
 	}
 	return users.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -1255,6 +1266,8 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			authOn(ctx, project.workspace_id);
 			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
 			const status = ctx.url.searchParams.get('status');
+			// Draft: one account state (features/enduser/accounts.ts).
+			const wantedState = ctx.url.searchParams.get('state');
 			const name = ctx.url.searchParams.get('attribute');
 			const wanted = ctx.url.searchParams.get('value');
 			const filter = name
@@ -1265,6 +1278,10 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const list = state.users.filter(
 				(u) =>
 					(!status || u.status === status) &&
+					(!wantedState ||
+						(u.status !== 'banned' &&
+							(wantedState === 'confirmed') === u.email_verified &&
+							wantedState !== 'anonymous')) &&
 					(!search ||
 						u.email.startsWith(search) ||
 						(u.name ?? '').toLowerCase().startsWith(search) ||
@@ -1273,7 +1290,8 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 						wanted === null ||
 						valueText(valuesOf(ctx.db, project, state, u)[filter.name]) === wanted)
 			);
-			return json(200, paginate(ctx, list));
+			// Draft: the count of every match, for the card and the pager.
+			return json(200, { ...paginate(ctx, list), total: list.length });
 		}
 	],
 	[
@@ -1328,6 +1346,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const { user } = workspaceUser(ctx, 'admin');
 			user.status = 'active';
 			user.banned_reason = null;
+			user.banned_until = null;
 			return json(200, user);
 		}
 	],
