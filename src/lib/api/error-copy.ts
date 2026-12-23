@@ -45,7 +45,8 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	mail_quota_exceeded: m.error_mail_quota_exceeded,
 	workspace_pending_deletion: m.error_workspace_pending_deletion,
 	capacity: m.error_capacity,
-	set_in_environment: m.error_set_in_environment
+	set_in_environment: m.error_set_in_environment,
+	not_in_preview: m.error_not_in_preview
 };
 
 addErrorCopy(copy, {

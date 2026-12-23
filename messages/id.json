@@ -1588,6 +1588,7 @@
 	"error_no_rollback_target": "Tidak ada deployment sebelumnya untuk dikembalikan.",
 	"error_node_not_drained": "Kosongkan server ini dulu, atau tunggu sampai statusnya mati.",
 	"error_not_found": "Data tidak ditemukan. Mungkin sudah dihapus.",
+	"error_not_in_preview": "Preview tidak bisa mengubah ini. Gunakan production.",
 	"error_not_supported": "Server ini belum menyiapkan bagian itu.",
 	"error_overloaded": "Server sedang sibuk. Coba lagi sebentar lagi.",
 	"error_page_not_found_body": "Alamatnya salah, atau Anda tidak punya akses.",

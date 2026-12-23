@@ -129,7 +129,9 @@ export const CORE_CODES = [
 	// The Data API needs a newer server: it is updated first.
 	'data_api_not_ready',
 	// A server settings group that backend.env sets is read-only in the console (self-host.md).
-	'set_in_environment'
+	'set_in_environment',
+	// A preview's key or token writes no attribute and no balance (auth.md).
+	'not_in_preview'
 ] as const satisfies readonly ErrorCode[];
 
 // Always here: what to say when nothing could be loaded at all.
