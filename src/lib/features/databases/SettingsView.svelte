@@ -45,7 +45,7 @@
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import MemoryCard from './MemoryCard.svelte';
-	import { localWindow, utcHour, weekdayName, WEEKDAYS } from './maintenance';
+	import { localDay, localHours, utcDay, weekdayName, WEEKDAYS } from './maintenance';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
 
 	const database = useDatabase();
@@ -83,29 +83,27 @@
 	}
 
 	// ---------------------------------------------------------------- maintenance window
+	// Chosen in the viewer's own zone and kept in UTC: `day` is the viewer's day, `hour` the UTC
+	// hour (a zone with half hours starts its windows at :30), each hour labelled by its local time.
 	type DayChoice = 'none' | 'daily' | Weekday;
 	const initialWindow = database.db.maintenance_window ?? null;
-	let day = $state<DayChoice>(initialWindow ? (initialWindow.weekday ?? 'daily') : 'none');
+	let day = $state<DayChoice>(initialWindow ? (localDay(initialWindow) ?? 'daily') : 'none');
 	let hour = $state(initialWindow?.hour ?? 2);
 	const DAY_CHOICES: readonly DayChoice[] = ['none', 'daily', ...WEEKDAYS];
-	const HOURS = Array.from({ length: 24 }, (_, h) => h);
+	const HOURS = localHours();
 	const dayLabel = (choice: DayChoice) =>
 		choice === 'none'
 			? m.db_window_none()
 			: choice === 'daily'
 				? m.db_window_every_day()
 				: weekdayName(choice);
-	const hourLabel = (h: number) => `${utcHour(h)}–${utcHour((h + 1) % 24)}`;
+	const hourLabel = (h: number) => HOURS.find((option) => option.hour === h)?.label ?? '';
 	let windowError = $state<string>();
 	let savingWindow = $state(false);
 	const chosenWindow = $derived<MaintenanceWindow | null>(
-		day === 'none' ? null : { weekday: day === 'daily' ? null : day, hour }
+		day === 'none' ? null : { weekday: day === 'daily' ? null : utcDay(day, hour), hour }
 	);
-	const windowHint = $derived.by(() => {
-		if (!chosenWindow) return m.db_window_none_hint();
-		const time = localWindow(chosenWindow);
-		return time ? m.db_window_local({ time }) : undefined;
-	});
+	const windowHint = $derived(chosenWindow ? undefined : m.db_window_none_hint());
 
 	async function saveWindow(event: SubmitEvent) {
 		event.preventDefault();
@@ -397,9 +395,13 @@
 											{hourLabel(hour)}
 										</Select.Trigger>
 										<Select.Content>
-											{#each HOURS as h (h)}
-												<Select.Item value={String(h)} label={hourLabel(h)} class="tabular-nums">
-													{hourLabel(h)}
+											{#each HOURS as option (option.hour)}
+												<Select.Item
+													value={String(option.hour)}
+													label={option.label}
+													class="tabular-nums"
+												>
+													{option.label}
 												</Select.Item>
 											{/each}
 										</Select.Content>

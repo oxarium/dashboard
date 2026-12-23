@@ -264,12 +264,14 @@ test.describe('maintenance seen from Jakarta', () => {
 
 		await page.goto(`${project}/env/production/database/settings`);
 		const pick = async (label: string, option: string) => {
-			await page.getByLabel(label).click();
+			await page.getByLabel(label, { exact: true }).click();
 			await page.getByRole('option', { name: option, exact: true }).click();
 		};
+		// Chosen in the viewer's zone (Jakarta), kept in UTC: 10:00 here is 03:00 UTC.
+		await expect(page.getByLabel('Day', { exact: true })).toHaveText('Monday');
+		await expect(page.getByLabel('Hour', { exact: true })).toHaveText('02:00–03:00');
 		await pick('Day', 'Every day');
-		await pick('Hour (UTC)', '03:00–04:00');
-		await expect(page.getByText('That is 10:00–11:00 your time.')).toBeVisible();
+		await pick('Hour', '10:00–11:00');
 		await page
 			.locator('form')
 			.filter({ has: page.getByLabel('Day') })
@@ -277,20 +279,20 @@ test.describe('maintenance seen from Jakarta', () => {
 			.click();
 		await expect(page.getByText('Changes saved.')).toBeVisible();
 		await pick('Day', 'No window');
-		await expect(page.getByLabel('Hour (UTC)')).toBeDisabled();
+		await expect(page.getByLabel('Hour', { exact: true })).toBeDisabled();
 		await expect(
 			page.getByText('Without a window, planned work starts 10 minutes after its notice.')
 		).toBeVisible();
 
 		await page.goto(`${project}/env/production/database`);
 		await expect(page.getByTestId('db-changes')).toContainText(
-			'Maintenance window: Sunday, 19:00–20:00 UTC → Every day, 03:00–04:00 UTC'
+			'Maintenance window: Monday 02:00–03:00 GMT+7 → Every day 10:00–11:00 GMT+7'
 		);
 
 		// Operators cancel planned work that has not started.
 		await page.goto('/servers/databases');
 		await page.getByRole('link', { name: PROD_REF }).click();
-		await expect(page.locator('main')).toContainText('Every day, 03:00–04:00 UTC');
+		await expect(page.locator('main')).toContainText('Every day 10:00–11:00 GMT+7');
 		await page
 			.getByTestId('planned-maintenance')
 			.getByRole('button', { name: 'Cancel maintenance' })
