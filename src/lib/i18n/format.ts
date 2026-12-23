@@ -178,3 +178,13 @@ export function inTimeZone(
 export function dayMonth(iso: string, locale = tag()): string {
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 }
+
+/** "23 Des, 16.02": when something happened, so that rows of one day keep their order. */
+export function dayTime(iso: string, locale = tag()): string {
+	const date = new Date(iso);
+	const day =
+		date.getFullYear() === new Date().getFullYear()
+			? dayMonth(iso, locale)
+			: shortDate(iso, locale);
+	return `${day}, ${timeOfDay(iso, locale)}`;
+}

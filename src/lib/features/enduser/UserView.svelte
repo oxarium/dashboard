@@ -19,7 +19,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { shortDate } from '#lib/i18n/format.js';
+	import { dayTime, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -281,8 +281,10 @@
 		{/if}
 	</header>
 
-	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
-		<div class="grid min-w-0 gap-6">
+	<!-- Tables need the width and stand on the left; what is edited or read beside them, right. -->
+	<!-- One column below 1100 px: the columns dissolve and the last group stays last. -->
+	<div class="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
+		<div class="grid min-w-0 gap-6 max-[1099px]:contents">
 			<Card title={m.acct_ways()} flush>
 				{#if ways.length === 0}
 					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm text-gray-11">
@@ -334,7 +336,7 @@
 					<Table.Root class={IN_CARD}>
 						<Table.Header>
 							<Table.Row class="hover:bg-transparent">
-								<Table.Head class="w-36">{m.acct_col_when()}</Table.Head>
+								<Table.Head class="w-32">{m.acct_col_when()}</Table.Head>
 								<Table.Head>{m.acct_col_what()}</Table.Head>
 								{#if admin}
 									<Table.Head class="w-12">
@@ -346,7 +348,7 @@
 						<Table.Body>
 							{#each data.events as event (event.id)}
 								<Table.Row data-testid="account-event">
-									<Table.Cell class="text-gray-11 tabular-nums">{shortDate(event.at)}</Table.Cell>
+									<Table.Cell class="text-gray-11 tabular-nums">{dayTime(event.at)}</Table.Cell>
 									<Table.Cell class="whitespace-normal">{eventText(event)}</Table.Cell>
 									{#if admin}
 										<Table.Cell class="text-right">
@@ -365,6 +367,13 @@
 			{/if}
 
 			<Card title={m.enduser_sessions()} flush>
+				{#snippet actions()}
+					{#if admin && data.sessions > 0}
+						<Button variant="outline" size="sm" onclick={() => (signOutOpen = true)}>
+							{m.enduser_sign_out()}
+						</Button>
+					{/if}
+				{/snippet}
 				{#if !data.session_list}
 					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm">
 						{sessionsText(data.sessions)}
@@ -416,7 +425,24 @@
 					</Table.Root>
 				{/if}
 			</Card>
+			{#if admin}
+				<!-- What cannot be taken back, last: in this project only. -->
+				<Card title={m.acct_last_group()} danger class="min-w-0 max-[1099px]:order-last">
+					<div class="flex flex-wrap gap-2">
+						{#if current === 'banned'}
+							<Button variant="outline" disabled={busy} onclick={unban}>{m.enduser_unban()}</Button>
+						{:else}
+							<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
+						{/if}
+						<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
+							{m.acct_delete()}
+						</Button>
+					</div>
+				</Card>
+			{/if}
+		</div>
 
+		<div class="grid min-w-0 gap-6 max-[1099px]:contents">
 			<Card title={m.enduser_tab_attributes()} flush>
 				{#if attributes.isPending}
 					<div class="grid gap-3 p-5" aria-busy="true">
@@ -454,9 +480,7 @@
 							{@const id = `user-attribute-${attribute.name}`}
 							{@const error = form.fields[attribute.name]}
 							<!-- The input enforces the rules; a broken one is said on the field. -->
-							<div
-								class="grid items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
-							>
+							<div class="grid gap-1.5 border-t border-line px-5 py-3 first:border-t-0">
 								<label for={id} class="font-mono text-[13px] font-medium">{attribute.name}</label>
 								{#if mayEdit}
 									<div class="grid gap-1.5">
@@ -474,7 +498,7 @@
 										<FieldError id="{id}-error" message={error} />
 									</div>
 								{:else}
-									<p {id} class="text-sm wrap-anywhere sm:text-right">
+									<p {id} class="text-sm wrap-anywhere">
 										{valueLabel(data.attributes[attribute.name]) || '—'}
 									</p>
 								{/if}
@@ -496,46 +520,26 @@
 			{#if shell.has('ledger') && shell.can('developer')}
 				<UserBalances {projectId} {userId} email={address} />
 			{/if}
+			{#if data.user_metadata || data.app_metadata}
+				<Card title={m.acct_metadata()} flush>
+					{#each [{ title: m.acct_metadata_user(), value: data.user_metadata }, { title: m.acct_metadata_app(), value: data.app_metadata }] as block (block.title)}
+						{#if block.value}
+							<section class="grid gap-2 border-t border-line px-5 py-4 first:border-t-0">
+								<h3 class="text-[13px] font-medium text-gray-11">{block.title}</h3>
+								{#if Object.keys(block.value).length === 0}
+									<p class="text-sm text-gray-11">{m.acct_metadata_empty()}</p>
+								{:else}
+									<pre
+										class="overflow-x-auto font-mono text-xs leading-5 whitespace-pre-wrap">{json(
+											block.value
+										)}</pre>
+								{/if}
+							</section>
+						{/if}
+					{/each}
+				</Card>
+			{/if}
 		</div>
-
-		{#if data.user_metadata || data.app_metadata}
-			<div class="grid min-w-0 gap-6">
-				{#each [{ title: m.acct_metadata_user(), value: data.user_metadata }, { title: m.acct_metadata_app(), value: data.app_metadata }] as block (block.title)}
-					{#if block.value}
-						<Card title={block.title}>
-							{#if Object.keys(block.value).length === 0}
-								<p class="text-sm text-gray-11">{m.acct_metadata_empty()}</p>
-							{:else}
-								<pre class="overflow-x-auto font-mono text-xs leading-5 whitespace-pre-wrap">{json(
-										block.value
-									)}</pre>
-							{/if}
-						</Card>
-					{/if}
-				{/each}
-			</div>
-		{/if}
-
-		{#if admin}
-			<!-- What cannot be taken back, last: in this project only. -->
-			<Card title={m.acct_last_group()} danger class="min-w-0 lg:col-start-1">
-				<div class="flex flex-wrap gap-2">
-					{#if data.sessions > 0}
-						<Button variant="outline" onclick={() => (signOutOpen = true)}>
-							{m.enduser_sign_out()}
-						</Button>
-					{/if}
-					{#if current === 'banned'}
-						<Button variant="outline" disabled={busy} onclick={unban}>{m.enduser_unban()}</Button>
-					{:else}
-						<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
-					{/if}
-					<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
-						{m.acct_delete()}
-					</Button>
-				</div>
-			</Card>
-		{/if}
 	</div>
 
 	<BanDialog
