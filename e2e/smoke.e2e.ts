@@ -77,7 +77,10 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);
 	const projectUrl = new URL(page.url());
 	const projectId = projectUrl.pathname.split('/').at(-1)!;
-	await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+	// Nothing deployed yet: the first deploy is the page's guide.
+	await expect(
+		page.getByRole('heading', { name: 'Nothing is deployed to production yet.' })
+	).toBeVisible();
 
 	// Set a variable in production from the dashboard (applies immediately).
 	await page.goto(`${projectUrl.pathname}/env/production`);
