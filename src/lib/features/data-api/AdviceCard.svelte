@@ -24,8 +24,28 @@
 		projectId,
 		environmentId,
 		databaseId,
-		gate
-	}: { projectId: string; environmentId: string; databaseId: string; gate: Gate } = $props();
+		gate,
+		serverBypassesRls
+	}: {
+		projectId: string;
+		environmentId: string;
+		databaseId: string;
+		gate: Gate;
+		/** Whether the app's own server skips RLS: if not, closing a table closes it to the app too. */
+		serverBypassesRls: boolean | null;
+	} = $props();
+
+	/** What running a fix does, said before it runs. */
+	const EFFECT: Partial<Record<DataApiAdvice['rule'], () => string>> = {
+		table_without_rls: m.data_api_fix_effect_rls,
+		partition_without_rls: m.data_api_fix_effect_rls,
+		policy_calls_auth_per_row: m.data_api_fix_effect_per_row,
+		policy_column_without_index: m.data_api_fix_effect_index,
+		no_policy_for_server: m.data_api_fix_effect_server_policy
+	};
+	const closesToServer = (rule: DataApiAdvice['rule']) =>
+		(rule === 'table_without_rls' || rule === 'partition_without_rls') &&
+		serverBypassesRls !== true;
 
 	const advice = createQuery(() => dataApiAdviceQuery(projectId, environmentId));
 	const where = (a: DataApiAdvice) => `${a.schema}.${a.object}${a.policy ? ` · ${a.policy}` : ''}`;
@@ -110,6 +130,13 @@
 			toast.success(outcome === 'pending' ? m.db_change_pending() : m.data_api_fixed());
 		}}
 	>
+		{@const effect = EFFECT[item.rule]}
+		{#if effect}<p class="text-sm" data-testid="advice-effect">{effect()}</p>{/if}
+		{#if closesToServer(item.rule)}
+			<p class="text-sm text-warning-text" data-testid="advice-server-warning">
+				{m.data_api_fix_effect_rls_server()}
+			</p>
+		{/if}
 		<pre
 			class="overflow-x-auto rounded-md bg-gray-2 px-3 py-2 font-mono text-[12.5px] whitespace-pre-wrap"
 			data-testid="advice-sql">{sql}</pre>

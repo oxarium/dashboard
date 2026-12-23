@@ -266,6 +266,7 @@
 						environmentId={db.environment_id}
 						databaseId={db.id}
 						gate={database.gate('query_write')}
+						serverBypassesRls={dataApi.data?.server_bypasses_rls ?? null}
 					/>
 				{/if}
 			</div>

@@ -108,11 +108,17 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	await expect(enableDialog(page)).toHaveCount(0);
 
 	// The advice names a table without RLS; its fix shows the SQL before it runs.
-	const advice = page.getByRole('region', { name: 'Security advice' });
+	const advice = page.getByRole('region', { name: 'Advice' });
 	const noRls = advice.getByTestId('advice-table_without_rls').first();
-	await expect(noRls).toContainText('Table has no row level security.');
+	await expect(noRls).toContainText('Closed to the Data API because RLS is off.');
+	await expect(noRls).toContainText('Info');
 	await noRls.getByRole('button', { name: /^Fix / }).click();
 	const fix = page.getByRole('alertdialog');
+	// What it does, before it runs: while the app's server obeys RLS, it loses the rows too.
+	await expect(fix.getByTestId('advice-effect')).toHaveText(
+		'Without a policy, nobody sees its rows through the Data API.'
+	);
+	await expect(fix.getByTestId('advice-server-warning')).toBeVisible();
 	await expect(fix.getByTestId('advice-sql')).toContainText('enable row level security');
 	await fix.getByRole('button', { name: 'Run fix' }).click();
 	await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Fixed.' })).toBeVisible();
