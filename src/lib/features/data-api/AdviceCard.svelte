@@ -88,7 +88,8 @@
 								{level.label()}
 							</span>
 						</Table.Cell>
-						<Table.Cell>
+						<!-- The finding is a sentence: it wraps in a half-width card rather than widen it. -->
+						<Table.Cell class="w-full whitespace-normal">
 							<span class="block">{adviceText(item)}</span>
 							<span class="block font-mono text-[12.5px] text-gray-11">{where(item)}</span>
 						</Table.Cell>
