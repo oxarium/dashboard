@@ -26,20 +26,16 @@
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { to } from '#lib/routes.js';
-	import {
-		attributesQuery,
-		authKeys,
-		projectAuthQuery,
-		deleteUser,
-		setUserBanned,
-		usersQuery
-	} from './api';
+	import { attributesQuery, authKeys, projectAuthQuery, usersQuery } from './api';
 	import {
 		ACCOUNT_STATES,
 		STATE_DOT,
 		accountName,
 		accountState,
+		banAccount,
+		deleteAccount,
 		stateLabel,
+		unbanAccount,
 		stateName,
 		type Account,
 		type AccountState
@@ -82,13 +78,8 @@
 		...usersQuery(projectId, { search, state: only, attribute: attribute?.name ?? '', value }),
 		placeholderData: keepPreviousData
 	}));
-	// A server that does not know the state filter yet sends every account: the rows shown still
-	// match it.
-	const list = $derived(
-		(users.data?.pages.flatMap((page) => page.data) ?? []).filter(
-			(user: Account) => !only || accountState(user) === only
-		)
-	);
+	// One source: the server's rows. While a new filter is asked, the old rows stay, dimmed.
+	const list = $derived(users.data?.pages.flatMap((page) => page.data) ?? []);
 	const filtered = $derived(Boolean(search || only || (attribute && value)));
 	const stats = $derived(settings.data?.users);
 	// One number for the card and the pager: the server's count of what the filters match, or the
@@ -104,18 +95,19 @@
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
 
-	// A person belongs to the workspace, not to one project.
-	const ref = (user: Account) => ({ workspaceId: shell.workspace?.id ?? '', userId: user.id });
+	// What a project's admin does to an account acts in this project only.
+	const ref = (user: Account) => ({ projectId, userId: user.id });
+	const projectName = $derived(shell.project?.name ?? '');
 
-	async function ban(user: Account, reason: string) {
-		const { held } = await setUserBanned(ref(user), { banned: true, reason });
+	async function ban(user: Account, reason: string, until: string | null) {
+		const { held } = await banAccount(ref(user), { reason, until });
 		void refresh();
 		if (held) toast.info(m.enduser_held());
 		else toast.success(m.enduser_banned_toast({ email: address(user) }));
 	}
 	async function unban(user: Account) {
 		try {
-			const { held } = await setUserBanned(ref(user), { banned: false });
+			const { held } = await unbanAccount(ref(user));
 			void refresh();
 			if (held) toast.info(m.enduser_held());
 			else toast.success(m.enduser_unbanned_toast({ email: address(user) }));
@@ -124,7 +116,7 @@
 		}
 	}
 	async function erase(user: Account, typed: string) {
-		await deleteUser(ref(user), typed);
+		await deleteAccount(ref(user), typed);
 		void refresh();
 		toast.success(m.enduser_deleted_toast({ email: address(user) }));
 	}
@@ -346,7 +338,7 @@
 														deleteOpen = true;
 													}}
 												>
-													{m.enduser_delete()}
+													{m.acct_delete()}
 												</DropdownMenu.Item>
 											</DropdownMenu.Content>
 										</DropdownMenu.Root>
@@ -363,13 +355,18 @@
 
 {#if target}
 	{@const user = target}
-	<BanDialog bind:open={banOpen} email={address(user)} onBan={(reason) => ban(user, reason)} />
+	<BanDialog
+		bind:open={banOpen}
+		email={address(user)}
+		body={m.acct_ban_body({ project: projectName })}
+		onBan={(reason, until) => ban(user, reason, until)}
+	/>
 	<TypeToConfirm
 		bind:open={deleteOpen}
 		title={m.enduser_delete_title({ email: address(user) })}
-		description={m.enduser_delete_body()}
+		description={m.acct_delete_body({ project: projectName })}
 		name={user.email ?? user.id}
-		confirmLabel={m.enduser_delete()}
+		confirmLabel={m.acct_delete()}
 		onConfirm={(typed) => erase(user, typed)}
 	/>
 {/if}

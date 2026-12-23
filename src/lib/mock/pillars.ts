@@ -73,6 +73,8 @@ export type MockPillars = {
 	attributes: Attribute[];
 	/** People signed out everywhere since they were last seen. */
 	signed_out?: string[];
+	/** Sessions ended one by one, by account (draft). */
+	ended_sessions?: Record<string, string[]>;
 	/** Attribute values by user id, then attribute name. Missing = the attribute's default. */
 	values?: Record<string, Record<string, AttributeValue>>;
 	/** The project's own payment connections; none = the workspace's apply. */
@@ -894,8 +896,8 @@ function userDetail(
 	db: MockDb,
 	project: MockProject,
 	state: MockPillars,
-	user: EndUser
-): EndUserDetail {
+	user: MockUser
+): EndUserDetail & Record<string, unknown> {
 	// One identity for the workspace (AU-04): this project, then as many others as `projects` says.
 	const others = db.projects
 		.filter((p) => p.workspace_id === project.workspace_id && p.id !== project.id)
@@ -921,11 +923,104 @@ function userDetail(
 			}))
 		],
 		attributes: valuesOf(db, project, state, user),
-		sessions:
-			user.status === 'banned' || !recent || state.signed_out?.includes(user.id)
-				? 0
-				: 1 + (user.email.length % 2)
+		...accountDrafts(state, user, recent)
 	};
+}
+
+const BROWSERS = [
+	['Chrome', 'macOS'],
+	['Safari', 'iOS'],
+	['Firefox', 'Windows']
+] as const;
+
+/**
+ * The account page's draft fields (features/enduser/accounts.ts): ways in with who set them,
+ * sessions one by one, what happened, the person it belongs to, metadata. Drawn from the account
+ * itself, so the same account always reads the same.
+ */
+function accountDrafts(state: MockPillars, user: MockUser, recent: boolean | null | '') {
+	const index = state.users.findIndex((u) => u.id === user.id);
+	const created = Date.parse(user.created_at);
+	const between = (share: number) =>
+		new Date(created + (Date.now() - created) * share).toISOString();
+	// Nobody vouched for the password, and the address's owner later proved it with Google.
+	const passwordEnded =
+		user.methods.includes('google') && user.email_verified && (index === 0 || index % 5 === 2);
+	const ways: {
+		kind: string;
+		detail: string | null;
+		set_by: string;
+		created_at: string;
+		last_used_at: string | null;
+	}[] = user.methods.map((kind) => ({
+		kind,
+		detail: kind === 'google' ? user.email : null,
+		set_by: 'person',
+		created_at: user.created_at,
+		last_used_at: user.last_seen_at
+	}));
+	if (index % 7 === 3)
+		ways.push({
+			kind: 'passkey',
+			detail: 'MacBook Pro',
+			set_by: 'person',
+			created_at: between(0.6),
+			last_used_at: user.last_seen_at
+		});
+	const ended = state.ended_sessions?.[user.id] ?? [];
+	const open =
+		user.status === 'banned' || !recent || state.signed_out?.includes(user.id)
+			? 0
+			: 1 + (user.email.length % 2);
+	const sessions = BROWSERS.slice(0, open)
+		.map(([browser, os], k) => ({
+			id: `${user.id}-s${k}`,
+			browser,
+			os,
+			created_at: between(0.7 + 0.1 * k),
+			last_active_at: user.last_seen_at ?? between(0.9)
+		}))
+		.filter((session) => !ended.includes(session.id));
+	const name = user.name ?? user.email;
+	const events = [
+		...(user.status === 'banned' ? [{ id: 'e-ban', kind: 'banned', at: between(0.95) }] : []),
+		...(passwordEnded
+			? [
+					{ id: 'e-pw', kind: 'password_ended', at: between(0.5), via: 'google' },
+					{ id: 'e-own', kind: 'owned', at: between(0.5), name }
+				]
+			: user.email_verified
+				? [{ id: 'e-own', kind: 'owned', at: between(0.01), name }]
+				: []),
+		...ways
+			.filter((way) => way.created_at !== user.created_at)
+			.map((way) => ({
+				id: `e-${way.kind}`,
+				kind: 'way_added',
+				at: way.created_at,
+				way: way.kind
+			})),
+		...(user.email_verified
+			? [{ id: 'e-confirm', kind: 'address_confirmed', at: between(0.005) }]
+			: [])
+	].sort((a, b) => b.at.localeCompare(a.at));
+	return {
+		sessions: sessions.length,
+		session_list: sessions,
+		ways_in: ways,
+		events,
+		user_metadata: user.name ? { full_name: user.name } : {},
+		app_metadata: { provider: user.methods[0] ?? 'email', providers: user.methods }
+	};
+}
+
+/** An account of the project in the path, for its admin (draft: auth parity, the place decides). */
+function projectAccount(ctx: Ctx) {
+	const { project, state } = projectState(ctx, 'admin');
+	authOn(ctx, project.workspace_id);
+	const user = state.users.find((u) => u.id === ctx.params.user);
+	if (!user) return fail(404, 'not_found');
+	return { project, state, user };
 }
 
 /**
@@ -1292,6 +1387,78 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			);
 			// Draft: the count of every match, for the card and the pager.
 			return json(200, { ...paginate(ctx, list), total: list.length });
+		}
+	],
+	// Draft: what a project's admin does to one of its accounts (features/enduser/accounts.ts).
+	[
+		'POST',
+		'/v1/projects/:project/users/:user/ban',
+		(ctx) => {
+			const { user } = projectAccount(ctx);
+			const reason = str(ctx.body, 'reason').trim();
+			const until = (ctx.body as { until?: unknown }).until ?? null;
+			validate([
+				['reason', reason.length > 0, 'required'],
+				['reason', reason.length <= 200, 'too_long'],
+				[
+					'until',
+					until === null || (typeof until === 'string' && Date.parse(until) > Date.now()),
+					'invalid_format'
+				]
+			]);
+			user.status = 'banned';
+			user.banned_reason = reason;
+			user.banned_until = until as string | null;
+			return json(200, user);
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/users/:user/unban',
+		(ctx) => {
+			const { user } = projectAccount(ctx);
+			user.status = 'active';
+			user.banned_reason = null;
+			user.banned_until = null;
+			return json(200, user);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/users/:user/sessions/:session',
+		(ctx) => {
+			const { state, user } = projectAccount(ctx);
+			const ended = ((state.ended_sessions ??= {})[user.id] ??= []);
+			ended.push(ctx.params.session ?? '');
+			return empty();
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/users/:user/sessions',
+		(ctx) => {
+			const { state, user } = projectAccount(ctx);
+			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
+			return empty();
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/users/:user/password-link',
+		(ctx) => {
+			projectAccount(ctx);
+			return empty();
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/users/:user',
+		(ctx) => {
+			const { state, user } = projectAccount(ctx);
+			if (str(ctx.body, 'confirm') !== user.email) fail(422, 'confirmation_mismatch');
+			state.users = state.users.filter((u) => u.id !== user.id);
+			if (state.values) delete state.values[user.id];
+			return empty();
 		}
 	],
 	[

@@ -5,6 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { hasCode, notOnServer } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
+	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import FieldError from '#lib/components/common/FieldError.svelte';
@@ -16,6 +17,7 @@
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -30,35 +32,69 @@
 	import {
 		attributesQuery,
 		authKeys,
-		deleteUser,
 		exportUser,
-		revokeSessions,
 		setUserAttributes,
-		setUserBanned,
 		userQuery,
 		type AttributeValue
 	} from './api';
+	import {
+		SET_BY,
+		STATE_DOT,
+		accountName,
+		accountState,
+		banAccount,
+		deleteAccount,
+		endSessions,
+		eventText,
+		sendPasswordLink,
+		stateLabel,
+		unbanAccount,
+		wayLabel,
+		type AccountDetail,
+		type AccountSession,
+		type WayIn
+	} from './accounts';
 	import BanDialog from './BanDialog.svelte';
-	import { ATTRIBUTE_TYPE, METHOD, valueLabel, valueProblemText } from './labels';
+	import { valueLabel, valueProblemText } from './labels';
 	import ValueInput from './ValueInput.svelte';
-	import { parseValue, rulesText, valueText } from './values';
+	import { parseValue, valueText } from './values';
 
-	/** One person who signs in to this project's app: who they are, their attributes, where else. */
+	/**
+	 * One account of this project: its state, the ways in and who set them, what happened to it,
+	 * its sessions and attributes. It answers "why can't they sign in?" before anything else.
+	 */
 	let { projectId, userId }: { projectId: string; userId: string } = $props();
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace?.slug ?? '');
+	const projectName = $derived(shell.project?.name ?? '');
 	// Attributes are a developer's to set; banning, signing out and erasing are an admin's.
 	const admin = $derived(shell.can('admin'));
 	const mayEdit = $derived(shell.can('developer'));
 	const back = $derived(to.projectAuth(ws, projectId));
-	/** A person is addressed under their workspace. */
+	/** Read under the workspace (with this project's attributes); acted on in the project. */
 	const ref = $derived({ workspaceId: shell.workspace?.id ?? '', userId, projectId });
+	const account = $derived({ projectId, userId });
 
 	const user = createQuery(() => userQuery(ref));
 	const attributes = createQuery(() => attributesQuery(projectId));
-	const data = $derived(user.data);
-	const name = $derived(data ? (data.name ?? data.email) : '');
+	const data = $derived<AccountDetail | undefined>(user.data);
+	const name = $derived(data ? accountName(data) : '');
+	// An address tells two people of the same name apart: dialogs and toasts use it.
+	const address = $derived(data ? (data.email ?? name) : '');
+
+	// A server without the draft fields still lists the ways in, without who or when.
+	const ways = $derived<WayIn[]>(
+		data?.ways_in ??
+			(data?.methods ?? []).map((kind) => ({
+				kind,
+				detail: null,
+				set_by: 'person' as const,
+				created_at: '',
+				last_used_at: null
+			}))
+	);
+	const hasPassword = $derived(ways.some((way) => way.kind === 'password'));
 
 	// The form holds text; what was typed for one person must not leak to the next.
 	let drafts = $state<Record<string, string>>({});
@@ -93,44 +129,55 @@
 
 	let banOpen = $state(false);
 	let deleteOpen = $state(false);
-	let lifting = $state(false);
+	let signOutOpen = $state(false);
+	let busy = $state(false);
 	const refresh = () => queryClient.invalidateQueries({ queryKey: authKeys.all(projectId) });
 
-	async function ban(reason: string) {
-		if (!data) return;
-		const { held } = await setUserBanned(ref, { banned: true, reason });
+	async function ban(reason: string, until: string | null) {
+		const { held } = await banAccount(account, { reason, until });
 		void refresh();
 		if (held) toast.info(m.enduser_held());
-		else toast.success(m.enduser_banned_toast({ email: data.email }));
+		else toast.success(m.enduser_banned_toast({ email: address }));
 	}
-	async function unban() {
-		if (!data) return;
-		lifting = true;
+	/** One harmless action at a time: the button waits, a failure says why. */
+	async function act(run: () => Promise<unknown>, done: () => void) {
+		busy = true;
 		try {
-			const { held } = await setUserBanned(ref, { banned: false });
+			await run();
 			void refresh();
-			if (held) toast.info(m.enduser_held());
-			else toast.success(m.enduser_unbanned_toast({ email: data.email }));
+			done();
 		} catch (error) {
 			toastFailure(error);
 		} finally {
-			lifting = false;
+			busy = false;
 		}
 	}
+	const unban = () =>
+		act(
+			() => unbanAccount(account),
+			() => toast.success(m.enduser_unbanned_toast({ email: address }))
+		);
+	const passwordLink = () =>
+		act(
+			() => sendPasswordLink(account),
+			() => toast.success(m.acct_password_link_sent({ email: address }))
+		);
+	const device = (session: AccountSession) => `${session.browser} · ${session.os}`;
+	const endOne = (session: AccountSession) =>
+		act(
+			() => endSessions(account, session.id),
+			() => toast.success(m.acct_session_ended({ device: device(session) }))
+		);
+	async function signOut() {
+		await endSessions(account);
+		void refresh();
+		toast.success(m.enduser_signed_out_toast({ email: address }));
+	}
 	async function erase(typed: string) {
-		if (!data) return;
-		await deleteUser(ref, typed);
-		toast.success(m.enduser_deleted_toast({ email: data.email }));
+		await deleteAccount(account, typed);
+		toast.success(m.enduser_deleted_toast({ email: address }));
 		await goto(back, { replaceState: true });
 		void refresh();
-	}
-
-	let signOutOpen = $state(false);
-	async function signOut() {
-		if (!data) return;
-		await revokeSessions(ref);
-		void user.refetch();
-		toast.success(m.enduser_signed_out_toast({ email: data.email }));
 	}
 
 	// Everything stored about the person, as a file (UU PDP: the right to a copy).
@@ -146,7 +193,7 @@
 			link.download = `user-${data.id}.json`;
 			link.click();
 			setTimeout(() => URL.revokeObjectURL(url), 1000);
-			toast.success(m.enduser_exported_toast({ email: data.email }));
+			toast.success(m.enduser_exported_toast({ email: address }));
 		} catch (error) {
 			toastFailure(error);
 		} finally {
@@ -159,6 +206,7 @@
 			: count === 1
 				? m.enduser_sessions_one()
 				: m.enduser_sessions_open({ count });
+	const json = (value: Record<string, unknown>) => JSON.stringify(value, null, 2);
 </script>
 
 <svelte:head><title>{name || m.enduser_tab_users()}</title></svelte:head>
@@ -190,57 +238,175 @@
 		<QueryError error={user.error} retry={() => user.refetch()} />
 	{/if}
 {:else if data}
+	{@const current = accountState(data)}
 	<header class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-4">
 		<Monogram
 			{name}
 			seed={data.id}
-			class={cn('size-14 shrink-0 text-xl', data.status === 'banned' && 'grayscale')}
+			class={cn('size-14 shrink-0 text-xl', current === 'banned' && 'grayscale')}
 		/>
-		<div class="grid min-w-0 flex-[1_1_14rem] gap-0.5">
-			<div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-				<h1 class="min-w-0 text-xl font-semibold wrap-anywhere">{name}</h1>
-				{#if data.status === 'banned'}
-					<span class="text-sm text-danger-text">{m.enduser_status_banned()}</span>
-				{/if}
-			</div>
-			<p class="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-11">
-				{#if data.name}
+		<div class="grid min-w-0 flex-[1_1_14rem] gap-1">
+			<h1 class="min-w-0 text-xl font-semibold wrap-anywhere">{name}</h1>
+			<p class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-gray-11">
+				<span class="inline-flex items-center gap-2 text-foreground" data-testid="account-state">
+					<span class={['dot', STATE_DOT[current]]} aria-hidden="true"></span>
+					{stateLabel(data)}
+				</span>
+				{#if data.name && data.email}
 					<span class="wrap-anywhere">{data.email}</span>
 				{/if}
-				<span>{data.methods.map((method) => METHOD[method]()).join(', ')}</span>
-				<span>
-					{m.enduser_user_joined({ date: shortDate(data.joined_at ?? data.created_at) })}
-				</span>
-				{#if !data.email_verified}
-					<span>{m.enduser_unverified()}</span>
-				{/if}
+				<span>{m.acct_joined({ date: shortDate(data.joined_at ?? data.created_at) })}</span>
 			</p>
-			{#if data.status === 'banned' && data.banned_reason}
+			{#if current === 'banned' && data.banned_reason}
 				<p class="text-sm wrap-anywhere text-danger-text">
 					{m.enduser_banned_for({ reason: data.banned_reason })}
 				</p>
 			{/if}
 		</div>
 		{#if admin}
-			<div class="flex flex-wrap gap-2">
-				<Button variant="outline" disabled={exporting} onclick={download}>
-					<DownloadIcon aria-hidden="true" />
-					{m.enduser_export()}
-				</Button>
-				{#if data.status === 'banned'}
-					<Button variant="outline" disabled={lifting} onclick={unban}>{m.enduser_unban()}</Button>
-				{:else}
-					<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
-				{/if}
-				<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
-					{m.enduser_delete()}
-				</Button>
-			</div>
+			<Button variant="outline" disabled={exporting} onclick={download}>
+				<DownloadIcon aria-hidden="true" />
+				{m.enduser_export()}
+			</Button>
 		{/if}
 	</header>
 
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 		<div class="grid min-w-0 gap-6">
+			<Card title={m.acct_ways()} flush>
+				{#if ways.length === 0}
+					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm text-gray-11">
+						{m.acct_ways_none()}
+					</p>
+				{:else}
+					<Table.Root class={IN_CARD}>
+						<Table.Header>
+							<Table.Row class="hover:bg-transparent">
+								<Table.Head>{m.acct_col_way()}</Table.Head>
+								<Table.Head class="hidden sm:table-cell">{m.acct_col_set_by()}</Table.Head>
+								<Table.Head class="hidden md:table-cell">{m.acct_col_added()}</Table.Head>
+								<Table.Head class="text-right">{m.acct_col_used()}</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each ways as way (way.kind + (way.detail ?? ''))}
+								<Table.Row>
+									<Table.Cell>
+										<div class="grid min-w-0 leading-tight">
+											<span class="font-medium">{wayLabel(way.kind)}</span>
+											{#if way.detail}
+												<span class="truncate text-sm text-gray-11">{way.detail}</span>
+											{/if}
+										</div>
+									</Table.Cell>
+									<Table.Cell class="hidden text-gray-11 sm:table-cell">
+										{data.ways_in ? SET_BY[way.set_by]() : '—'}
+									</Table.Cell>
+									<Table.Cell class="hidden text-gray-11 md:table-cell">
+										{way.created_at ? shortDate(way.created_at) : '—'}
+									</Table.Cell>
+									<Table.Cell class="text-right text-gray-11">
+										{#if way.last_used_at}
+											<RelativeTime iso={way.last_used_at} />
+										{:else}
+											—
+										{/if}
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				{/if}
+			</Card>
+
+			{#if data.events && data.events.length > 0}
+				<Card title={m.acct_events()} flush>
+					<Table.Root class={IN_CARD}>
+						<Table.Header>
+							<Table.Row class="hover:bg-transparent">
+								<Table.Head class="w-36">{m.acct_col_when()}</Table.Head>
+								<Table.Head>{m.acct_col_what()}</Table.Head>
+								{#if admin}
+									<Table.Head class="w-12">
+										<span class="sr-only">{m.field_actions()}</span>
+									</Table.Head>
+								{/if}
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.events as event (event.id)}
+								<Table.Row data-testid="account-event">
+									<Table.Cell class="text-gray-11 tabular-nums">{shortDate(event.at)}</Table.Cell>
+									<Table.Cell class="whitespace-normal">{eventText(event)}</Table.Cell>
+									{#if admin}
+										<Table.Cell class="text-right">
+											{#if event.kind === 'password_ended' && data.email && !hasPassword}
+												<Button variant="outline" size="sm" disabled={busy} onclick={passwordLink}>
+													{m.acct_password_link()}
+												</Button>
+											{/if}
+										</Table.Cell>
+									{/if}
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</Card>
+			{/if}
+
+			<Card title={m.enduser_sessions()} flush>
+				{#if !data.session_list}
+					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm">
+						{sessionsText(data.sessions)}
+					</p>
+				{:else if data.session_list.length === 0}
+					<p class="flex min-h-11 items-center px-5 py-2.5 text-sm text-gray-11">
+						{m.acct_sessions_none()}
+					</p>
+				{:else}
+					<Table.Root class={IN_CARD}>
+						<Table.Header>
+							<Table.Row class="hover:bg-transparent">
+								<Table.Head>{m.acct_col_device()}</Table.Head>
+								<Table.Head class="hidden sm:table-cell">{m.acct_col_signed_in()}</Table.Head>
+								<Table.Head class="text-right">{m.acct_col_active()}</Table.Head>
+								{#if admin}
+									<Table.Head class="w-28">
+										<span class="sr-only">{m.field_actions()}</span>
+									</Table.Head>
+								{/if}
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.session_list as session (session.id)}
+								<Table.Row>
+									<Table.Cell class="font-medium">{device(session)}</Table.Cell>
+									<Table.Cell class="hidden text-gray-11 sm:table-cell">
+										{shortDate(session.created_at)}
+									</Table.Cell>
+									<Table.Cell class="text-right text-gray-11">
+										<RelativeTime iso={session.last_active_at} />
+									</Table.Cell>
+									{#if admin}
+										<Table.Cell class="text-right">
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={busy}
+												aria-label={m.acct_session_end_named({ device: device(session) })}
+												onclick={() => endOne(session)}
+											>
+												{m.acct_session_end()}
+											</Button>
+										</Table.Cell>
+									{/if}
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				{/if}
+			</Card>
+
 			<Card title={m.enduser_tab_attributes()} flush>
 				{#if attributes.isPending}
 					<div class="grid gap-3 p-5" aria-busy="true">
@@ -277,20 +443,11 @@
 						{#each attributes.data as attribute (attribute.id)}
 							{@const id = `user-attribute-${attribute.name}`}
 							{@const error = form.fields[attribute.name]}
+							<!-- The input enforces the rules; a broken one is said on the field. -->
 							<div
-								class="grid items-start gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
+								class="grid items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]"
 							>
-								<label for={id} class="grid gap-0.5 sm:pt-1.5">
-									<span class="font-mono text-[13px] font-medium">{attribute.name}</span>
-									<span class="text-[13px] text-gray-11">
-										{[
-											ATTRIBUTE_TYPE[attribute.type](),
-											rulesText(attribute.type, attribute.validation)
-										]
-											.filter(Boolean)
-											.join(', ')}
-									</span>
-								</label>
+								<label for={id} class="font-mono text-[13px] font-medium">{attribute.name}</label>
 								{#if mayEdit}
 									<div class="grid gap-1.5">
 										<ValueInput
@@ -307,7 +464,7 @@
 										<FieldError id="{id}-error" message={error} />
 									</div>
 								{:else}
-									<p {id} class="text-sm wrap-anywhere sm:pt-1.5 sm:text-right">
+									<p {id} class="text-sm wrap-anywhere sm:text-right">
 										{valueLabel(data.attributes[attribute.name]) || '—'}
 									</p>
 								{/if}
@@ -324,72 +481,73 @@
 				{/if}
 			</Card>
 			{#if shell.has('billing')}
-				<UserAccess {projectId} {userId} email={data.email} />
+				<UserAccess {projectId} {userId} email={address} />
 			{/if}
 			{#if shell.has('ledger') && shell.can('developer')}
-				<UserBalances {projectId} {userId} email={data.email} />
+				<UserBalances {projectId} {userId} email={address} />
 			{/if}
 		</div>
 
-		<div class="grid min-w-0 gap-6">
-			<Card title={m.enduser_sessions()} flush>
-				{#snippet actions()}
-					{#if admin && data.sessions > 0}
-						<Button variant="outline" size="sm" onclick={() => (signOutOpen = true)}>
+		{#if data.user_metadata || data.app_metadata}
+			<div class="grid min-w-0 gap-6">
+				{#each [{ title: m.acct_metadata_user(), value: data.user_metadata }, { title: m.acct_metadata_app(), value: data.app_metadata }] as block (block.title)}
+					{#if block.value}
+						<Card title={block.title}>
+							{#if Object.keys(block.value).length === 0}
+								<p class="text-sm text-gray-11">{m.acct_metadata_empty()}</p>
+							{:else}
+								<pre class="overflow-x-auto font-mono text-xs leading-5 whitespace-pre-wrap">{json(
+										block.value
+									)}</pre>
+							{/if}
+						</Card>
+					{/if}
+				{/each}
+			</div>
+		{/if}
+
+		{#if admin}
+			<!-- What cannot be taken back, last: in this project only. -->
+			<Card title={m.acct_last_group()} danger class="min-w-0 lg:col-start-1">
+				<div class="flex flex-wrap gap-2">
+					{#if data.sessions > 0}
+						<Button variant="outline" onclick={() => (signOutOpen = true)}>
 							{m.enduser_sign_out()}
 						</Button>
 					{/if}
-				{/snippet}
-				<p class="flex min-h-11 items-center px-5 py-2.5 text-sm">{sessionsText(data.sessions)}</p>
+					{#if current === 'banned'}
+						<Button variant="outline" disabled={busy} onclick={unban}>{m.enduser_unban()}</Button>
+					{:else}
+						<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
+					{/if}
+					<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
+						{m.acct_delete()}
+					</Button>
+				</div>
 			</Card>
-
-			<Card title={m.enduser_col_projects()} flush>
-				<ul class="rows" aria-label={m.enduser_col_projects()}>
-					{#each data.used_projects as used (used.id)}
-						<li class="row gap-3 py-2">
-							<Monogram name={used.name} seed={used.id} class="size-8 shrink-0 text-[13px]" />
-							<div class="grid min-w-0 flex-1 leading-tight">
-								{#if used.id === projectId}
-									<span class="truncate text-sm font-medium">{used.name}</span>
-								{:else}
-									<a
-										href={to.projectAuth(ws, used.id)}
-										class="w-fit max-w-full truncate rounded text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-									>
-										{used.name}
-									</a>
-								{/if}
-								<span class="text-[13px] text-gray-11">
-									{m.enduser_user_first_opened()}
-									{shortDate(used.joined_at)}
-									{#if used.last_seen_at}
-										, {m.enduser_user_seen().toLowerCase()}
-										<RelativeTime iso={used.last_seen_at} />
-									{/if}
-								</span>
-							</div>
-						</li>
-					{/each}
-				</ul>
-			</Card>
-		</div>
+		{/if}
 	</div>
 
-	<BanDialog bind:open={banOpen} email={data.email} onBan={ban} />
+	<BanDialog
+		bind:open={banOpen}
+		email={address}
+		body={m.acct_ban_body({ project: projectName })}
+		onBan={ban}
+	/>
 	<ConfirmDialog
 		bind:open={signOutOpen}
 		tone="default"
-		title={m.enduser_sign_out_title({ email: data.email })}
+		title={m.enduser_sign_out_title({ email: address })}
 		description={m.enduser_sign_out_body()}
 		confirmLabel={m.enduser_sign_out()}
 		onConfirm={signOut}
 	/>
 	<TypeToConfirm
 		bind:open={deleteOpen}
-		title={m.enduser_delete_title({ email: data.email })}
-		description={m.enduser_delete_body()}
-		name={data.email}
-		confirmLabel={m.enduser_delete()}
+		title={m.enduser_delete_title({ email: address })}
+		description={m.acct_delete_body({ project: projectName })}
+		name={data.email ?? data.id}
+		confirmLabel={m.acct_delete()}
 		onConfirm={erase}
 	/>
 {/if}

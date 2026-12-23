@@ -127,6 +127,16 @@ export const draftApi = api as unknown as Methods<draftPaths>;
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
+/**
+ * Calls the dashboard proposes for the contract before any draft has them: untyped, so each
+ * caller states the answer it expects. Only the development mock answers them until a draft
+ * lands; then the caller moves to `draftApi`.
+ */
+export const proposalApi = api as unknown as Record<
+	'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+	(path: string, init?: Init) => Promise<Result<unknown>>
+>;
+
 /** The ApiError of a failed call, with its sentences loaded. */
 async function failure(error: unknown, response?: Response): Promise<ApiError> {
 	await loadErrorCopy();
