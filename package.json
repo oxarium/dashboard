@@ -20,7 +20,7 @@
 		"preview": "vite preview",
 		"preview:mock": "vite preview --mode mock",
 		"check": "node scripts/paraglide.mjs && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"lint": "node scripts/paraglide.mjs && prettier --check . && NODE_OPTIONS=--max-old-space-size=1200 eslint . && node scripts/tw-merge.mjs --check",
+		"lint": "node scripts/paraglide.mjs && prettier --check . && NODE_OPTIONS=--max-old-space-size=${ESLINT_HEAP_MB:-1200} eslint . && node scripts/tw-merge.mjs --check",
 		"lint:deep": "LINT_DEEP=1 NODE_OPTIONS=--max-old-space-size=4096 eslint .",
 		"format": "prettier --write .",
 		"test": "node scripts/paraglide.mjs && vitest --run",

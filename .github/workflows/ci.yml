@@ -52,6 +52,10 @@ jobs:
       - run: npx svelte-kit sync
       - name: Prettier, ESLint, class names
         run: npm run lint
+        env:
+          # 1200 MB is the default for small machines; the runner has room, and ESLint's type
+          # information is near that edge.
+          ESLINT_HEAP_MB: '4096'
 
   test:
     runs-on: ubuntu-24.04
