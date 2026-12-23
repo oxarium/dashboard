@@ -47,6 +47,7 @@
 	"acct_events": "History",
 	"acct_joined": "Joined {date}",
 	"acct_last_group": "Ban and delete",
+	"acct_metadata": "Metadata",
 	"acct_metadata_app": "App metadata",
 	"acct_metadata_empty": "Empty",
 	"acct_metadata_user": "User metadata",

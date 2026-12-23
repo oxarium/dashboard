@@ -47,6 +47,7 @@
 	"acct_events": "Riwayat",
 	"acct_joined": "Bergabung {date}",
 	"acct_last_group": "Blokir dan hapus",
+	"acct_metadata": "Metadata",
 	"acct_metadata_app": "Metadata aplikasi",
 	"acct_metadata_empty": "Kosong",
 	"acct_metadata_user": "Metadata pengguna",
