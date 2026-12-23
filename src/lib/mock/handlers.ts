@@ -266,6 +266,44 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			return json(200, { status: 'ok', account: accountView(ctx.db, account) });
 		}
 	],
+	// README "Recent sign-in": a code (with two-step verification on) or the password confirms
+	// this session for 10 minutes. Failures count like those of the sign-in.
+	[
+		'POST',
+		'/v1/auth/confirm',
+		async (ctx) => {
+			const { db, body, principal } = ctx;
+			if (principal?.kind !== 'account') return fail(401, 'unauthenticated');
+			const account = principal.account;
+			const key = `confirm:${account.email}`;
+			const recent = (db.failed_logins[key] ?? []).filter((t) => Date.now() - t < 60_000);
+			if (recent.length >= 5) fail(429, 'rate_limited');
+			const code = str(body, 'code').trim();
+			const password = str(body, 'password');
+			let ok = false;
+			if (account.mfa_enabled) {
+				// The password alone is refused once two-step verification is on.
+				validate([['code', code.length > 0, 'required']]);
+				ok = Boolean(
+					(account.totp_secret && (await verifyTotp(account.totp_secret, code))) ||
+					account.recovery_codes.includes(code.toLowerCase())
+				);
+				if (ok)
+					account.recovery_codes = account.recovery_codes.filter((c) => c !== code.toLowerCase());
+			} else {
+				validate([['password', password.length > 0, 'required']]);
+				ok = password === account.password;
+			}
+			if (!ok) {
+				db.failed_logins[key] = [...recent, Date.now()];
+				fail(401, account.mfa_enabled ? 'mfa_invalid' : 'invalid_credentials');
+			}
+			db.failed_logins[key] = [];
+			const session = db.sessions.find((x) => x.id === principal.sessionId);
+			if (session) session.confirmed_at = now();
+			return empty();
+		}
+	],
 	[
 		'GET',
 		'/v1/auth/token',
@@ -1778,6 +1816,39 @@ function resolvePrincipal(db: MockDb, req: Request): Principal | null {
 	return account ? { kind: 'account', account, sessionId: session.id } : null;
 }
 
+const RECENT_SIGN_IN_MS = 10 * 60_000;
+const ADMIN_ROLES = new Set(['admin', 'owner']);
+
+/**
+ * The actions that outlive a stolen session (README "Recent sign-in"): they need a sign-in or a
+ * confirmation in the last 10 minutes. Bearer tokens never confirm, so only sessions are asked.
+ */
+const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boolean)?][] = [
+	['POST', /^\/v1\/databases\/[^/]+\/connection\/reveal$/],
+	['POST', /^\/v1\/databases\/[^/]+\/credentials\/rotate$/],
+	['POST', /^\/v1\/environments\/[^/]+\/auth\/secret-key\/rotate$/],
+	['POST', /^\/v1\/projects\/[^/]+\/webhook-signing-key\/rotate$/],
+	['POST', /^\/v1\/workspaces\/[^/]+\/tokens$/],
+	['POST', /^\/v1\/workspaces\/[^/]+\/invitations$/, (b) => ADMIN_ROLES.has(String(b.role))],
+	['PATCH', /^\/v1\/workspaces\/[^/]+\/members\/[^/]+$/, (b) => ADMIN_ROLES.has(String(b.role))],
+	[
+		'PUT',
+		/^\/v1\/workspaces\/[^/]+\/auth$/,
+		(b) => ['methods', 'google', 'providers', 'sender', 'custom_domain'].some((key) => key in b)
+	],
+	['DELETE', /^\/v1\/workspaces\/[^/]+$/],
+	['DELETE', /^\/v1\/projects\/[^/]+$/],
+	['DELETE', /^\/v1\/databases\/[^/]+$/],
+	['DELETE', /^\/v1\/projects\/[^/]+\/users\/[^/]+$/],
+	['DELETE', /^\/v1\/workspaces\/[^/]+\/users\/[^/]+$/]
+];
+
+function needsRecentSignIn(method: string, path: string, body: Record<string, unknown>): boolean {
+	return RECENT_SIGN_IN.some(
+		([m, pattern, when]) => m === method && pattern.test(path) && (!when || when(body))
+	);
+}
+
 /** Whether the mock implements `method path` (used by the contract coverage test). */
 export function handles(method: string, path: string): boolean {
 	return compiled.some((r) => r.method === method && r.regex.test(path));
@@ -1831,6 +1902,22 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 			sessionStorage.getItem('oxarium-mock-require-mfa') !== '0')
 	) {
 		return problemResponse(new Problem(403, 'mfa_setup_required'));
+	}
+	if (principal?.kind === 'account' && needsRecentSignIn(req.method, path, body)) {
+		const session = db.sessions.find((x) => x.id === principal.sessionId);
+		// Tests make the session old: sessionStorage['oxarium-mock-stale-sign-in'] = '1'.
+		if (
+			session &&
+			typeof sessionStorage !== 'undefined' &&
+			sessionStorage.getItem('oxarium-mock-stale-sign-in') === '1'
+		) {
+			sessionStorage.removeItem('oxarium-mock-stale-sign-in');
+			session.confirmed_at = new Date(Date.now() - 60 * 60_000).toISOString();
+		}
+		const at = Date.parse(session?.confirmed_at ?? session?.created_at ?? '');
+		if (!(Date.now() - at < RECENT_SIGN_IN_MS)) {
+			return problemResponse(new Problem(403, 'recent_sign_in_required'));
+		}
 	}
 	tick(db);
 	tickDatabases(db);

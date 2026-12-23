@@ -254,6 +254,8 @@ export function accountView(db: MockDb, a: MockAccount) {
 		name: a.name,
 		mfa_enabled: a.mfa_enabled,
 		mfa_required: mfaRequired(db, a),
+		// Every demo account has a password; two-step verification asks for its code instead.
+		confirm_with: a.mfa_enabled ? ('totp' as const) : ('password' as const),
 		operator: isOperator(db, a.id),
 		created_at: a.created_at
 	};
@@ -310,7 +312,8 @@ export function startSession(ctx: Ctx, account: MockAccount): void {
 		created_at: now(),
 		last_seen_at: now(),
 		ip: '127.0.0.1',
-		user_agent: navigator.userAgent
+		user_agent: navigator.userAgent,
+		confirmed_at: now()
 	};
 	ctx.db.sessions.push(session);
 	ctx.db.current_session = session.id;

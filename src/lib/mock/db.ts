@@ -57,6 +57,8 @@ export type MockSession = {
 	last_seen_at: string;
 	ip: string | null;
 	user_agent: string | null;
+	/** The last sign-in or `POST /v1/auth/confirm` of this session (README "Recent sign-in"). */
+	confirmed_at?: string;
 };
 export type MockWorkspace = {
 	id: string;
@@ -533,7 +535,9 @@ export function demoDb(): MockDb {
 		created_at: iso(2 * HOUR),
 		last_seen_at: iso(0),
 		ip: '127.0.0.1',
-		user_agent: navigator.userAgent
+		user_agent: navigator.userAgent,
+		// The demo signs in as it opens: a recent sign-in, as after a real one.
+		confirmed_at: iso(0)
 	};
 	db.sessions.push(
 		session,
