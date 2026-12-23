@@ -23,6 +23,7 @@ import {
 	GRANT_PRIVILEGES
 } from '#lib/features/databases/constants.js';
 import { catalogFor } from './catalog';
+import { catalogWith, recordStatement } from './data-api';
 import { freeActiveLimit } from './compute';
 import { metricsOf } from './database-metrics';
 import {
@@ -1013,7 +1014,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			let outcome: ReturnType<typeof executeSql> | null = null;
 			let error: SqlError | null = null;
 			try {
-				outcome = executeSql(statement, catalogFor(database.catalog), {
+				outcome = executeSql(statement, catalogWith(database), {
 					readOnly: readOnly as boolean,
 					maxRows: maxRows as number
 				});
@@ -1041,6 +1042,8 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				});
 			}
 			const result = outcome!;
+			// The console's table form: the mock keeps what its statements made.
+			if (!readOnly) recordStatement(database, statement);
 			if (result.sleepMs > 0) await delay(result.sleepMs);
 			return json(200, {
 				columns: result.columns,

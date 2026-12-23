@@ -16,6 +16,7 @@ import type {
 } from '#lib/api/types.js';
 import { EXTENSIONS } from '#lib/features/databases/constants.js';
 import { catalogFor } from './catalog';
+import { catalogWith } from './data-api';
 import {
 	uuid,
 	type MockAudit,
@@ -802,7 +803,8 @@ export function migrationsView(database: MockDatabase) {
 
 export function schemaView(database: MockDatabase) {
 	return {
-		schemas: catalogFor(database.catalog).map((schema) => ({
+		// With the tables made in the console's form (see ./data-api).
+		schemas: catalogWith(database).map((schema) => ({
 			name: schema.name,
 			locked: schema.locked,
 			tables: schema.tables.map((table) => ({

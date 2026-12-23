@@ -4,6 +4,7 @@ import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
+import type { MockCreatedTable, MockDataApi, MockTableSecurity } from './data-api';
 import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
@@ -292,6 +293,10 @@ export type MockDatabase = {
 	maintenance_window?: MaintenanceWindow | null;
 	/** Planned work not finished yet (#35). */
 	maintenance?: ScheduledMaintenance | null;
+	/** What the Data API sees of each table, by `schema.name` (see ./data-api). */
+	table_security?: Record<string, MockTableSecurity>;
+	/** Tables made in the console's form; the sample catalog never changes. */
+	created_tables?: MockCreatedTable[];
 	created_at: string;
 };
 export type MockDbSession = {
@@ -371,6 +376,7 @@ export type MockDb = {
 	pillars?: Record<string, MockPillars>;
 	/** End-user sign-in settings and workspace attributes, by workspace id. */
 	workspace_auth?: Record<string, MockWorkspaceAuth>;
+	data_api?: Record<string, MockDataApi>;
 	/** Default payment connections by workspace id. */
 	workspace_connections?: Record<string, Connection[]>;
 	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */

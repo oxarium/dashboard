@@ -87,6 +87,7 @@ import {
 } from './cloud';
 import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
+import { dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 import { adminConsoleRoutes } from './admin';
@@ -1709,6 +1710,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	// ------------------------------------------- auth, billing, analytics (./pillars)
 	...pillarRoutes,
 	...webhookRoutes,
+	...dataApiRoutes,
 	...ledgerRoutes,
 	...alertRoutes,
 	...billingRoutes,
@@ -1835,6 +1837,12 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 		'PUT',
 		/^\/v1\/workspaces\/[^/]+\/auth$/,
 		(b) => ['methods', 'google', 'providers', 'sender', 'custom_domain'].some((key) => key in b)
+	],
+	// Switching the Data API on and exposing another schema open data to the internet; off does not.
+	[
+		'PATCH',
+		/^\/v1\/projects\/[^/]+\/data-api$/,
+		(b) => b.enabled === true || Array.isArray(b.schemas)
 	],
 	['PUT', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
 	['POST', /^\/v1\/workspaces\/[^/]+\/auth\/providers$/],

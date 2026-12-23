@@ -1,0 +1,453 @@
+/**
+ * The project's Data API (`/rest/v1`), as the contract's `data-api` tag describes it: one switch for
+ * the project, every environment; what each database's objects let `anon` and `authenticated` reach;
+ * and findings with their fix. The objects follow the rules of the contract (a table needs row
+ * level security, a view `security_invoker`, a function an `EXECUTE` grant of its own).
+ */
+import type { components } from '#lib/api/schema-draft.js';
+import { fail, json, projectById, requireRole, type Ctx, type Handler } from './context';
+import type { MockDatabase, MockDb } from './db';
+import { catalogFor, type ColumnType, type SampleSchema } from './catalog';
+
+type S = components['schemas'];
+type Policy = S['DataApiPolicy'];
+
+export type MockDataApi = {
+	enabled: boolean;
+	enabled_at: string | null;
+	enabled_by: S['Actor'] | null;
+	schemas: string[];
+	auto_rls: boolean;
+	max_rows: number;
+	anon_exact_count: boolean;
+};
+
+/** What the database says about one of its tables beyond the sample catalog. */
+export type MockTableSecurity = {
+	rls: boolean;
+	policies: Policy[];
+	/** The project's own SQL took the grants away. */
+	revoked?: boolean;
+	security_invoker?: boolean;
+	/** Columns with an index of their own, from the console's `create index`. */
+	indexed?: string[];
+};
+
+/** A table made in the console's form (the sample catalog itself never changes). */
+export type MockCreatedTable = {
+	schema: string;
+	name: string;
+	columns: {
+		name: string;
+		type: string;
+		nullable: boolean;
+		primary_key: boolean;
+		default: string | null;
+	}[];
+};
+
+const READ_ALL: Policy = {
+	name: 'everyone reads',
+	command: 'select',
+	permissive: true,
+	roles: ['anon', 'authenticated'],
+	using: 'true',
+	check: null
+};
+
+/**
+ * The demo's tables, as a project that has used the API for a while would have them: customers
+ * see their own row, products are public, orders have RLS and no policy yet, events none at all.
+ */
+const DEMO: Record<string, MockTableSecurity> = {
+	'public.customers': {
+		rls: true,
+		policies: [
+			{
+				name: 'own row',
+				command: 'all',
+				permissive: true,
+				roles: ['authenticated'],
+				using: '(user_id = auth.uid())',
+				check: '(user_id = auth.uid())'
+			}
+		]
+	},
+	'public.products': { rls: true, policies: [READ_ALL] },
+	'public.orders': { rls: true, policies: [] },
+	'public.order_items': { rls: false, policies: [] },
+	'public.events': { rls: false, policies: [] },
+	'public.payments': { rls: true, policies: [], revoked: true }
+};
+
+export function dataApiOf(db: MockDb, projectId: string): MockDataApi {
+	db.data_api ??= {};
+	return (db.data_api[projectId] ??= {
+		enabled: false,
+		enabled_at: null,
+		enabled_by: null,
+		schemas: ['public'],
+		auto_rls: true,
+		max_rows: 1000,
+		anon_exact_count: true
+	});
+}
+
+function securityOf(database: MockDatabase, key: string): MockTableSecurity {
+	database.table_security ??= {};
+	return (database.table_security[key] ??= DEMO[key]
+		? structuredClone(DEMO[key])
+		: { rls: false, policies: [] });
+}
+
+/** The database's catalogue: the sample one and the tables made in the console's form. */
+export function catalogWith(database: MockDatabase): SampleSchema[] {
+	const created = database.created_tables ?? [];
+	if (created.length === 0) return catalogFor(database.catalog);
+	return catalogFor(database.catalog).map((schema) => ({
+		...schema,
+		tables: [
+			...schema.tables,
+			...created
+				.filter((t) => t.schema === schema.name)
+				.map((t) => ({
+					name: t.name,
+					kind: 'table' as const,
+					rows: 0,
+					row: () => [],
+					size_bytes: 16_384,
+					columns: t.columns.map((c) => ({ ...c, type: c.type as ColumnType }))
+				}))
+		]
+	}));
+}
+
+/** The address of the project's API host: production at its root, a preview under `/preview/<name>`. */
+export function apiHost(projectId: string): string {
+	return `https://${projectId.replace(/-/g, '').slice(0, 10)}.apps.oxarium.app`;
+}
+
+function view(db: MockDb, projectId: string): S['DataApi'] {
+	const api = dataApiOf(db, projectId);
+	const preparing = api.enabled_at ? Date.now() - Date.parse(api.enabled_at) < 3000 : false;
+	return {
+		project_id: projectId,
+		...api,
+		publishable_key: `oxp_${projectId.replace(/-/g, '').slice(0, 24)}`,
+		environments: db.environments
+			.filter((env) => env.project_id === projectId)
+			.sort((a, b) => (a.kind === 'production' ? -1 : b.kind === 'production' ? 1 : 0))
+			.map((env) => {
+				const database = db.databases.find(
+					(d) => d.environment_id === env.id && d.status !== 'deleting'
+				);
+				const url = api.enabled
+					? env.kind === 'production'
+						? apiHost(projectId)
+						: `${apiHost(projectId)}/preview/${env.name}`
+					: null;
+				return {
+					environment_id: env.id,
+					name: env.name,
+					kind: env.kind,
+					database_id: database?.id ?? null,
+					url: database ? url : null,
+					state: !database ? 'no_database' : !api.enabled ? 'off' : preparing ? 'preparing' : 'on',
+					state_reason: null
+				};
+			})
+	};
+}
+
+/** Every object of the exposed schemas and what it lets the API's two roles do. */
+export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApiObject'][] {
+	const out: S['DataApiObject'][] = [];
+	const tables = catalogWith(database).flatMap((schema) =>
+		schema.locked
+			? []
+			: schema.tables.map((t) => ({ schema: schema.name, name: t.name, kind: t.kind }))
+	);
+	for (const table of tables) {
+		if (!schemas.includes(table.schema)) continue;
+		const key = `${table.schema}.${table.name}`;
+		const security = securityOf(database, key);
+		const base = { schema: table.schema, name: table.name, kind: table.kind, signature: null };
+		if (table.kind === 'materialized_view') {
+			out.push({
+				...base,
+				state: 'closed',
+				reason: 'kind_not_supported',
+				rls: null,
+				policies: [],
+				anon: [],
+				authenticated: []
+			});
+			continue;
+		}
+		if (table.kind === 'view') {
+			const open = security.security_invoker === true;
+			out.push({
+				...base,
+				state: open ? 'open' : 'closed',
+				reason: open ? null : 'not_security_invoker',
+				rls: null,
+				policies: [],
+				anon: open ? ['select'] : [],
+				authenticated: open ? ['select'] : []
+			});
+			continue;
+		}
+		const all: S['DataApiPrivilege'][] = ['select', 'insert', 'update', 'delete'];
+		const open = security.rls && !security.revoked;
+		out.push({
+			...base,
+			state: !open ? 'closed' : security.policies.length === 0 ? 'no_policy' : 'open',
+			reason: !security.rls ? 'rls_off' : security.revoked ? 'revoked' : null,
+			rls: security.rls,
+			policies: security.policies,
+			anon: open ? all : [],
+			authenticated: open ? all : []
+		});
+	}
+	// One function of the demo, closed until someone switches it on by name.
+	if (database.catalog === 'storefront' && schemas.includes('public'))
+		out.push({
+			schema: 'public',
+			name: 'place_order',
+			kind: 'function',
+			signature: 'uuid, integer',
+			state: 'closed',
+			reason: 'not_switched_on',
+			rls: null,
+			policies: [],
+			anon: [],
+			authenticated: []
+		});
+	return out;
+}
+
+function adviceOf(database: MockDatabase, objects: S['DataApiObject'][]): S['DataApiAdvice'][] {
+	const out: S['DataApiAdvice'][] = [];
+	for (const o of objects) {
+		const name = `${o.schema}.${o.name}`;
+		if (o.kind === 'table' && o.rls === false)
+			out.push({
+				rule: 'table_without_rls',
+				level: 'error',
+				schema: o.schema,
+				object: o.name,
+				policy: null,
+				column: null,
+				fix: `alter table ${name} enable row level security;`
+			});
+		for (const p of o.policies) {
+			if (p.using === 'true' && p.command !== 'select')
+				out.push({
+					rule: 'policy_always_true',
+					level: 'warning',
+					schema: o.schema,
+					object: o.name,
+					policy: p.name,
+					column: null,
+					fix: null
+				});
+			if (p.using?.includes('auth.uid()') && !p.using.includes('(select auth.uid())'))
+				out.push({
+					rule: 'policy_calls_auth_per_row',
+					level: 'warning',
+					schema: o.schema,
+					object: o.name,
+					policy: p.name,
+					column: null,
+					fix: `alter policy "${p.name}" on ${name} using (${p.using.replace('auth.uid()', '(select auth.uid())')});`
+				});
+			const column = /^\(?(\w+) = /.exec(p.using ?? '')?.[1];
+			if (column && !securityOf(database, name).indexed?.includes(column))
+				out.push({
+					rule: 'policy_column_without_index',
+					level: 'info',
+					schema: o.schema,
+					object: o.name,
+					policy: p.name,
+					column,
+					fix: `create index on ${name} (${column});`
+				});
+		}
+	}
+	const order = { error: 0, warning: 1, info: 2 };
+	return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+/** Applies the console's own SQL for a table to the mock: the form's statements, nothing else. */
+export function recordStatement(database: MockDatabase, sql: string): void {
+	const name = (raw: string) => {
+		const [a, b] = raw.replace(/"/g, '').split('.');
+		return b ? { schema: a!, name: b } : { schema: 'public', name: a! };
+	};
+	const create = /^\s*create table\s+([\w."]+)\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(sql);
+	if (create) {
+		const { schema, name: table } = name(create[1]!);
+		database.created_tables ??= [];
+		if (database.created_tables.some((t) => t.schema === schema && t.name === table)) return;
+		const columns = create[2]!
+			.split(/,(?![^(]*\))/)
+			.map((part) => part.trim())
+			.filter((part) => part && !/^primary key/i.test(part))
+			.map((part) => {
+				const [col = '', type = 'text'] = part.replace(/"/g, '').split(/\s+/);
+				return {
+					name: col,
+					type: type.toLowerCase(),
+					nullable: !/not null|primary key/i.test(part),
+					primary_key: /primary key/i.test(part),
+					default: /default\s+(.+?)(\s+not null|\s+primary key|$)/i.exec(part)?.[1] ?? null
+				};
+			});
+		database.created_tables.push({ schema, name: table, columns });
+		securityOf(database, `${schema}.${table}`);
+		return;
+	}
+	const rls = /^\s*alter table\s+([\w."]+)\s+enable row level security/i.exec(sql);
+	if (rls) {
+		const { schema, name: table } = name(rls[1]!);
+		securityOf(database, `${schema}.${table}`).rls = true;
+		return;
+	}
+	const index = /^\s*create index\s+(?:\w+\s+)?on\s+([\w."]+)\s*\(\s*(\w+)\s*\)\s*;?\s*$/i.exec(
+		sql
+	);
+	if (index) {
+		const { schema, name: table } = name(index[1]!);
+		const security = securityOf(database, `${schema}.${table}`);
+		security.indexed = [...(security.indexed ?? []), index[2]!];
+		return;
+	}
+	const altered =
+		/^\s*alter policy\s+"([^"]+)"\s+on\s+([\w."]+)\s+using\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(sql);
+	if (altered) {
+		const { schema, name: table } = name(altered[2]!);
+		const found = securityOf(database, `${schema}.${table}`).policies.find(
+			(p) => p.name === altered[1]
+		);
+		if (found) found.using = altered[3]!.trim();
+		return;
+	}
+	const policy =
+		/^\s*create policy\s+"([^"]+)"\s+on\s+([\w."]+)\s+for\s+(\w+)\s+to\s+([\w, ]+?)\s+(using\s*\(([\s\S]*?)\))?\s*(with check\s*\(([\s\S]*)\))?\s*;?\s*$/i.exec(
+			sql
+		);
+	if (policy) {
+		const { schema, name: table } = name(policy[2]!);
+		securityOf(database, `${schema}.${table}`).policies.push({
+			name: policy[1]!,
+			command: policy[3]!.toLowerCase() as Policy['command'],
+			permissive: true,
+			roles: policy[4]!.split(',').map((r) => r.trim()),
+			using: policy[6]?.trim() ?? null,
+			check: policy[8]?.trim() ?? null
+		});
+	}
+}
+
+function databaseOf(ctx: Ctx, projectId: string, environmentId: string): MockDatabase {
+	const env = ctx.db.environments.find((e) => e.id === environmentId && e.project_id === projectId);
+	if (!env) return fail(404, 'not_found');
+	const database = ctx.db.databases.find(
+		(d) => d.environment_id === env.id && d.status !== 'deleting'
+	);
+	if (!database) return fail(404, 'not_found');
+	return database;
+}
+
+/** Tests can say the server is too old: sessionStorage['oxarium-mock-data-api-old'] = '1'. */
+const tooOld = () =>
+	typeof sessionStorage !== 'undefined' &&
+	sessionStorage.getItem('oxarium-mock-data-api-old') === '1';
+
+export const dataApiRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/projects/:project/data-api',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			return json(200, view(ctx.db, project.id));
+		}
+	],
+	[
+		'PATCH',
+		'/v1/projects/:project/data-api',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			// No API token or agent switches it: a person in the console does.
+			if (ctx.principal?.kind !== 'account') fail(403, 'forbidden');
+			const api = dataApiOf(ctx.db, project.id);
+			const body = ctx.body;
+			if (body.enabled === true && !api.enabled) {
+				if (tooOld()) fail(409, 'data_api_not_ready');
+				const account = (ctx.principal as { account: { id: string; name: string | null } }).account;
+				api.enabled = true;
+				api.enabled_at = new Date().toISOString();
+				api.enabled_by = { type: 'account', id: account.id, name: account.name ?? '' };
+			} else if (body.enabled === false) {
+				api.enabled = false;
+				api.enabled_at = null;
+				api.enabled_by = null;
+			}
+			if (Array.isArray(body.schemas)) {
+				const refused = [
+					'auth',
+					'auth_private',
+					'billing',
+					'ledger',
+					'extensions',
+					'information_schema',
+					'_platform'
+				];
+				const schemas = (body.schemas as unknown[]).map(String);
+				if (schemas.length === 0 || schemas.some((s) => refused.includes(s) || s.startsWith('pg_')))
+					fail(422, 'validation_failed', [{ field: 'schemas', code: 'invalid_format' }]);
+				api.schemas = schemas;
+			}
+			if (typeof body.auto_rls === 'boolean') api.auto_rls = body.auto_rls;
+			if (typeof body.anon_exact_count === 'boolean') api.anon_exact_count = body.anon_exact_count;
+			if (typeof body.max_rows === 'number') {
+				if (!Number.isInteger(body.max_rows) || body.max_rows < 1 || body.max_rows > 100_000)
+					fail(422, 'validation_failed', [{ field: 'max_rows', code: 'invalid_format' }]);
+				api.max_rows = body.max_rows;
+			}
+			return json(200, view(ctx.db, project.id));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/data-api/objects',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			const database = databaseOf(
+				ctx,
+				project.id,
+				ctx.url.searchParams.get('environment_id') ?? ''
+			);
+			return json(200, {
+				data: objectsOf(database, dataApiOf(ctx.db, project.id).schemas),
+				truncated: false
+			});
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/data-api/advice',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			const database = databaseOf(
+				ctx,
+				project.id,
+				ctx.url.searchParams.get('environment_id') ?? ''
+			);
+			return json(200, {
+				data: adviceOf(database, objectsOf(database, dataApiOf(ctx.db, project.id).schemas))
+			});
+		}
+	]
+];
