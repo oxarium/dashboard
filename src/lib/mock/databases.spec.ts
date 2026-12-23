@@ -1,5 +1,5 @@
 import type { Database, DatabaseMetrics } from '#lib/api/types.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { demoDb, uuid, type MockDatabase, type MockDb } from './db';
 import {
 	TIMING,
@@ -752,6 +752,12 @@ describe('mock databases: API', () => {
 	});
 
 	it('serves metrics aligned with their times, with limits, states and annotations', async () => {
+		// A fixed clock: the demo's sleeps and wakes follow the time of day.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
 		const db = demoDb();
 		const storefront = byRef(db, STOREFRONT);
 		expect((await call(db, 'GET', `/v1/databases/${storefront.id}/metrics?range=2h`)).status).toBe(
