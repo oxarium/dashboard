@@ -2652,6 +2652,8 @@
 	"today_changed_none": "Nothing has changed yet.",
 	"today_database_failed": "The database has failed",
 	"today_deploy_failed": "Deploy #{number} failed",
+	"today_github_connected": "{repository} is connected: push to {branch} to deploy.",
+	"today_github_line": "Deploy every push from GitHub.",
 	"today_needs": "Needs you",
 	"today_needs_none": "Nothing needs you.",
 	"today_services_failed": "Failed services: {count}",

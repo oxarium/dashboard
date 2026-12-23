@@ -27,6 +27,7 @@
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
 	import type { Deployment } from '#lib/features/compute/api.js';
+	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
@@ -46,6 +47,7 @@
 	import Timeline from '#lib/features/today/Timeline.svelte';
 	import Traffic from '#lib/features/today/Traffic.svelte';
 	import { dateTime, formatNumber } from '#lib/i18n/format.js';
+	import { patient } from '#lib/patient.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -184,6 +186,19 @@
 	});
 	// Nothing deployed yet: the first deploy fills the wide column instead of a line in the rail.
 	const firstDeploy = $derived(Boolean(start) && summary.data?.compute?.services === 0);
+
+	// The other way to begin: pushes from GitHub, with the deployments tab's own dialog.
+	const github = $derived(shell.has('github') && shell.has('deploys'));
+	const repository = createQuery(() => ({
+		...repositoryQuery(project.id),
+		enabled: firstDeploy && github
+	}));
+	let linking = $state(false);
+	let linkWanted = $state(false);
+	const loadLinkDialog = patient(
+		() => import('#lib/features/compute/LinkRepositoryDialog.svelte'),
+		true
+	);
 
 	// Approving answers at once and can be taken back for a few seconds: the request leaves when
 	// the time is up (or when the page is left), so "Undo" never has to undo anything on the server.
@@ -435,7 +450,50 @@
 			title={m.compute_empty({ env: env.name })}
 			code="oxa deploy --env {env.name}"
 			codeLabel={m.compute_empty_command()}
-		/>
+		>
+			{#snippet rows()}
+				{#if github && repository.isSuccess}
+					<div
+						class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5 pr-3 pl-5 sm:pl-6"
+						data-testid="first-deploy-github"
+					>
+						{#if repository.data}
+							<p class="min-w-0 flex-1 text-sm text-gray-11">
+								{m.today_github_connected({
+									repository: repository.data.repository,
+									branch: repository.data.production_branch
+								})}
+							</p>
+						{:else}
+							<p class="min-w-0 flex-1 text-sm text-gray-11">{m.today_github_line()}</p>
+							{#if shell.can('admin')}
+								<Button
+									variant="outline"
+									size="sm"
+									onpointerenter={loadLinkDialog}
+									onclick={() => {
+										linkWanted = true;
+										linking = true;
+									}}
+								>
+									{m.deploys_repository_connect()}
+								</Button>
+							{/if}
+						{/if}
+					</div>
+				{/if}
+			{/snippet}
+		</EmptyGuide>
+		{#if linkWanted}
+			{#await loadLinkDialog() then { default: LinkRepositoryDialog }}
+				<LinkRepositoryDialog
+					bind:open={linking}
+					projectId={project.id}
+					workspaceId={ws.id}
+					current={null}
+				/>
+			{/await}
+		{/if}
 	{/if}
 {/snippet}
 

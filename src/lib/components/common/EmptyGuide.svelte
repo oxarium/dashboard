@@ -21,7 +21,8 @@
 		steps = [],
 		code,
 		codeLabel,
-		action
+		action,
+		rows
 	}: {
 		icon: NavIconName;
 		title: string;
@@ -30,6 +31,8 @@
 		code?: string;
 		codeLabel?: string;
 		action?: Snippet;
+		/** More ways to begin, each a row under the line to copy. */
+		rows?: Snippet;
 	} = $props();
 	const headingId = $props.id();
 </script>
@@ -78,4 +81,5 @@
 			/>
 		</div>
 	{/if}
+	{@render rows?.()}
 </section>

@@ -2652,6 +2652,8 @@
 	"today_changed_none": "Belum ada perubahan.",
 	"today_database_failed": "Database gagal",
 	"today_deploy_failed": "Deploy #{number} gagal",
+	"today_github_connected": "{repository} terhubung: push ke {branch} untuk deploy.",
+	"today_github_line": "Deploy setiap push dari GitHub.",
 	"today_needs": "Perlu Anda",
 	"today_needs_none": "Tidak ada yang perlu Anda.",
 	"today_services_failed": "Layanan gagal: {count}",
