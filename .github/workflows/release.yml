@@ -83,8 +83,9 @@ jobs:
             --format=gnu -cf - . | gzip -9n > "dist/$name"
           (cd dist && sha256sum "$name" > SHA256SUMS)
           # The archive must unpack with index.html at its top and no path outside it.
-          tar -tzf "dist/$name" | grep -qx './index.html'
-          if tar -tzf "dist/$name" | grep -E '(^/|(^|/)\.\.(/|$))'; then
+          tar -tzf "dist/$name" > "$RUNNER_TEMP/entries"
+          grep -qx './index.html' "$RUNNER_TEMP/entries"
+          if grep -E '(^/|(^|/)\.\.(/|$))' "$RUNNER_TEMP/entries"; then
             echo "the archive has a path outside its top" >&2
             exit 1
           fi
