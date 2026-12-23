@@ -115,7 +115,7 @@
 					</span>
 					{#if admin}
 						<Button
-							variant="ghost"
+							variant="outline"
 							size="sm"
 							aria-label={m.access_revoke_named({ name: item.entitlement })}
 							onclick={() => start(item)}

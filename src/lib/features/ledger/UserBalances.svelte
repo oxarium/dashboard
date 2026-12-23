@@ -59,7 +59,7 @@
 						</span>
 						{#if admin}
 							<Button
-								variant="ghost"
+								variant="outline"
 								size="sm"
 								disabled={!balances.isSuccess}
 								aria-label="{m.ledger_adjust()} {ledger.name}"
