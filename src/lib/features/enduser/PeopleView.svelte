@@ -10,7 +10,7 @@
 	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { formatNumber } from '#lib/i18n/format.js';
+	import { countLabel, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -40,18 +40,17 @@
 	// Two names, then how many more: the row stays one line.
 	const SHOWN = 2;
 	const projectNames = (person: Person) => {
-		const names = person.projects.map((project) => project.name);
-		const more = names.length - SHOWN;
-		return more > 0
-			? `${names.slice(0, SHOWN).join(', ')} +${formatNumber(more)}`
-			: names.join(', ');
+		// The last used first; the server may send only some, `projects` counts them all.
+		const names = person.used_projects.slice(0, SHOWN).map((project) => project.name);
+		const more = person.projects - names.length;
+		return more > 0 ? `${names.join(', ')} +${formatNumber(more)}` : names.join(', ');
 	};
 	const display = (person: Person) => person.name ?? person.email;
 </script>
 
 <Card
 	title={m.enduser_tab_users()}
-	count={total !== undefined && total > 0 ? formatNumber(total) : undefined}
+	count={total !== undefined && total > 0 ? countLabel(total) : undefined}
 	flush
 	class="min-w-0"
 >
