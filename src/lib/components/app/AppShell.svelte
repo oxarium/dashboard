@@ -204,7 +204,7 @@
 			id="main"
 			bind:this={main}
 			tabindex="-1"
-			class="isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto outline-none"
+			class="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto outline-none"
 		>
 			<div bind:this={content} class="page">
 				{@render children()}
