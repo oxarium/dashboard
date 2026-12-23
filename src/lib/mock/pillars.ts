@@ -25,14 +25,20 @@ import type {
 	AttributeRules,
 	AttributeValue,
 	AuthBranding,
-	EndUser,
-	EndUserDetail,
 	ProjectAuth,
 	SignInMethod,
 	SenderDns,
 	SenderDnsCheck,
 	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
+import type {
+	Account,
+	AccountDetail,
+	AccountEvent,
+	EndUserBan,
+	WayIn
+} from '#lib/features/enduser/accounts.js';
+import type { Person, PersonDetail } from '#lib/features/enduser/people.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
 import {
 	empty,
@@ -57,8 +63,28 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
-/** An account with the dashboard's draft fields (features/enduser/accounts.ts). */
-export type MockUser = EndUser & { banned_until?: string | null };
+/**
+ * An account as the mock stores it. The project's ban is `status` + `banned_*`; the workspace's
+ * ban of the person is in `MockWorkspaceAuth.person_bans`. Views: `accountView`, `personView`.
+ */
+export type MockUser = {
+	id: string;
+	/** Anonymous accounts keep a made-up one, never shown. */
+	email: string;
+	email_verified: boolean;
+	name: string | null;
+	picture_url: string | null;
+	status: 'active' | 'banned';
+	banned_reason: string | null;
+	banned_until?: string | null;
+	banned_at?: string | null;
+	anonymous?: boolean;
+	methods: string[];
+	projects: number;
+	joined_at: string;
+	created_at: string;
+	last_seen_at: string | null;
+};
 
 export type MockPillars = {
 	/** What the project adds to the workspace's sign-in. */
@@ -119,6 +145,10 @@ export type MockWorkspaceAuth = {
 	attributes: Attribute[];
 	/** How often each sender's DNS records were looked up (the mock finds more the second time). */
 	sender_dns_looks?: Record<string, number>;
+	/** The workspace's bans of people, by person id. */
+	person_bans?: Record<string, { reason: string; until: string | null; at: string }>;
+	/** People signed out of the workspace's sign-in pages. */
+	person_signed_out?: string[];
 };
 
 export const PILLAR_FEATURES = ['auth', 'billing', 'analytics'] as const;
@@ -231,6 +261,12 @@ function people(rand: () => number, count: number): MockUser[] {
 			user.banned_reason = 'Spam';
 			user.banned_until = new Date(Date.now() + 7 * DAY).toISOString();
 		}
+		if (user && i % 23 === 11) {
+			user.anonymous = true;
+			user.email_verified = false;
+			user.name = null;
+			user.methods = [];
+		}
 	}
 	return users.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
@@ -248,6 +284,11 @@ function shareAddresses(from: MockUser[] | undefined, to: MockUser[], count: num
 		target.email = source.email;
 		target.name = source.name;
 		target.email_verified = true;
+		// An address makes it an account like the others.
+		if (target.anonymous) {
+			delete target.anonymous;
+			target.methods = ['email_code'];
+		}
 	}
 }
 
@@ -550,7 +591,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
 const AUTH_DOMAIN = 'auth.oxarium.app';
 
-function userCounts(users: EndUser[]): ProjectAuth['users'] {
+function userCounts(users: MockUser[]): ProjectAuth['users'] {
 	const since = Date.now() - 7 * DAY;
 	return {
 		total: users.length,
@@ -910,7 +951,7 @@ function valuesOf(
 	db: MockDb,
 	project: MockProject,
 	state: MockPillars,
-	user: EndUser
+	user: MockUser
 ): Record<string, AttributeValue> {
 	const stored = state.values?.[user.id] ?? {};
 	return Object.fromEntries(
@@ -918,134 +959,19 @@ function valuesOf(
 	);
 }
 
-function userDetail(
-	db: MockDb,
-	project: MockProject,
-	state: MockPillars,
-	user: MockUser
-): EndUserDetail & Record<string, unknown> {
-	// One identity for the workspace (AU-04): this project, then as many others as `projects` says.
-	const others = db.projects
-		.filter((p) => p.workspace_id === project.workspace_id && p.id !== project.id)
-		.slice(0, Math.max(0, user.projects - 1));
-	const joined = Date.parse(user.joined_at ?? user.created_at);
-	const recent = user.last_seen_at && Date.now() - Date.parse(user.last_seen_at) < 14 * DAY;
-	return {
-		...user,
-		projects: 1 + others.length,
-		used_projects: [
-			{
-				id: project.id,
-				name: project.name,
-				joined_at: user.joined_at ?? user.created_at,
-				last_seen_at: user.last_seen_at
-			},
-			...others.map((p, i) => ({
-				id: p.id,
-				name: p.name,
-				// Later than this project, never in the future.
-				joined_at: new Date(joined + (Date.now() - joined) * (0.2 + 0.3 * i)).toISOString(),
-				last_seen_at: i === 0 && user.last_seen_at ? iso(26 * HOUR) : null
-			}))
-		],
-		attributes: valuesOf(db, project, state, user),
-		...accountDrafts(state, user, recent),
-		person: personOfAccount(db, project, user)
-	};
-}
+/** A ban that has not ended. */
+const activeBan = <T extends { until: string | null }>(ban: T | null | undefined): T | null =>
+	ban && (ban.until === null || Date.parse(ban.until) > Date.now()) ? ban : null;
 
-const BROWSERS = [
-	['Chrome', 'macOS'],
-	['Safari', 'iOS'],
-	['Firefox', 'Windows']
-] as const;
-
-/**
- * The account page's draft fields (features/enduser/accounts.ts): ways in with who set them,
- * sessions one by one, what happened, the person it belongs to, metadata. Drawn from the account
- * itself, so the same account always reads the same.
- */
-function accountDrafts(state: MockPillars, user: MockUser, recent: boolean | null | '') {
-	const index = state.users.findIndex((u) => u.id === user.id);
-	const created = Date.parse(user.created_at);
-	const between = (share: number) =>
-		new Date(created + (Date.now() - created) * share).toISOString();
-	// Nobody vouched for the password, and the address's owner later proved it with Google.
-	const passwordEnded =
-		user.methods.includes('google') && user.email_verified && (index === 0 || index % 5 === 2);
-	const ways: {
-		kind: string;
-		detail: string | null;
-		set_by: string;
-		created_at: string;
-		last_used_at: string | null;
-	}[] = user.methods.map((kind) => ({
-		kind,
-		detail: kind === 'google' ? user.email : null,
-		set_by: 'person',
-		created_at: user.created_at,
-		last_used_at: user.last_seen_at
-	}));
-	if (index % 7 === 3)
-		ways.push({
-			kind: 'passkey',
-			detail: 'MacBook Pro',
-			set_by: 'person',
-			created_at: between(0.6),
-			last_used_at: user.last_seen_at
-		});
-	const ended = state.ended_sessions?.[user.id] ?? [];
-	const open =
-		user.status === 'banned' || !recent || state.signed_out?.includes(user.id)
-			? 0
-			: 1 + (user.email.length % 2);
-	const sessions = BROWSERS.slice(0, open)
-		.map(([browser, os], k) => ({
-			id: `${user.id}-s${k}`,
-			browser,
-			os,
-			created_at: between(0.7 + 0.1 * k),
-			last_active_at: user.last_seen_at ?? between(0.9)
-		}))
-		.filter((session) => !ended.includes(session.id));
-	const name = user.name ?? user.email;
-	const events = [
-		...(user.status === 'banned' ? [{ id: 'e-ban', kind: 'banned', at: between(0.95) }] : []),
-		...(passwordEnded
-			? [
-					{ id: 'e-pw', kind: 'password_ended', at: between(0.5), via: 'google' },
-					{ id: 'e-own', kind: 'owned', at: between(0.5), name }
-				]
-			: user.email_verified
-				? [{ id: 'e-own', kind: 'owned', at: between(0.01), name }]
-				: []),
-		...ways
-			.filter((way) => way.created_at !== user.created_at)
-			.map((way) => ({
-				id: `e-${way.kind}`,
-				kind: 'way_added',
-				at: way.created_at,
-				way: way.kind
-			})),
-		...(user.email_verified
-			? [{ id: 'e-confirm', kind: 'address_confirmed', at: between(0.005) }]
-			: [])
-	].sort((a, b) => b.at.localeCompare(a.at));
-	return {
-		sessions: sessions.length,
-		session_list: sessions,
-		ways_in: ways,
-		events,
-		user_metadata: user.name ? { full_name: user.name } : {},
-		app_metadata: { provider: user.methods[0] ?? 'email', providers: user.methods }
-	};
-}
-
-/** The person an account belongs to: the one of its confirmed address. */
-function personOfAccount(db: MockDb, project: MockProject, user: MockUser) {
-	if (!user.email_verified) return null;
-	const person = peopleOf(db, project.workspace_id).find((p) => p.email === user.email);
-	return person ? { id: person.id, name: person.name, email: person.email } : null;
+/** The project's own ban of an account. */
+function projectBanOf(user: MockUser): EndUserBan | null {
+	if (user.status !== 'banned') return null;
+	return activeBan({
+		reason: user.banned_reason,
+		until: user.banned_until ?? null,
+		everywhere: false,
+		at: user.banned_at ?? user.last_seen_at ?? user.created_at
+	});
 }
 
 type MockPerson = {
@@ -1057,12 +983,12 @@ type MockPerson = {
 	accounts: { project: MockProject; user: MockUser }[];
 };
 
-/** The workspace's people (draft): one per confirmed address, with its accounts, newest first. */
+/** The workspace's people: one per confirmed address, with its accounts, newest first. */
 function peopleOf(db: MockDb, workspaceId: string): MockPerson[] {
 	const byEmail = new Map<string, MockPerson>();
 	for (const project of workspaceProjects(db, workspaceId)) {
 		for (const user of db.pillars?.[project.id]?.users ?? []) {
-			if (!user.email_verified) continue;
+			if (!user.email_verified || user.anonymous) continue;
 			const person = byEmail.get(user.email);
 			if (!person) {
 				byEmail.set(user.email, {
@@ -1085,51 +1011,265 @@ function peopleOf(db: MockDb, workspaceId: string): MockPerson[] {
 	return [...byEmail.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-const personView = (person: MockPerson) => ({
-	id: person.id,
-	name: person.name,
-	email: person.email,
-	created_at: person.created_at,
-	last_seen_at: person.last_seen_at,
-	projects: person.accounts.map(({ project }) => ({ id: project.id, name: project.name }))
-});
+const personOfAccount = (db: MockDb, project: MockProject, user: MockUser) =>
+	user.email_verified && !user.anonymous
+		? (peopleOf(db, project.workspace_id).find((p) => p.email === user.email) ?? null)
+		: null;
+
+/** The workspace's ban of a person: every project, and the ones they join later. */
+function personBanOf(
+	db: MockDb,
+	workspaceId: string,
+	person: MockPerson | null
+): EndUserBan | null {
+	const ban = person ? workspaceAuthOf(db, workspaceId).person_bans?.[person.id] : undefined;
+	return activeBan(ban ? { ...ban, everywhere: true } : null);
+}
+
+/** An account as the project's list gives it. The person's ban shows first: it is the wider one. */
+function accountView(db: MockDb, project: MockProject, user: MockUser): Account {
+	const ban =
+		personBanOf(db, project.workspace_id, personOfAccount(db, project, user)) ?? projectBanOf(user);
+	return {
+		id: user.id,
+		email: user.anonymous ? null : user.email,
+		email_confirmed_at: user.email_verified ? (user.joined_at ?? user.created_at) : null,
+		phone: null,
+		name: user.name,
+		picture_url: user.picture_url,
+		status: ban
+			? 'banned'
+			: user.anonymous
+				? 'anonymous'
+				: user.email_verified
+					? 'active'
+					: 'unconfirmed',
+		ban,
+		methods: user.methods,
+		joined_at: user.joined_at ?? user.created_at,
+		last_seen_at: user.last_seen_at
+	};
+}
+
+const BROWSERS = [
+	['Chrome', 'macOS'],
+	['Safari', 'iOS'],
+	['Firefox', 'Windows']
+] as const;
+
+/**
+ * One account in full: ways in with who set them, open sessions, what happened, metadata and its
+ * person. Drawn from the account itself, so the same account always reads the same.
+ */
+function accountDetailView(
+	db: MockDb,
+	project: MockProject,
+	state: MockPillars,
+	user: MockUser
+): AccountDetail {
+	const index = state.users.findIndex((u) => u.id === user.id);
+	const created = Date.parse(user.created_at);
+	const between = (share: number) =>
+		new Date(created + (Date.now() - created) * share).toISOString();
+	const recent = Boolean(
+		user.last_seen_at && Date.now() - Date.parse(user.last_seen_at) < 14 * DAY
+	);
+	// Nobody vouched for the password, and the address's owner later proved it with Google.
+	const passwordEnded =
+		user.methods.includes('google') && user.email_verified && (index === 0 || index % 5 === 2);
+	const ways = user.methods.map((kind): WayIn => ({
+		id: `${user.id}-${kind}`,
+		kind,
+		detail: kind === 'google' ? user.email : null,
+		set_by: kind === 'email_code' ? null : 'user',
+		created_at: user.created_at,
+		last_used_at: user.last_seen_at
+	}));
+	if (index % 7 === 3)
+		ways.push({
+			id: `${user.id}-passkey`,
+			kind: 'passkey',
+			detail: 'MacBook Pro',
+			set_by: 'user',
+			created_at: between(0.6),
+			last_used_at: user.last_seen_at
+		});
+	const ended = state.ended_sessions?.[user.id] ?? [];
+	const open =
+		user.status === 'banned' || !recent || state.signed_out?.includes(user.id)
+			? 0
+			: 1 + (user.email.length % 2);
+	const sessions = BROWSERS.slice(0, open)
+		.map(([browser, os], k) => ({
+			id: `${user.id}-s${k}`,
+			browser,
+			os,
+			created_at: between(0.7 + 0.1 * k),
+			last_active_at: user.last_seen_at ?? between(0.9)
+		}))
+		.filter((session) => !ended.includes(session.id));
+	const person = personOfAccount(db, project, user);
+	const events: AccountEvent[] = [
+		...(user.status === 'banned'
+			? [
+					{
+						id: 'e-ban',
+						kind: 'banned' as const,
+						at: user.banned_at ?? between(0.95),
+						by: 'admin' as const
+					}
+				]
+			: []),
+		...(passwordEnded
+			? [{ id: 'e-pw', kind: 'password_ended' as const, at: between(0.5), way: 'google' }]
+			: []),
+		...(person
+			? [{ id: 'e-join', kind: 'joined' as const, at: between(passwordEnded ? 0.49 : 0.01) }]
+			: []),
+		...ways
+			.filter((way) => way.created_at !== user.created_at)
+			.map((way) => ({
+				id: `e-${way.kind}`,
+				kind: 'way_added' as const,
+				at: way.created_at ?? user.created_at,
+				by: 'user' as const,
+				way: way.kind
+			})),
+		...(user.email_verified
+			? [
+					{
+						id: 'e-confirm',
+						kind: 'address_confirmed' as const,
+						at: between(0.005),
+						by: 'user' as const
+					}
+				]
+			: [])
+	].sort((a, b) => b.at.localeCompare(a.at));
+	return {
+		...accountView(db, project, user),
+		ways_in: ways,
+		sessions,
+		events,
+		attributes: valuesOf(db, project, state, user),
+		user_metadata: user.name ? { full_name: user.name } : {},
+		app_metadata: { provider: user.methods[0] ?? 'anonymous', providers: user.methods },
+		person: person ? { id: person.id, accounts: person.accounts.length } : null
+	};
+}
+
+function personView(db: MockDb, workspaceId: string, person: MockPerson): Person {
+	const ban = personBanOf(db, workspaceId, person);
+	const used = [...person.accounts].sort((a, b) =>
+		(b.user.last_seen_at ?? '').localeCompare(a.user.last_seen_at ?? '')
+	);
+	return {
+		id: person.id,
+		email: person.email,
+		email_verified: true,
+		name: person.name,
+		picture_url: null,
+		status: ban ? 'banned' : 'active',
+		ban,
+		methods: [...new Set(person.accounts.flatMap(({ user }) => user.methods))],
+		projects: person.accounts.length,
+		used_projects: used.map(({ project }) => ({ id: project.id, name: project.name })),
+		created_at: person.created_at,
+		last_seen_at: person.last_seen_at
+	};
+}
+
+/** The shared attributes of a person: the workspace's definitions, stored once for all accounts. */
+function sharedValuesOf(db: MockDb, workspaceId: string, person: MockPerson) {
+	const first = person.accounts[0];
+	const stored = first ? (pillarsOf(db, first.project).values?.[first.user.id] ?? {}) : {};
+	return Object.fromEntries(
+		workspaceAuthOf(db, workspaceId).attributes.map((a) => [a.name, stored[a.name] ?? a.default])
+	);
+}
+
+function personDetailView(db: MockDb, workspaceId: string, person: MockPerson): PersonDetail {
+	const view = personView(db, workspaceId, person);
+	const auth = workspaceAuthOf(db, workspaceId);
+	const recent = Boolean(
+		person.last_seen_at && Date.now() - Date.parse(person.last_seen_at) < 14 * DAY
+	);
+	const signedOut = auth.person_signed_out?.includes(person.id) || view.status === 'banned';
+	return {
+		...view,
+		accounts: [...person.accounts]
+			.sort((a, b) => (b.user.last_seen_at ?? '').localeCompare(a.user.last_seen_at ?? ''))
+			.map(({ project, user }) => ({
+				...accountView(db, project, user),
+				project: { id: project.id, name: project.name }
+			})),
+		ways_in: view.methods.map((kind): WayIn => ({
+			id: `${person.id}-${kind}`,
+			kind,
+			detail: kind === 'google' ? person.email : null,
+			set_by: kind === 'email_code' ? null : 'user',
+			created_at: person.created_at,
+			last_used_at: person.last_seen_at
+		})),
+		sessions:
+			recent && !signedOut
+				? [
+						{
+							id: `${person.id}-sso`,
+							browser: 'Chrome',
+							os: 'macOS',
+							created_at: person.created_at,
+							last_active_at: person.last_seen_at ?? person.created_at
+						}
+					]
+				: [],
+		attributes: sharedValuesOf(db, workspaceId, person)
+	};
+}
 
 function workspacePerson(ctx: Ctx, min: 'developer' | 'admin') {
 	const ws = workspaceById(ctx, ctx.params.workspace ?? '');
 	requireRole(ctx, ws.id, min);
 	authOn(ctx, ws.id);
-	const person = peopleOf(ctx.db, ws.id).find((p) => p.id === ctx.params.person);
+	const person = peopleOf(ctx.db, ws.id).find((p) => p.id === ctx.params.user);
 	if (!person) return fail(404, 'not_found');
 	return { ws, person };
 }
 
-/** An account of the project in the path, for its admin (draft: auth parity, the place decides). */
-function projectAccount(ctx: Ctx) {
-	const { project, state } = projectState(ctx, 'admin');
+/** An account of the project in the path: what a project's page does stays in that project. */
+function projectAccount(ctx: Ctx, min: 'developer' | 'admin' = 'admin') {
+	const { project, state } = projectState(ctx, min);
 	authOn(ctx, project.workspace_id);
 	const user = state.users.find((u) => u.id === ctx.params.user);
 	if (!user) return fail(404, 'not_found');
 	return { project, state, user };
 }
 
-/**
- * A person is addressed under their workspace. The mock keeps people per project, so it looks
- * in the project asked about first, then in the workspace's others.
- */
-function workspaceUser(ctx: Ctx, min: 'developer' | 'admin') {
-	const ws = workspaceById(ctx, ctx.params.workspace ?? '');
-	requireRole(ctx, ws.id, min);
-	const asked = ctx.url.searchParams.get('project_id');
-	const projects = workspaceProjects(ctx.db, ws.id).sort(
-		(a, b) => Number(b.id === asked) - Number(a.id === asked)
-	);
-	for (const project of projects) {
-		const state = pillarsOf(ctx.db, project);
-		const user = state.users.find((u) => u.id === ctx.params.user);
-		if (user) return { ws, project, state, user };
-	}
-	return fail(404, 'not_found');
+/** A ban as sent: a reason, and an end in the future or none. */
+function banBody(ctx: Ctx): { reason: string; until: string | null } {
+	const reason = str(ctx.body, 'reason').trim();
+	const until = (ctx.body as { until?: unknown }).until ?? null;
+	validate([
+		['reason', reason.length > 0, 'required'],
+		['reason', reason.length <= 200, 'too_long'],
+		[
+			'until',
+			until === null || (typeof until === 'string' && Date.parse(until) > Date.now()),
+			'invalid_format'
+		]
+	]);
+	return { reason, until: until as string | null };
 }
+
+const matches = (search: string, email: string | null, name: string | null) =>
+	!search ||
+	(email ?? '').startsWith(search) ||
+	(name ?? '').toLowerCase().startsWith(search) ||
+	(name ?? '').toLowerCase().includes(` ${search}`);
+
+/** `total` on the first page only, counted up to 10 001 ("more than 10 000"). */
+const firstPageTotal = (ctx: Ctx, count: number) =>
+	ctx.url.searchParams.get('cursor') ? {} : { total: Math.min(count, 10_001) };
 
 /** Sign-in must be on for the workspace before a project can list or change people. */
 function authOn(ctx: Ctx, workspaceId: string): void {
@@ -1458,8 +1598,6 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			authOn(ctx, project.workspace_id);
 			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
 			const status = ctx.url.searchParams.get('status');
-			// Draft: one account state (features/enduser/accounts.ts).
-			const wantedState = ctx.url.searchParams.get('state');
 			const name = ctx.url.searchParams.get('attribute');
 			const wanted = ctx.url.searchParams.get('value');
 			const filter = name
@@ -1467,57 +1605,54 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				: undefined;
 			if (name && !filter)
 				fail(422, 'validation_failed', [{ field: 'attribute', code: 'not_found' }]);
-			const list = state.users.filter(
-				(u) =>
-					(!status || u.status === status) &&
-					(!wantedState ||
-						(u.status !== 'banned' &&
-							(wantedState === 'confirmed') === u.email_verified &&
-							wantedState !== 'anonymous')) &&
-					(!search ||
-						u.email.startsWith(search) ||
-						(u.name ?? '').toLowerCase().startsWith(search) ||
-						(u.name ?? '').toLowerCase().includes(` ${search}`)) &&
-					(!filter ||
-						wanted === null ||
-						valueText(valuesOf(ctx.db, project, state, u)[filter.name]) === wanted)
-			);
-			// Draft: the count of every match, for the card and the pager.
-			return json(200, { ...paginate(ctx, list), total: list.length });
+			const list = state.users
+				.map((u) => ({ user: u, view: accountView(ctx.db, project, u) }))
+				.filter(
+					({ user, view }) =>
+						(!status || view.status === status) &&
+						matches(search, view.email, view.name) &&
+						(!filter ||
+							wanted === null ||
+							valueText(valuesOf(ctx.db, project, state, user)[filter.name]) === wanted)
+				)
+				.map(({ view }) => view);
+			return json(200, { ...paginate(ctx, list), ...firstPageTotal(ctx, list.length) });
 		}
 	],
-	// Draft: what a project's admin does to one of its accounts (features/enduser/accounts.ts).
+	[
+		'GET',
+		'/v1/projects/:project/users/:user',
+		(ctx) => {
+			const { project, state, user } = projectAccount(ctx, 'developer');
+			return json(200, accountDetailView(ctx.db, project, state, user));
+		}
+	],
 	[
 		'POST',
 		'/v1/projects/:project/users/:user/ban',
 		(ctx) => {
-			const { user } = projectAccount(ctx);
-			const reason = str(ctx.body, 'reason').trim();
-			const until = (ctx.body as { until?: unknown }).until ?? null;
-			validate([
-				['reason', reason.length > 0, 'required'],
-				['reason', reason.length <= 200, 'too_long'],
-				[
-					'until',
-					until === null || (typeof until === 'string' && Date.parse(until) > Date.now()),
-					'invalid_format'
-				]
-			]);
+			const { project, user } = projectAccount(ctx);
+			const ban = banBody(ctx);
 			user.status = 'banned';
-			user.banned_reason = reason;
-			user.banned_until = until as string | null;
-			return json(200, user);
+			user.banned_reason = ban.reason;
+			user.banned_until = ban.until;
+			user.banned_at = now();
+			return json(200, accountView(ctx.db, project, user));
 		}
 	],
 	[
 		'POST',
 		'/v1/projects/:project/users/:user/unban',
 		(ctx) => {
-			const { user } = projectAccount(ctx);
+			const { project, user } = projectAccount(ctx);
+			// The workspace's ban is the workspace's to lift.
+			if (!projectBanOf(user) && accountView(ctx.db, project, user).ban?.everywhere)
+				fail(409, 'conflict');
 			user.status = 'active';
 			user.banned_reason = null;
 			user.banned_until = null;
-			return json(200, user);
+			user.banned_at = null;
+			return json(200, accountView(ctx.db, project, user));
 		}
 	],
 	[
@@ -1531,8 +1666,8 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		}
 	],
 	[
-		'DELETE',
-		'/v1/projects/:project/users/:user/sessions',
+		'POST',
+		'/v1/projects/:project/users/:user/sessions/revoke',
 		(ctx) => {
 			const { state, user } = projectAccount(ctx);
 			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
@@ -1543,121 +1678,16 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		'POST',
 		'/v1/projects/:project/users/:user/password-link',
 		(ctx) => {
-			projectAccount(ctx);
+			const { user } = projectAccount(ctx);
+			if (user.anonymous) fail(409, 'conflict');
 			return empty();
-		}
-	],
-	[
-		'DELETE',
-		'/v1/projects/:project/users/:user',
-		(ctx) => {
-			const { state, user } = projectAccount(ctx);
-			if (str(ctx.body, 'confirm') !== user.email) fail(422, 'confirmation_mismatch');
-			state.users = state.users.filter((u) => u.id !== user.id);
-			if (state.values) delete state.values[user.id];
-			return empty();
-		}
-	],
-	// Draft: the workspace's people (features/enduser/people.ts).
-	[
-		'GET',
-		'/v1/workspaces/:workspace/people',
-		(ctx) => {
-			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
-			requireRole(ctx, ws.id, 'developer');
-			authOn(ctx, ws.id);
-			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
-			const list = peopleOf(ctx.db, ws.id)
-				.filter(
-					(p) =>
-						!search ||
-						p.email.startsWith(search) ||
-						(p.name ?? '').toLowerCase().startsWith(search) ||
-						(p.name ?? '').toLowerCase().includes(` ${search}`)
-				)
-				.map(personView);
-			return json(200, { ...paginate(ctx, list), total: list.length });
-		}
-	],
-	[
-		'GET',
-		'/v1/workspaces/:workspace/people/:person',
-		(ctx) => {
-			const { person } = workspacePerson(ctx, 'developer');
-			return json(200, {
-				...personView(person),
-				accounts: person.accounts.map(({ project, user }) => ({
-					...user,
-					project_id: project.id,
-					project_name: project.name
-				}))
-			});
-		}
-	],
-	[
-		'POST',
-		'/v1/workspaces/:workspace/people/:person/ban',
-		(ctx) => {
-			const { person } = workspacePerson(ctx, 'admin');
-			const reason = str(ctx.body, 'reason').trim();
-			const until = (ctx.body as { until?: unknown }).until ?? null;
-			validate([
-				['reason', reason.length > 0, 'required'],
-				['reason', reason.length <= 200, 'too_long'],
-				[
-					'until',
-					until === null || (typeof until === 'string' && Date.parse(until) > Date.now()),
-					'invalid_format'
-				]
-			]);
-			for (const { user } of person.accounts) {
-				user.status = 'banned';
-				user.banned_reason = reason;
-				user.banned_until = until as string | null;
-			}
-			return empty();
-		}
-	],
-	[
-		'POST',
-		'/v1/workspaces/:workspace/people/:person/unban',
-		(ctx) => {
-			const { person } = workspacePerson(ctx, 'admin');
-			for (const { user } of person.accounts) {
-				user.status = 'active';
-				user.banned_reason = null;
-				user.banned_until = null;
-			}
-			return empty();
-		}
-	],
-	[
-		'DELETE',
-		'/v1/workspaces/:workspace/people/:person',
-		(ctx) => {
-			const { person } = workspacePerson(ctx, 'admin');
-			if (str(ctx.body, 'confirm') !== person.email) fail(422, 'confirmation_mismatch');
-			for (const { project, user } of person.accounts) {
-				const state = pillarsOf(ctx.db, project);
-				state.users = state.users.filter((u) => u.id !== user.id);
-				if (state.values) delete state.values[user.id];
-			}
-			return empty();
-		}
-	],
-	[
-		'GET',
-		'/v1/workspaces/:workspace/users/:user',
-		(ctx) => {
-			const { project, state, user } = workspaceUser(ctx, 'developer');
-			return json(200, userDetail(ctx.db, project, state, user));
 		}
 	],
 	[
 		'PATCH',
-		'/v1/workspaces/:workspace/users/:user/attributes',
+		'/v1/projects/:project/users/:user/attributes',
 		(ctx) => {
-			const { project, state, user } = workspaceUser(ctx, 'developer');
+			const { project, state, user } = projectAccount(ctx, 'developer');
 			const known = attributesOf(ctx.db, project, state);
 			const changes = Object.entries(ctx.body) as [string, AttributeValue][];
 			validate(
@@ -1672,41 +1702,111 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				if (value === null) delete values[key];
 				else values[key] = value;
 			}
-			return json(200, userDetail(ctx.db, project, state, user));
+			return json(200, accountDetailView(ctx.db, project, state, user));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/users/:user/export',
+		(ctx) => {
+			const { project, state, user } = projectAccount(ctx);
+			const detail = accountDetailView(ctx.db, project, state, user);
+			return json(200, {
+				exported_at: now(),
+				project: { id: project.id, name: project.name },
+				account: detail
+			});
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/users/:user',
+		(ctx) => {
+			const { state, user } = projectAccount(ctx);
+			if (str(ctx.body, 'confirm') !== (user.anonymous ? user.id : user.email))
+				fail(422, 'confirmation_mismatch');
+			state.users = state.users.filter((u) => u.id !== user.id);
+			if (state.values) delete state.values[user.id];
+			return empty();
+		}
+	],
+	// The workspace's users are its people: one per confirmed address, over every project.
+	[
+		'GET',
+		'/v1/workspaces/:workspace/users',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'developer');
+			authOn(ctx, ws.id);
+			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
+			const status = ctx.url.searchParams.get('status');
+			const list = peopleOf(ctx.db, ws.id)
+				.map((p) => personView(ctx.db, ws.id, p))
+				.filter((p) => (!status || p.status === status) && matches(search, p.email, p.name));
+			return json(200, { ...paginate(ctx, list), ...firstPageTotal(ctx, list.length) });
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/users/:user',
+		(ctx) => {
+			const { ws, person } = workspacePerson(ctx, 'developer');
+			return json(200, personDetailView(ctx.db, ws.id, person));
+		}
+	],
+	[
+		'PATCH',
+		'/v1/workspaces/:workspace/users/:user/attributes',
+		(ctx) => {
+			const { ws, person } = workspacePerson(ctx, 'developer');
+			const known = workspaceAuthOf(ctx.db, ws.id).attributes;
+			const changes = Object.entries(ctx.body) as [string, AttributeValue][];
+			validate(
+				changes.map(([key, value]) => {
+					const target = known.find((a) => a.name === key);
+					return [key, Boolean(target) && !valueProblem(target!, value), 'invalid_format'];
+				})
+			);
+			// Shared: one value, read by every account of the person.
+			for (const { project, user } of person.accounts) {
+				const state = pillarsOf(ctx.db, project);
+				const values = ((state.values ??= {})[user.id] ??= {});
+				for (const [key, value] of changes) {
+					if (value === null) delete values[key];
+					else values[key] = value;
+				}
+			}
+			return json(200, personDetailView(ctx.db, ws.id, person));
 		}
 	],
 	[
 		'POST',
 		'/v1/workspaces/:workspace/users/:user/ban',
 		(ctx) => {
-			const { user } = workspaceUser(ctx, 'admin');
-			const reason = str(ctx.body, 'reason').trim();
-			validate([
-				['reason', reason.length > 0, 'required'],
-				['reason', reason.length <= 200, 'too_long']
-			]);
-			user.status = 'banned';
-			user.banned_reason = reason;
-			return json(200, user);
+			const { ws, person } = workspacePerson(ctx, 'admin');
+			const ban = banBody(ctx);
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			(auth.person_bans ??= {})[person.id] = { ...ban, at: now() };
+			return json(200, personView(ctx.db, ws.id, person));
 		}
 	],
 	[
 		'POST',
 		'/v1/workspaces/:workspace/users/:user/unban',
 		(ctx) => {
-			const { user } = workspaceUser(ctx, 'admin');
-			user.status = 'active';
-			user.banned_reason = null;
-			user.banned_until = null;
-			return json(200, user);
+			const { ws, person } = workspacePerson(ctx, 'admin');
+			// Lifts the workspace's ban only: a project's own stays.
+			delete workspaceAuthOf(ctx.db, ws.id).person_bans?.[person.id];
+			return json(200, personView(ctx.db, ws.id, person));
 		}
 	],
 	[
 		'POST',
 		'/v1/workspaces/:workspace/users/:user/sessions/revoke',
 		(ctx) => {
-			const { state, user } = workspaceUser(ctx, 'admin');
-			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
+			const { ws, person } = workspacePerson(ctx, 'admin');
+			const auth = workspaceAuthOf(ctx.db, ws.id);
+			auth.person_signed_out = [...new Set([...(auth.person_signed_out ?? []), person.id])];
 			return empty();
 		}
 	],
@@ -1714,13 +1814,15 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		'GET',
 		'/v1/workspaces/:workspace/users/:user/export',
 		(ctx) => {
-			const { project, state, user } = workspaceUser(ctx, 'admin');
-			const detail = userDetail(ctx.db, project, state, user);
+			const { ws, person } = workspacePerson(ctx, 'admin');
+			const detail = personDetailView(ctx.db, ws.id, person);
 			return json(200, {
 				exported_at: now(),
-				user: { ...user, attributes: detail.attributes },
-				projects: detail.used_projects,
-				consents: detail.used_projects.map((p) => ({ project_id: p.id, granted_at: p.joined_at }))
+				person: detail,
+				consents: detail.accounts.map((a) => ({
+					project_id: a.project.id,
+					granted_at: a.joined_at
+				}))
 			});
 		}
 	],
@@ -1728,10 +1830,14 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		'DELETE',
 		'/v1/workspaces/:workspace/users/:user',
 		(ctx) => {
-			const { state, user } = workspaceUser(ctx, 'admin');
-			if (str(ctx.body, 'confirm_email') !== user.email) fail(422, 'confirmation_mismatch');
-			state.users = state.users.filter((u) => u.id !== user.id);
-			if (state.values) delete state.values[user.id];
+			const { ws, person } = workspacePerson(ctx, 'admin');
+			if (str(ctx.body, 'confirm_email') !== person.email) fail(422, 'confirmation_mismatch');
+			for (const { project, user } of person.accounts) {
+				const state = pillarsOf(ctx.db, project);
+				state.users = state.users.filter((u) => u.id !== user.id);
+				if (state.values) delete state.values[user.id];
+			}
+			delete workspaceAuthOf(ctx.db, ws.id).person_bans?.[person.id];
 			return empty();
 		}
 	],
