@@ -260,7 +260,7 @@ test.describe('maintenance seen from Jakarta', () => {
 			.getByRole('region', { name: 'What changed' })
 			.getByRole('button', { name: /^Show all/ })
 			.click();
-		await expect(changes).toContainText('Statement timeout: 30 s → 60 s');
+		await expect(changes).toContainText('Query timeout: 30 s → 60 s');
 
 		await page.goto(`${project}/env/production/database/settings`);
 		await page.getByLabel('Day').selectOption({ label: 'Every day' });

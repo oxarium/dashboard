@@ -1111,7 +1111,7 @@
 	"db_seconds_unit": "detik",
 	"db_sleeping_note": "Tidur karena tidak dipakai. Koneksi berikutnya membangunkannya.",
 	"db_sort_by": "Urutkan menurut {column}",
-	"db_statement_timeout": "Batas waktu pernyataan",
+	"db_statement_timeout": "Batas waktu kueri",
 	"db_status_deleting": "Menghapus",
 	"db_status_failed": "Gagal",
 	"db_status_moving": "Memindahkan",

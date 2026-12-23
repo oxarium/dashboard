@@ -36,7 +36,7 @@ type Change = { from?: unknown; to?: unknown };
 const isChange = (value: unknown): value is Change =>
 	typeof value === 'object' && value !== null && ('from' in value || 'to' in value);
 
-/** "Statement timeout: 30 s → 60 s" for the settings people can read; others stay in the summary. */
+/** "Query timeout: 30 s → 60 s" for the settings people can read; others stay in the summary. */
 export function settingChanges(annotation: DatabaseAnnotation): string[] {
 	if (annotation.kind !== 'settings') return [];
 	const lines: string[] = [];

@@ -232,221 +232,245 @@
 	}
 </script>
 
-<div class="grid max-w-3xl gap-4">
-	<Card title={m.db_identity()}>
-		<div class="grid gap-3">
-			<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
-				<dt class="text-[13px] text-gray-11">{m.db_identity_ref()}</dt>
-				<dd class="flex min-w-0 items-center gap-1">
-					<code class="truncate font-mono text-[13px]">{db.ref}</code>
-					<CopyButton value={db.ref} variant="ghost" size="icon-sm" />
-				</dd>
-				<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
-				<dd>{tierLabel(db.tier)}</dd>
-			</dl>
-		</div>
-	</Card>
-	{#if !shell.cloud}
-		<MemoryCard />
-	{/if}
-	<Card title={m.db_statement_timeout()}>
-		<div class="grid gap-3">
-			<form class="flex flex-wrap items-end gap-3" onsubmit={saveTimeout} novalidate>
-				<Field
-					id="db-timeout-seconds"
-					label={m.db_seconds_unit()}
-					error={timeoutError}
-					class="w-40"
-				>
-					{#snippet children(props)}
-						<Input
-							{...props}
-							type="number"
-							inputmode="numeric"
-							min="1"
-							max="600"
-							step="1"
-							bind:value={seconds}
-							readonly={!settingsGate.allowed}
-							class="tabular-nums"
-						/>
-					{/snippet}
-				</Field>
-				<div class={timeoutError ? 'mb-6' : ''}>
-					<GatedButton gate={settingsGate} type="submit" disabled={saving}>
-						{saving ? m.state_saving() : m.action_save()}
-					</GatedButton>
-				</div>
-			</form>
-		</div>
-	</Card>
-
-	<Card title={m.db_window()}>
-		<div class="grid gap-3">
-			<PlannedMaintenance {db} />
-			<form class="grid gap-3" onsubmit={saveWindow} novalidate>
-				<p class="text-sm text-gray-11">{m.db_window_body()}</p>
-				<div class="flex flex-wrap items-end gap-3">
-					<div class="grid gap-1.5">
-						<Label for="db-window-day">{m.db_window_day()}</Label>
-						<select
-							id="db-window-day"
-							bind:value={day}
-							disabled={!settingsGate.allowed}
-							class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:opacity-60"
-						>
-							<option value="none">{m.db_window_none()}</option>
-							<option value="daily">{m.db_window_every_day()}</option>
-							{#each WEEKDAYS as weekday (weekday)}
-								<option value={weekday}>{weekdayName(weekday)}</option>
-							{/each}
-						</select>
+<!-- Wide: what configures the database on the left, its schedule and extensions on the right,
+     the destructive group across the bottom. Narrow: one column in the same order. -->
+<div class="@container">
+	<div class="grid gap-4">
+		<div class="grid items-start gap-4 @4xl:grid-cols-2">
+			<div class="grid gap-4" data-testid="db-settings-config">
+				<Card title={m.db_identity()}>
+					<div class="grid gap-3">
+						<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
+							<dt class="text-[13px] text-gray-11">{m.db_identity_ref()}</dt>
+							<dd class="flex min-w-0 items-center gap-1">
+								<code class="truncate font-mono text-[13px]">{db.ref}</code>
+								<CopyButton value={db.ref} variant="ghost" size="icon-sm" />
+							</dd>
+							<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
+							<dd>{tierLabel(db.tier)}</dd>
+						</dl>
 					</div>
-					<div class="grid gap-1.5">
-						<Label for="db-window-hour">{m.db_window_hour()}</Label>
-						<select
-							id="db-window-hour"
-							bind:value={hour}
-							disabled={!settingsGate.allowed || day === 'none'}
-							class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums disabled:opacity-60"
-						>
-							{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}
-								<option value={h}>{utcHour(h)}–{utcHour((h + 1) % 24)}</option>
-							{/each}
-						</select>
-					</div>
-					<GatedButton gate={settingsGate} type="submit" disabled={savingWindow}>
-						{savingWindow ? m.state_saving() : m.action_save()}
-					</GatedButton>
-				</div>
-				{#if windowHint}
-					<p class="text-xs text-gray-11" aria-live="polite">{windowHint}</p>
+				</Card>
+				{#if !shell.cloud}
+					<MemoryCard />
 				{/if}
-				{#if windowError}
-					<p class="text-sm text-danger-text" role="alert">{windowError}</p>
-				{/if}
-			</form>
-		</div>
-	</Card>
-
-	<Card title={m.db_extensions()}>
-		<div class="grid gap-3">
-			{#if extensions.isPending}
-				<RowsSkeleton rows={5} columns={2} />
-			{:else if extensions.isError}
-				<QueryError error={extensions.error} retry={() => extensions.refetch()} />
-			{:else}
-				<ul class="-my-2.5 divide-y divide-line" data-testid="db-extensions">
-					{#each EXTENSIONS as name (name)}
-						{@const state = stateOf(name, extensions.data)}
-						{@const on = state === 'on' || state === 'installing'}
-						{@const error = extensionErrors[name]}
-						<li class="grid gap-1 py-2.5">
-							<div class="flex items-center gap-3">
-								<div class="grid min-w-0 flex-1 gap-0.5">
-									<span class="font-mono text-[13px]">{name}</span>
-									<span class="text-xs text-gray-11">{DESCRIPTION[name]()}</span>
-								</div>
-								{#if state === 'installing' || state === 'dropping'}
-									<span class="text-xs text-accent-text" role="status">
-										{state === 'installing'
-											? m.db_extension_installing()
-											: m.db_extension_dropping()}
-									</span>
-								{/if}
-								<button
-									type="button"
-									role="switch"
-									aria-checked={on}
-									aria-label={extensionGate.allowed
-										? m.db_extension_toggle({ name })
-										: `${m.db_extension_toggle({ name })}. ${extensionGate.reason}`}
-									aria-disabled={!extensionGate.allowed ||
-										busy !== null ||
-										state === 'dropping' ||
-										state === 'installing'}
-									data-tooltip={extensionGate.reason}
-									class={cn(
-										'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
-										on ? 'border-foreground bg-foreground' : 'border-line-strong bg-gray-4'
-									)}
-									onclick={() => {
-										if (state === 'on' || state === 'off') void toggle(name, !on);
-									}}
-								>
-									<span
-										class={cn(
-											'inline-block size-3.5 rounded-full bg-surface shadow-sm transition-transform',
-											on ? 'translate-x-4' : 'translate-x-0.5'
-										)}
-									></span>
-								</button>
+				<Card title={m.db_statement_timeout()}>
+					<div class="grid gap-3">
+						<form class="flex flex-wrap items-end gap-3" onsubmit={saveTimeout} novalidate>
+							<Field
+								id="db-timeout-seconds"
+								label={m.db_memory_limit()}
+								error={timeoutError}
+								class="w-40"
+							>
+								{#snippet children(props)}
+									<div class="relative">
+										<Input
+											{...props}
+											aria-describedby={[props['aria-describedby'], 'db-timeout-unit']
+												.filter(Boolean)
+												.join(' ')}
+											type="number"
+											inputmode="numeric"
+											min="1"
+											max="600"
+											step="1"
+											bind:value={seconds}
+											readonly={!settingsGate.allowed}
+											class="pr-14 tabular-nums"
+										/>
+										<span
+											id="db-timeout-unit"
+											class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-11"
+										>
+											{m.db_seconds_unit()}
+										</span>
+									</div>
+								{/snippet}
+							</Field>
+							<div class={timeoutError ? 'mb-6' : ''}>
+								<GatedButton gate={settingsGate} type="submit" disabled={saving}>
+									{saving ? m.state_saving() : m.action_save()}
+								</GatedButton>
 							</div>
-							{#if error}
-								<p class="text-sm text-danger-text" role="alert">{error}</p>
+						</form>
+					</div>
+				</Card>
+				<Card title={m.db_credentials()}>
+					<div class="grid gap-3">
+						<ul class="-my-2.5 divide-y divide-line">
+							{#each ROTATABLE as role (role)}
+								<li class="flex flex-wrap items-center gap-3 py-2.5">
+									<span class="font-mono text-[13px]">{role}</span>
+									{#if db.connection.variables.includes(VARIABLE[role])}
+										<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
+									{/if}
+									<GatedButton
+										class="ml-auto"
+										gate={rotateGate}
+										label={m.db_rotate_named({ role })}
+										onclick={() => {
+											rotating = role;
+											rotateOpen = true;
+										}}
+									>
+										{m.db_rotate()}
+									</GatedButton>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</Card>
+			</div>
+			<div class="grid gap-4" data-testid="db-settings-schedule">
+				<Card title={m.db_window()}>
+					<div class="grid gap-3">
+						<PlannedMaintenance {db} />
+						<form class="grid gap-3" onsubmit={saveWindow} novalidate>
+							<p class="text-sm text-gray-11">{m.db_window_body()}</p>
+							<div class="flex flex-wrap items-end gap-3">
+								<div class="grid gap-1.5">
+									<Label for="db-window-day">{m.db_window_day()}</Label>
+									<select
+										id="db-window-day"
+										bind:value={day}
+										disabled={!settingsGate.allowed}
+										class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:opacity-60"
+									>
+										<option value="none">{m.db_window_none()}</option>
+										<option value="daily">{m.db_window_every_day()}</option>
+										{#each WEEKDAYS as weekday (weekday)}
+											<option value={weekday}>{weekdayName(weekday)}</option>
+										{/each}
+									</select>
+								</div>
+								<div class="grid gap-1.5">
+									<Label for="db-window-hour">{m.db_window_hour()}</Label>
+									<select
+										id="db-window-hour"
+										bind:value={hour}
+										disabled={!settingsGate.allowed || day === 'none'}
+										class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums disabled:opacity-60"
+									>
+										{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}
+											<option value={h}>{utcHour(h)}–{utcHour((h + 1) % 24)}</option>
+										{/each}
+									</select>
+								</div>
+								<GatedButton gate={settingsGate} type="submit" disabled={savingWindow}>
+									{savingWindow ? m.state_saving() : m.action_save()}
+								</GatedButton>
+							</div>
+							{#if windowHint}
+								<p class="text-xs text-gray-11" aria-live="polite">{windowHint}</p>
 							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
-	</Card>
-
-	<Card title={m.db_credentials()}>
-		<div class="grid gap-3">
-			<ul class="-my-2.5 divide-y divide-line">
-				{#each ROTATABLE as role (role)}
-					<li class="flex flex-wrap items-center gap-3 py-2.5">
-						<span class="font-mono text-[13px]">{role}</span>
-						{#if db.connection.variables.includes(VARIABLE[role])}
-							<span class="font-mono text-xs text-gray-11">{VARIABLE[role]}</span>
+							{#if windowError}
+								<p class="text-sm text-danger-text" role="alert">{windowError}</p>
+							{/if}
+						</form>
+					</div>
+				</Card>
+				<Card title={m.db_extensions()}>
+					<div class="grid gap-3">
+						{#if extensions.isPending}
+							<RowsSkeleton rows={5} columns={2} />
+						{:else if extensions.isError}
+							<QueryError error={extensions.error} retry={() => extensions.refetch()} />
+						{:else}
+							<ul class="-my-2.5 divide-y divide-line" data-testid="db-extensions">
+								{#each EXTENSIONS as name (name)}
+									{@const state = stateOf(name, extensions.data)}
+									{@const on = state === 'on' || state === 'installing'}
+									{@const error = extensionErrors[name]}
+									<li class="grid gap-1 py-2.5">
+										<div class="flex items-center gap-3">
+											<div class="grid min-w-0 flex-1 gap-0.5">
+												<span class="font-mono text-[13px]">{name}</span>
+												<span class="text-xs text-gray-11">{DESCRIPTION[name]()}</span>
+											</div>
+											{#if state === 'installing' || state === 'dropping'}
+												<span class="text-xs text-accent-text" role="status">
+													{state === 'installing'
+														? m.db_extension_installing()
+														: m.db_extension_dropping()}
+												</span>
+											{/if}
+											<button
+												type="button"
+												role="switch"
+												aria-checked={on}
+												aria-label={extensionGate.allowed
+													? m.db_extension_toggle({ name })
+													: `${m.db_extension_toggle({ name })}. ${extensionGate.reason}`}
+												aria-disabled={!extensionGate.allowed ||
+													busy !== null ||
+													state === 'dropping' ||
+													state === 'installing'}
+												data-tooltip={extensionGate.reason}
+												class={cn(
+													'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
+													on ? 'border-foreground bg-foreground' : 'border-line-strong bg-gray-4'
+												)}
+												onclick={() => {
+													if (state === 'on' || state === 'off') void toggle(name, !on);
+												}}
+											>
+												<span
+													class={cn(
+														'inline-block size-3.5 rounded-full bg-surface shadow-sm transition-transform',
+														on ? 'translate-x-4' : 'translate-x-0.5'
+													)}
+												></span>
+											</button>
+										</div>
+										{#if error}
+											<p class="text-sm text-danger-text" role="alert">{error}</p>
+										{/if}
+									</li>
+								{/each}
+							</ul>
 						{/if}
+					</div>
+				</Card>
+			</div>
+		</div>
+		<div class="grid items-start gap-4 @4xl:has-[>:nth-child(2)]:grid-cols-2">
+			{#if mayPause}
+				<Card title={m.db_pause_title()}>
+					<div class="grid gap-3">
+						<div class="flex flex-wrap items-center gap-3">
+							<p class="min-w-0 flex-1 text-sm text-gray-11">
+								{archived ? m.db_resume_body() : m.db_pause_body()}
+							</p>
+							{#if archived}
+								<Button variant="outline" disabled={resuming} onclick={resume}>
+									{m.db_resume()}
+								</Button>
+							{:else}
+								<Button variant="outline" onclick={() => (pauseOpen = true)}>{m.db_pause()}</Button>
+							{/if}
+						</div>
+					</div>
+				</Card>
+			{/if}
+			<Card title={m.db_delete()} danger>
+				<div class="grid gap-3">
+					<div class="flex flex-wrap items-center gap-3">
+						<p class="min-w-0 flex-1 text-sm text-gray-11">
+							{m.db_delete_body({ days: db.backup.retention_days })}
+						</p>
 						<GatedButton
-							class="ml-auto"
-							gate={rotateGate}
-							label={m.db_rotate_named({ role })}
-							onclick={() => {
-								rotating = role;
-								rotateOpen = true;
-							}}
+							gate={deleteGate}
+							variant="destructive"
+							onclick={() => (deleteOpen = true)}
 						>
-							{m.db_rotate()}
+							{m.db_delete()}
 						</GatedButton>
-					</li>
-				{/each}
-			</ul>
-		</div>
-	</Card>
-
-	{#if mayPause}
-		<Card title={m.db_pause_title()}>
-			<div class="grid gap-3">
-				<div class="flex flex-wrap items-center gap-3">
-					<p class="min-w-0 flex-1 text-sm text-gray-11">
-						{archived ? m.db_resume_body() : m.db_pause_body()}
-					</p>
-					{#if archived}
-						<Button variant="outline" disabled={resuming} onclick={resume}>{m.db_resume()}</Button>
-					{:else}
-						<Button variant="outline" onclick={() => (pauseOpen = true)}>{m.db_pause()}</Button>
-					{/if}
+					</div>
 				</div>
-			</div>
-		</Card>
-	{/if}
-
-	<Card title={m.db_delete()} danger>
-		<div class="grid gap-3">
-			<div class="flex flex-wrap items-center gap-3">
-				<p class="min-w-0 flex-1 text-sm text-gray-11">
-					{m.db_delete_body({ days: db.backup.retention_days })}
-				</p>
-				<GatedButton gate={deleteGate} variant="destructive" onclick={() => (deleteOpen = true)}>
-					{m.db_delete()}
-				</GatedButton>
-			</div>
+			</Card>
 		</div>
-	</Card>
+	</div>
 </div>
 
 <ConfirmDialog

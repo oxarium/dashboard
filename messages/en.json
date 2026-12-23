@@ -1111,7 +1111,7 @@
 	"db_seconds_unit": "seconds",
 	"db_sleeping_note": "Asleep after a quiet period. The next connection wakes it.",
 	"db_sort_by": "Sort by {column}",
-	"db_statement_timeout": "Statement timeout",
+	"db_statement_timeout": "Query timeout",
 	"db_status_deleting": "Deleting",
 	"db_status_failed": "Failed",
 	"db_status_moving": "Moving",
