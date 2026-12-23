@@ -9534,7 +9534,41 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * Add an account to this project, or invite one (admin; human-only)
+         * @description `email_taken` names an account of this project only. Whether the workspace knows the address from elsewhere is never told.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndUserAccountCreate"];
+                };
+            };
+            responses: {
+                /** @description Added; an invitation is on its way when `invite` was set */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccount"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -14820,7 +14854,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -17424,9 +17458,9 @@ export interface components {
             /** @description A table made by SQL or a migration gets row level security at once */
             auto_rls: boolean;
             /**
-             * @description Whether the app's own connection (`DATABASE_URL`) and the console's table view skip row level security, as the
-             *     owner of a table does. `false`: they obey the policies like everyone else. Null until somebody decided.
-             *     It stays when the Data API is switched off.
+             * @description Whether the app's own connection (`DATABASE_URL`) skips row level security, as the owner of a table does.
+             *     `false`: it obeys the policies like everyone else. Null until somebody decided. It stays when the Data API is
+             *     switched off. The console's table view always shows every row.
              */
             server_bypasses_rls: boolean | null;
             max_rows: number;
@@ -17450,7 +17484,7 @@ export interface components {
                  * @enum {string}
                  */
                 state: "off" | "preparing" | "on" | "failed" | "no_database";
-                /** @description For `failed`, in one sentence */
+                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps */
                 state_reason: string | null;
             }[];
         };
@@ -17569,6 +17603,14 @@ export interface components {
             everywhere: boolean;
             /** Format: date-time */
             at: string;
+        };
+        EndUserAccountCreate: {
+            /** Format: email */
+            email: string;
+            /** @description Mail an invitation, good for 7 days; the account is confirmed when it is accepted. `false`: the account is there at once, no mail is sent, and its address counts as confirmed by the admin */
+            invite: boolean;
+            /** @description Only with `invite: false`. Without one the account is entered with a mailed code or a link */
+            password?: string;
         };
         EndUserBanRequest: {
             reason: string;
