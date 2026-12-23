@@ -519,6 +519,8 @@ export function seedDemoPillars(db: MockDb): void {
 			if (values.plan === 'team') values.seats = 3 + Math.floor(rand() * 12);
 			if (rand() < 0.4) values.newsletter = true;
 			if (rand() < 0.5) values.phone = `+62812${String(Math.floor(rand() * 1e8)).padStart(8, '0')}`;
+			// A guest has not signed up for anything yet; the same draws keep the others unchanged.
+			if (user.anonymous) continue;
 			if (Object.keys(values).length > 0) state.values[user.id] = values;
 		}
 		state.products = [
