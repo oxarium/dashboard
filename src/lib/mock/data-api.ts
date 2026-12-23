@@ -226,10 +226,14 @@ export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApi
 	return out;
 }
 
+/** An identifier as Postgres reads it: quoted unless plain lower case. */
+const quoted = (name: string) =>
+	/^[a-z_][a-z0-9_]*$/.test(name) ? name : `"${name.replace(/"/g, '""')}"`;
+
 function adviceOf(database: MockDatabase, objects: S['DataApiObject'][]): S['DataApiAdvice'][] {
 	const out: S['DataApiAdvice'][] = [];
 	for (const o of objects) {
-		const name = `${o.schema}.${o.name}`;
+		const name = `${quoted(o.schema)}.${quoted(o.name)}`;
 		if (o.kind === 'table' && o.rls === false)
 			out.push({
 				rule: 'table_without_rls',
@@ -282,14 +286,17 @@ function adviceOf(database: MockDatabase, objects: S['DataApiObject'][]): S['Dat
 export function recordStatement(database: MockDatabase, sql: string): void {
 	const name = (raw: string) => {
 		const [a, b] = raw.replace(/"/g, '').split('.');
-		return b ? { schema: a!, name: b } : { schema: 'public', name: a! };
+		return b ? { schema: a, name: b } : { schema: 'public', name: a };
 	};
-	const create = /^\s*create table\s+([\w."]+)\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(sql);
+	const create =
+		/^\s*create table\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(
+			sql
+		);
 	if (create) {
-		const { schema, name: table } = name(create[1]!);
+		const { schema, name: table } = name(create[1]);
 		database.created_tables ??= [];
 		if (database.created_tables.some((t) => t.schema === schema && t.name === table)) return;
-		const columns = create[2]!
+		const columns = create[2]
 			.split(/,(?![^(]*\))/)
 			.map((part) => part.trim())
 			.filter((part) => part && !/^primary key/i.test(part))
@@ -307,42 +314,48 @@ export function recordStatement(database: MockDatabase, sql: string): void {
 		securityOf(database, `${schema}.${table}`);
 		return;
 	}
-	const rls = /^\s*alter table\s+([\w."]+)\s+enable row level security/i.exec(sql);
+	const rls =
+		/^\s*alter table\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s+enable row level security/i.exec(
+			sql
+		);
 	if (rls) {
-		const { schema, name: table } = name(rls[1]!);
+		const { schema, name: table } = name(rls[1]);
 		securityOf(database, `${schema}.${table}`).rls = true;
 		return;
 	}
-	const index = /^\s*create index\s+(?:\w+\s+)?on\s+([\w."]+)\s*\(\s*(\w+)\s*\)\s*;?\s*$/i.exec(
-		sql
-	);
+	const index =
+		/^\s*create index\s+(?:\w+\s+)?on\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s*\(\s*(\w+)\s*\)\s*;?\s*$/i.exec(
+			sql
+		);
 	if (index) {
-		const { schema, name: table } = name(index[1]!);
+		const { schema, name: table } = name(index[1]);
 		const security = securityOf(database, `${schema}.${table}`);
-		security.indexed = [...(security.indexed ?? []), index[2]!];
+		security.indexed = [...(security.indexed ?? []), index[2]];
 		return;
 	}
 	const altered =
-		/^\s*alter policy\s+"([^"]+)"\s+on\s+([\w."]+)\s+using\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(sql);
+		/^\s*alter policy\s+"([^"]+)"\s+on\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s+using\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(
+			sql
+		);
 	if (altered) {
-		const { schema, name: table } = name(altered[2]!);
+		const { schema, name: table } = name(altered[2]);
 		const found = securityOf(database, `${schema}.${table}`).policies.find(
 			(p) => p.name === altered[1]
 		);
-		if (found) found.using = altered[3]!.trim();
+		if (found) found.using = altered[3].trim();
 		return;
 	}
 	const policy =
-		/^\s*create policy\s+"([^"]+)"\s+on\s+([\w."]+)\s+for\s+(\w+)\s+to\s+([\w, ]+?)\s+(using\s*\(([\s\S]*?)\))?\s*(with check\s*\(([\s\S]*)\))?\s*;?\s*$/i.exec(
+		/^\s*create policy\s+"([^"]+)"\s+on\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s+for\s+(\w+)\s+to\s+([\w, ]+?)\s+(using\s*\(([\s\S]*?)\))?\s*(with check\s*\(([\s\S]*)\))?\s*;?\s*$/i.exec(
 			sql
 		);
 	if (policy) {
-		const { schema, name: table } = name(policy[2]!);
+		const { schema, name: table } = name(policy[2]);
 		securityOf(database, `${schema}.${table}`).policies.push({
-			name: policy[1]!,
-			command: policy[3]!.toLowerCase() as Policy['command'],
+			name: policy[1],
+			command: policy[3].toLowerCase() as Policy['command'],
 			permissive: true,
-			roles: policy[4]!.split(',').map((r) => r.trim()),
+			roles: policy[4].split(',').map((r) => r.trim()),
 			using: policy[6]?.trim() ?? null,
 			check: policy[8]?.trim() ?? null
 		});
