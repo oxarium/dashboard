@@ -695,7 +695,7 @@
 	"billing_settings_reference": "Referensi",
 	"billing_settings_saved": "Pengaturan billing disimpan",
 	"billing_settings_test": "Pembayaran uji di produksi",
-	"billing_settings_test_note": "Selama produksi belum punya penyedia live.",
+	"billing_settings_test_note": "Pembayaran uji di sini memberi akses dan saldo sungguhan.",
 	"billing_signin_off_note": "Pembayaran milik orang yang login ke aplikasimu, jadi billing dimulai dari login.",
 	"billing_signin_off_title": "Nyalakan login pengguna akhir dulu",
 	"billing_signin_open": "Buka pengaturan login",

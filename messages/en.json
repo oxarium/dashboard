@@ -695,7 +695,7 @@
 	"billing_settings_reference": "References",
 	"billing_settings_saved": "Billing settings saved",
 	"billing_settings_test": "Test payments in production",
-	"billing_settings_test_note": "While production has no live provider.",
+	"billing_settings_test_note": "Test payments here give real access and a real balance.",
 	"billing_signin_off_note": "Payments belong to the people who sign in to your apps, so billing starts with sign-in.",
 	"billing_signin_off_title": "Turn on end-user sign-in first",
 	"billing_signin_open": "Open sign-in settings",
