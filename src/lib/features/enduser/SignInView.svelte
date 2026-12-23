@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import Card from '#lib/components/common/Card.svelte';
