@@ -502,10 +502,26 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	await expect(page.getByRole('heading', { name: 'Sign-in', level: 1 })).toBeVisible();
 	await expect(page.getByText('https://acme.auth.oxarium.app').first()).toBeVisible();
 
-	// A way turned on here appears in every project.
+	// Every way in is a row with its state in a word; Checkout turned Google off for itself.
 	const method = (name: string) => page.getByRole('switch', { name });
-	await method('Password').click();
-	await expect(method('Password')).toBeChecked();
+	const ways = page.getByRole('region', { name: 'Ways to sign in' });
+	await expect(page.getByTestId('way-github')).toContainText('Off');
+	await expect(page.getByTestId('way-apple')).toContainText('Not set up');
+	await expect(page.getByTestId('way-google')).toContainText('Checkout');
+	// A way turned on here appears in every project.
+	const dialog = page.getByRole('dialog');
+	await ways.getByRole('button', { name: 'Set up Password' }).click();
+	await dialog.getByRole('switch', { name: 'On' }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByTestId('way-password')).toContainText('On');
+
+	// Apple needs its team and key before it can be on.
+	await ways.getByRole('button', { name: 'Set up Apple' }).click();
+	await dialog.getByRole('switch', { name: 'On' }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByText('Required').first()).toBeVisible();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await page.getByRole('combobox', { name: 'Who may sign up' }).click();
 	await page.getByRole('option', { name: 'Invited people only' }).click();
 	await expect(page.getByRole('combobox', { name: 'Who may sign up' })).toHaveText(
@@ -513,11 +529,13 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	);
 
 	// The Google secret is never shown again; an own sender needs its address and host.
-	await expect(page.getByLabel('Client secret')).toHaveValue('');
-	await expect(page.getByLabel('Client secret')).toHaveAttribute(
+	await ways.getByRole('button', { name: 'Set up Google' }).click();
+	await expect(dialog.getByLabel('Client secret')).toHaveValue('');
+	await expect(dialog.getByLabel('Client secret')).toHaveAttribute(
 		'placeholder',
 		'Saved. Type to replace.'
 	);
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	const sender = page.getByRole('region', { name: 'Email sender' });
 	await sender.getByText('Your SMTP server').click();
 	await sender.getByRole('button', { name: 'Save' }).click();
@@ -552,7 +570,7 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	await expect(page.getByText('Sign-in is off for this workspace')).toBeVisible();
 	await page.getByRole('link', { name: 'Set up sign-in' }).click();
 	await page.getByRole('button', { name: 'Turn on sign-in' }).click();
-	await expect(method('Google')).toBeVisible();
+	await expect(page.getByTestId('way-google')).toContainText('On');
 
 	expect(problems).toEqual([]);
 });

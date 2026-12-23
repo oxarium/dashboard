@@ -202,7 +202,8 @@ for (const theme of ['light', 'dark'] as const) {
 		const { workspace, project } = await open(page, theme, 'id');
 		const pages: [string, string][] = [
 			['webhooks', `${project}/env/production/webhooks`],
-			['sign-up', `${project}/auth/sign-up`]
+			['sign-up', `${project}/auth/sign-up`],
+			['workspace-sign-in', `${workspace}/sign-in`]
 		];
 		await settle(page, `${project}/auth/users`);
 		const account = await page.locator('main tbody tr a').first().getAttribute('href');
