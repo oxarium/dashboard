@@ -25,6 +25,7 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	production_protected: m.error_production_protected,
 	approval_not_pending: m.error_approval_not_pending,
 	mfa_setup_required: m.error_mfa_setup_required,
+	recent_sign_in_required: m.error_recent_sign_in_required,
 	variable_managed: m.error_variable_managed,
 	database_busy: m.error_database_busy,
 	database_not_ready: m.error_database_not_ready,

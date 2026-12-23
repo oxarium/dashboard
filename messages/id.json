@@ -1510,6 +1510,7 @@
 	"error_query_failed": "Pernyataan gagal. Lihat pesan dari database.",
 	"error_rate_limited": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
 	"error_rate_limited_wait": "Terlalu banyak percobaan. Coba lagi dalam {wait}.",
+	"error_recent_sign_in_required": "Pastikan ini kamu, lalu coba lagi.",
 	"error_repository_not_linked": "Project ini belum ditautkan ke repository.",
 	"error_restore_arch_mismatch": "Node itu memakai arsitektur CPU lain. Pilih node yang sejenis.",
 	"error_restore_target_out_of_range": "Titik itu di luar rentang pemulihan. Pilih yang ada di dalamnya.",

@@ -1510,6 +1510,7 @@
 	"error_query_failed": "The statement failed. See the database's message.",
 	"error_rate_limited": "Too many attempts. Wait a moment and try again.",
 	"error_rate_limited_wait": "Too many attempts. Try again in {wait}.",
+	"error_recent_sign_in_required": "Confirm it's you, then try again.",
 	"error_repository_not_linked": "This project has no repository linked.",
 	"error_restore_arch_mismatch": "That node has another CPU architecture. Pick one of the same kind.",
 	"error_restore_target_out_of_range": "That point is outside the restore window. Pick one inside it.",

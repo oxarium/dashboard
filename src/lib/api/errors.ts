@@ -98,6 +98,8 @@ export const CORE_CODES = [
 	'production_protected',
 	'approval_not_pending',
 	'mfa_setup_required',
+	// Asked again after a confirmation (README "Recent sign-in"): the confirmation did not hold.
+	'recent_sign_in_required',
 	'variable_managed',
 	'database_busy',
 	'database_not_ready',
@@ -129,7 +131,7 @@ const CODE_COPY: Partial<Record<ErrorCode, () => string>> = {
 	network: m.error_network,
 	unknown: m.error_unknown
 };
-const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown', 'cancelled']);
+const KNOWN = new Set<string>([...CORE_CODES, 'network', 'unknown']);
 const FIELD_COPY: Record<string, (field: string) => string> = {};
 /** Sentences that name a wait; they load with the rest of the copy (`error-copy.ts`). */
 const WAIT_COPY: { rateLimited?: (seconds: number) => string } = {};
