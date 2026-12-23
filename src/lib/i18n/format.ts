@@ -161,7 +161,6 @@ export function clock(iso: string, locale = tag()): string {
 	}).format(new Date(iso));
 }
 
-/** "11 Dec": a day under a chart axis. */
 /**
  * A formatter for times bucketed in a time zone of their own (a project's analytics days start at
  * its midnight, not the browser's). An unknown zone falls back to the browser's.
@@ -180,8 +179,14 @@ export function inTimeZone(
 	return (iso) => format.format(new Date(iso));
 }
 
+/** "11 Dec": a day under a chart axis. */
 export function dayMonth(iso: string, locale = tag()): string {
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
+}
+
+/** "Kam": a day under its bar. */
+export function weekday(iso: string, locale = tag()): string {
+	return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(iso));
 }
 
 /** "23 Des, 16.02": when something happened, so that rows of one day keep their order. */

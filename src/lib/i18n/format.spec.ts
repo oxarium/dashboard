@@ -10,7 +10,8 @@ import {
 	minorMoney,
 	money,
 	relativeTime,
-	shortDate
+	shortDate,
+	weekday
 } from './format';
 
 const NOW = Date.parse('2026-12-11T10:00:00Z');
@@ -115,5 +116,12 @@ describe('inTimeZone', () => {
 		expect(() =>
 			inTimeZone({ day: 'numeric' }, 'Mars/Olympus', 'en-GB')('2026-12-12T17:00:00Z')
 		).not.toThrow();
+	});
+});
+
+describe('weekday', () => {
+	it("speaks the page's language, not the browser's", () => {
+		expect(weekday('2026-12-10T12:00:00Z', 'id-ID')).toBe('Kam');
+		expect(weekday('2026-12-10T12:00:00Z', 'en-GB')).toBe('Thu');
 	});
 });

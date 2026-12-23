@@ -59,6 +59,25 @@ export default defineConfig(
 				{ property: 'outerHTML', message: 'Render text with Svelte; no HTML strings.' },
 				{ property: 'insertAdjacentHTML', message: 'Render text with Svelte; no HTML strings.' }
 			],
+			// Dates and numbers speak the page's language, not the browser's: through i18n/format.ts.
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name=/Format$/][arguments.0.name='undefined']",
+					message: "Pass the page's locale: use a helper of i18n/format.ts."
+				},
+				{
+					selector:
+						"NewExpression[callee.object.name='Intl'][callee.property.name=/Format$/][arguments.length=0]",
+					message: "Pass the page's locale: use a helper of i18n/format.ts."
+				},
+				{
+					selector:
+						'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length=0]',
+					message: "Pass the page's locale: use a helper of i18n/format.ts."
+				}
+			],
 			'no-console': ['error', { allow: ['warn', 'error', 'info'] }],
 			'@typescript-eslint/no-unused-vars': [
 				'error',

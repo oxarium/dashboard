@@ -3,7 +3,7 @@
 	import Card from '#lib/components/common/Card.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { analyticsQuery } from '#lib/features/analytics/api.js';
-	import { compactNumber, formatNumber, shortDate } from '#lib/i18n/format.js';
+	import { compactNumber, formatNumber, shortDate, weekday } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -28,8 +28,6 @@
 	const points = $derived(
 		(data?.series ?? []).map((bucket) => ({ at: bucket.at, value: bucket.visitors }))
 	);
-	const weekday = (iso: string) =>
-		new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(iso));
 	const change = (now: number, before: number) =>
 		before > 0 ? Math.round(((now - before) / before) * 100) : null;
 </script>
