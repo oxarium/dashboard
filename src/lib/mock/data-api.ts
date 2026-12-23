@@ -75,7 +75,21 @@ const DEMO: Record<string, MockTableSecurity> = {
 			}
 		]
 	},
-	'public.products': { rls: true, policies: [READ_ALL] },
+	// Staff edit products by a role the user can write into their own metadata: a real error.
+	'public.products': {
+		rls: true,
+		policies: [
+			READ_ALL,
+			{
+				name: 'staff edit',
+				command: 'update',
+				permissive: true,
+				roles: ['authenticated'],
+				using: "((select auth.jwt()) -> 'user_metadata' ->> 'role') = 'staff'",
+				check: null
+			}
+		]
+	},
 	'public.orders': { rls: true, policies: [] },
 	'public.order_items': { rls: false, policies: [] },
 	'public.events': { rls: false, policies: [] },
@@ -274,7 +288,8 @@ function adviceOf(
 		if (o.kind === 'table' && o.rls === false)
 			out.push({
 				rule: 'table_without_rls',
-				level: 'error',
+				// Closed here, whatever it would be elsewhere: worth knowing, not an alarm.
+				level: 'info',
 				schema: o.schema,
 				object: o.name,
 				policy: null,
@@ -282,11 +297,21 @@ function adviceOf(
 				fix: `alter table ${name} enable row level security;`
 			});
 		for (const p of o.policies) {
-			// The app's own server is trusted with every row; a visitor is not.
+			if (p.using?.includes('user_metadata'))
+				out.push({
+					rule: 'policy_reads_user_metadata',
+					level: 'error',
+					schema: o.schema,
+					object: o.name,
+					policy: p.name,
+					column: null,
+					fix: null
+				});
+			// Everyone may read is a choice; the app's own server is trusted with every row.
 			if (p.using === 'true' && p.command !== 'select' && !p.roles.every((r) => r === 'app'))
 				out.push({
 					rule: 'policy_always_true',
-					level: 'warning',
+					level: p.command === 'insert' ? 'warning' : 'error',
 					schema: o.schema,
 					object: o.name,
 					policy: p.name,
@@ -353,12 +378,12 @@ export function recordStatement(database: MockDatabase, sql: string): void {
 		return;
 	}
 	const rls =
-		/^\s*alter table\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s+enable row level security/i.exec(
+		/^\s*alter table\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s+(enable|disable) row level security/i.exec(
 			sql
 		);
 	if (rls) {
 		const { schema, name: table } = name(rls[1]);
-		securityOf(database, `${schema}.${table}`).rls = true;
+		securityOf(database, `${schema}.${table}`).rls = rls[2].toLowerCase() === 'enable';
 		return;
 	}
 	const index =
