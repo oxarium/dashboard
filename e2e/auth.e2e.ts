@@ -171,7 +171,7 @@ test('auth: an account says why it cannot sign in, ends a session, is banned for
 	await expect(page.getByTestId('account-state')).toHaveText(/Banned until /);
 
 	// The account belongs to a person: their page lists every account they have.
-	await page.getByRole('link', { name: /^Belongs to / }).click();
+	await page.getByRole('link', { name: / in the workspace$/ }).click();
 	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
 	const accounts = page.getByRole('region', { name: 'Accounts' });
 	await expect(accounts.getByRole('link', { name: 'Storefront' })).toBeVisible();
@@ -208,7 +208,38 @@ test('auth: the workspace lists its people with the projects they use', async ({
 	await accounts.getByRole('link', { name: 'Storefront' }).click();
 	await page.waitForURL(/\/auth\/users\/[^/]+$/);
 	await expect(page.getByTestId('account-state')).toBeVisible();
-	await expect(page.getByRole('link', { name: /^Belongs to / })).toBeVisible();
+	await page.getByRole('link', { name: / in the workspace$/ }).click();
+	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
+
+	// What is theirs in the workspace itself.
+	await expect(page.getByRole('region', { name: 'Ways in' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Shared attributes' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Sessions' })).toBeVisible();
+
+	// The workspace's ban reaches every account; a project's page cannot lift it.
+	await page
+		.getByRole('region', { name: 'Ban and delete' })
+		.getByRole('button', { name: 'Ban in every project' })
+		.click();
+	const ban = page.getByRole('dialog', { name: /^Ban / });
+	await expect(ban).toContainText('including ones they join later');
+	await ban.getByLabel('Reason').fill('Chargebacks');
+	await ban.getByRole('button', { name: 'Ban' }).click();
+	await expect(ban).toHaveCount(0);
+	await expect(page.getByTestId('person-state')).toHaveText(/Banned in every project/);
+	const states = page.getByRole('region', { name: 'Accounts' }).getByTestId('account-state');
+	await expect(states.filter({ hasText: 'Banned in every project' })).toHaveCount(
+		await states.count()
+	);
+	await page
+		.getByRole('region', { name: 'Accounts' })
+		.getByRole('link', { name: 'Checkout' })
+		.click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	await expect(page.getByTestId('account-state')).toHaveText(/Banned in every project/);
+	const last = page.getByRole('region', { name: 'Ban and delete' });
+	await expect(last.getByRole('button', { name: 'Lift ban', exact: true })).toHaveCount(0);
+	await expect(last.getByRole('button', { name: 'Ban', exact: true })).toHaveCount(0);
 
 	expect(problems).toEqual([]);
 });
