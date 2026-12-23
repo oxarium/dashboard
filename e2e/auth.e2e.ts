@@ -81,11 +81,11 @@ test('auth: find a user, ban and lift the ban, delete by typing the email', asyn
 
 	// Deleting erases the person: the email has to be typed.
 	await row.getByRole('button', { name: `Actions: ${email}` }).click();
-	await page.getByRole('menuitem', { name: 'Delete user' }).click();
+	await page.getByRole('menuitem', { name: 'Delete account' }).click();
 	const erase = page.getByRole('dialog', { name: `Delete ${email}?` });
-	await expect(erase.getByRole('button', { name: 'Delete user' })).toBeDisabled();
+	await expect(erase.getByRole('button', { name: 'Delete account' })).toBeDisabled();
 	await erase.getByRole('textbox').fill(email);
-	await erase.getByRole('button', { name: 'Delete user' }).click();
+	await erase.getByRole('button', { name: 'Delete account' }).click();
 	await expect(erase).toHaveCount(0);
 	await expect(page.getByText('No users match')).toBeVisible();
 
@@ -111,17 +111,63 @@ test('auth: every account says its state, and the card and the pager count the s
 	// The state filter narrows the list, and the count follows it.
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Not confirmed' }).click();
-	await expect(states.first()).toHaveText('Not confirmed');
-	const shown = await states.count();
-	expect(shown).toBeGreaterThan(0);
-	for (const text of await states.allTextContents()) expect(text.trim()).toBe('Not confirmed');
-	await expect(pager).toContainText(`of ${shown}`);
+	// The server's answer first: the pager counts it, then the rows match.
+	await expect(pager).toContainText('Showing 1–7 of 7');
 	await expect(pager).toContainText('Page 1 of 1');
+	await expect(states).toHaveCount(7);
+	for (const text of await states.allTextContents()) expect(text.trim()).toBe('Not confirmed');
 
 	// A ban for a while says until when.
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Banned' }).click();
 	await expect(states.filter({ hasText: /^Banned until / })).toHaveCount(1);
+
+	expect(problems).toEqual([]);
+});
+
+test('auth: an account says why it cannot sign in, ends a session, is banned for a week', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+
+	// The newest account had its password removed when the address's owner proved it with Google.
+	await page.locator('tbody tr').first().getByRole('link').click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	const history = page.getByRole('region', { name: 'History' });
+	await expect(history).toContainText(
+		'Password removed: the owner of this address proved it with Google'
+	);
+	await history.getByRole('button', { name: 'Send a password link' }).click();
+	await expect(page.getByText(/^A link for a new password went to /)).toBeVisible();
+	const ways = page.getByRole('region', { name: 'Ways in' });
+	await expect(ways).toContainText('Google');
+	await expect(ways).not.toContainText('Password');
+
+	// Sessions one by one.
+	const sessions = page.getByRole('region', { name: 'Sessions' });
+	const open = await sessions.locator('tbody tr').count();
+	if (open > 0) {
+		await sessions
+			.getByRole('button', { name: /^Sign out / })
+			.first()
+			.click();
+		await expect(page.getByText(/ signed out$/)).toBeVisible();
+		await expect(sessions.locator('tbody tr')).toHaveCount(open - 1);
+	}
+
+	// A ban for a week, in this project only; it says until when.
+	await page
+		.getByRole('region', { name: 'Ban and delete' })
+		.getByRole('button', { name: 'Ban' })
+		.click();
+	const ban = page.getByRole('dialog', { name: /^Ban / });
+	await expect(ban).toContainText('cannot sign in to Storefront');
+	await ban.getByLabel('Reason').fill('Card testing');
+	await expect(ban.getByRole('combobox', { name: 'For' })).toHaveText('7 days');
+	await ban.getByRole('button', { name: 'Ban' }).click();
+	await expect(ban).toHaveCount(0);
+	await expect(page.getByTestId('account-state')).toHaveText(/^Banned until /);
 
 	expect(problems).toEqual([]);
 });
@@ -305,7 +351,7 @@ test('auth: filter users by an attribute, open one, change their attributes', as
 	const team = await rows.count();
 	expect(team).toBeGreaterThan(0);
 
-	// Open the first of them: the page says who they are and where else they sign in.
+	// Open the first of them: the page says who they are and how they sign in.
 	const link = rows.first().getByRole('link');
 	const name = (await link.textContent())?.trim() ?? '';
 	await link.click();
@@ -314,9 +360,10 @@ test('auth: filter users by an attribute, open one, change their attributes', as
 	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 	const attributes = page.getByRole('region', { name: 'Attributes' });
 	await expect(attributes.getByRole('combobox', { name: 'plan' })).toHaveText('team');
-	await expect(
-		page.getByRole('region', { name: 'Projects' }).getByRole('listitem').first()
-	).toContainText('Storefront');
+	await expect(page.getByTestId('account-state')).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Ways in' }).locator('tbody tr')).not.toHaveCount(
+		0
+	);
 
 	// A value outside the limits is explained on its field and nothing is saved.
 	const save = attributes.getByRole('button', { name: 'Save' });
