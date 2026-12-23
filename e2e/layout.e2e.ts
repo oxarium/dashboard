@@ -7,6 +7,8 @@ import { AREAS, open } from './screens';
  * With SHOTS=<dir> the Today, database and settings screens are also saved for a look.
  */
 const DIR = process.env.SHOTS;
+// The pages are read as an owner in Jakarta reads them: times carry WIB, not UTC.
+test.use({ timezoneId: 'Asia/Jakarta' });
 
 async function settle(page: Page, path: string) {
 	await page.goto(path);
