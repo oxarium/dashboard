@@ -34,7 +34,7 @@
 	// no caller has to count them.
 	const SIZES = [10, 25, 50, 100];
 	// svelte-ignore state_referenced_locally
-	let size = $state(perPage);
+	let size = $state<number>(perPage);
 	let page = $state(0);
 	// Rows in the body: the ones loaded so far.
 	let rows = $state(0);
