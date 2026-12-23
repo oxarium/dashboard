@@ -87,12 +87,15 @@ async function cardOnPaper(page: Page): Promise<number> {
 	const card = page.locator('main [data-card], main .table-card').first();
 	await expect(card).toBeVisible();
 	const box = (await card.boundingBox())!;
+	// The shot is the window only: sample at the card's middle or near the window's foot.
+	const y = Math.min(box.y + box.height / 2, page.viewportSize()!.height - 30);
+	expect(y, 'the card starts inside the window').toBeGreaterThan(box.y + 8);
 	const png = (await page.screenshot()).toString('base64');
 	// Read the pixels on a blank page of its own: no policy of the console's applies there.
 	const blank = await page.context().newPage();
 	try {
 		return await blank.evaluate(
-			async ({ png, box }) => {
+			async ({ png, box, y }) => {
 				const image = new Image();
 				image.src = `data:image/png;base64,${png}`;
 				await image.decode();
@@ -112,12 +115,12 @@ async function cardOnPaper(page: Page): Promise<number> {
 					});
 					return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
 				};
-				const inside = mean(box.x + 3, box.y + box.height / 2);
-				const paper = mean(box.x - 14, box.y + box.height / 2);
+				const inside = mean(box.x + 3, y);
+				const paper = mean(box.x - 14, y);
 				const [hi, lo] = [inside, paper].sort((p, q) => q - p);
 				return (hi! + 0.05) / (lo! + 0.05);
 			},
-			{ png, box }
+			{ png, box, y }
 		);
 	} finally {
 		await blank.close();
