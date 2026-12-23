@@ -1458,6 +1458,7 @@
 	"error_restore_target_out_of_range": "Titik itu di luar rentang pemulihan. Pilih yang ada di dalamnya.",
 	"error_session_attributes_too_large": "Terlalu banyak data yang disalin ke tiap sesi. Kurangi atribut yang disalin.",
 	"error_session_expired": "Sesi Anda berakhir. Silakan masuk lagi.",
+	"error_set_in_environment": "Nilai ini diatur di file environment server. Ubah di sana.",
 	"error_setup_token_invalid": "Token penyiapan tidak cocok.",
 	"error_sign_in_required": "Masuk dengan akun yang diundang untuk melanjutkan.",
 	"error_source_too_large": "Source melebihi batas ukuran unggahan.",

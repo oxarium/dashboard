@@ -1458,6 +1458,7 @@
 	"error_restore_target_out_of_range": "That point is outside the restore window. Pick one inside it.",
 	"error_session_attributes_too_large": "Too much data would be copied into each session. Copy fewer attributes.",
 	"error_session_expired": "Your session ended. Please sign in again.",
+	"error_set_in_environment": "The server's environment file sets these. Change them there.",
 	"error_setup_token_invalid": "The setup token doesn't match.",
 	"error_sign_in_required": "Sign in with the invited account to continue.",
 	"error_source_too_large": "The source is larger than the upload limit.",
