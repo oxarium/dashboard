@@ -1,0 +1,148 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
+function watch(page: Page): string[] {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		const text = message.text();
+		if (/Content Security Policy|TrustedHTML|TrustedScript|Trusted Type/i.test(text))
+			problems.push(`console: ${text}`);
+		else if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+			problems.push(`console.error: ${text}`);
+	});
+	return problems;
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+});
+
+async function storefront(page: Page): Promise<string> {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	return new URL(page.url()).pathname;
+}
+
+const card = (page: Page) => page.getByRole('region', { name: 'Data API', exact: true });
+const enableDialog = (page: Page) => page.getByRole('dialog', { name: 'Turn on the Data API?' });
+const recent = (page: Page) => page.getByRole('dialog', { name: "Confirm it's you" });
+
+test('data API: the switch shows what it opens, asks for a recent sign-in, turns off', async ({
+	page
+}) => {
+	const problems = watch(page);
+	const project = await storefront(page);
+	await page.goto(`${project}/env/production/database/settings`);
+
+	await expect(card(page).getByTestId('data-api-state')).toContainText('Off');
+
+	// Before anything changes: open, open without a policy, and closed with its reason.
+	await card(page).getByRole('button', { name: 'Turn on' }).click();
+	const dialog = enableDialog(page);
+	const preview = dialog.getByTestId('data-api-preview');
+	await expect(preview.getByRole('region', { name: /^Open/ })).toContainText('public.customers');
+	await expect(preview.getByRole('region', { name: /^No policy/ })).toContainText('public.orders');
+	const closed = preview.getByRole('region', { name: /^Closed/ });
+	await expect(
+		closed.getByRole('listitem').filter({ hasText: 'public.order_items' })
+	).toContainText('RLS off');
+	await expect(closed.getByRole('listitem').filter({ hasText: 'public.payments' })).toContainText(
+		'Access revoked'
+	);
+
+	// Switching on needs a recent sign-in: cancel and nothing happened, nothing said.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await dialog.getByRole('button', { name: 'Turn on' }).click();
+	await expect(recent(page)).toBeVisible();
+	await recent(page).getByRole('button', { name: 'Cancel' }).click();
+	await expect(recent(page)).toHaveCount(0);
+	await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+	await expect(dialog).toBeVisible();
+
+	// A server too old for it says so in the dialog.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-data-api-old', '1'));
+	await dialog.getByRole('button', { name: 'Turn on' }).click();
+	await expect(recent(page)).toBeVisible();
+	await recent(page).getByLabel('Authenticator code or recovery code').fill('demo-rec1-0001');
+	await recent(page).getByRole('button', { name: 'Confirm' }).click();
+	await expect(dialog.getByRole('alert')).toHaveText(
+		'Update this server before turning on the Data API.'
+	);
+	await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-data-api-old'));
+	await dialog.getByRole('button', { name: 'Turn on' }).click();
+	await expect(dialog).toHaveCount(0);
+
+	// Each environment answers at its own address; production at the root, a preview below it.
+	const production = card(page).getByTestId('data-api-env-production');
+	await expect(production).toContainText('On', { timeout: 10_000 });
+	await expect(production).toContainText(/https:\/\/\w+\.apps\.oxarium\.app$/);
+	const others = await card(page)
+		.locator('[data-testid^="data-api-env-"]:not([data-testid="data-api-env-production"])')
+		.allInnerTexts();
+	for (const row of others) if (row.includes('https://')) expect(row).toContain('/preview/');
+
+	// Switching off asks for no sign-in, even with the session an hour old.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await card(page).getByRole('button', { name: 'Turn off' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
+	await expect(recent(page)).toHaveCount(0);
+	await expect(card(page).getByTestId('data-api-state')).toContainText('Off');
+	expect(problems).toEqual([]);
+});
+
+test('data API: tables say what callers may do, a new table is closed until it has a policy', async ({
+	page
+}) => {
+	const problems = watch(page);
+	const project = await storefront(page);
+	await page.goto(`${project}/env/production/database/settings`);
+	await card(page).getByRole('button', { name: 'Turn on' }).click();
+	await enableDialog(page).getByRole('button', { name: 'Turn on' }).click();
+	await expect(enableDialog(page)).toHaveCount(0);
+
+	// The advice names a table without RLS; its fix shows the SQL before it runs.
+	const advice = page.getByRole('region', { name: 'Security advice' });
+	const noRls = advice.getByTestId('advice-table_without_rls').first();
+	await expect(noRls).toContainText('Table has no row level security.');
+	await noRls.getByRole('button', { name: /^Fix / }).click();
+	const fix = page.getByRole('alertdialog');
+	await expect(fix.getByTestId('advice-sql')).toContainText('enable row level security');
+	await fix.getByRole('button', { name: 'Run fix' }).click();
+	await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Fixed.' })).toBeVisible();
+
+	// The list: a table without a policy says nobody can read it yet.
+	await page.goto(`${project}/env/production/database/tables`);
+	await page.getByRole('button', { name: /^orders(\s|$)/ }).click();
+	await expect(page.getByTestId('table-api-state')).toHaveText('Data API: No policy');
+	await expect(
+		page.getByText('Nobody can read this table through the Data API yet.')
+	).toBeVisible();
+
+	// A new table: RLS on and locked (automatic RLS), the policy chosen from ready ones.
+	await page.getByRole('button', { name: 'New table' }).click();
+	const form = page.getByRole('dialog', { name: 'New table' });
+	await form.getByLabel('Name', { exact: true }).fill('notes');
+	await form.getByLabel('Column name 1').fill('body');
+	const rls = form.getByRole('switch', { name: 'Row level security' });
+	await expect(rls).toBeChecked();
+	await expect(rls).toBeDisabled();
+	await expect(form.getByTestId('no-policy-line')).toBeVisible();
+	await form.getByText('Owner of the row').click();
+	await expect(form.getByTestId('no-policy-line')).toHaveCount(0);
+	await form.getByText('SQL', { exact: true }).click();
+	const sql = form.getByTestId('new-table-sql');
+	await expect(sql).toContainText('alter table public.notes enable row level security;');
+	await expect(sql).toContainText('using (user_id = (select auth.uid()))');
+	await form.getByRole('button', { name: 'Create table' }).click();
+	await expect(form).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'public.notes' })).toBeVisible();
+	await expect(page.getByTestId('table-api-state')).toHaveText('Data API: Open');
+	expect(problems).toEqual([]);
+});

@@ -276,6 +276,18 @@ for (const theme of ['light', 'dark'] as const) {
 		['webhooks', async (_, { project }) => `${project}/env/production/webhooks`],
 		['sign-up', async (_, { project }) => `${project}/auth/sign-up`],
 		['workspace sign-in', async (_, { workspace }) => `${workspace}/sign-in`],
+		['database settings', async (_, { project }) => `${project}/env/production/database/settings`],
+		[
+			'data api on',
+			async (page, { project }) => {
+				const path = `${project}/env/production/database/settings`;
+				await page.goto(path);
+				await page.getByTestId('data-api-turn-on').click();
+				await page.getByTestId('data-api-confirm').click();
+				await expect(page.getByTestId('data-api-confirm')).toHaveCount(0);
+				return path;
+			}
+		],
 		[
 			'account',
 			(page, at) => firstLink(page, `${at.project}/auth`, 'main a[href*="/auth/users/"]')
@@ -295,7 +307,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await page.setViewportSize({ width: 1440, height: 900 });
 			const at = await open(page, theme, 'id');
 			await settle(page, await find(page, at));
-			await shot(page, `blank-${name.replace(' ', '-')}-${theme}`);
+			await shot(page, `blank-${name.replaceAll(' ', '-')}-${theme}`);
 			expect(await blankBeside(page)).toEqual([]);
 		});
 	}
