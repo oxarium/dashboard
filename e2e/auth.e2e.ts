@@ -195,9 +195,10 @@ test('auth: the workspace lists its people with the projects they use', async ({
 	const pager = page.getByTestId('table-pager');
 	await expect(pager).toContainText(/Showing 1–25 of \d+/);
 	// Someone with accounts in Storefront and Checkout opens on both.
-	const shared = page.getByTestId('person-projects').filter({ hasText: 'Checkout' }).first();
-	await expect(shared).toContainText('Storefront');
-	await page.getByRole('row').filter({ has: shared }).getByRole('link').click();
+	const both = page
+		.getByTestId('person-projects')
+		.filter({ hasText: /Storefront.*Checkout|Checkout.*Storefront/ });
+	await page.getByRole('row').filter({ has: both }).first().getByRole('link').click();
 	await page.waitForURL(/\/w\/acme\/users\/[^/]+$/);
 	const accounts = page.getByRole('region', { name: 'Accounts' });
 	await expect(accounts.locator('tbody tr')).toHaveCount(2);
