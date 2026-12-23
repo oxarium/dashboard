@@ -1,0 +1,110 @@
+# Release of the console's static build.
+# - tag v<version>: builds the production bundle and makes a GitHub release with
+#   oxarium-dashboard-<version>.tar.gz (index.html at the archive's top level) and SHA256SUMS.
+#   A 0.x or suffixed version (v0.1.0-rc.1) is a pre-release.
+# - workflow_dispatch: the same build and archive, kept as a workflow artifact; nothing is published.
+# The archive is reproducible: sorted entries, owner 0/0, every mtime set to the commit's time.
+# Actions are pinned by commit SHA; only GITHUB_TOKEN is used, with write access for the release job.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for the archive name, e.g. 0.1.0-rc.1 (nothing is published)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # the release on a tag
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${INPUT_VERSION#v}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "not a version: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == 0.* || "$version" == *-* ]]; then
+            echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: npm ci
+      - name: Audit of the shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Production build, third-party notices and licence check
+        # No PUBLIC_API_URL: the backend serves the console from its own origin.
+        run: npm run build
+        env:
+          PUBLIC_API_URL: ''
+          PUBLIC_API_MOCK: ''
+
+      - name: Archive
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -f build/index.html
+          test -s build/THIRD-PARTY-NOTICES.txt
+          mkdir dist
+          name="oxarium-dashboard-$V.tar.gz"
+          epoch=$(git log -1 --format=%ct)
+          tar -C build --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$epoch" \
+            --format=gnu -cf - . | gzip -9n > "dist/$name"
+          (cd dist && sha256sum "$name" > SHA256SUMS)
+          # The archive must unpack with index.html at its top and no path outside it.
+          tar -tzf "dist/$name" | grep -qx './index.html'
+          if tar -tzf "dist/$name" | grep -E '(^/|(^|/)\.\.(/|$))'; then
+            echo "the archive has a path outside its top" >&2
+            exit 1
+          fi
+          cat dist/SHA256SUMS
+
+      - name: Keep the archive (dry run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: oxarium-dashboard-${{ steps.v.outputs.version }}
+          path: dist/
+          if-no-files-found: error
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            ${{ steps.v.outputs.prerelease }} \
+            --notes "Static build of the console. Unpack it where the backend serves the dashboard from." \
+            dist/*
