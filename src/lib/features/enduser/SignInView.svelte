@@ -245,10 +245,11 @@
 
 			<Card title={m.enduser_app()} flush>
 				<dl class="rows">
-					{#each [{ label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
+					<!-- What an app pastes into its client first: the API host and the public key. -->
+					{#each [{ label: m.enduser_api_url(), value: data.api.url }, { label: m.enduser_publishable_key(), value: data.api.publishable_key }, { label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
 						{#if row.value}
 							<div class="row gap-3">
-								<dt class="w-20 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
+								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>
 								<dd class="flex min-w-0 flex-1 items-center gap-1">
 									<span
 										class="min-w-0 flex-1 truncate font-mono text-[13px]"
