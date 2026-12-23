@@ -84,7 +84,8 @@
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else if data}
-	<div class="grid max-w-3xl gap-6">
+	<!-- Who may join and how they sign in, side by side: each half the width. -->
+	<div class="grid items-start gap-6 lg:grid-cols-2">
 		<Card title={m.signup_card()} flush>
 			{#if !data.signup}
 				<div class="p-5"><WaitingForBackend name={m.signup_card()} /></div>
