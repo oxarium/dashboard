@@ -10,7 +10,7 @@
 	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import { countLabel, formatNumber } from '#lib/i18n/format.js';
+	import { countLabel, dayTime, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
@@ -55,7 +55,7 @@
 	class="min-w-0"
 >
 	{#if people.isPending}
-		<div class="p-5"><RowsSkeleton rows={6} columns={3} /></div>
+		<div class="p-5"><RowsSkeleton rows={6} columns={4} /></div>
 	{:else if people.isError && notOnServer(people.error)}
 		<div class="p-5"><WaitingForBackend name={m.enduser_tab_users()} /></div>
 	{:else if people.isError}
@@ -97,6 +97,8 @@
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.enduser_col_user()}</Table.Head>
 							<Table.Head class="hidden md:table-cell">{m.enduser_col_projects()}</Table.Head>
+							<!-- The server sends the newest first: the column that order follows. -->
+							<Table.Head class="hidden text-right sm:table-cell">{m.field_joined()}</Table.Head>
 							<Table.Head class="hidden text-right sm:table-cell">
 								{m.enduser_col_seen()}
 							</Table.Head>
@@ -123,6 +125,9 @@
 								</Table.Cell>
 								<Table.Cell class="hidden text-gray-11 md:table-cell" data-testid="person-projects">
 									{projectNames(person)}
+								</Table.Cell>
+								<Table.Cell class="hidden text-right text-gray-11 tabular-nums sm:table-cell">
+									{dayTime(person.created_at)}
 								</Table.Cell>
 								<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 									{#if person.last_seen_at}
