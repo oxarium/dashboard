@@ -158,13 +158,15 @@
 	{@const list = webhooks.data.data}
 	{@const max = webhookLimit(webhooks.data)}
 	{@const [current, previous] = webhooks.data.signing_keys}
-	<!-- The endpoints and what was sent to them lead; the key that signs it stands in the rail. -->
-	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
-		<div class="grid min-w-0 gap-6">
+	<!-- The endpoints and the key that signs for them side by side; what was sent below, across the
+	     whole width, so each address and order number reads in full. -->
+	<div class="grid gap-6">
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 			<Card
 				title={m.webhook_endpoints()}
 				count={list.length > 0 ? m.webhook_count({ count: list.length, max }) : undefined}
 				flush
+				class="min-w-0"
 			>
 				{#snippet actions()}
 					{#if mayEdit}
@@ -266,195 +268,195 @@
 				{/if}
 			</Card>
 
-			{#if selected}
-				<Card title={m.webhook_deliveries()} flush>
+			{#if current}
+				<Card title={m.webhook_key()} flush class="min-w-0">
 					{#snippet actions()}
-						<div class="flex flex-wrap items-center gap-2">
-							{#if list.length > 1}
-								<Select.Root
-									type="single"
-									value={selected.id}
-									onValueChange={(next) => (picked = next)}
-								>
-									<Select.Trigger
-										size="sm"
-										class="max-w-64 font-mono text-[12.5px]"
-										aria-label={m.webhook_endpoint()}
-									>
-										<span class="truncate">{new URL(selected.url).host}</span>
-									</Select.Trigger>
-									<Select.Content>
-										{#each list as endpoint (endpoint.id)}
-											<Select.Item value={endpoint.id} label={endpoint.url}>
-												<span class="font-mono text-[12.5px]">{endpoint.url}</span>
-											</Select.Item>
-										{/each}
-									</Select.Content>
-								</Select.Root>
-							{/if}
-							<Select.Root
-								type="single"
-								value={status ?? 'any'}
-								onValueChange={(next) => (status = STATUSES.find((option) => option === next))}
-							>
-								<Select.Trigger size="sm" aria-label={m.field_status()}>
-									{status ? deliveryStatusView(status).label : m.webhook_status_any()}
-								</Select.Trigger>
-								<Select.Content>
-									<Select.Item value="any" label={m.webhook_status_any()}>
-										{m.webhook_status_any()}
-									</Select.Item>
-									{#each STATUSES as option (option)}
-										<Select.Item value={option} label={deliveryStatusView(option).label}>
-											{deliveryStatusView(option).label}
-										</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-						</div>
+						{#if admin}
+							<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
+								{m.webhook_key_rotate()}
+							</Button>
+						{/if}
 					{/snippet}
-					{#if deliveries.isPending}
-						<div class="p-5"><RowsSkeleton rows={5} columns={4} /></div>
-					{:else if deliveries.isError}
-						<div class="p-5">
-							<QueryError error={deliveries.error} retry={() => deliveries.refetch()} />
-						</div>
-					{:else if rows.length === 0}
-						<div class="px-5 py-2">
-							<EmptyState
-								title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
-							/>
-						</div>
-					{:else}
-						<div>
-							<Table.Root
-								more={{
-									has: deliveries.hasNextPage,
-									loading: deliveries.isFetchingNextPage,
-									load: () => deliveries.fetchNextPage()
-								}}
-								class={IN_CARD}
+					<dl class="rows">
+						<div class="row gap-3">
+							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_id()}</dt>
+							<dd
+								class="min-w-0 flex-1 truncate font-mono text-[13px]"
+								data-tooltip={current.key_id}
 							>
-								<Table.Header>
-									<Table.Row class="hover:bg-transparent">
-										<Table.Head>{m.webhook_col_event()}</Table.Head>
-										<Table.Head>{m.field_status()}</Table.Head>
-										<Table.Head class="hidden text-right md:table-cell">
-											{m.webhook_col_attempts()}
-										</Table.Head>
-										<Table.Head class="hidden md:table-cell">{m.webhook_col_response()}</Table.Head>
-										<Table.Head class="hidden text-right sm:table-cell">
-											{m.field_created()}
-										</Table.Head>
-										{#if developer}
-											<Table.Head class="w-12">
-												<span class="sr-only">{m.field_actions()}</span>
-											</Table.Head>
-										{/if}
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{#each rows as delivery (delivery.id)}
-										<Table.Row>
-											<Table.Cell>
-												<div class="grid leading-tight">
-													<span class="font-mono text-[13px] font-medium">{delivery.event}</span>
-													{#if delivery.subject}
-														<span class="truncate text-[12.5px] text-gray-11">
-															{delivery.subject}
-														</span>
-													{/if}
-												</div>
-											</Table.Cell>
-											<Table.Cell>
-												<div class="grid justify-items-start gap-0.5">
-													<StatusBadge view={deliveryStatusView(delivery.status)} />
-													{#if delivery.next_attempt_at}
-														<span class="text-[12.5px] whitespace-normal text-gray-11">
-															{m.webhook_next_attempt()}
-															<RelativeTime iso={delivery.next_attempt_at} />
-														</span>
-													{/if}
-												</div>
-											</Table.Cell>
-											<Table.Cell class="hidden text-right text-gray-11 tabular-nums md:table-cell">
-												{formatNumber(delivery.attempts)}
-											</Table.Cell>
-											<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
-												<span class="font-mono text-[12.5px]">{response(delivery)}</span>
-												{#if delivery.duration_ms !== null}
-													<span class="ml-2 text-[12.5px]">
-														{formatNumber(delivery.duration_ms)} ms
-													</span>
-												{/if}
-											</Table.Cell>
-											<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
-												<RelativeTime iso={delivery.created_at} />
-											</Table.Cell>
-											{#if developer}
-												<Table.Cell class="text-right">
-													<Button
-														variant="ghost"
-														size="icon-sm"
-														aria-label={m.webhook_redeliver_named({ event: delivery.event })}
-														data-tooltip={selected?.enabled
-															? m.webhook_redeliver()
-															: m.webhook_endpoint_off()}
-														disabled={busy !== undefined || !selected?.enabled}
-														onclick={() => again(delivery)}
-													>
-														<RotateCwIcon aria-hidden="true" />
-													</Button>
-												</Table.Cell>
-											{/if}
-										</Table.Row>
-									{/each}
-								</Table.Body>
-							</Table.Root>
+								{current.key_id}
+							</dd>
 						</div>
+						<div class="row gap-3">
+							<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
+							<dd class="flex min-w-0 flex-1 items-center gap-1">
+								<span
+									class="min-w-0 flex-1 truncate font-mono text-[13px]"
+									data-tooltip={current.public_key}
+								>
+									{current.public_key}
+								</span>
+								<CopyButton
+									value={current.public_key}
+									label="{m.action_copy()}: {m.webhook_key_public()}"
+									variant="ghost"
+									size="icon-sm"
+								/>
+							</dd>
+						</div>
+					</dl>
+					{#if previous?.retires_at}
+						<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
+							{m.webhook_key_previous({ id: previous.key_id, time: dateTime(previous.retires_at) })}
+						</p>
 					{/if}
 				</Card>
 			{/if}
 		</div>
 
-		{#if current}
-			<Card title={m.webhook_key()} flush class="min-w-0">
+		{#if selected}
+			<Card title={m.webhook_deliveries()} flush>
 				{#snippet actions()}
-					{#if admin}
-						<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
-							{m.webhook_key_rotate()}
-						</Button>
-					{/if}
-				{/snippet}
-				<dl class="rows">
-					<div class="row gap-3">
-						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_id()}</dt>
-						<dd class="min-w-0 flex-1 truncate font-mono text-[13px]" data-tooltip={current.key_id}>
-							{current.key_id}
-						</dd>
-					</div>
-					<div class="row gap-3">
-						<dt class="w-24 shrink-0 text-[13px] text-gray-11">{m.webhook_key_public()}</dt>
-						<dd class="flex min-w-0 flex-1 items-center gap-1">
-							<span
-								class="min-w-0 flex-1 truncate font-mono text-[13px]"
-								data-tooltip={current.public_key}
+					<div class="flex flex-wrap items-center gap-2">
+						{#if list.length > 1}
+							<Select.Root
+								type="single"
+								value={selected.id}
+								onValueChange={(next) => (picked = next)}
 							>
-								{current.public_key}
-							</span>
-							<CopyButton
-								value={current.public_key}
-								label="{m.action_copy()}: {m.webhook_key_public()}"
-								variant="ghost"
-								size="icon-sm"
-							/>
-						</dd>
+								<Select.Trigger
+									size="sm"
+									class="max-w-64 font-mono text-[12.5px]"
+									aria-label={m.webhook_endpoint()}
+								>
+									<span class="truncate">{new URL(selected.url).host}</span>
+								</Select.Trigger>
+								<Select.Content>
+									{#each list as endpoint (endpoint.id)}
+										<Select.Item value={endpoint.id} label={endpoint.url}>
+											<span class="font-mono text-[12.5px]">{endpoint.url}</span>
+										</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						{/if}
+						<Select.Root
+							type="single"
+							value={status ?? 'any'}
+							onValueChange={(next) => (status = STATUSES.find((option) => option === next))}
+						>
+							<Select.Trigger size="sm" aria-label={m.field_status()}>
+								{status ? deliveryStatusView(status).label : m.webhook_status_any()}
+							</Select.Trigger>
+							<Select.Content>
+								<Select.Item value="any" label={m.webhook_status_any()}>
+									{m.webhook_status_any()}
+								</Select.Item>
+								{#each STATUSES as option (option)}
+									<Select.Item value={option} label={deliveryStatusView(option).label}>
+										{deliveryStatusView(option).label}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
 					</div>
-				</dl>
-				{#if previous?.retires_at}
-					<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
-						{m.webhook_key_previous({ id: previous.key_id, time: dateTime(previous.retires_at) })}
-					</p>
+				{/snippet}
+				{#if deliveries.isPending}
+					<div class="p-5"><RowsSkeleton rows={5} columns={4} /></div>
+				{:else if deliveries.isError}
+					<div class="p-5">
+						<QueryError error={deliveries.error} retry={() => deliveries.refetch()} />
+					</div>
+				{:else if rows.length === 0}
+					<div class="px-5 py-2">
+						<EmptyState
+							title={status ? m.webhook_deliveries_none() : m.webhook_deliveries_empty()}
+						/>
+					</div>
+				{:else}
+					<div>
+						<Table.Root
+							more={{
+								has: deliveries.hasNextPage,
+								loading: deliveries.isFetchingNextPage,
+								load: () => deliveries.fetchNextPage()
+							}}
+							class={IN_CARD}
+						>
+							<Table.Header>
+								<Table.Row class="hover:bg-transparent">
+									<Table.Head>{m.webhook_col_event()}</Table.Head>
+									<Table.Head class="hidden md:table-cell">{m.webhook_col_subject()}</Table.Head>
+									<Table.Head>{m.field_status()}</Table.Head>
+									<Table.Head class="hidden text-right md:table-cell">
+										{m.webhook_col_attempts()}
+									</Table.Head>
+									<Table.Head class="hidden md:table-cell">{m.webhook_col_response()}</Table.Head>
+									<Table.Head class="hidden text-right sm:table-cell">
+										{m.field_created()}
+									</Table.Head>
+									{#if developer}
+										<Table.Head class="w-12">
+											<span class="sr-only">{m.field_actions()}</span>
+										</Table.Head>
+									{/if}
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{#each rows as delivery (delivery.id)}
+									<Table.Row>
+										<Table.Cell>
+											<span class="font-mono text-[13px] font-medium">{delivery.event}</span>
+										</Table.Cell>
+										<Table.Cell class="hidden text-gray-11 md:table-cell">
+											{delivery.subject ?? '—'}
+										</Table.Cell>
+										<Table.Cell>
+											<div class="flex items-center gap-2 whitespace-nowrap">
+												<StatusBadge view={deliveryStatusView(delivery.status)} />
+												{#if delivery.next_attempt_at}
+													<span class="text-[12.5px] text-gray-11">
+														{m.webhook_next_attempt()}
+														<RelativeTime iso={delivery.next_attempt_at} />
+													</span>
+												{/if}
+											</div>
+										</Table.Cell>
+										<Table.Cell class="hidden text-right text-gray-11 tabular-nums md:table-cell">
+											{formatNumber(delivery.attempts)}
+										</Table.Cell>
+										<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
+											<span class="font-mono text-[12.5px]">{response(delivery)}</span>
+											{#if delivery.duration_ms !== null}
+												<span class="ml-2 text-[12.5px]">
+													{formatNumber(delivery.duration_ms)} ms
+												</span>
+											{/if}
+										</Table.Cell>
+										<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
+											<RelativeTime iso={delivery.created_at} />
+										</Table.Cell>
+										{#if developer}
+											<Table.Cell class="text-right">
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label={m.webhook_redeliver_named({ event: delivery.event })}
+													data-tooltip={selected?.enabled
+														? m.webhook_redeliver()
+														: m.webhook_endpoint_off()}
+													disabled={busy !== undefined || !selected?.enabled}
+													onclick={() => again(delivery)}
+												>
+													<RotateCwIcon aria-hidden="true" />
+												</Button>
+											</Table.Cell>
+										{/if}
+									</Table.Row>
+								{/each}
+							</Table.Body>
+						</Table.Root>
+					</div>
 				{/if}
 			</Card>
 		{/if}
