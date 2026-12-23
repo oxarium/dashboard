@@ -76,7 +76,7 @@ export const PROJECT = (project: string) => [
 	`${project}/auth`,
 	`${project}/auth/sign-in`,
 	`${project}/auth/attributes`,
-	`${project}/auth/webhooks`,
+	`${project}/env/production/webhooks`,
 	`${project}/billing`,
 	`${project}/billing/payments`,
 	`${project}/billing/subscriptions`,

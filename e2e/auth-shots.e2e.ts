@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await shot('3-sign-in');
 		await settle(page, `${project}/auth/attributes`);
 		await shot('4-attributes');
-		await settle(page, `${project}/auth/webhooks`);
+		await settle(page, `${project}/env/production/webhooks`);
 		await shot('5-webhooks');
 		await settle(page, '/w/acme/sign-in');
 		await shot('6-workspace-sign-in');

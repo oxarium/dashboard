@@ -243,7 +243,7 @@ test('project screens render without errors or policy violations', async ({ page
 		`${project}/auth`,
 		`${project}/auth/sign-in`,
 		`${project}/auth/attributes`,
-		`${project}/auth/webhooks`,
+		`${project}/env/production/webhooks`,
 		`${project}/billing`,
 		`${project}/billing/payments`,
 		`${project}/billing/subscriptions`,
