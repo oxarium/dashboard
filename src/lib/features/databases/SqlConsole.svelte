@@ -7,6 +7,8 @@
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatNumber } from '#lib/i18n/format.js';
+	import Switch from '#lib/components/common/Switch.svelte';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -195,47 +197,39 @@
 					class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-2 pr-3 pl-5"
 				>
 					<h2 id="sql-query" class="mr-2 text-[15px] font-semibold">{m.sql_query()}</h2>
-					<label
-						class={cn(
-							'flex items-center gap-2 text-[13px]',
-							writeGate.allowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
-						)}
-						data-tooltip={writeGate.reason}
-					>
-						<button
-							type="button"
-							role="switch"
-							aria-checked={write}
-							aria-label={writeGate.allowed
-								? m.sql_write_mode()
-								: `${m.sql_write_mode()}. ${writeGate.reason}`}
-							aria-disabled={!writeGate.allowed}
-							class={cn(
-								'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-								write ? 'border-warning-text bg-warning-text' : 'border-line-strong bg-gray-4'
-							)}
-							onclick={() => writeGate.allowed && toggleWrite()}
+					<div class="flex items-center gap-2 text-[13px]">
+						<Switch
+							checked={write}
+							labelledby="sql-write-mode"
+							disabled={!writeGate.allowed}
+							reason={writeGate.reason}
+							onchange={() => toggleWrite()}
+						/>
+						<span id="sql-write-mode">{m.sql_write_mode()}</span>
+					</div>
+					<div class="flex items-center gap-2 text-[13px] text-gray-11">
+						<span id="sql-row-limit">{m.sql_row_limit()}</span>
+						<Select.Root
+							type="single"
+							value={String(limit)}
+							onValueChange={(next) => (limit = Number(next) as typeof limit)}
 						>
-							<span
-								class={cn(
-									'inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform',
-									write ? 'translate-x-4' : 'translate-x-0.5'
-								)}
-							></span>
-						</button>
-						<span aria-hidden="true">{m.sql_write_mode()}</span>
-					</label>
-					<label class="flex items-center gap-2 text-[13px] text-gray-11">
-						{m.sql_row_limit()}
-						<select
-							onchange={(event) => (limit = Number(event.currentTarget.value) as typeof limit)}
-							class="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] text-foreground tabular-nums"
-						>
-							{#each LIMITS as option (option)}
-								<option value={option} selected={option === limit}>{formatNumber(option)}</option>
-							{/each}
-						</select>
-					</label>
+							<Select.Trigger
+								size="sm"
+								class="w-24 text-foreground tabular-nums"
+								aria-labelledby="sql-row-limit"
+							>
+								{formatNumber(limit)}
+							</Select.Trigger>
+							<Select.Content>
+								{#each LIMITS as option (option)}
+									<Select.Item value={String(option)} label={formatNumber(option)}>
+										{formatNumber(option)}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
 					<span class="ml-auto hidden text-xs text-gray-11 sm:inline">
 						<Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
 						<Kbd>Enter</Kbd>

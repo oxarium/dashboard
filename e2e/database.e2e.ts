@@ -263,8 +263,12 @@ test.describe('maintenance seen from Jakarta', () => {
 		await expect(changes).toContainText('Query timeout: 30 s → 60 s');
 
 		await page.goto(`${project}/env/production/database/settings`);
-		await page.getByLabel('Day').selectOption({ label: 'Every day' });
-		await page.getByLabel('Hour (UTC)').selectOption({ label: '03:00–04:00' });
+		const pick = async (label: string, option: string) => {
+			await page.getByLabel(label).click();
+			await page.getByRole('option', { name: option, exact: true }).click();
+		};
+		await pick('Day', 'Every day');
+		await pick('Hour (UTC)', '03:00–04:00');
 		await expect(page.getByText('That is 10:00–11:00 your time.')).toBeVisible();
 		await page
 			.locator('form')
@@ -272,7 +276,7 @@ test.describe('maintenance seen from Jakarta', () => {
 			.getByRole('button', { name: 'Save' })
 			.click();
 		await expect(page.getByText('Changes saved.')).toBeVisible();
-		await page.getByLabel('Day').selectOption({ label: 'No window' });
+		await pick('Day', 'No window');
 		await expect(page.getByLabel('Hour (UTC)')).toBeDisabled();
 		await expect(
 			page.getByText('Without a window, planned work starts 10 minutes after its notice.')

@@ -7,6 +7,7 @@
 	import type { Extension, ExtensionName, MaintenanceWindow, Weekday } from '#lib/api/types.js';
 	import { EXTENSIONS } from './constants';
 	import Card from '#lib/components/common/Card.svelte';
+	import Switch from '#lib/components/common/Switch.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
@@ -20,6 +21,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -85,6 +87,15 @@
 	const initialWindow = database.db.maintenance_window ?? null;
 	let day = $state<DayChoice>(initialWindow ? (initialWindow.weekday ?? 'daily') : 'none');
 	let hour = $state(initialWindow?.hour ?? 2);
+	const DAY_CHOICES: readonly DayChoice[] = ['none', 'daily', ...WEEKDAYS];
+	const HOURS = Array.from({ length: 24 }, (_, h) => h);
+	const dayLabel = (choice: DayChoice) =>
+		choice === 'none'
+			? m.db_window_none()
+			: choice === 'daily'
+				? m.db_window_every_day()
+				: weekdayName(choice);
+	const hourLabel = (h: number) => `${utcHour(h)}–${utcHour((h + 1) % 24)}`;
 	let windowError = $state<string>();
 	let savingWindow = $state(false);
 	const chosenWindow = $derived<MaintenanceWindow | null>(
@@ -356,31 +367,43 @@
 							<div class="flex flex-wrap items-end gap-3">
 								<div class="grid gap-1.5">
 									<Label for="db-window-day">{m.db_window_day()}</Label>
-									<select
-										id="db-window-day"
-										bind:value={day}
+									<Select.Root
+										type="single"
+										value={day}
+										onValueChange={(next) => (day = next as DayChoice)}
 										disabled={!settingsGate.allowed}
-										class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:opacity-60"
 									>
-										<option value="none">{m.db_window_none()}</option>
-										<option value="daily">{m.db_window_every_day()}</option>
-										{#each WEEKDAYS as weekday (weekday)}
-											<option value={weekday}>{weekdayName(weekday)}</option>
-										{/each}
-									</select>
+										<Select.Trigger id="db-window-day" class="w-40">
+											{dayLabel(day)}
+										</Select.Trigger>
+										<Select.Content>
+											{#each DAY_CHOICES as choice (choice)}
+												<Select.Item value={choice} label={dayLabel(choice)}>
+													{dayLabel(choice)}
+												</Select.Item>
+											{/each}
+										</Select.Content>
+									</Select.Root>
 								</div>
 								<div class="grid gap-1.5">
 									<Label for="db-window-hour">{m.db_window_hour()}</Label>
-									<select
-										id="db-window-hour"
-										bind:value={hour}
+									<Select.Root
+										type="single"
+										value={String(hour)}
+										onValueChange={(next) => (hour = Number(next))}
 										disabled={!settingsGate.allowed || day === 'none'}
-										class="h-8 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums disabled:opacity-60"
 									>
-										{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}
-											<option value={h}>{utcHour(h)}–{utcHour((h + 1) % 24)}</option>
-										{/each}
-									</select>
+										<Select.Trigger id="db-window-hour" class="w-36 tabular-nums">
+											{hourLabel(hour)}
+										</Select.Trigger>
+										<Select.Content>
+											{#each HOURS as h (h)}
+												<Select.Item value={String(h)} label={hourLabel(h)} class="tabular-nums">
+													{hourLabel(h)}
+												</Select.Item>
+											{/each}
+										</Select.Content>
+									</Select.Root>
 								</div>
 								<GatedButton gate={settingsGate} type="submit" disabled={savingWindow}>
 									{savingWindow ? m.state_saving() : m.action_save()}
@@ -420,33 +443,21 @@
 														: m.db_extension_dropping()}
 												</span>
 											{/if}
-											<button
-												type="button"
-												role="switch"
-												aria-checked={on}
-												aria-label={extensionGate.allowed
-													? m.db_extension_toggle({ name })
-													: `${m.db_extension_toggle({ name })}. ${extensionGate.reason}`}
-												aria-disabled={!extensionGate.allowed ||
+											<Switch
+												checked={on}
+												label={m.db_extension_toggle({ name })}
+												disabled={!extensionGate.allowed ||
 													busy !== null ||
 													state === 'dropping' ||
 													state === 'installing'}
-												data-tooltip={extensionGate.reason}
-												class={cn(
-													'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
-													on ? 'border-foreground bg-foreground' : 'border-line-strong bg-gray-4'
-												)}
-												onclick={() => {
-													if (state === 'on' || state === 'off') void toggle(name, !on);
-												}}
-											>
-												<span
-													class={cn(
-														'inline-block size-3.5 rounded-full bg-surface shadow-sm transition-transform',
-														on ? 'translate-x-4' : 'translate-x-0.5'
-													)}
-												></span>
-											</button>
+												reason={extensionGate.reason ??
+													(state === 'installing'
+														? m.db_extension_installing()
+														: state === 'dropping'
+															? m.db_extension_dropping()
+															: m.state_working())}
+												onchange={(next) => void toggle(name, next)}
+											/>
 										</div>
 										{#if error}
 											<p class="text-sm text-danger-text" role="alert">{error}</p>

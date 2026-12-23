@@ -6,6 +6,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -72,18 +73,23 @@
 			<div class="flex flex-wrap items-end gap-3">
 				<div class="grid gap-1.5">
 					<Label for="db-memory-size">{m.db_memory_limit()}</Label>
-					<select
-						id="db-memory-size"
-						value={value ?? ''}
-						onchange={(e) => (chosen = Number(e.currentTarget.value))}
+					<Select.Root
+						type="single"
+						value={value ? String(value) : ''}
+						onValueChange={(next) => (chosen = Number(next))}
 						disabled={!gate.allowed || !current}
-						class="h-8 w-40 rounded-lg border border-line-strong bg-surface px-2 text-sm tabular-nums disabled:opacity-60"
 					>
-						{#if !current}<option value="">…</option>{/if}
-						{#each options as size (size)}
-							<option value={size}>{bytes(size)}</option>
-						{/each}
-					</select>
+						<Select.Trigger id="db-memory-size" class="w-40 tabular-nums">
+							{value ? bytes(value) : '…'}
+						</Select.Trigger>
+						<Select.Content>
+							{#each options as size (size)}
+								<Select.Item value={String(size)} label={bytes(size)} class="tabular-nums">
+									{bytes(size)}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
 				</div>
 				<GatedButton {gate} type="submit" disabled={!value || value === current}>
 					{m.action_save()}
