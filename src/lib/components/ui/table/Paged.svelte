@@ -103,25 +103,28 @@
 		'inline-flex size-8 items-center justify-center rounded-md text-gray-11 outline-none hover:bg-gray-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
 </script>
 
-<div data-pager>
+<!-- The footer fits the card it is in, on one line: below 40rem the words beside the select are
+     for screen readers only and the count is short; below 26rem the page number goes (the count
+     and the arrows still say where you are). -->
+<div data-pager class="@container/pager">
 	<div class="w-full overflow-x-auto" bind:this={box}>
 		{@render children()}
 	</div>
 	<div
-		class="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-5 py-2 text-[13px] text-gray-11"
+		class="flex min-h-12 items-center gap-x-4 border-t border-line px-5 py-2 text-[13px] whitespace-nowrap text-gray-11 @min-[40rem]/pager:gap-x-6"
 		data-slot="table-pager"
 		data-testid="table-pager"
 	>
 		<p class="tabular-nums" aria-live="polite">
-			<span class="max-sm:hidden">
+			<span class="@max-[40rem]/pager:hidden">
 				{m.table_showing({ from: formatNumber(from), to: formatNumber(to), total: count })}
 			</span>
-			<span class="sm:hidden">
+			<span class="@min-[40rem]/pager:hidden">
 				{m.table_showing_short({ from: formatNumber(from), to: formatNumber(to), total: count })}
 			</span>
 		</p>
-		<label class="flex items-center gap-2 max-sm:hidden">
-			{m.table_rows_per_page()}
+		<label class="flex items-center gap-2">
+			<span class="@max-[40rem]/pager:sr-only">{m.table_rows_per_page()}</span>
 			<select
 				class="h-8 rounded-md border border-input bg-sheet px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				value={size}
@@ -134,7 +137,7 @@
 			</select>
 		</label>
 		<div class="ml-auto flex items-center gap-1">
-			<span class="mr-2 tabular-nums max-sm:hidden">
+			<span class="mr-2 tabular-nums @max-[26rem]/pager:hidden">
 				{#if pages === null}
 					{m.table_page({ page: formatNumber(page + 1) })}
 				{:else}
