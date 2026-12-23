@@ -150,6 +150,8 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 	return {
 		project_id: projectId,
 		...api,
+		// State saved before the setting existed has none: undecided.
+		server_bypasses_rls: api.server_bypasses_rls ?? null,
 		publishable_key: `oxp_${projectId.replace(/-/g, '').slice(0, 24)}`,
 		environments: db.environments
 			.filter((env) => env.project_id === projectId)
@@ -462,7 +464,10 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			if (body.enabled === true && !api.enabled) {
 				if (tooOld()) fail(409, 'data_api_not_ready');
 				// Never switched on silently over tables that may keep customers apart with RLS.
-				if (typeof body.server_bypasses_rls !== 'boolean' && api.server_bypasses_rls === null) {
+				if (
+					typeof body.server_bypasses_rls !== 'boolean' &&
+					typeof api.server_bypasses_rls !== 'boolean'
+				) {
 					const production = productionDatabase(ctx.db, project.id);
 					if (production && rlsTables(production) > 0)
 						fail(422, 'validation_failed', [{ field: 'server_bypasses_rls', code: 'required' }]);
