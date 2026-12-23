@@ -152,15 +152,17 @@ test('a person: access from a subscription, granted and revoked by hand, first c
 	// Balances: every ledger the project can use, also before the first entry.
 	const balances = page.getByRole('region', { name: 'Balances' });
 	const credits = balances.getByRole('listitem').filter({ hasText: 'credits' });
-	await expect(credits).toContainText(/[\d,]+ credits/);
-	const held = Number((await credits.locator('span.tabular-nums').innerText()).replace(/\D/g, ''));
+	// The row is named by its ledger, so the amount stands without the unit.
+	const amount = credits.locator('span.tabular-nums');
+	await expect(amount).toHaveText(/^[\d,]+$/);
+	const held = Number((await amount.innerText()).replace(/\D/g, ''));
 	await credits.getByRole('button', { name: 'Adjust credits' }).click();
 	const adjust = page.getByRole('dialog', { name: /^Adjust .+@example\.com$/ });
 	await adjust.getByLabel('Amount (credits)').fill('100');
 	await adjust.getByLabel('Reason').fill('Welcome gift');
 	await adjust.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(adjust).toHaveCount(0);
-	await expect(credits).toContainText(`${(held + 100).toLocaleString('en-US')} credits`);
+	await expect(amount).toHaveText((held + 100).toLocaleString('en-US'));
 
 	expect(problems).toEqual([]);
 });

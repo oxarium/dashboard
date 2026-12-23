@@ -30,6 +30,11 @@
 
 	let adjusting = $state<{ ledger: Ledger; balance: number }>();
 	let adjustOpen = $state(false);
+	// The row is named by its ledger already: "credits  0", not "credits  0 credits".
+	const amount = (value: number, ledger: { name: string; scale: number; unit: string }) =>
+		ledger.unit === ledger.name
+			? ledgerAmount(value, { ...ledger, unit: '' }).trim()
+			: ledgerAmount(value, ledger);
 </script>
 
 {#if usable.length > 0}
@@ -50,7 +55,7 @@
 							{ledger.name}
 						</a>
 						<span class="tabular-nums" aria-busy={balances.isPending}>
-							{balances.isSuccess ? ledgerAmount(balance, ledger) : '…'}
+							{balances.isSuccess ? amount(balance, ledger) : '…'}
 						</span>
 						{#if admin}
 							<Button
