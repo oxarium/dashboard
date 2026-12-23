@@ -5036,7 +5036,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** New password for a role; the managed variable is updated, the old password stops working */
+        /** New password for a role; the managed variable is updated, and the old password ends when the app has restarted */
         post: {
             parameters: {
                 query?: never;
@@ -5068,6 +5068,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                409: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9142,6 +9143,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/workspace-database/rotate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New password for the project's preview login in the Workspace DB (admin+, humans only)
+         * @description database.md "Previews have a Workspace DB login of their own". The previews' `WORKSPACE_DATABASE_URL` gets the new value and they restart; production's login is not touched. `404` when the workspace has no Workspace DB; `409` while its server's agent is too old to know the preview login. Audited as `database.credentials_rotated` with `role: preview`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RotatePreviewLoginRequest"];
+                };
+            };
+            responses: {
+                /** @description Rotated */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/auth": {
         parameters: {
             query?: never;
@@ -9306,8 +9354,8 @@ export interface paths {
          * @description One switch for the project: production's database and every preview's. It answers at once; each environment
          *     reports in `environments[].state` when its database has it.
          *
-         *     Switching on and exposing another schema need a recent sign-in, because they open data to the internet.
-         *     Everything that closes something does not: switching off has to be quick in an emergency.
+         *     Switching on, exposing another schema and `server_bypasses_rls: true` need a recent sign-in, because they open
+         *     data. Everything that closes something does not: switching off has to be quick in an emergency.
          */
         patch: {
             parameters: {
@@ -14772,7 +14820,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -15898,6 +15946,10 @@ export interface components {
                 };
                 /** @description Managed variables that hold the URLs */
                 variables: string[];
+                /** @description Logins whose previous password still works after a rotation, by the same key as `users`: when it ends at the latest (usually once the app has restarted). Empty otherwise; left out by a server that ends the old password at once. */
+                previous_until?: {
+                    [key: string]: string;
+                };
             };
             backup: {
                 /** @enum {string} */
@@ -16101,7 +16153,16 @@ export interface components {
         RotateCredentialsRequest: {
             /** @enum {string} */
             role: "app" | "migration";
+            immediately?: components["schemas"]["RotateImmediately"];
         };
+        RotatePreviewLoginRequest: {
+            immediately?: components["schemas"]["RotateImmediately"];
+        };
+        /**
+         * @description The password has leaked: end the old one, and every connection opened with it, now. Otherwise it ends when the app has restarted (database.md "A rotation does not interrupt the app"). Not served yet: the old password ends at once, open connections stay.
+         * @default false
+         */
+        RotateImmediately: boolean;
         /** @description Exactly one: role (a key of connection.users) or project_id (Workspace DB: that project's role) */
         RevealCredentialsRequest: {
             /** @example app */
@@ -17362,6 +17423,12 @@ export interface components {
             schemas: string[];
             /** @description A table made by SQL or a migration gets row level security at once */
             auto_rls: boolean;
+            /**
+             * @description Whether the app's own connection (`DATABASE_URL`) and the console's table view skip row level security, as
+             *     `postgres` does at Supabase. `false`: they obey the policies like everyone else. Null until somebody decided.
+             *     It stays when the Data API is switched off.
+             */
+            server_bypasses_rls: boolean | null;
             max_rows: number;
             /** @description Whether callers who are not signed in may ask for `count=exact` */
             anon_exact_count: boolean;
@@ -17393,6 +17460,12 @@ export interface components {
             schemas?: string[];
             /** @default true */
             auto_rls: boolean;
+            /**
+             * @description May be left out at the first switch-on only when production has no table with row level security
+             *     (`rls_tables` is 0): it is `true` then. Otherwise `422` with `required`, because the project may keep its
+             *     customers apart with it.
+             */
+            server_bypasses_rls?: boolean;
             /** @default 1000 */
             max_rows: number;
             /** @default true */
@@ -17442,6 +17515,8 @@ export interface components {
             authenticated: components["schemas"]["DataApiPrivilege"][];
         };
         DataApiObjectList: {
+            /** @description Tables of the project with row level security, in every schema. When it is not 0, the switch asks about `server_bypasses_rls` */
+            rls_tables: number;
             /** @description The exposed schemas only, by schema and name */
             data: components["schemas"]["DataApiObject"][];
             /** @description More than 2 000 objects */
@@ -17449,7 +17524,7 @@ export interface components {
         };
         DataApiAdvice: {
             /** @enum {string} */
-            rule: "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
+            rule: "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "no_policy_for_server" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
             /** @enum {string} */
             level: "error" | "warning" | "info";
             schema: string;

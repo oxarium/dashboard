@@ -1838,11 +1838,12 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 		/^\/v1\/workspaces\/[^/]+\/auth$/,
 		(b) => ['methods', 'google', 'providers', 'sender', 'custom_domain'].some((key) => key in b)
 	],
-	// Switching the Data API on and exposing another schema open data to the internet; off does not.
+	// Switching the Data API on, exposing another schema and letting the app's server skip RLS open
+	// data; closing does not.
 	[
 		'PATCH',
 		/^\/v1\/projects\/[^/]+\/data-api$/,
-		(b) => b.enabled === true || Array.isArray(b.schemas)
+		(b) => b.enabled === true || Array.isArray(b.schemas) || b.server_bypasses_rls === true
 	],
 	['PUT', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
 	['POST', /^\/v1\/workspaces\/[^/]+\/auth\/providers$/],

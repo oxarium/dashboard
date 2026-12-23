@@ -54,6 +54,7 @@ const RULE: Record<DataApiAdvice['rule'], (column: string) => string> = {
 	policy_calls_auth_per_row: () => m.data_api_rule_policy_calls_auth_per_row(),
 	policy_without_role: () => m.data_api_rule_policy_without_role(),
 	policy_column_without_index: (column) => m.data_api_rule_policy_column_without_index({ column }),
+	no_policy_for_server: () => m.data_api_rule_no_policy_for_server(),
 	table_without_rls: () => m.data_api_rule_table_without_rls(),
 	view_skips_rls: () => m.data_api_rule_view_skips_rls(),
 	function_skips_rls: () => m.data_api_rule_function_skips_rls(),

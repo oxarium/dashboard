@@ -102,6 +102,8 @@ export const CORE_CODES = [
 	'recent_sign_in_required',
 	'variable_managed',
 	'database_busy',
+	// A new database password is still taking over from the last one.
+	'rotation_in_progress',
 	'database_not_ready',
 	'approval_invalid',
 	'rate_limited',

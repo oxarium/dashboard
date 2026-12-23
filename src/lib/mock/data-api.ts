@@ -18,6 +18,8 @@ export type MockDataApi = {
 	enabled_by: S['Actor'] | null;
 	schemas: string[];
 	auto_rls: boolean;
+	/** The app's own login and the console's table view skip RLS; null until somebody decided. */
+	server_bypasses_rls: boolean | null;
 	max_rows: number;
 	anon_exact_count: boolean;
 };
@@ -88,6 +90,7 @@ export function dataApiOf(db: MockDb, projectId: string): MockDataApi {
 		enabled_by: null,
 		schemas: ['public'],
 		auto_rls: true,
+		server_bypasses_rls: null,
 		max_rows: 1000,
 		anon_exact_count: true
 	});
@@ -230,10 +233,44 @@ export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApi
 const quoted = (name: string) =>
 	/^[a-z_][a-z0-9_]*$/.test(name) ? name : `"${name.replace(/"/g, '""')}"`;
 
-function adviceOf(database: MockDatabase, objects: S['DataApiObject'][]): S['DataApiAdvice'][] {
+/** Tables with row level security, in every schema of the database. */
+function rlsTables(database: MockDatabase): number {
+	return catalogWith(database)
+		.flatMap((schema) => schema.tables.map((t) => `${schema.name}.${t.name}`))
+		.filter((key) => securityOf(database, key).rls).length;
+}
+
+/** Production's database, which decides whether the switch asks about the app's server. */
+function productionDatabase(db: MockDb, projectId: string): MockDatabase | undefined {
+	const env = db.environments.find((e) => e.project_id === projectId && e.kind === 'production');
+	return db.databases.find((d) => d.environment_id === env?.id && d.status !== 'deleting');
+}
+
+function adviceOf(
+	database: MockDatabase,
+	objects: S['DataApiObject'][],
+	serverBypassesRls: boolean | null
+): S['DataApiAdvice'][] {
 	const out: S['DataApiAdvice'][] = [];
 	for (const o of objects) {
 		const name = `${quoted(o.schema)}.${quoted(o.name)}`;
+		// The app's own server obeys RLS: a table it has no policy for looks empty to it.
+		const forServer = (roles: string[]) => roles.includes('app') || roles.includes('public');
+		if (
+			o.kind === 'table' &&
+			o.rls &&
+			serverBypassesRls !== true &&
+			!o.policies.some((p) => forServer(p.roles))
+		)
+			out.push({
+				rule: 'no_policy_for_server',
+				level: 'warning',
+				schema: o.schema,
+				object: o.name,
+				policy: null,
+				column: null,
+				fix: `create policy "App server" on ${name} for all to app using (true) with check (true);`
+			});
 		if (o.kind === 'table' && o.rls === false)
 			out.push({
 				rule: 'table_without_rls',
@@ -245,7 +282,8 @@ function adviceOf(database: MockDatabase, objects: S['DataApiObject'][]): S['Dat
 				fix: `alter table ${name} enable row level security;`
 			});
 		for (const p of o.policies) {
-			if (p.using === 'true' && p.command !== 'select')
+			// The app's own server is trusted with every row; a visitor is not.
+			if (p.using === 'true' && p.command !== 'select' && !p.roles.every((r) => r === 'app'))
 				out.push({
 					rule: 'policy_always_true',
 					level: 'warning',
@@ -398,6 +436,13 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			const body = ctx.body;
 			if (body.enabled === true && !api.enabled) {
 				if (tooOld()) fail(409, 'data_api_not_ready');
+				// Never switched on silently over tables that may keep customers apart with RLS.
+				if (typeof body.server_bypasses_rls !== 'boolean' && api.server_bypasses_rls === null) {
+					const production = productionDatabase(ctx.db, project.id);
+					if (production && rlsTables(production) > 0)
+						fail(422, 'validation_failed', [{ field: 'server_bypasses_rls', code: 'required' }]);
+					api.server_bypasses_rls = true;
+				}
 				const account = (ctx.principal as { account: { id: string; name: string | null } }).account;
 				api.enabled = true;
 				api.enabled_at = new Date().toISOString();
@@ -423,9 +468,11 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 				api.schemas = schemas;
 			}
 			if (typeof body.auto_rls === 'boolean') api.auto_rls = body.auto_rls;
+			if (typeof body.server_bypasses_rls === 'boolean')
+				api.server_bypasses_rls = body.server_bypasses_rls;
 			if (typeof body.anon_exact_count === 'boolean') api.anon_exact_count = body.anon_exact_count;
 			if (typeof body.max_rows === 'number') {
-				if (!Number.isInteger(body.max_rows) || body.max_rows < 1 || body.max_rows > 100_000)
+				if (!Number.isInteger(body.max_rows) || body.max_rows < 1 || body.max_rows > 10_000)
 					fail(422, 'validation_failed', [{ field: 'max_rows', code: 'invalid_format' }]);
 				api.max_rows = body.max_rows;
 			}
@@ -444,7 +491,8 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			);
 			return json(200, {
 				data: objectsOf(database, dataApiOf(ctx.db, project.id).schemas),
-				truncated: false
+				truncated: false,
+				rls_tables: rlsTables(database)
 			});
 		}
 	],
@@ -459,7 +507,11 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 				ctx.url.searchParams.get('environment_id') ?? ''
 			);
 			return json(200, {
-				data: adviceOf(database, objectsOf(database, dataApiOf(ctx.db, project.id).schemas))
+				data: adviceOf(
+					database,
+					objectsOf(database, dataApiOf(ctx.db, project.id).schemas),
+					dataApiOf(ctx.db, project.id).server_bypasses_rls
+				)
 			});
 		}
 	]

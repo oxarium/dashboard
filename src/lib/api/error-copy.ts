@@ -30,6 +30,7 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	recent_sign_in_required: m.error_recent_sign_in_required,
 	variable_managed: m.error_variable_managed,
 	database_busy: m.error_database_busy,
+	rotation_in_progress: m.error_rotation_in_progress,
 	database_not_ready: m.error_database_not_ready,
 	approval_invalid: m.error_approval_invalid,
 	rate_limited: m.error_rate_limited,
