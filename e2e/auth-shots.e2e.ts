@@ -114,7 +114,7 @@ for (const theme of ['light', 'dark'] as const) {
 			};
 
 			await open();
-			await dialog.getByLabel('Email').fill('baru@example.com');
+			await dialog.getByRole('textbox', { name: 'Email' }).fill('baru@example.com');
 			await shot('1-invite');
 			await dialog.getByText('Tambah tanpa email').click();
 			await dialog.getByRole('button', { name: 'Buat' }).click();
@@ -123,13 +123,13 @@ for (const theme of ['light', 'dark'] as const) {
 			await page.waitForURL(/\?added=direct$/);
 
 			await open();
-			await dialog.getByLabel('Email').fill('baru@example.com');
+			await dialog.getByRole('textbox', { name: 'Email' }).fill('baru@example.com');
 			await dialog.getByRole('button', { name: 'Kirim undangan' }).click();
 			await expect(dialog.getByTestId('add-user-taken')).toBeVisible();
 			await shot('3-taken');
 
 			await open();
-			await dialog.getByLabel('Email').fill('diundang@example.com');
+			await dialog.getByRole('textbox', { name: 'Email' }).fill('diundang@example.com');
 			await dialog.getByRole('button', { name: 'Kirim undangan' }).click();
 			await page.waitForURL(/\?added=invite$/);
 			await expect(page.getByTestId('user-added')).toBeVisible();
