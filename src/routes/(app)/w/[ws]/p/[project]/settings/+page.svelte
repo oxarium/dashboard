@@ -49,7 +49,7 @@
 						count: formatNumber(end.databases)
 					})
 				: null
-		].filter((part): part is string => part !== null);
+		].filter((part) => part !== null);
 		const goes =
 			parts.length === 2
 				? m.projects_delete_goes_two({ first: parts[0], second: parts[1] })

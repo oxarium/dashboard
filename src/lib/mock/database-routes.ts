@@ -72,7 +72,6 @@ import {
 	createDatabase,
 	newRef,
 	databaseView,
-	projectRole,
 	environmentOf,
 	extensionDependents,
 	extensionsView,
