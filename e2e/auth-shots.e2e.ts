@@ -82,3 +82,60 @@ for (const theme of ['light', 'dark'] as const) {
 		}
 	});
 }
+
+// Adding a user: the dialog in both choices, an address the project has, the list with an invited
+// account; at 1440 and 390.
+for (const theme of ['light', 'dark'] as const) {
+	for (const width of [1440, 390] as const) {
+		test(`auth add user, ${theme}, ${width}`, async ({ page }) => {
+			test.setTimeout(120_000);
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript((theme) => {
+				localStorage.setItem('theme', theme);
+				localStorage.setItem('locale', 'id');
+				sessionStorage.setItem('oxarium-mock-latency', '0');
+			}, theme);
+			await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+			await page.goto('/?mock=demo');
+			await expect(page).toHaveURL(/\/w\/acme$/);
+			await page.goto('/w/acme/projects');
+			await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+			await expect(page).toHaveURL(/\/p\/[^/]+$/);
+			const project = new URL(page.url()).pathname;
+			const shot = async (name: string) => {
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: `${DIR}/auth-add-${name}-${theme}-${width}.png` });
+			};
+			const dialog = page.getByRole('dialog');
+			const open = async () => {
+				await settle(page, `${project}/auth`);
+				await page.getByRole('button', { name: 'Tambah pengguna' }).first().click();
+				await expect(dialog).toBeVisible();
+			};
+
+			await open();
+			await dialog.getByLabel('Email').fill('baru@example.com');
+			await shot('1-invite');
+			await dialog.getByText('Tambah tanpa email').click();
+			await dialog.getByRole('button', { name: 'Buat' }).click();
+			await shot('2-direct');
+			await dialog.getByRole('button', { name: 'Tambah pengguna' }).click();
+			await page.waitForURL(/\?added=direct$/);
+
+			await open();
+			await dialog.getByLabel('Email').fill('baru@example.com');
+			await dialog.getByRole('button', { name: 'Kirim undangan' }).click();
+			await expect(dialog.getByTestId('add-user-taken')).toBeVisible();
+			await shot('3-taken');
+
+			await open();
+			await dialog.getByLabel('Email').fill('diundang@example.com');
+			await dialog.getByRole('button', { name: 'Kirim undangan' }).click();
+			await page.waitForURL(/\?added=invite$/);
+			await expect(page.getByTestId('user-added')).toBeVisible();
+			await shot('4-invited-user');
+			await settle(page, `${project}/auth`);
+			await shot('5-list-invited');
+		});
+	}
+}

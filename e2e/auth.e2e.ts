@@ -682,3 +682,59 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 
 	expect(problems).toEqual([]);
 });
+
+test('auth: add a user by invitation or at once, and an address the project has', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+	const users = page.locator('main');
+
+	// An invitation, the default: the new account's page says what happened and until when.
+	await page.getByRole('button', { name: 'Add user' }).first().click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('radio', { name: /Send an invitation/ })).toBeChecked();
+	await dialog.getByLabel('Email').fill('new.person@example.com');
+	await dialog.getByRole('button', { name: 'Send invitation' }).click();
+	await page.waitForURL(/\/auth\/users\/[^/]+\?added=invite$/);
+	await expect(page.getByTestId('user-added')).toHaveText(
+		'Invitation sent to new.person@example.com. The link is good for 7 days.'
+	);
+	await expect(page.getByTestId('account-state')).toHaveText('Invited, not accepted yet');
+	await expect(page.getByText(/^Link good until /)).toBeVisible();
+	await page.getByRole('button', { name: 'Send again' }).click();
+	await expect(page.getByText('Invitation sent again to new.person@example.com')).toBeVisible();
+
+	// The list says the same.
+	await projectAuth(page);
+	await expect(
+		users
+			.getByRole('row')
+			.filter({ hasText: 'new.person@example.com' })
+			.getByTestId('account-state')
+	).toHaveText('Invited, not accepted yet');
+
+	// At once, with a generated password: there is no mail, the address counts as confirmed.
+	await page.getByRole('button', { name: 'Add user' }).first().click();
+	await dialog.getByLabel('Email').fill('at.once@example.com');
+	await dialog.getByText('Add without a mail').click();
+	await dialog.getByRole('button', { name: 'Generate' }).click();
+	await expect(dialog.getByLabel('Password (optional)')).toHaveValue(/^[A-Za-z0-9]{20}$/);
+	await dialog.getByRole('button', { name: 'Add user' }).click();
+	await page.waitForURL(/\/auth\/users\/[^/]+\?added=direct$/);
+	await expect(page.getByTestId('user-added')).toHaveText(
+		'at.once@example.com was added and can sign in now.'
+	);
+
+	// An address this project has: said beside the field, with the way to that user.
+	await projectAuth(page);
+	await page.getByRole('button', { name: 'Add user' }).first().click();
+	await dialog.getByLabel('Email').fill('AT.once@example.com');
+	await dialog.getByRole('button', { name: 'Send invitation' }).click();
+	await expect(dialog.getByText('This project already has a user with this address')).toBeVisible();
+	await dialog.getByTestId('add-user-taken').click();
+	await page.waitForURL(/\/auth\/users\/[^/?]+$/);
+	await expect(page.getByRole('heading', { name: 'at.once@example.com', level: 1 })).toBeVisible();
+
+	expect(problems).toEqual([]);
+});
