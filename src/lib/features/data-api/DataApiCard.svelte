@@ -103,11 +103,6 @@
 									<span class={envState.dot} aria-hidden="true"></span>
 									{envState.label()}
 								</span>
-								{#if env.state_reason}
-									<span class="block text-[12.5px] whitespace-normal text-gray-11">
-										{env.state_reason}
-									</span>
-								{/if}
 							</Table.Cell>
 							<Table.Cell>
 								{#if env.url}
@@ -124,6 +119,17 @@
 									</span>
 								{:else}
 									<span class="text-gray-11">—</span>
+								{/if}
+								<!-- Why the state is what it is (failed, a change not applied yet, a sleeping
+								     database): one line in the wide column, not wrapped under the state. -->
+								{#if env.state_reason}
+									<span
+										class="block truncate text-[12.5px] text-gray-11"
+										title={env.state_reason}
+										data-testid="data-api-env-reason"
+									>
+										{env.state_reason}
+									</span>
 								{/if}
 							</Table.Cell>
 						</Table.Row>

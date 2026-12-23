@@ -150,6 +150,11 @@ const MANY = [
 	'taxes',
 	'wishlists'
 ];
+/** Production's last change is not applied yet (`on` with a reason). */
+const pendingChange = () =>
+	typeof sessionStorage !== 'undefined' &&
+	sessionStorage.getItem('oxarium-mock-data-api-pending') === '1';
+
 const manyTables = () =>
 	typeof sessionStorage !== 'undefined' &&
 	sessionStorage.getItem('oxarium-mock-many-tables') === '1';
@@ -235,7 +240,10 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 					database_id: database?.id ?? null,
 					url: database ? url : null,
 					state: !database ? 'no_database' : !api.enabled ? 'off' : preparing ? 'preparing' : 'on',
-					state_reason: null
+					state_reason:
+						database && api.enabled && !preparing && env.kind === 'production' && pendingChange()
+							? 'The last change is not applied yet: the database did not answer. It is tried again every minute.'
+							: null
 				};
 			})
 	};

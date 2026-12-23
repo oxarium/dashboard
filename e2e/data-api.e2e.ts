@@ -101,6 +101,20 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 		.allInnerTexts();
 	for (const row of others) if (row.includes('https://')) expect(row).toContain('/preview/');
 
+	// A reason comes with any state; with `on` the last change is not applied yet. One line, in
+	// the row of its environment.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-data-api-pending', '1'));
+	await page.reload();
+	const reason = card(page)
+		.getByTestId('data-api-env-production')
+		.getByTestId('data-api-env-reason');
+	await expect(reason).toContainText('not applied yet');
+	await expect(card(page).getByTestId('data-api-env-production')).toContainText('On');
+	expect((await reason.boundingBox())!.height).toBeLessThanOrEqual(20);
+	await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-data-api-pending'));
+	await page.reload();
+	await expect(reason).toHaveCount(0);
+
 	// The answer is a setting of its own; obeying RLS warns first and asks for no sign-in.
 	const bypass = card(page).getByRole('switch', { name: 'App server skips RLS' });
 	await expect(bypass).toBeChecked();

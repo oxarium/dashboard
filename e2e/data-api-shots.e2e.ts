@@ -66,6 +66,13 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 		await settle(page, settings);
 		await shot('3-on-advice');
+		// On, with the last change not applied yet: one quiet line in production's row.
+		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-data-api-pending', '1'));
+		await settle(page, settings);
+		await expect(page.getByTestId('data-api-env-reason')).toBeVisible();
+		await shot('3b-on-pending');
+		await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-data-api-pending'));
+		await settle(page, settings);
 		await page
 			.getByTestId('advice-table_without_rls')
 			.first()
