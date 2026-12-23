@@ -409,7 +409,7 @@
 											<span class="font-mono text-[13px] font-medium">{delivery.event}</span>
 										</Table.Cell>
 										<Table.Cell class="hidden text-gray-11 md:table-cell">
-											<span class="block max-w-44 truncate" title={delivery.subject ?? undefined}>
+											<span class="block max-w-40 truncate" title={delivery.subject ?? undefined}>
 												{delivery.subject ?? '—'}
 											</span>
 										</Table.Cell>
@@ -428,7 +428,10 @@
 											{formatNumber(delivery.attempts)}
 										</Table.Cell>
 										<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
-											<span class="flex max-w-48 items-baseline gap-2" title={response(delivery)}>
+											<span
+												class="flex max-w-44 items-baseline gap-2"
+												title={String(response(delivery))}
+											>
 												<span class="min-w-0 truncate font-mono text-[12.5px]">
 													{response(delivery)}
 												</span>
