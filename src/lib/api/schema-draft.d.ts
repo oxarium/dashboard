@@ -9263,6 +9263,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/data-api": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The project's Data API and where it answers (viewer+) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApi"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Switch the Data API on or off, or change its settings (admin; human-only)
+         * @description One switch for the project: production's database and every preview's. It answers at once; each environment
+         *     reports in `environments[].state` when its database has it.
+         *
+         *     Switching on and exposing another schema need a recent sign-in, because they open data to the internet.
+         *     Everything that closes something does not: switching off has to be quick in an emergency.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DataApiUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApi"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/data-api/objects": {
+        parameters: {
+            query: {
+                environment_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the Data API opens in one environment, what stays closed, and why (viewer+)
+         * @description Read from the database's catalogue, by the rules of docs/data-api.md section 2. While the Data API is off it
+         *     answers what switching it on would open, so the dialog shows that before anything changes.
+         */
+        get: {
+            parameters: {
+                query: {
+                    environment_id: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApiObjectList"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/data-api/advice": {
+        parameters: {
+            query: {
+                environment_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Findings about policies, views, functions and indexes, each with its fix (viewer+) */
+        get: {
+            parameters: {
+                query: {
+                    environment_id: string;
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApiAdviceList"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/users": {
         parameters: {
             query?: never;
@@ -14597,7 +14772,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
@@ -17147,7 +17322,7 @@ export interface components {
             api: {
                 /**
                  * Format: uri
-                 * @description null while sign-in is off
+                 * @description Production's address, null while sign-in and the Data API are off
                  * @example https://p4k9x2m7qa.apps.example.com
                  */
                 url: string | null;
@@ -17173,6 +17348,121 @@ export interface components {
                 post_logout_redirect_uris: string[];
             };
             users: components["schemas"]["EndUserCounts"];
+        };
+        DataApi: {
+            /** Format: uuid */
+            project_id: string;
+            enabled: boolean;
+            /** Format: date-time */
+            enabled_at: string | null;
+            enabled_by: components["schemas"]["Actor"] | null;
+            /** @description Public: it names the project and opens nothing by itself */
+            publishable_key: string;
+            /** @description Exposed schemas; the first one answers when a request names none */
+            schemas: string[];
+            /** @description A table made by SQL or a migration gets row level security at once */
+            auto_rls: boolean;
+            max_rows: number;
+            /** @description Whether callers who are not signed in may ask for `count=exact` */
+            anon_exact_count: boolean;
+            environments: {
+                /** Format: uuid */
+                environment_id: string;
+                name: string;
+                kind: components["schemas"]["EnvironmentKind"];
+                /** Format: uuid */
+                database_id: string | null;
+                /**
+                 * Format: uri
+                 * @description For `createClient(url, publishable_key)`; null while the Data API and sign-in are off
+                 * @example https://p4k9x2m7qa.apps.example.com/preview/fix-login
+                 */
+                url: string | null;
+                /**
+                 * @description `preparing` until the database has the roles, functions and triggers; until then the address answers `503`
+                 * @enum {string}
+                 */
+                state: "off" | "preparing" | "on" | "failed" | "no_database";
+                /** @description For `failed`, in one sentence */
+                state_reason: string | null;
+            }[];
+        };
+        DataApiUpdate: {
+            enabled?: boolean;
+            /** @description Default `public`. A schema of the platform or of Postgres is refused (docs/data-api.md section 2) */
+            schemas?: string[];
+            /** @default true */
+            auto_rls: boolean;
+            /** @default 1000 */
+            max_rows: number;
+            /** @default true */
+            anon_exact_count: boolean;
+        };
+        /** @enum {string} */
+        DataApiPrivilege: "select" | "insert" | "update" | "delete" | "execute";
+        DataApiPolicy: {
+            name: string;
+            /** @enum {string} */
+            command: "all" | "select" | "insert" | "update" | "delete";
+            permissive: boolean;
+            /** @description `public` when the policy has no `TO` */
+            roles: string[];
+            /** @description SQL */
+            using: string | null;
+            /** @description SQL */
+            check: string | null;
+        };
+        DataApiObject: {
+            schema: string;
+            name: string;
+            /** @enum {string} */
+            kind: "table" | "partitioned_table" | "view" | "materialized_view" | "foreign_table" | "function";
+            /**
+             * @description Functions: the argument types that `GRANT EXECUTE ON FUNCTION` takes
+             * @example uuid, date
+             */
+            signature: string | null;
+            /**
+             * @description `no_policy`: row level security is on and no policy allows anything, so every answer is empty
+             * @enum {string}
+             */
+            state: "open" | "no_policy" | "closed";
+            /**
+             * @description Why it is closed. `revoked`: the project's own SQL took the grants away. `not_switched_on`: nobody granted
+             *     `EXECUTE` on this signature. `search_path_not_fixed`: a `SECURITY DEFINER` function that finds names through
+             *     the caller's `search_path`. `kind_not_supported`: materialized views and foreign tables have no row level
+             *     security.
+             * @enum {string|null}
+             */
+            reason: "rls_off" | "revoked" | "not_security_invoker" | "not_switched_on" | "search_path_not_fixed" | "kind_not_supported" | null;
+            /** @description null for views and functions */
+            rls: boolean | null;
+            policies: components["schemas"]["DataApiPolicy"][];
+            anon: components["schemas"]["DataApiPrivilege"][];
+            authenticated: components["schemas"]["DataApiPrivilege"][];
+        };
+        DataApiObjectList: {
+            /** @description The exposed schemas only, by schema and name */
+            data: components["schemas"]["DataApiObject"][];
+            /** @description More than 2 000 objects */
+            truncated: boolean;
+        };
+        DataApiAdvice: {
+            /** @enum {string} */
+            rule: "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
+            /** @enum {string} */
+            level: "error" | "warning" | "info";
+            schema: string;
+            /** @description Table, view or `function(argument types)` */
+            object: string;
+            policy: string | null;
+            column: string | null;
+            /** @description SQL that repairs it; null when a person has to decide */
+            fix: string | null;
+        };
+        DataApiAdviceList: {
+            /** @description Errors first */
+            data: components["schemas"]["DataApiAdvice"][];
         };
         ProjectAuthUpdate: {
             disabled_methods?: components["schemas"]["SignInMethod"][];
