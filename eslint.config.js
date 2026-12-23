@@ -64,7 +64,7 @@ export default defineConfig(
 				'error',
 				{
 					selector:
-						":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name=/Format$/][arguments.0.name='undefined']",
+						":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name=/Format$/][arguments.0.type='Identifier'][arguments.0.name='undefined']",
 					message: "Pass the page's locale: use a helper of i18n/format.ts."
 				},
 				{
