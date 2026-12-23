@@ -42,8 +42,7 @@
 	let date = $state('');
 	// The earliest end a date can give: tomorrow, in the browser's own calendar.
 	const tomorrow = () => {
-		const day = new Date();
-		day.setDate(day.getDate() + 1);
+		const day = new Date(Date.now() + 86_400_000);
 		return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 	};
 	let formEl = $state<HTMLFormElement | null>(null);

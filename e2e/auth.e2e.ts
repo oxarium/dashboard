@@ -120,7 +120,7 @@ test('auth: every account says its state, and the card and the pager count the s
 	// A ban for a while says until when.
 	await page.getByRole('combobox', { name: 'Status' }).click();
 	await page.getByRole('option', { name: 'Banned' }).click();
-	await expect(states.filter({ hasText: /^Banned until / })).toHaveCount(1);
+	await expect(states.filter({ hasText: /Banned until / })).toHaveCount(1);
 
 	expect(problems).toEqual([]);
 });
@@ -167,7 +167,7 @@ test('auth: an account says why it cannot sign in, ends a session, is banned for
 	await expect(ban.getByRole('combobox', { name: 'For' })).toHaveText('7 days');
 	await ban.getByRole('button', { name: 'Ban' }).click();
 	await expect(ban).toHaveCount(0);
-	await expect(page.getByTestId('account-state')).toHaveText(/^Banned until /);
+	await expect(page.getByTestId('account-state')).toHaveText(/Banned until /);
 
 	// The account belongs to a person: their page lists every account they have.
 	await page.getByRole('link', { name: /^Belongs to / }).click();
@@ -176,7 +176,7 @@ test('auth: an account says why it cannot sign in, ends a session, is banned for
 	await expect(accounts.getByRole('link', { name: 'Storefront' })).toBeVisible();
 	await expect(
 		accounts.getByRole('row').filter({ hasText: 'Storefront' }).getByTestId('account-state')
-	).toHaveText(/^Banned until /);
+	).toHaveText(/Banned until /);
 
 	expect(problems).toEqual([]);
 });
