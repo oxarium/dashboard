@@ -280,7 +280,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			if (recent.length >= 5) fail(429, 'rate_limited');
 			const code = str(body, 'code').trim();
 			const password = str(body, 'password');
-			let ok = false;
+			let ok: boolean;
 			if (account.mfa_enabled) {
 				// The password alone is refused once two-step verification is on.
 				validate([['code', code.length > 0, 'required']]);

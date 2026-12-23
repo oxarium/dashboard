@@ -669,6 +669,11 @@ function projectAuthView(
 		state: ws.state ?? null,
 		state_reason: ws.state_reason ?? null,
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
+		// What an app pastes into its client: the API host (a label of its own) and the public key.
+		api: {
+			url: ws.enabled ? `https://${clientId.slice(4, 14)}.apps.oxarium.app` : null,
+			publishable_key: `oxp_${project.id.replace(/-/g, '').slice(0, 24)}`
+		},
 		methods: {
 			google: ws.methods.google && !off.has('google'),
 			email_code: ws.methods.email_code && !off.has('email_code'),
