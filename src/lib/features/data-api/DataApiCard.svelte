@@ -58,18 +58,21 @@
 <Card title={m.data_api()} flush>
 	{#snippet actions()}
 		{#if api.data && !api.data.enabled}
-			<span
-				class="inline-flex items-center gap-2 text-sm text-gray-11"
-				data-testid="data-api-state"
-			>
-				<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>
-				{m.data_api_state_off()}
-			</span>
-			{#if admin}
-				<Button size="sm" data-testid="data-api-turn-on" onclick={() => (enableOpen = true)}>
-					{m.data_api_turn_on()}
-				</Button>
-			{/if}
+			<!-- One group: the header spreads its children apart. -->
+			<div class="flex items-center gap-3">
+				<span
+					class="inline-flex items-center gap-2 text-sm text-gray-11"
+					data-testid="data-api-state"
+				>
+					<span class="dot dot-hollow text-gray-9" aria-hidden="true"></span>
+					{m.data_api_state_off()}
+				</span>
+				{#if admin}
+					<Button size="sm" data-testid="data-api-turn-on" onclick={() => (enableOpen = true)}>
+						{m.data_api_turn_on()}
+					</Button>
+				{/if}
+			</div>
 		{/if}
 	{/snippet}
 	{#if api.isPending}
