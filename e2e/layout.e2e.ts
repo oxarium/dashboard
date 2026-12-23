@@ -309,6 +309,14 @@ for (const theme of ['light', 'dark'] as const) {
 			await settle(page, await find(page, at));
 			await shot(page, `blank-${name.replaceAll(' ', '-')}-${theme}`);
 			expect(await blankBeside(page)).toEqual([]);
+			// Every column of every table shows at this width: none scrolls sideways.
+			const clipped = await page.evaluate(() =>
+				[...document.querySelectorAll('main table')]
+					.map((table) => table.parentElement!)
+					.filter((box) => box.scrollWidth > box.clientWidth + 1)
+					.map((box) => `${box.scrollWidth} > ${box.clientWidth}: ${box.textContent!.slice(0, 40)}`)
+			);
+			expect(clipped).toEqual([]);
 		});
 	}
 

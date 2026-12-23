@@ -409,7 +409,9 @@
 											<span class="font-mono text-[13px] font-medium">{delivery.event}</span>
 										</Table.Cell>
 										<Table.Cell class="hidden text-gray-11 md:table-cell">
-											{delivery.subject ?? '—'}
+											<span class="block max-w-44 truncate" title={delivery.subject ?? undefined}>
+												{delivery.subject ?? '—'}
+											</span>
 										</Table.Cell>
 										<Table.Cell>
 											<div class="flex items-center gap-2 whitespace-nowrap">
@@ -426,12 +428,16 @@
 											{formatNumber(delivery.attempts)}
 										</Table.Cell>
 										<Table.Cell class="hidden text-gray-11 tabular-nums md:table-cell">
-											<span class="font-mono text-[12.5px]">{response(delivery)}</span>
-											{#if delivery.duration_ms !== null}
-												<span class="ml-2 text-[12.5px]">
-													{formatNumber(delivery.duration_ms)} ms
+											<span class="flex max-w-48 items-baseline gap-2" title={response(delivery)}>
+												<span class="min-w-0 truncate font-mono text-[12.5px]">
+													{response(delivery)}
 												</span>
-											{/if}
+												{#if delivery.duration_ms !== null}
+													<span class="shrink-0 text-[12.5px]">
+														{formatNumber(delivery.duration_ms)} ms
+													</span>
+												{/if}
+											</span>
 										</Table.Cell>
 										<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 											<RelativeTime iso={delivery.created_at} />
