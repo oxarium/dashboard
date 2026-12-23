@@ -137,7 +137,7 @@
 	// --- signing key
 	let rotateOpen = $state(false);
 	async function rotate() {
-		await rotateSigningKey(projectId);
+		await rotateSigningKey(projectId, production ? 'production' : 'preview');
 		await refresh();
 		toast.success(m.webhook_key_rotated());
 	}
@@ -269,7 +269,7 @@
 			</Card>
 
 			{#if current}
-				<Card title={m.webhook_key()} flush class="min-w-0">
+				<Card title={production ? m.webhook_key() : m.webhook_key_previews()} flush class="min-w-0">
 					{#snippet actions()}
 						{#if admin}
 							<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
@@ -492,8 +492,10 @@
 <ConfirmDialog
 	bind:open={rotateOpen}
 	tone="default"
-	title={m.webhook_key_rotate_title({ project: projectName })}
-	description={m.webhook_key_rotate_body()}
+	title={production
+		? m.webhook_key_rotate_title({ project: projectName })
+		: m.webhook_key_rotate_title_previews({ project: projectName })}
+	description={production ? m.webhook_key_rotate_body() : m.webhook_key_rotate_body_previews()}
 	confirmLabel={m.webhook_key_rotate()}
 	onConfirm={rotate}
 />

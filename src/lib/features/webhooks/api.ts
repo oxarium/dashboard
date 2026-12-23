@@ -178,9 +178,11 @@ export const redeliver = (deliveryId: string) =>
 		})
 	);
 
-export const rotateSigningKey = (projectId: string) =>
+/** Production's key, or the one all the project's previews share. */
+export const rotateSigningKey = (projectId: string, environment: 'production' | 'preview') =>
 	unwrap(
 		draftApi.POST('/v1/projects/{project_id}/webhook-signing-key/rotate', {
-			params: { path: { project_id: projectId } }
+			params: { path: { project_id: projectId } },
+			body: { environment }
 		})
 	);

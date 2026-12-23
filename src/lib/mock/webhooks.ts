@@ -51,9 +51,13 @@ function newKey(ago = 0): WebhookSigningKey {
 	};
 }
 
-function keysOf(db: MockDb, projectId: string): WebhookSigningKey[] {
+/** Production's keys, or those all the project's previews share (`<project>/preview`). */
+const keyName = (projectId: string, preview: boolean) =>
+	preview ? `${projectId}/preview` : projectId;
+
+function keysOf(db: MockDb, projectId: string, preview: boolean): WebhookSigningKey[] {
 	db.webhook_keys ??= {};
-	return (db.webhook_keys[projectId] ??= [newKey(30 * DAY)]);
+	return (db.webhook_keys[keyName(projectId, preview)] ??= [newKey(30 * DAY)]);
 }
 
 function delivery(
@@ -222,10 +226,10 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		'GET',
 		'/v1/environments/:environment/webhooks',
 		(ctx) => {
-			const { state, project } = environment(ctx, ctx.params.environment ?? '', 'read');
+			const { state, project, env } = environment(ctx, ctx.params.environment ?? '', 'read');
 			return json(200, {
 				data: state.endpoints,
-				signing_keys: keysOf(ctx.db, project.id),
+				signing_keys: keysOf(ctx.db, project.id, env.kind !== 'production'),
 				limits: { webhooks_per_environment: LIMIT }
 			});
 		}
@@ -357,12 +361,15 @@ export const webhookRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const project = projectById(ctx, ctx.params.project ?? '');
 			requireRole(ctx, project.workspace_id, 'admin');
-			const current = keysOf(ctx.db, project.id)[0];
+			const kind = ctx.body.environment ?? 'production';
+			validate([['environment', kind === 'production' || kind === 'preview', 'invalid_value']]);
+			const preview = kind === 'preview';
+			const current = keysOf(ctx.db, project.id, preview)[0];
 			const keys = [
 				newKey(),
 				...(current ? [{ ...current, retires_at: new Date(Date.now() + DAY).toISOString() }] : [])
 			];
-			(ctx.db.webhook_keys ??= {})[project.id] = keys;
+			(ctx.db.webhook_keys ??= {})[keyName(project.id, preview)] = keys;
 			return json(200, { signing_keys: keys });
 		}
 	]
