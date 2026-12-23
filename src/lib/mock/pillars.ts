@@ -42,6 +42,7 @@ import type { Person, PersonDetail } from '#lib/features/enduser/people.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
 import { projectRef } from './ref';
 import {
+	EMAIL,
 	empty,
 	environmentById,
 	fail,
@@ -85,6 +86,8 @@ export type MockUser = {
 	joined_at: string;
 	created_at: string;
 	last_seen_at: string | null;
+	/** When the newest invitation went out, while it is not accepted. */
+	invited_at?: string | null;
 };
 
 export type MockPillars = {
@@ -783,7 +786,17 @@ function projectAuthView(
 			automatic_redirect_uris: [`https://${project.slug}.oxarium.app/auth/callback`],
 			post_logout_redirect_uris: state.auth.post_logout_redirect_uris
 		},
-		users: userCounts(state.users)
+		users: userCounts(state.users),
+		// The API host's settings (auth.md "Phase A client calls"), at their defaults.
+		api_auth: {
+			signup: null,
+			confirm_email: true,
+			anonymous: false,
+			manual_linking: false,
+			secure_password_change: false,
+			password_min_length: 10,
+			email_link: null
+		}
 	};
 }
 
@@ -1135,6 +1148,13 @@ function accountView(db: MockDb, project: MockProject, user: MockUser): Account 
 		id: user.id,
 		email: user.anonymous ? null : user.email,
 		email_confirmed_at: user.email_verified ? (user.joined_at ?? user.created_at) : null,
+		invitation:
+			user.invited_at && !user.email_verified
+				? {
+						sent_at: user.invited_at,
+						expires_at: new Date(Date.parse(user.invited_at) + 7 * DAY).toISOString()
+					}
+				: null,
 		phone: null,
 		name: user.name,
 		picture_url: user.picture_url,
@@ -1842,6 +1862,59 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				)
 				.map(({ view }) => view);
 			return json(200, { ...paginate(ctx, list), ...firstPageTotal(ctx, list.length) });
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/users',
+		(ctx) => {
+			// Admins only, and people only: a token cannot add or invite.
+			const { project, state } = projectState(ctx, 'admin');
+			if (ctx.principal?.kind === 'token') fail(403, 'forbidden');
+			authOn(ctx, project.workspace_id);
+			const email = str(ctx.body, 'email').trim().toLowerCase();
+			const invite = (ctx.body as { invite?: unknown }).invite;
+			const password = (ctx.body as { password?: unknown }).password;
+			validate([
+				['email', EMAIL.test(email) && email.length <= 254, 'invalid_format'],
+				['invite', typeof invite === 'boolean', 'required'],
+				[
+					'password',
+					password === undefined || (invite === false && typeof password === 'string'),
+					'invalid_format'
+				],
+				['password', typeof password !== 'string' || password.length >= 10, 'too_short'],
+				['password', typeof password !== 'string' || password.length <= 128, 'too_long']
+			]);
+			const at = now();
+			const existing = state.users.find((u) => !u.anonymous && u.email === email);
+			if (existing) {
+				// An account that is there and not confirmed gets an invitation (an older link ends).
+				if (invite && !existing.email_verified) {
+					existing.invited_at = at;
+					return json(200, accountView(ctx.db, project, existing));
+				}
+				// Only this project's account is ever named.
+				fail(409, 'email_taken');
+			}
+			const user: MockUser = {
+				id: uuid(),
+				email,
+				// Added without a mail: the admin vouches for the address.
+				email_verified: !invite,
+				name: null,
+				picture_url: null,
+				status: 'active',
+				banned_reason: null,
+				methods: invite ? [] : typeof password === 'string' ? ['password'] : ['email_code'],
+				projects: 1,
+				joined_at: at,
+				created_at: at,
+				last_seen_at: null,
+				invited_at: invite ? at : null
+			};
+			state.users.unshift(user);
+			return json(201, accountView(ctx.db, project, user));
 		}
 	],
 	[
