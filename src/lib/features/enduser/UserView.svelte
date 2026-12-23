@@ -24,6 +24,7 @@
 	import { to } from '#lib/routes.js';
 	import { cn } from '#lib/utils.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import UserAccess from '#lib/features/billing/UserAccess.svelte';
 	import UserBalances from '#lib/features/ledger/UserBalances.svelte';
@@ -261,6 +262,15 @@
 				<p class="text-sm wrap-anywhere text-danger-text">
 					{m.enduser_banned_for({ reason: data.banned_reason })}
 				</p>
+			{/if}
+			{#if data.person}
+				<a
+					href={to.workspacePerson(ws, data.person.id)}
+					class="inline-flex w-fit items-center gap-0.5 rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					{m.acct_person({ name: data.person.name ?? data.person.email })}
+					<ChevronRightIcon class="size-4" aria-hidden="true" />
+				</a>
 			{/if}
 		</div>
 		{#if admin}

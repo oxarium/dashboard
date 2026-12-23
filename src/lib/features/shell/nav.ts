@@ -124,6 +124,17 @@ const WORKSPACE_NAV: Definition[] = [
 		feature: 'databases'
 	},
 	{
+		id: 'workspace-people',
+		section: 'shared',
+		icon: 'user-round',
+		tone: 'violet',
+		key: 'o',
+		label: m.nav_people,
+		href: to.workspacePeople,
+		feature: 'auth',
+		role: 'developer'
+	},
+	{
 		id: 'workspace-auth',
 		section: 'shared',
 		icon: 'log-in',

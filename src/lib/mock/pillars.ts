@@ -232,6 +232,22 @@ function people(rand: () => number, count: number): MockUser[] {
 	return users.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+/**
+ * Some people use more than one of the workspace's apps: the first `count` accounts of `to` take
+ * the address and name of a confirmed account of `from`, so they belong to the same person.
+ */
+function shareAddresses(from: MockUser[] | undefined, to: MockUser[], count: number): void {
+	const confirmed = (from ?? []).filter((u) => u.email_verified && u.status !== 'banned');
+	for (let k = 0; k < count; k += 1) {
+		const source = confirmed[k * 2];
+		const target = to[k];
+		if (!source || !target) return;
+		target.email = source.email;
+		target.name = source.name;
+		target.email_verified = true;
+	}
+}
+
 const PRICES = [49_000, 99_000, 149_000, 25_000, 50_000, 100_000];
 
 /** People on a subscription product: most paid up, a few about to lapse, some gone (BL-08). */
@@ -497,6 +513,7 @@ export function seedDemoPillars(db: MockDb): void {
 		const state = (db.pillars[checkout.id] = emptyPillars(checkout, 23));
 		state.reference_prefix = 'CO';
 		state.users = people(rand, 18);
+		shareAddresses(storefront && db.pillars[storefront.id]?.users, state.users, 5);
 		state.products = [
 			{ ...product('order', 'Order', 'one_time', 100_000), project_id: checkout.id }
 		];
@@ -519,6 +536,7 @@ export function seedDemoPillars(db: MockDb): void {
 		const rand = random(37);
 		const state = (db.pillars[search.id] = emptyPillars(search, 37));
 		state.users = people(rand, 5);
+		shareAddresses(storefront && db.pillars[storefront.id]?.users, state.users, 2);
 	}
 	// "Billing API" stays empty: the first-run state of every pillar.
 }
@@ -923,7 +941,8 @@ function userDetail(
 			}))
 		],
 		attributes: valuesOf(db, project, state, user),
-		...accountDrafts(state, user, recent)
+		...accountDrafts(state, user, recent),
+		person: personOfAccount(db, project, user)
 	};
 }
 
@@ -1012,6 +1031,68 @@ function accountDrafts(state: MockPillars, user: MockUser, recent: boolean | nul
 		user_metadata: user.name ? { full_name: user.name } : {},
 		app_metadata: { provider: user.methods[0] ?? 'email', providers: user.methods }
 	};
+}
+
+/** The person an account belongs to: the one of its confirmed address. */
+function personOfAccount(db: MockDb, project: MockProject, user: MockUser) {
+	if (!user.email_verified) return null;
+	const person = peopleOf(db, project.workspace_id).find((p) => p.email === user.email);
+	return person ? { id: person.id, name: person.name, email: person.email } : null;
+}
+
+type MockPerson = {
+	id: string;
+	name: string | null;
+	email: string;
+	created_at: string;
+	last_seen_at: string | null;
+	accounts: { project: MockProject; user: MockUser }[];
+};
+
+/** The workspace's people (draft): one per confirmed address, with its accounts, newest first. */
+function peopleOf(db: MockDb, workspaceId: string): MockPerson[] {
+	const byEmail = new Map<string, MockPerson>();
+	for (const project of workspaceProjects(db, workspaceId)) {
+		for (const user of db.pillars?.[project.id]?.users ?? []) {
+			if (!user.email_verified) continue;
+			const person = byEmail.get(user.email);
+			if (!person) {
+				byEmail.set(user.email, {
+					id: user.id,
+					name: user.name,
+					email: user.email,
+					created_at: user.created_at,
+					last_seen_at: user.last_seen_at,
+					accounts: [{ project, user }]
+				});
+				continue;
+			}
+			person.accounts.push({ project, user });
+			person.name ??= user.name;
+			if (user.created_at < person.created_at) person.created_at = user.created_at;
+			if (user.last_seen_at && (!person.last_seen_at || user.last_seen_at > person.last_seen_at))
+				person.last_seen_at = user.last_seen_at;
+		}
+	}
+	return [...byEmail.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+const personView = (person: MockPerson) => ({
+	id: person.id,
+	name: person.name,
+	email: person.email,
+	created_at: person.created_at,
+	last_seen_at: person.last_seen_at,
+	projects: person.accounts.map(({ project }) => ({ id: project.id, name: project.name }))
+});
+
+function workspacePerson(ctx: Ctx, min: 'developer' | 'admin') {
+	const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+	requireRole(ctx, ws.id, min);
+	authOn(ctx, ws.id);
+	const person = peopleOf(ctx.db, ws.id).find((p) => p.id === ctx.params.person);
+	if (!person) return fail(404, 'not_found');
+	return { ws, person };
 }
 
 /** An account of the project in the path, for its admin (draft: auth parity, the place decides). */
@@ -1458,6 +1539,93 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			if (str(ctx.body, 'confirm') !== user.email) fail(422, 'confirmation_mismatch');
 			state.users = state.users.filter((u) => u.id !== user.id);
 			if (state.values) delete state.values[user.id];
+			return empty();
+		}
+	],
+	// Draft: the workspace's people (features/enduser/people.ts).
+	[
+		'GET',
+		'/v1/workspaces/:workspace/people',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.workspace ?? '');
+			requireRole(ctx, ws.id, 'developer');
+			authOn(ctx, ws.id);
+			const search = (ctx.url.searchParams.get('search') ?? '').trim().toLowerCase();
+			const list = peopleOf(ctx.db, ws.id)
+				.filter(
+					(p) =>
+						!search ||
+						p.email.startsWith(search) ||
+						(p.name ?? '').toLowerCase().startsWith(search) ||
+						(p.name ?? '').toLowerCase().includes(` ${search}`)
+				)
+				.map(personView);
+			return json(200, { ...paginate(ctx, list), total: list.length });
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:workspace/people/:person',
+		(ctx) => {
+			const { person } = workspacePerson(ctx, 'developer');
+			return json(200, {
+				...personView(person),
+				accounts: person.accounts.map(({ project, user }) => ({
+					...user,
+					project_id: project.id,
+					project_name: project.name
+				}))
+			});
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/people/:person/ban',
+		(ctx) => {
+			const { person } = workspacePerson(ctx, 'admin');
+			const reason = str(ctx.body, 'reason').trim();
+			const until = (ctx.body as { until?: unknown }).until ?? null;
+			validate([
+				['reason', reason.length > 0, 'required'],
+				['reason', reason.length <= 200, 'too_long'],
+				[
+					'until',
+					until === null || (typeof until === 'string' && Date.parse(until) > Date.now()),
+					'invalid_format'
+				]
+			]);
+			for (const { user } of person.accounts) {
+				user.status = 'banned';
+				user.banned_reason = reason;
+				user.banned_until = until as string | null;
+			}
+			return empty();
+		}
+	],
+	[
+		'POST',
+		'/v1/workspaces/:workspace/people/:person/unban',
+		(ctx) => {
+			const { person } = workspacePerson(ctx, 'admin');
+			for (const { user } of person.accounts) {
+				user.status = 'active';
+				user.banned_reason = null;
+				user.banned_until = null;
+			}
+			return empty();
+		}
+	],
+	[
+		'DELETE',
+		'/v1/workspaces/:workspace/people/:person',
+		(ctx) => {
+			const { person } = workspacePerson(ctx, 'admin');
+			if (str(ctx.body, 'confirm') !== person.email) fail(422, 'confirmation_mismatch');
+			for (const { project, user } of person.accounts) {
+				const state = pillarsOf(ctx.db, project);
+				state.users = state.users.filter((u) => u.id !== user.id);
+				if (state.values) delete state.values[user.id];
+			}
 			return empty();
 		}
 	],

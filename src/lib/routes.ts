@@ -25,6 +25,9 @@ export const to = {
 	audit: (ws: string) => resolve('/(app)/w/[ws]/audit', { ws }),
 	workspaceSettings: (ws: string) => resolve('/(app)/w/[ws]/settings', { ws }),
 	workspaceAuth: (ws: string) => resolve('/(app)/w/[ws]/sign-in', { ws }),
+	workspacePeople: (ws: string) => resolve('/(app)/w/[ws]/users', { ws }),
+	workspacePerson: (ws: string, person: string) =>
+		resolve('/(app)/w/[ws]/users/[person]', { ws, person }),
 	workspaceBilling: (ws: string) => resolve('/(app)/w/[ws]/billing', { ws }),
 	workspacePlan: (ws: string) => resolve('/(app)/w/[ws]/plan', { ws }),
 	workspaceUsage: (ws: string) => resolve('/(app)/w/[ws]/usage', { ws }),
