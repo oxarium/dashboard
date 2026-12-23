@@ -205,8 +205,8 @@ for (const theme of ['light', 'dark'] as const) {
 			['sign-up', `${project}/auth/sign-up`],
 			['workspace-sign-in', `${workspace}/sign-in`]
 		];
-		await settle(page, `${project}/auth/users`);
-		const account = await page.locator('main tbody tr a').first().getAttribute('href');
+		await settle(page, `${project}/auth`);
+		const account = await page.locator('main a[href*="/auth/users/"]').first().getAttribute('href');
 		expect(account).toBeTruthy();
 		pages.push(['account', account!]);
 		await settle(page, account!);
