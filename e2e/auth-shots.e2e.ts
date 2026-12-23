@@ -8,7 +8,12 @@ test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
 test.use({
 	locale: 'id-ID',
 	timezoneId: 'Asia/Jakarta',
-	launchOptions: { args: ['--lang=id-ID'] }
+	// The date field draws its format in the browser's own language: on Linux Chrome reads it from
+	// the environment, elsewhere from --lang.
+	launchOptions: {
+		args: ['--lang=id-ID'],
+		env: { ...process.env, LANG: 'id_ID.UTF-8', LANGUAGE: 'id' }
+	}
 });
 
 async function settle(page: Page, path: string) {
