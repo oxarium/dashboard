@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { DataApiObject } from '#lib/features/data-api/api.js';
+	import { OBJECT_STATE, objectStateText } from '#lib/features/data-api/labels.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -27,7 +29,16 @@
 	 * row opens it beside the grid, every column under the other; the address holds which
 	 * (`?row=`, its number in the table as shown).
 	 */
-	let { schema, table }: { schema: string; table: TableInfo } = $props();
+	let {
+		schema,
+		table,
+		api
+	}: {
+		schema: string;
+		table: TableInfo;
+		/** What the project's Data API lets callers do with it; absent while the API is off. */
+		api?: DataApiObject;
+	} = $props();
 	const database = useDatabase();
 
 	const PAGE = 100;
@@ -114,6 +125,18 @@
 			<span class="text-xs text-gray-11 tabular-nums">
 				{m.db_rows_estimate({ count: formatNumber(table.rows_estimate) })}
 			</span>
+		{/if}
+		{#if api}
+			<span
+				class="inline-flex items-center gap-1.5 text-xs text-gray-11"
+				data-testid="table-api-state"
+			>
+				<span class={OBJECT_STATE[api.state].dot} aria-hidden="true"></span>
+				{m.data_api()}: {objectStateText(api)}
+			</span>
+			{#if api.state === 'no_policy'}
+				<span class="text-xs text-gray-11">{m.data_api_no_policy_line()}</span>
+			{/if}
 		{/if}
 		<div class="ml-auto flex items-center gap-1">
 			<Button

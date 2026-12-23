@@ -14,6 +14,12 @@
 	import { schemaQuery } from './api';
 	import { useDatabase } from './context.svelte';
 	import TableViewer from './TableViewer.svelte';
+	import CreateTableDialog from '#lib/features/data-api/CreateTableDialog.svelte';
+	import { dataApiKeys, dataApiObjectsQuery, dataApiQuery } from '#lib/features/data-api/api.js';
+	import { queryClient } from '#lib/api/query-client.js';
+	import { OBJECT_STATE, objectStateText } from '#lib/features/data-api/labels.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 
 	/** Schemas and their tables on the left, the chosen table's rows on the right. */
 	const database = useDatabase();
@@ -22,6 +28,27 @@
 		...schemaQuery(database.db.id),
 		enabled: readGate.allowed
 	}));
+
+	// The project's Data API: while it is on, every table says what callers may do with it.
+	const projectId = $derived(database.db.kind === 'project' ? database.db.project_id : null);
+	const environmentId = $derived(database.db.environment_id);
+	const api = createQuery(() => ({
+		...dataApiQuery(projectId ?? ''),
+		enabled: Boolean(projectId) && readGate.allowed
+	}));
+	const objects = createQuery(() => ({
+		...dataApiObjectsQuery(projectId ?? '', environmentId ?? ''),
+		enabled: Boolean(projectId && environmentId && api.data?.enabled)
+	}));
+	const apiState = $derived(
+		new Map(
+			api.data?.enabled
+				? (objects.data?.data ?? []).map((o) => [`${o.schema}\u0000${o.name}`, o] as const)
+				: []
+		)
+	);
+	const writeGate = $derived(database.gate('query_write'));
+	let createOpen = $state(false);
 
 	let filter = $state('');
 	const needle = $derived(filter.trim().toLowerCase());
@@ -104,7 +131,7 @@
 			</select>
 		</div>
 		<nav aria-label={m.db_schemas()} class="hidden w-64 shrink-0 flex-col border-r lg:flex">
-			<div class="border-b bg-gray-2 py-2.5 pr-3 pl-(--edge)">
+			<div class="flex items-center gap-1.5 border-b bg-gray-2 py-2.5 pr-3 pl-(--edge)">
 				<Input
 					type="search"
 					placeholder={m.db_tables_filter()}
@@ -114,6 +141,17 @@
 					spellcheck={false}
 					class="w-full bg-sheet"
 				/>
+				<Button
+					variant="outline"
+					size="icon-sm"
+					class="shrink-0 bg-sheet"
+					aria-label={m.db_table_new()}
+					data-tooltip={writeGate.allowed ? m.db_table_new() : writeGate.reason}
+					disabled={!writeGate.allowed}
+					onclick={() => (createOpen = true)}
+				>
+					<PlusIcon aria-hidden="true" />
+				</Button>
 			</div>
 			<div class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto py-3">
 				{#if visible.length === 0}
@@ -136,6 +174,7 @@
 								{@const current =
 									selected?.schema === schema.name && selected.table.name === table.name}
 								{@const view = table.kind === 'view' || table.kind === 'materialized_view'}
+								{@const reach = apiState.get(`${schema.name}\u0000${table.name}`)}
 								<li>
 									<button
 										type="button"
@@ -146,7 +185,15 @@
 										aria-current={current ? 'true' : undefined}
 										onclick={() => choose(schema.name, table.name)}
 									>
+										{#if reach}
+											<span
+												class={OBJECT_STATE[reach.state].dot}
+												data-tooltip={objectStateText(reach)}
+												aria-hidden="true"
+											></span>
+										{/if}
 										<span class="min-w-0 truncate font-mono" title={table.name}>{table.name}</span>
+										{#if reach}<span class="sr-only">{objectStateText(reach)}</span>{/if}
 										{#if view}<span class="shrink-0 font-normal">{m.db_kind_view()}</span>{/if}
 										{#if table.rows_estimate !== null}
 											<span class="ml-auto text-xs font-normal text-gray-11">
@@ -163,7 +210,11 @@
 		</nav>
 		{#if selected}
 			{#key `${selected.schema}\u0000${selected.table.name}`}
-				<TableViewer schema={selected.schema} table={selected.table} />
+				<TableViewer
+					schema={selected.schema}
+					table={selected.table}
+					api={apiState.get(`${selected.schema}\u0000${selected.table.name}`)}
+				/>
 			{/key}
 		{:else}
 			<div class="grid flex-1 place-items-center p-8">
@@ -172,3 +223,17 @@
 		{/if}
 	{/if}
 </div>
+
+{#if writeGate.allowed}
+	<CreateTableDialog
+		bind:open={createOpen}
+		databaseId={database.db.id}
+		apiOn={api.data?.enabled ?? false}
+		autoRls={api.data?.auto_rls ?? true}
+		schemas={(schemas.data ?? []).filter((schema) => !schema.locked).map((schema) => schema.name)}
+		oncreated={(schema, table) => {
+			if (projectId) void queryClient.invalidateQueries({ queryKey: dataApiKeys.all(projectId) });
+			choose(schema, table);
+		}}
+	/>
+{/if}
