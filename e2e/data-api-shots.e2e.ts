@@ -81,7 +81,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await form.getByLabel('Nama', { exact: true }).fill('notes');
 		await form.getByLabel('Nama kolom 1').fill('body');
 		await shot('6-new-table-no-policy', false);
-		await form.getByText('Pemilik baris').click();
+		await form.getByText('Hanya pemilik baris').click();
 		await form.getByText('SQL', { exact: true }).click();
 		await shot('7-new-table-owner', false);
 	});

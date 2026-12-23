@@ -125,19 +125,29 @@ test('data API: tables say what callers may do, a new table is closed until it h
 		page.getByText('Nobody can read this table through the Data API yet.')
 	).toBeVisible();
 
-	// A new table: RLS on and locked (automatic RLS), the policy chosen from ready ones.
+	// A new table: RLS on by default; off, it is closed and the SQL switches the automatic RLS off.
+	// The policy is chosen from ready ones, each saying what it lets whom do.
 	await page.getByRole('button', { name: 'New table' }).click();
 	const form = page.getByRole('dialog', { name: 'New table' });
 	await form.getByLabel('Name', { exact: true }).fill('notes');
 	await form.getByLabel('Column name 1').fill('body');
 	const rls = form.getByRole('switch', { name: 'Row level security' });
 	await expect(rls).toBeChecked();
-	await expect(rls).toBeDisabled();
-	await expect(form.getByTestId('no-policy-line')).toBeVisible();
-	await form.getByText('Owner of the row').click();
-	await expect(form.getByTestId('no-policy-line')).toHaveCount(0);
 	await form.getByText('SQL', { exact: true }).click();
 	const sql = form.getByTestId('new-table-sql');
+	await rls.click();
+	await expect(form.getByTestId('rls-off-line')).toHaveText(
+		"Closed to the Data API. Only your app's server can read it."
+	);
+	await expect(sql).toContainText('alter table public.notes disable row level security;');
+	await rls.click();
+	await expect(form.getByTestId('policy-line')).toHaveText(
+		'Nobody can read this table through the Data API yet.'
+	);
+	await form.getByText("Only the row's owner").click();
+	await expect(form.getByTestId('policy-line')).toHaveText(
+		'Each user sees and changes only their own rows.'
+	);
 	await expect(sql).toContainText('alter table public.notes enable row level security;');
 	await expect(sql).toContainText('using (user_id = (select auth.uid()))');
 	await form.getByRole('button', { name: 'Create table' }).click();

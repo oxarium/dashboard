@@ -18,9 +18,10 @@
 
 	/**
 	 * A new table, written as SQL the person can read before it runs. Row level security is on
-	 * unless turned off (with the Data API's automatic RLS on, it cannot be: the server would turn
-	 * it back on), and a ready policy can open it. The statements run one by one, in an order
-	 * that fails closed: a table without its RLS or its policy is closed to the Data API.
+	 * unless turned off; with the project's automatic RLS on, turning it off adds `disable row level
+	 * security` right after `create table`, since the server switches it on for every new table.
+	 * A ready policy can open it. The statements run one by one, in an order that fails closed: a
+	 * table without its RLS or its policy is closed to the Data API.
 	 */
 	let {
 		open = $bindable(false),
@@ -48,7 +49,13 @@
 		everyone_read: m.data_api_policy_everyone_read
 	};
 
-	const rlsLocked = $derived(apiOn && autoRls);
+	/** One line under the choice: what it lets whom do. */
+	const POLICY_LINE: Record<PolicyChoice, () => string> = {
+		none: m.data_api_no_policy_line,
+		owner: m.data_api_policy_owner_line,
+		signed_in_read: m.data_api_policy_signed_in_read_line,
+		everyone_read: m.data_api_policy_everyone_read_line
+	};
 	let schema = $state('public');
 	let name = $state('');
 	let columns = $state<{ name: string; type: string }[]>([{ name: '', type: 'text' }]);
@@ -78,7 +85,10 @@
 				.map((column) => `${ident(column.name.trim())} ${column.type}`)
 		];
 		const out = [`create table ${table} (${defs.join(', ')});`];
-		if (!rls) return out;
+		if (!rls) {
+			if (apiOn && autoRls) out.push(`alter table ${table} disable row level security;`);
+			return out;
+		}
 		out.push(`alter table ${table} enable row level security;`);
 		if (policy === 'owner') {
 			out.push(
@@ -208,10 +218,15 @@
 					<Switch
 						checked={rls}
 						labelledby="new-table-rls"
-						disabled={rlsLocked}
+						describedby={rls ? undefined : 'new-table-rls-off'}
 						onchange={(next) => (rls = next)}
 					/>
 				</div>
+				{#if !rls}
+					<p id="new-table-rls-off" class="text-sm text-gray-11" data-testid="rls-off-line">
+						{m.data_api_rls_off_line()}
+					</p>
+				{/if}
 				{#if rls}
 					<div role="radiogroup" aria-label={m.data_api_policy()} class="grid gap-2 sm:grid-cols-2">
 						{#each POLICIES as option (option)}
@@ -234,11 +249,9 @@
 							</label>
 						{/each}
 					</div>
-					{#if policy === 'none'}
-						<p class="text-sm text-gray-11" data-testid="no-policy-line">
-							{m.data_api_no_policy_line()}
-						</p>
-					{/if}
+					<p class="text-sm text-gray-11" data-testid="policy-line" aria-live="polite">
+						{POLICY_LINE[policy]()}
+					</p>
 				{/if}
 			</div>
 
