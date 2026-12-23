@@ -33,6 +33,7 @@
 	const api = createQuery(() => dataApiQuery(projectId));
 	let enableOpen = $state(false);
 	let offOpen = $state(false);
+	let obeyOpen = $state(false);
 	let saving = $state<keyof DataApiUpdate>();
 
 	function settled(next: DataApi) {
@@ -169,6 +170,21 @@
 						/>
 					</dd>
 				</div>
+				<div class="row gap-3">
+					<dt id="data-api-server-bypass" class="flex-1 text-gray-11">
+						{m.data_api_server_bypass()}
+					</dt>
+					<dd>
+						<!-- Skipping opens rows to the app's server (the API layer asks for a recent sign-in);
+						     obeying can empty the app's pages, so it asks first. -->
+						<Switch
+							checked={data.server_bypasses_rls === true}
+							labelledby="data-api-server-bypass"
+							disabled={!admin || saving !== undefined}
+							onchange={(next) => (next ? set({ server_bypasses_rls: true }) : (obeyOpen = true))}
+						/>
+					</dd>
+				</div>
 				{#if admin}
 					<div class="row gap-3">
 						<span class="flex-1 text-gray-11">
@@ -198,5 +214,16 @@
 		if (!api.data) return;
 		settled(await updateDataApi(projectId, api.data, { enabled: false }));
 		toast.success(m.data_api_turned_off());
+	}}
+/>
+<ConfirmDialog
+	bind:open={obeyOpen}
+	title={m.data_api_server_obey_title()}
+	description={m.data_api_server_obey_body()}
+	confirmLabel={m.data_api_server_obey()}
+	onConfirm={async () => {
+		if (!api.data) return;
+		settled(await updateDataApi(projectId, api.data, { server_bypasses_rls: false }));
+		toast.success(m.data_api_saved());
 	}}
 />
