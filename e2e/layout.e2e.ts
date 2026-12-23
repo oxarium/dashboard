@@ -27,7 +27,8 @@ async function documentOverflow(page: Page): Promise<number> {
 async function holes(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		const out: string[] = [];
-		for (const el of document.querySelectorAll('main *')) {
+		// `.page` is the frame (edge, content, edge), not a grid of cards.
+		for (const el of document.querySelectorAll('main *:not(.page)')) {
 			const style = getComputedStyle(el);
 			if (style.display !== 'grid' || style.gridAutoFlow.startsWith('column')) continue;
 			const columns = style.gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -45,10 +46,21 @@ async function holes(page: Page): Promise<string[]> {
 	});
 }
 
+/** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
 async function shot(page: Page, name: string) {
 	if (!DIR) return;
+	const size = page.viewportSize()!;
+	const height = await page.evaluate(() => {
+		const main = document.querySelector('main');
+		return main ? main.scrollHeight + main.getBoundingClientRect().top + 16 : innerHeight;
+	});
+	await page.setViewportSize({
+		width: size.width,
+		height: Math.max(size.height, Math.ceil(height))
+	});
 	await page.waitForTimeout(400);
-	await page.screenshot({ path: `${DIR}/${name}.png`, fullPage: true });
+	await page.screenshot({ path: `${DIR}/${name}.png` });
+	await page.setViewportSize(size);
 }
 
 const PER_TEST = 8;
@@ -122,17 +134,15 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	}
 
-	test(`database settings use the width; the workspace database page fits (${theme})`, async ({
-		page
-	}) => {
+	test(`database settings use the width (${theme})`, async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await selfHosted(page, theme);
-		await settle(page, '/w/acme/database');
-		expect(await documentOverflow(page)).toBe(0);
-		await shot(page, `workspace-db-${theme}`);
-
-		await settle(page, '/w/acme/database/settings');
+		const projects = await selfHosted(page, theme);
+		await page.goto('/w/acme/projects');
+		await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+		await expect(page).toHaveURL(/\/p\/[^/]+$/);
+		expect(projects.length).toBeGreaterThan(0);
+		await settle(page, `${new URL(page.url()).pathname}/env/production/database/settings`);
 		const config = await page.getByTestId('db-settings-config').boundingBox();
 		const schedule = await page.getByTestId('db-settings-schedule').boundingBox();
 		expect(config && schedule).toBeTruthy();
@@ -149,5 +159,14 @@ for (const theme of ['light', 'dark'] as const) {
 		const narrowSchedule = await page.getByTestId('db-settings-schedule').boundingBox();
 		expect(narrowSchedule!.y).toBeGreaterThan(narrowConfig!.y + narrowConfig!.height - 1);
 		if (theme === 'light') await shot(page, 'db-settings-900-light');
+	});
+
+	test(`the workspace database page fits its window (${theme})`, async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		const { workspace } = await open(page, theme, 'id');
+		await settle(page, `${workspace}/database`);
+		expect(await documentOverflow(page)).toBe(0);
+		await shot(page, `workspace-db-${theme}`);
 	});
 }
