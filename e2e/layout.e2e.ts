@@ -46,6 +46,39 @@ async function holes(page: Page): Promise<string[]> {
 	});
 }
 
+/**
+ * Blank paper beside a column: in a grid of two or more columns, how far the grid goes on below
+ * a column's last card. More than 300 px reads as a page left half done. Items across the whole
+ * grid are left out: they end every column alike.
+ */
+async function blankBeside(page: Page, limit = 300): Promise<string[]> {
+	return page.evaluate((limit) => {
+		const out: string[] = [];
+		for (const el of document.querySelectorAll('main *:not(.page)')) {
+			const style = getComputedStyle(el);
+			if (style.display !== 'grid') continue;
+			if (style.gridTemplateColumns.split(' ').filter(Boolean).length < 2) continue;
+			const grid = el.getBoundingClientRect();
+			const items = [...el.children]
+				.map((child) => child.getBoundingClientRect())
+				.filter((box) => box.width > 0 && box.height > 0 && box.width < grid.width * 0.9);
+			const ends = new Map<number, number>();
+			for (const box of items) {
+				const x = Math.round(box.left);
+				ends.set(x, Math.max(ends.get(x) ?? -Infinity, box.bottom));
+			}
+			if (ends.size < 2) continue;
+			const bottom = Math.max(...ends.values());
+			for (const [x, end] of ends)
+				if (bottom - end > limit)
+					out.push(
+						`${Math.round(bottom - end)} px blank under the column at x ${x}: ${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50)}`
+					);
+		}
+		return out;
+	}, limit);
+}
+
 /** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
 async function shot(page: Page, name: string) {
 	if (!DIR) return;
@@ -159,6 +192,36 @@ for (const theme of ['light', 'dark'] as const) {
 		const narrowSchedule = await page.getByTestId('db-settings-schedule').boundingBox();
 		expect(narrowSchedule!.y).toBeGreaterThan(narrowConfig!.y + narrowConfig!.height - 1);
 		if (theme === 'light') await shot(page, 'db-settings-900-light');
+	});
+
+	test(`auth and webhook pages leave no blank paper beside a column (${theme})`, async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		const { workspace, project } = await open(page, theme, 'id');
+		const pages: [string, string][] = [
+			['webhooks', `${project}/env/production/webhooks`],
+			['sign-up', `${project}/auth/sign-up`]
+		];
+		await settle(page, `${project}/auth/users`);
+		const account = await page.locator('main tbody tr a').first().getAttribute('href');
+		expect(account).toBeTruthy();
+		pages.push(['account', account!]);
+		await settle(page, account!);
+		const person = await page
+			.locator(`main a[href^="${workspace}/users/"]`)
+			.first()
+			.getAttribute('href');
+		expect(person).toBeTruthy();
+		pages.push(['person', person!]);
+		const found: string[] = [];
+		for (const [name, path] of pages) {
+			await settle(page, path);
+			for (const blank of await blankBeside(page)) found.push(`${name}: ${blank}`);
+			await shot(page, `blank-${name}-${theme}`);
+		}
+		expect(found).toEqual([]);
 	});
 
 	test(`the workspace database page fits its window (${theme})`, async ({ page }) => {
