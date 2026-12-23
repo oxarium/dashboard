@@ -17525,7 +17525,10 @@ export interface components {
         DataApiAdvice: {
             /** @enum {string} */
             rule: "policy_always_true" | "policy_reads_user_metadata" | "policy_calls_auth_per_row" | "policy_without_role" | "policy_column_without_index" | "no_policy_for_server" | "table_without_rls" | "view_skips_rls" | "function_skips_rls" | "constraint_tells_existence" | "partition_without_rls";
-            /** @enum {string} */
+            /**
+             * @description Which rule has which: docs/data-api.md section 6. `error` = somebody can read or write now what they should not
+             * @enum {string}
+             */
             level: "error" | "warning" | "info";
             schema: string;
             /** @description Table, view or `function(argument types)` */
@@ -18308,7 +18311,8 @@ export interface components {
             direction: "credit" | "debit";
             amount: components["schemas"]["Money"];
             balance_after: components["schemas"]["SignedAmount"];
-            reason: string;
+            /** @description Null in the server API for an entry that this project did not make (billing.md "A project names its own accounts") */
+            reason: string | null;
             reference: string | null;
             /** Format: uuid */
             payment_id: string | null;
@@ -18317,8 +18321,8 @@ export interface components {
              * @description The project that made the entry; null for a workspace admin
              */
             project_id: string | null;
-            /** @description project backend, payment, or the admin's display name */
-            actor: string;
+            /** @description project backend, payment, or the admin's display name; null in the server API for an entry that this project did not make */
+            actor: string | null;
             /** @description True when this answer repeats an earlier request with the same Idempotency-Key */
             replayed: boolean;
             /** Format: date-time */
