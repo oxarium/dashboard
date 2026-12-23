@@ -64,6 +64,8 @@ export const to = {
 			env,
 			...(tab ? { tab } : {})
 		}),
+	webhooks: (ws: string, project: string, env: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/webhooks', { ws, project, env }),
 	variables: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/variables', { ws, project, env }),
 	database: (ws: string, project: string, env: string, tab?: DbTab) =>

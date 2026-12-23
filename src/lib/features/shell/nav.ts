@@ -376,8 +376,7 @@ export function projectNav(shell: Shell): NavItem[] {
 								id: 'auth-attributes',
 								label: m.enduser_tab_attributes(),
 								href: auth('attributes')
-							},
-							{ id: 'auth-webhooks', label: m.webhook_tab(), href: auth('webhooks') }
+							}
 						]
 					}
 				: {})
@@ -479,6 +478,15 @@ export function projectNav(shell: Shell): NavItem[] {
 								label: m.nav_variables(),
 								href: to.variables(ws.slug, project.id, env),
 								key: 'v'
+							}
+						]
+					: []),
+				...((shell.has('auth') || shell.has('billing')) && env
+					? [
+							{
+								id: 'webhooks',
+								label: m.webhook_tab(),
+								href: to.webhooks(ws.slug, project.id, env)
 							}
 						]
 					: []),

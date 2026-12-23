@@ -5,8 +5,7 @@
 	// reaches their tab.
 	const VIEWS = {
 		'sign-in': () => import('#lib/features/enduser/SignInView.svelte'),
-		attributes: () => import('#lib/features/enduser/AttributesView.svelte'),
-		webhooks: () => import('#lib/features/webhooks/WebhooksView.svelte')
+		attributes: () => import('#lib/features/enduser/AttributesView.svelte')
 	};
 	const onintent = tabIntent(VIEWS);
 </script>
@@ -33,10 +32,8 @@
 	const tab = $derived(page.params.tab ?? '');
 	const TITLE: Record<string, () => string> = {
 		'sign-in': m.enduser_tab_signin,
-		attributes: m.enduser_tab_attributes,
-		webhooks: m.webhook_tab
+		attributes: m.enduser_tab_attributes
 	};
-	const env = $derived(shell.environment);
 	let addingAttribute = $state(false);
 
 	// Sign-in is the workspace's to turn on; until then a project has nothing to show.
@@ -100,22 +97,6 @@
 						<AttributesView projectId={project.id} bind:adding={addingAttribute} />
 					{/snippet}
 				</Lazy>
-			{:else if tab === 'webhooks'}
-				{#if env}
-					{#key env.id}
-						<Lazy load={VIEWS.webhooks}>
-							{#snippet children(WebhooksView)}
-								<WebhooksView
-									environmentId={env.id}
-									environmentName={env.name}
-									production={env.kind === 'production'}
-									projectId={project.id}
-									projectName={project.name}
-								/>
-							{/snippet}
-						</Lazy>
-					{/key}
-				{/if}
 			{:else if !shell.can('developer')}
 				<!-- Emails are personal data: the API lists people for developers and above only. -->
 				<EmptyState title={m.enduser_needs_developer()} />
