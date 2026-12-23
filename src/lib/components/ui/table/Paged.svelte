@@ -9,7 +9,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { formatNumber } from '#lib/i18n/format.js';
+	import { COUNT_CAP, countLabel, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -44,8 +44,14 @@
 
 	// Every row there is: the server's count, or the loaded ones when nothing more waits. `null`:
 	// unknown, so no "of N" is made up.
+	// Past the server's cap the pages are not known, only that there are more than it says.
+	const capped = $derived(typeof more?.total === 'number' && more.total > COUNT_CAP);
 	const total = $derived<number | null>(
-		typeof more?.total === 'number' ? Math.max(more.total, rows) : more?.has ? null : rows
+		typeof more?.total === 'number' && !capped
+			? Math.max(more.total, rows)
+			: more?.has || capped
+				? null
+				: rows
 	);
 	const loaded = $derived(Math.max(1, Math.ceil(rows / size)));
 	const pages = $derived(total === null ? null : Math.max(1, Math.ceil(total / size)));
@@ -77,7 +83,13 @@
 	const from = $derived(rows === 0 ? 0 : page * size + 1);
 	const to = $derived(Math.min(rows, (page + 1) * size));
 	const canNext = $derived(page < loaded - 1 || Boolean(more?.has));
-	const count = $derived(total === null ? `${formatNumber(rows)}+` : formatNumber(total));
+	const count = $derived(
+		capped
+			? countLabel(more?.total ?? 0)
+			: total === null
+				? `${formatNumber(rows)}+`
+				: formatNumber(total)
+	);
 
 	function next() {
 		if (page < loaded - 1) page += 1;

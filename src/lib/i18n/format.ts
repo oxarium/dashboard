@@ -67,6 +67,11 @@ export function formatNumber(value: number, locale = tag()): string {
 }
 
 /** 12 400 → "12,4 rb" / "12.4K": for figures where the exact count does not matter. */
+/** A server's count: it stops at 10 001, which means "more than 10 000" ("10.000+"). */
+export const COUNT_CAP = 10_000;
+export const countLabel = (count: number, locale = tag()): string =>
+	count > COUNT_CAP ? `${formatNumber(COUNT_CAP, locale)}+` : formatNumber(count, locale);
+
 export function compactNumber(value: number, locale = tag()): string {
 	return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
 		value
