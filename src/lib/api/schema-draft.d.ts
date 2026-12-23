@@ -9536,7 +9536,7 @@ export interface paths {
         put?: never;
         /**
          * Add an account to this project, or invite one (admin; human-only)
-         * @description `email_taken` names an account of this project only. Whether the workspace knows the address from elsewhere is never told.
+         * @description `email_taken` names an account of this project only. Whether the workspace knows the address from elsewhere is never told. An account that is there and not confirmed can be invited (again): `200`.
          */
         post: {
             parameters: {
@@ -9553,6 +9553,15 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description With `invite`: the account was there and not confirmed. An invitation is on its way; the link of an earlier one no longer works */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EndUserAccount"];
+                    };
+                };
                 /** @description Added; an invitation is on its way when `invite` was set */
                 201: {
                     headers: {
@@ -15561,6 +15570,8 @@ export interface components {
                     [key: string]: number;
                 };
                 unsupported_hash?: number;
+                /** @description Imported without password or identity: the source has no mail or provider on record that proved the address. They sign in with a mailed code or set a password by mail */
+                unconfirmed?: number;
             };
             vercel?: {
                 /** @description id, name, framework, build_command, output_directory, root_directory, install_command */
@@ -17414,6 +17425,7 @@ export interface components {
         ProjectAuth: {
             /** Format: uuid */
             project_id: string;
+            api_auth: components["schemas"]["ProjectApiAuth"];
             /** @description The workspace's switch */
             enabled: boolean;
             /**
@@ -17590,7 +17602,41 @@ export interface components {
             /** @description Errors first */
             data: components["schemas"]["DataApiAdvice"][];
         };
+        /** @description What the project's API host (supabase-js) allows (auth.md "Phase A client calls (A4)") */
+        ProjectApiAuth: {
+            /**
+             * @description null: the workspace's setting. `closed`: the API creates no account
+             * @enum {string|null}
+             */
+            signup: "open" | "closed" | null;
+            /** @description `false`: a `signUp` gets a session at once, for an address nobody confirmed */
+            confirm_email: boolean;
+            /** @description `signInAnonymously` */
+            anonymous: boolean;
+            /** @description `linkIdentity` and `unlinkIdentity` */
+            manual_linking: boolean;
+            /** @description `updateUser({ password })` needs a recent proof */
+            secure_password_change: boolean;
+            password_min_length: number;
+            /**
+             * Format: uri
+             * @description An address of the app that mails link to (`?token_hash=&type=&redirect_to=`); one of the project's redirect URIs
+             */
+            email_link: string | null;
+        };
+        ProjectApiAuthUpdate: {
+            /** @enum {string|null} */
+            signup?: "open" | "closed" | null;
+            confirm_email?: boolean;
+            anonymous?: boolean;
+            manual_linking?: boolean;
+            secure_password_change?: boolean;
+            password_min_length?: number;
+            /** Format: uri */
+            email_link?: string | null;
+        };
         ProjectAuthUpdate: {
+            api_auth?: components["schemas"]["ProjectApiAuthUpdate"];
             disabled_methods?: components["schemas"]["SignInMethod"][];
             branding?: {
                 app_name?: string;
@@ -17700,6 +17746,16 @@ export interface components {
             email: string | null;
             /** Format: date-time */
             email_confirmed_at: string | null;
+            /** @description The newest invitation we mailed, while it is not accepted; null without one, and once the account is confirmed */
+            invitation: {
+                /** Format: date-time */
+                sent_at: string;
+                /**
+                 * Format: date-time
+                 * @description Its link is good until then. In the past = invite again
+                 */
+                expires_at: string;
+            } | null;
             phone: string | null;
             name: string | null;
             /**
