@@ -79,6 +79,51 @@ async function blankBeside(page: Page, limit = 300): Promise<string[]> {
 	}, limit);
 }
 
+/**
+ * How far the first card stands off the paper beside it, as drawn (fibres and grain included):
+ * the contrast of the mean colour of a patch inside the card's padding and of one just left of it.
+ */
+async function cardOnPaper(page: Page): Promise<number> {
+	const card = page.locator('main [data-card], main .table-card').first();
+	await expect(card).toBeVisible();
+	const box = (await card.boundingBox())!;
+	const png = (await page.screenshot()).toString('base64');
+	// Read the pixels on a blank page of its own: no policy of the console's applies there.
+	const blank = await page.context().newPage();
+	try {
+		return await blank.evaluate(
+			async ({ png, box }) => {
+				const image = new Image();
+				image.src = `data:image/png;base64,${png}`;
+				await image.decode();
+				const canvas = document.createElement('canvas');
+				canvas.width = image.width;
+				canvas.height = image.height;
+				const g = canvas.getContext('2d')!;
+				g.drawImage(image, 0, 0);
+				const mean = (x: number, y: number) => {
+					const { data } = g.getImageData(Math.round(x), Math.round(y), 10, 10);
+					const sum = [0, 0, 0];
+					for (let i = 0; i < data.length; i += 4)
+						for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (data[i + c] ?? 0);
+					const lin = sum.map((v) => {
+						const c = v / (data.length / 4) / 255;
+						return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+					});
+					return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
+				};
+				const inside = mean(box.x + 3, box.y + box.height / 2);
+				const paper = mean(box.x - 14, box.y + box.height / 2);
+				const [hi, lo] = [inside, paper].sort((p, q) => q - p);
+				return (hi! + 0.05) / (lo! + 0.05);
+			},
+			{ png, box }
+		);
+	} finally {
+		await blank.close();
+	}
+}
+
 /** The address of the first link on a page, waiting for the page to show one. */
 async function firstLink(page: Page, path: string, selector: string): Promise<string> {
 	await settle(page, path);
@@ -200,6 +245,23 @@ for (const theme of ['light', 'dark'] as const) {
 		const narrowSchedule = await page.getByTestId('db-settings-schedule').boundingBox();
 		expect(narrowSchedule!.y).toBeGreaterThan(narrowConfig!.y + narrowConfig!.height - 1);
 		if (theme === 'light') await shot(page, 'db-settings-900-light');
+	});
+
+	// The owner's rule: a card is a white sheet on the paper, in the dark theme too.
+	test(`cards stand off the paper as drawn (${theme})`, async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		const { workspace, project } = await open(page, theme, 'id');
+		const found: string[] = [];
+		for (const path of [
+			`${project}/auth`,
+			`${project}/env/production/webhooks`,
+			`${workspace}/sign-in`
+		]) {
+			await settle(page, path);
+			const contrast = await cardOnPaper(page);
+			if (contrast < 1.15) found.push(`${path}: ${contrast.toFixed(2)}`);
+		}
+		expect(found).toEqual([]);
 	});
 
 	// One test per page, so a failure names it. Each finds its own address: an account page from
