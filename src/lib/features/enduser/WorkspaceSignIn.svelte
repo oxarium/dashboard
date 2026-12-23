@@ -322,10 +322,34 @@
 	{/if}
 {:else if auth.data}
 	{@const data = auth.data}
-	<!-- The ways in are the work here: the wide column. The address, who may sign up, the sender
+	<!-- The ways in and who may join are the work here: the wide column. The address, the sender
 	     and switching off stand beside them. One column below 1024 px, the switch-off last. -->
-	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
-		<WaysCard {workspaceId} {admin} />
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
+		<div class="grid min-w-0 gap-6">
+			<WaysCard {workspaceId} {admin} />
+			<Card title={m.wsauth_signup_card()}>
+				<div class="flex flex-wrap items-center gap-3">
+					<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
+					<Select.Root
+						type="single"
+						value={data.signup}
+						disabled={!admin}
+						onValueChange={(next) => apply({ signup: next as WorkspaceAuth['signup'] })}
+					>
+						<Select.Trigger class="w-48" aria-labelledby="signin-signup-label">
+							{SIGNUP[data.signup]()}
+						</Select.Trigger>
+						<Select.Content>
+							{#each ['open', 'invite_only'] as const as option (option)}
+								<Select.Item value={option} label={SIGNUP[option]()}>
+									{SIGNUP[option]()}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+			</Card>
+		</div>
 		<div class="grid min-w-0 gap-6">
 			<Card title={m.wsauth_address()}>
 				{#snippet actions()}
@@ -423,29 +447,6 @@
 							{/if}
 						</div>
 					{/if}
-				</div>
-			</Card>
-
-			<Card title={m.wsauth_signup_card()}>
-				<div class="flex flex-wrap items-center gap-3">
-					<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
-					<Select.Root
-						type="single"
-						value={data.signup}
-						disabled={!admin}
-						onValueChange={(next) => apply({ signup: next as WorkspaceAuth['signup'] })}
-					>
-						<Select.Trigger class="w-48" aria-labelledby="signin-signup-label">
-							{SIGNUP[data.signup]()}
-						</Select.Trigger>
-						<Select.Content>
-							{#each ['open', 'invite_only'] as const as option (option)}
-								<Select.Item value={option} label={SIGNUP[option]()}>
-									{SIGNUP[option]()}
-								</Select.Item>
-							{/each}
-						</Select.Content>
-					</Select.Root>
 				</div>
 			</Card>
 
