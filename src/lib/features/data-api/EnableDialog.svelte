@@ -11,7 +11,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { dataApiObjectsQuery, updateDataApi, type DataApi, type DataApiObject } from './api';
-	import { CLOSED_REASON, OBJECT_STATE } from './labels';
+	import { CLOSED_REASON, OBJECT_STATE, isUnprotected, objectStateText } from './labels';
 
 	/**
 	 * Before the switch: what it opens to the internet, read from production's database. Tables
@@ -96,7 +96,9 @@
 		{#each items as item (name(item))}
 			<li class="flex items-baseline gap-3">
 				<span class="min-w-0 flex-1 truncate font-mono" title={name(item)}>{name(item)}</span>
-				{#if item.reason}
+				{#if isUnprotected(item)}
+					<span class="shrink-0 text-red">{objectStateText(item)}</span>
+				{:else if item.reason}
 					<span class="shrink-0 text-gray-11">{CLOSED_REASON[item.reason]()}</span>
 				{/if}
 			</li>

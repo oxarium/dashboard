@@ -17,7 +17,7 @@
 	import CreateTableDialog from '#lib/features/data-api/CreateTableDialog.svelte';
 	import { dataApiKeys, dataApiObjectsQuery, dataApiQuery } from '#lib/features/data-api/api.js';
 	import { queryClient } from '#lib/api/query-client.js';
-	import { OBJECT_STATE, objectStateText } from '#lib/features/data-api/labels.js';
+	import { objectStateDot, objectStateText } from '#lib/features/data-api/labels.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 
@@ -187,7 +187,7 @@
 									>
 										{#if reach}
 											<span
-												class={OBJECT_STATE[reach.state].dot}
+												class={objectStateDot(reach)}
 												data-tooltip={objectStateText(reach)}
 												aria-hidden="true"
 											></span>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DataApiObject } from '#lib/features/data-api/api.js';
-	import { OBJECT_STATE, objectStateText } from '#lib/features/data-api/labels.js';
+	import { isUnprotected, objectStateDot, objectStateText } from '#lib/features/data-api/labels.js';
+	import { cn } from '#lib/utils.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -128,10 +129,13 @@
 		{/if}
 		{#if api}
 			<span
-				class="inline-flex items-center gap-1.5 text-xs text-gray-11"
+				class={cn(
+					'inline-flex items-center gap-1.5 text-xs',
+					isUnprotected(api) ? 'text-red' : 'text-gray-11'
+				)}
 				data-testid="table-api-state"
 			>
-				<span class={OBJECT_STATE[api.state].dot} aria-hidden="true"></span>
+				<span class={objectStateDot(api)} aria-hidden="true"></span>
 				{m.data_api()}: {objectStateText(api)}
 			</span>
 			{#if api.state === 'no_policy'}

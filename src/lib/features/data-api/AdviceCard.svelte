@@ -38,13 +38,16 @@
 	/** What running a fix does, said before it runs. */
 	const EFFECT: Partial<Record<DataApiAdvice['rule'], () => string>> = {
 		table_without_rls: m.data_api_fix_effect_rls,
+		open_against_rules: m.data_api_fix_effect_rls,
 		partition_without_rls: m.data_api_fix_effect_rls,
 		policy_calls_auth_per_row: m.data_api_fix_effect_per_row,
 		policy_column_without_index: m.data_api_fix_effect_index,
 		no_policy_for_server: m.data_api_fix_effect_server_policy
 	};
 	const closesToServer = (rule: DataApiAdvice['rule']) =>
-		(rule === 'table_without_rls' || rule === 'partition_without_rls') &&
+		(rule === 'table_without_rls' ||
+			rule === 'partition_without_rls' ||
+			rule === 'open_against_rules') &&
 		serverBypassesRls !== true;
 
 	const advice = createQuery(() => dataApiAdviceQuery(projectId, environmentId));

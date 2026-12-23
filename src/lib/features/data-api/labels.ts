@@ -34,8 +34,27 @@ export const CLOSED_REASON: Record<ClosedReason, () => string> = {
 	kind_not_supported: m.data_api_reason_kind_not_supported
 };
 
-/** "Closed: RLS off", "Open", "No policy": the state with its reason. */
+/** How an open object's reason reads where it differs from the closed one's. */
+const OPEN_REASON: Partial<Record<ClosedReason, () => string>> = {
+	rls_off: m.data_api_open_reason_rls_off
+};
+
+/** Open although it should be closed (`open_against_rules` in the advice). */
+export function isUnprotected(object: Pick<DataApiObject, 'state' | 'reason'>): boolean {
+	return object.state === 'open' && !!object.reason;
+}
+
+/** The state's dot; red for an object open without protection. */
+export function objectStateDot(object: Pick<DataApiObject, 'state' | 'reason'>): string {
+	return isUnprotected(object) ? 'dot text-red' : OBJECT_STATE[object.state].dot;
+}
+
+/** "Closed: RLS off", "Open", "No policy", "Open without protection: RLS is off": the state with its reason. */
 export function objectStateText(object: Pick<DataApiObject, 'state' | 'reason'>): string {
+	if (object.state === 'open' && object.reason) {
+		const reason = OPEN_REASON[object.reason] ?? CLOSED_REASON[object.reason];
+		return m.data_api_object_open_unprotected({ reason: reason() });
+	}
 	const word = OBJECT_STATE[object.state].label();
 	return object.state === 'closed' && object.reason
 		? `${word}: ${CLOSED_REASON[object.reason]()}`
@@ -49,6 +68,7 @@ export const ADVICE_LEVEL: Record<DataApiAdvice['level'], Word> = {
 };
 
 const RULE: Record<DataApiAdvice['rule'], (column: string) => string> = {
+	open_against_rules: () => m.data_api_rule_open_against_rules(),
 	policy_always_true: () => m.data_api_rule_policy_always_true(),
 	policy_reads_user_metadata: () => m.data_api_rule_policy_reads_user_metadata(),
 	policy_calls_auth_per_row: () => m.data_api_rule_policy_calls_auth_per_row(),

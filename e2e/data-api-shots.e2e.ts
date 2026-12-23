@@ -87,6 +87,12 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.getByRole('button', { name: /^orders(\s|$)/ }).click();
 		await expect(page.getByTestId('table-api-state')).toBeVisible();
 		await shot('5-tables', false);
+		// Granted with RLS off: open all the same, said in red for what it is.
+		await page.getByRole('button', { name: /^events(\s|$)/ }).click();
+		await expect(page.getByTestId('table-api-state')).toContainText(
+			'Terbuka tanpa perlindungan: RLS mati'
+		);
+		await shot('5b-tables-unprotected', false);
 
 		// A new table with automatic RLS on: RLS on, a ready policy chosen, its SQL open.
 		await page.getByRole('button', { name: 'Tabel baru' }).click();

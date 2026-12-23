@@ -48,6 +48,13 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	const dialog = enableDialog(page);
 	const preview = dialog.getByTestId('data-api-preview');
 	await expect(preview.getByRole('region', { name: /^Open/ })).toContainText('public.customers');
+	// Granted by the project's SQL with RLS off: open, and said in red for what it is.
+	await expect(
+		preview
+			.getByRole('region', { name: /^Open/ })
+			.getByRole('listitem')
+			.filter({ hasText: 'public.events' })
+	).toContainText('Open without protection: RLS is off');
 	await expect(preview.getByRole('region', { name: /^No policy/ })).toContainText('public.orders');
 	// What stays closed is one line with its number until opened.
 	const closed = preview.getByTestId('data-api-group-closed');

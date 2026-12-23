@@ -30,6 +30,8 @@ export type MockTableSecurity = {
 	policies: Policy[];
 	/** The project's own SQL took the grants away. */
 	revoked?: boolean;
+	/** The project's own SQL granted the API's roles on it although RLS is off. */
+	granted?: boolean;
 	security_invoker?: boolean;
 	/** Columns with an index of their own, from the console's `create index`. */
 	indexed?: string[];
@@ -92,7 +94,7 @@ const DEMO: Record<string, MockTableSecurity> = {
 	},
 	'public.orders': { rls: true, policies: [] },
 	'public.order_items': { rls: false, policies: [] },
-	'public.events': { rls: false, policies: [] },
+	'public.events': { rls: false, policies: [], granted: true },
 	'public.payments': { rls: true, policies: [], revoked: true }
 };
 
@@ -288,10 +290,18 @@ export function objectsOf(database: MockDatabase, schemas: string[]): S['DataApi
 			continue;
 		}
 		const all: S['DataApiPrivilege'][] = ['select', 'insert', 'update', 'delete'];
-		const open = security.rls && !security.revoked;
+		// Granted with RLS off: open all the same, and nothing protects its rows.
+		const unprotected = !security.rls && security.granted === true;
+		const open = (security.rls && !security.revoked) || unprotected;
 		out.push({
 			...base,
-			state: !open ? 'closed' : security.policies.length === 0 ? 'no_policy' : 'open',
+			state: !open
+				? 'closed'
+				: unprotected
+					? 'open'
+					: security.policies.length === 0
+						? 'no_policy'
+						: 'open',
 			reason: !security.rls ? 'rls_off' : security.revoked ? 'revoked' : null,
 			rls: security.rls,
 			policies: security.policies,
@@ -358,7 +368,17 @@ function adviceOf(
 				column: null,
 				fix: `create policy "App server" on ${name} for all to app using (true) with check (true);`
 			});
-		if (o.kind === 'table' && o.rls === false)
+		if (o.kind === 'table' && o.rls === false && o.state === 'open')
+			out.push({
+				rule: 'open_against_rules',
+				level: 'error',
+				schema: o.schema,
+				object: o.name,
+				policy: null,
+				column: null,
+				fix: `alter table ${name} enable row level security;`
+			});
+		else if (o.kind === 'table' && o.rls === false)
 			out.push({
 				rule: 'table_without_rls',
 				// Closed here, whatever it would be elsewhere: worth knowing, not an alarm.
