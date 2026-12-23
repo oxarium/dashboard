@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { notOnServer } from '#lib/api/errors.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -38,11 +39,23 @@
 	};
 </script>
 
+<!-- Its own card: what DNS says about the saved sender, apart from the form that changes it. -->
 {#if dns.isError && !dns.data && !notOnServer(dns.error)}
-	<QueryError error={dns.error} retry={() => dns.refetch()} />
+	<Card title={m.sender_dns_title()}>
+		<QueryError error={dns.error} retry={() => dns.refetch()} />
+	</Card>
 {:else if dns.data?.domain && checks.length > 0}
-	<div class="grid gap-2 text-[13px]" data-testid="sender-dns">
-		<ul class="rows" aria-label={m.sender_dns_label({ domain: dns.data.domain })}>
+	<Card title={m.sender_dns_title()} flush>
+		{#snippet actions()}
+			<Button variant="outline" size="sm" disabled={dns.isFetching} onclick={check}>
+				{dns.isFetching ? m.state_working() : m.sender_dns_check()}
+			</Button>
+		{/snippet}
+		<ul
+			class="rows text-[13px]"
+			data-testid="sender-dns"
+			aria-label={m.sender_dns_label({ domain: dns.data.domain })}
+		>
 			{#each checks as { kind, check } (kind)}
 				{@const status = STATUS[check.status]}
 				<li class="row flex-wrap gap-y-0.5 py-1.5" data-status={check.status}>
@@ -64,10 +77,5 @@
 				</li>
 			{/each}
 		</ul>
-		<div>
-			<Button variant="outline" size="sm" disabled={dns.isFetching} onclick={check}>
-				{dns.isFetching ? m.state_working() : m.sender_dns_check()}
-			</Button>
-		</div>
-	</div>
+	</Card>
 {/if}

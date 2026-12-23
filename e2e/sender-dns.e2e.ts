@@ -19,7 +19,7 @@ async function openSignIn(page: Page, locale: Locale) {
 }
 
 /** The rows of the sender's DNS records: SPF, then DMARC. */
-const records = (page: Page) => page.getByTestId('sender-dns').locator('ul > li');
+const records = (page: Page) => page.getByTestId('sender-dns').locator(':scope > li');
 
 /** Saves the workspace's own sender, so its domain is the one looked up. */
 async function useSender(page: Page, w: Words, from: string) {
@@ -41,7 +41,8 @@ for (const locale of ['en', 'id'] as const) {
 		await openSignIn(page, locale);
 
 		// The instance's own sender: both records are there.
-		const dns = page.getByTestId('sender-dns');
+		// Its own card: the check is in the card's header, the records in its list.
+		const dns = page.getByRole('region', { name: w.sender_dns_title!, exact: true });
 		await expect(dns.getByRole('list')).toHaveAccessibleName(
 			w.sender_dns_label!.replace('{domain}', 'mail.oxarium.example')
 		);
