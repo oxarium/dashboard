@@ -660,5 +660,25 @@ test('auth: webhook endpoints, a test event, the delivery log and the signing ke
 		.click();
 	await expect(key.getByText(/^Previous key whk_/)).toBeVisible();
 
+	// A preview's page shows the key all previews share; rotating it leaves production's alone.
+	const productionKey = (await key.getByRole('definition').first().textContent())?.trim();
+	expect(productionKey).toMatch(/^whk_/);
+	const productionUrl = page.url();
+	await page.goto(productionUrl.replace(/\/env\/production\/webhooks$/, '/env/preview/webhooks'));
+	const previewKey = page.getByRole('region', { name: "Previews' signing key" });
+	const previewId = (await previewKey.getByRole('definition').first().textContent())?.trim();
+	expect(previewId).toMatch(/^whk_/);
+	expect(previewId).not.toBe(productionKey);
+	await previewKey.getByRole('button', { name: 'Rotate' }).click();
+	await page
+		.getByRole('alertdialog', { name: "Rotate the previews' signing key of Storefront?" })
+		.getByRole('button', { name: 'Rotate' })
+		.click();
+	await expect(previewKey.getByText(`Previous key ${previewId},`, { exact: false })).toBeVisible();
+	await page.goto(productionUrl);
+	await expect(
+		page.getByRole('region', { name: 'Signing key' }).getByRole('definition').first()
+	).toHaveText(productionKey ?? '');
+
 	expect(problems).toEqual([]);
 });
