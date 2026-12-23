@@ -7,6 +7,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { dataApiObjectsQuery, updateDataApi, type DataApi, type DataApiObject } from './api';
@@ -128,13 +129,18 @@
 						{#each groups as group (group.state)}
 							{@const word = OBJECT_STATE[group.state]}
 							{#if group.state === 'closed'}
-								<details class="grid gap-1.5" data-testid="data-api-group-closed">
+								<details class="group grid gap-1.5" data-testid="data-api-group-closed">
 									<summary
 										class="flex cursor-pointer items-center gap-2 text-sm font-medium select-none"
 									>
 										<span class={word.dot} aria-hidden="true"></span>
 										{word.label()}
 										<span class="font-normal text-gray-11 tabular-nums">{group.items.length}</span>
+										<!-- It opens: the chevron says so, and turns when open. -->
+										<ChevronDownIcon
+											class="size-4 text-gray-10 transition-transform group-open:rotate-180"
+											aria-hidden="true"
+										/>
 									</summary>
 									{@render list(group.items)}
 								</details>
