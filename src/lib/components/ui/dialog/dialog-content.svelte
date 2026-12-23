@@ -38,10 +38,13 @@
 		)}
 		{...restProps}
 	>
+		{@render children?.()}
 		<!-- A dialog taller than the window scrolls in its middle only: the close button, the title
-		     and the footer stand still where they are (each sticks at its own resting place). -->
+		     and the footer stand still where they are (each sticks at its own resting place). The
+		     close button stays last in the DOM, so opening focuses the dialog's first field; only
+		     its wrapper is shown first. -->
 		{#if showCloseButton}
-			<div class="sticky top-5 z-20 -mb-4 h-0">
+			<div class="sticky top-5 z-20 order-first -mb-4 h-0">
 				<DialogPrimitive.Close data-slot="dialog-close">
 					{#snippet child({ props })}
 						<Button variant="ghost" class="absolute -top-3 -right-3" size="icon-sm" {...props}>
@@ -52,6 +55,5 @@
 				</DialogPrimitive.Close>
 			</div>
 		{/if}
-		{@render children?.()}
 	</DialogPrimitive.Content>
 </DialogPortal>

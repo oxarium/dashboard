@@ -164,6 +164,8 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	// The policy is chosen from ready ones, each saying what it lets whom do.
 	await page.getByRole('button', { name: 'New table' }).click();
 	const form = page.getByRole('dialog', { name: 'New table' });
+	// The close button is last in the DOM: opening puts the focus on the form, not on it.
+	await expect(form.getByRole('button', { name: 'Close' })).not.toBeFocused();
 	await form.getByLabel('Name', { exact: true }).fill('notes');
 	await form.getByLabel('Column name 1').fill('body');
 	const rls = form.getByRole('switch', { name: 'Row level security' });
