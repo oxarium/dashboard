@@ -38,16 +38,20 @@
 		)}
 		{...restProps}
 	>
-		{@render children?.()}
+		<!-- A dialog taller than the window scrolls in its middle only: the close button, the title
+		     and the footer stand still where they are (each sticks at its own resting place). -->
 		{#if showCloseButton}
-			<DialogPrimitive.Close data-slot="dialog-close">
-				{#snippet child({ props })}
-					<Button variant="ghost" class="absolute top-2 right-2" size="icon-sm" {...props}>
-						<XIcon />
-						<span class="sr-only">{m.action_close()}</span>
-					</Button>
-				{/snippet}
-			</DialogPrimitive.Close>
+			<div class="sticky top-5 z-20 -mb-4 h-0">
+				<DialogPrimitive.Close data-slot="dialog-close">
+					{#snippet child({ props })}
+						<Button variant="ghost" class="absolute -top-3 -right-3" size="icon-sm" {...props}>
+							<XIcon />
+							<span class="sr-only">{m.action_close()}</span>
+						</Button>
+					{/snippet}
+				</DialogPrimitive.Close>
+			</div>
 		{/if}
+		{@render children?.()}
 	</DialogPrimitive.Content>
 </DialogPortal>

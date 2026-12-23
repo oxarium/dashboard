@@ -13,7 +13,11 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-header"
-	class={cn('flex flex-col gap-2', className)}
+	class={cn(
+		// Stands still at the top of a scrolling dialog; the shadow covers the padding above it.
+		'sticky top-5 z-10 flex flex-col gap-2 bg-popover shadow-[0_-1.25rem_0_var(--popover)]',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}
