@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // Screenshots of the Auth area as it is, for design review. Run on demand:
 // SHOTS=<dir> npx playwright test auth-shots
@@ -141,3 +142,58 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	}
 }
+
+// Who writes a shared attribute: the list and the form, in both languages and at both widths.
+const copy = (locale: string) =>
+	JSON.parse(readFileSync(`messages/${locale}.json`, 'utf8')) as Record<string, string>;
+for (const locale of ['en', 'id'] as const)
+	for (const theme of ['light', 'dark'] as const)
+		for (const width of [1440, 390] as const) {
+			test(`auth writers, ${locale}, ${theme}, ${width}`, async ({ page }) => {
+				test.setTimeout(120_000);
+				const t = copy(locale);
+				await page.setViewportSize({ width, height: 900 });
+				await page.addInitScript(
+					([theme, locale]) => {
+						localStorage.setItem('theme', theme);
+						localStorage.setItem('locale', locale);
+						sessionStorage.setItem('oxarium-mock-latency', '0');
+					},
+					[theme, locale]
+				);
+				await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+				await page.goto('/?mock=demo');
+				await expect(page).toHaveURL(/\/w\/acme$/);
+				await page.goto('/w/acme/projects');
+				await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+				await expect(page).toHaveURL(/\/p\/[^/]+$/);
+				const project = new URL(page.url()).pathname;
+				const shot = async (name: string, whole = true) => {
+					if (whole) {
+						const height = await page.evaluate(() => {
+							const main = document.querySelector('main');
+							return main ? main.scrollHeight + main.getBoundingClientRect().top + 16 : innerHeight;
+						});
+						await page.setViewportSize({ width, height: Math.max(900, Math.ceil(height)) });
+					}
+					await page.waitForTimeout(300);
+					await page.screenshot({
+						path: `${DIR}/auth-writers-${name}-${locale}-${theme}-${width}.png`
+					});
+					if (whole) await page.setViewportSize({ width, height: 900 });
+				};
+				await settle(page, `${project}/auth/attributes`);
+				await shot('1-list');
+				await page.getByRole('button', { name: t.enduser_attr_add }).first().click();
+				const dialog = page.getByRole('dialog');
+				await dialog.getByLabel(t.field_name!).fill('region');
+				await dialog.getByRole('combobox', { name: t.enduser_attr_scope }).click();
+				await page.getByRole('option', { name: t.enduser_attr_scope_workspace }).click();
+				await expect(dialog.getByTestId('attribute-writers-select')).toBeVisible();
+				await shot('2-form', false);
+				await dialog.getByTestId('attribute-writers-select').click();
+				await page.getByRole('option', { name: 'Checkout' }).click();
+				await page.getByRole('option', { name: 'Search' }).click();
+				await shot('3-form-chosen', false);
+			});
+		}
