@@ -35,7 +35,10 @@
 		<ul class="rows" data-testid="today-domains">
 			{#each list.slice(0, 5) as domain (domain.id)}
 				<li class="row min-h-10 gap-3 text-[13px]">
-					<code class="min-w-0 flex-1 truncate font-mono">{domain.hostname}</code>
+					<!-- A long address breaks after a dot rather than losing its end. -->
+					<code class="min-w-0 flex-1 py-2 font-mono [overflow-wrap:anywhere]">
+						{#each domain.hostname.split('.') as label, i (i)}{#if i > 0}.<wbr />{/if}{label}{/each}
+					</code>
 					<StatusBadge view={domainStatusView(domain.status)} class="shrink-0" />
 					<CopyButton value={`https://${domain.hostname}`} variant="ghost" size="icon-sm" />
 				</li>

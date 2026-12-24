@@ -78,39 +78,41 @@
 						data-sveltekit-reset="false"
 						aria-current={openId === id ? 'true' : undefined}
 						class={cn(
-							'flex h-9 items-center gap-2 px-5 text-[13px] leading-5 outline-none hover:bg-gray-3 focus-visible:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+							'flex min-h-9 items-start gap-2 px-5 py-2 text-[13px] leading-5 outline-none hover:bg-gray-3 focus-visible:bg-gray-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
 							openId === id && 'bg-gray-3'
 						)}
 					>
-						<Icon class="size-4 shrink-0 text-gray-11" aria-hidden="true" />
-						<span class="min-w-0 shrink truncate font-medium">{actionLabel(event.action)}</span>
-						{#if event.resource?.name}
-							<code
-								class="hidden min-w-0 shrink-[2] truncate font-mono text-xs text-gray-11 @md:inline"
-							>
-								{event.resource.name}
-							</code>
-						{/if}
-						{#if times > 1}<span class="shrink-0 text-gray-11 tabular-nums">×{times}</span>{/if}
-						<!-- Who and when: the name gives way (with "…") only once the row is full. -->
-						<span class="flex min-w-0 shrink items-center gap-1 text-gray-11">
-							<span class="flex min-w-0" title={event.actor.name}>
-								<ActorLabel actor={event.actor} />
-							</span>
-							<span class="shrink-0" aria-hidden="true">·</span>
-							{#if day.kind === 'today'}
-								<span class="shrink-0 whitespace-nowrap">
-									<RelativeTime iso={event.occurred_at} />
-								</span>
-							{:else}
-								<time
-									datetime={event.occurred_at}
-									data-tooltip={dateTime(event.occurred_at)}
-									class="shrink-0 whitespace-nowrap tabular-nums"
+						<Icon class="mt-0.5 size-4 shrink-0 text-gray-11" aria-hidden="true" />
+						<!-- What, then who and when; once the row is full, who and when go under it. -->
+						<span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+							<span class="min-w-0 font-medium">{actionLabel(event.action)}</span>
+							{#if event.resource?.name}
+								<code
+									class="hidden min-w-0 shrink-[2] truncate font-mono text-xs text-gray-11 @md:inline"
 								>
-									{timeOfDay(event.occurred_at)}
-								</time>
+									{event.resource.name}
+								</code>
 							{/if}
+							{#if times > 1}<span class="shrink-0 text-gray-11 tabular-nums">×{times}</span>{/if}
+							<span class="flex min-w-0 items-center gap-1 text-gray-11">
+								<span class="flex min-w-0" title={event.actor.name}>
+									<ActorLabel actor={event.actor} />
+								</span>
+								<span class="shrink-0" aria-hidden="true">·</span>
+								{#if day.kind === 'today'}
+									<span class="shrink-0 whitespace-nowrap">
+										<RelativeTime iso={event.occurred_at} />
+									</span>
+								{:else}
+									<time
+										datetime={event.occurred_at}
+										data-tooltip={dateTime(event.occurred_at)}
+										class="shrink-0 whitespace-nowrap tabular-nums"
+									>
+										{timeOfDay(event.occurred_at)}
+									</time>
+								{/if}
+							</span>
 						</span>
 					</a>
 				</li>

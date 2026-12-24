@@ -82,8 +82,8 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<!-- What came in, and from whom, leads; what waits, the month in figures and where the
-		     money goes stand in the rail. -->
+		<!-- What came in leads; what waits, the month in figures and where the money goes stand in
+		     the rail; from whom runs across under both. -->
 		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 			<div class="grid min-w-0 gap-6">
 				<Card title={m.billing_revenue_30d()} flush>
@@ -115,34 +115,6 @@
 						</AreaChart>
 					</div>
 				</Card>
-
-				{#if latest.length > 0}
-					<Card title={m.billing_tab_payments()} flush>
-						{#snippet actions()}
-							<a href={paymentsHref} class={LINK}>{m.billing_all_payments()}</a>
-						{/snippet}
-						<ul class="rows" data-testid="billing-latest">
-							{#each latest as payment (payment.id)}
-								<li class="row min-h-10 gap-3 text-[13px]">
-									<span class="min-w-0 flex-1 truncate">
-										<span class="font-medium">{payment.product_name}</span>
-										<span class="text-gray-11">{payment.customer_email ?? ''}</span>
-									</span>
-									<span class="w-28 shrink-0 text-right tabular-nums">
-										{money(payment.amount, payment.currency)}
-									</span>
-									<span class="hidden w-28 shrink-0 sm:flex">
-										<StatusBadge view={paymentStatusView(payment.status)} />
-									</span>
-									<RelativeTime
-										iso={payment.created_at}
-										class="w-20 shrink-0 text-right text-gray-11 tabular-nums"
-									/>
-								</li>
-							{/each}
-						</ul>
-					</Card>
-				{/if}
 			</div>
 
 			<div class="grid min-w-0 gap-6 max-lg:contents">
@@ -199,6 +171,34 @@
 					</Card>
 				{/if}
 			</div>
+			<!-- The latest payments across the page, under the chart and the rail. -->
+			{#if latest.length > 0}
+				<Card class="lg:col-span-2" title={m.billing_tab_payments()} flush>
+					{#snippet actions()}
+						<a href={paymentsHref} class={LINK}>{m.billing_all_payments()}</a>
+					{/snippet}
+					<ul class="rows" data-testid="billing-latest">
+						{#each latest as payment (payment.id)}
+							<li class="row min-h-10 gap-3 text-[13px]">
+								<span class="min-w-0 flex-1 truncate">
+									<span class="font-medium">{payment.product_name}</span>
+									<span class="text-gray-11">{payment.customer_email ?? ''}</span>
+								</span>
+								<span class="w-28 shrink-0 text-right tabular-nums">
+									{money(payment.amount, payment.currency)}
+								</span>
+								<span class="hidden w-28 shrink-0 sm:flex">
+									<StatusBadge view={paymentStatusView(payment.status)} />
+								</span>
+								<RelativeTime
+									iso={payment.created_at}
+									class="w-20 shrink-0 text-right text-gray-11 tabular-nums"
+								/>
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
 		</div>
 	{/if}
 {/if}
