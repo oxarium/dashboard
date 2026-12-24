@@ -140,16 +140,16 @@ describe('toApiError', () => {
 			]
 		});
 		expect(error.fields['resources.memory_bytes']).toBe(
-			'Terlalu besar untuk server ini. Paling banyak 3,5 GiB per instans saat ini.'
+			'Terlalu besar untuk server ini. Paling banyak 3,5 GiB per instance saat ini.'
 		);
 		expect(doesNotFitMessage({ field: 'replicas', resource: 'memory', limit: 4 })).toBe(
-			'Terlalu besar untuk server ini. Paling banyak 4 instans dengan ukuran ini.'
+			'Terlalu besar untuk server ini. Paling banyak 4 instance dengan ukuran ini.'
 		);
 		expect(
 			doesNotFitMessage({ field: 'memory_bytes', resource: 'memory', limit: 768 * 1024 ** 2 })
 		).toBe('Terlalu besar untuk server ini. Paling banyak 768 MiB saat ini.');
 		expect(doesNotFitMessage({ field: 'resources.cpu_millis', resource: 'cpu', limit: 1500 })).toBe(
-			'Terlalu besar untuk server ini. Paling banyak 1,5 inti per instans saat ini.'
+			'Terlalu besar untuk server ini. Paling banyak 1,5 inti per instance saat ini.'
 		);
 		expect(
 			withLocale('en', () =>
