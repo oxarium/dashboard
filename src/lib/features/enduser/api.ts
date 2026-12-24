@@ -48,20 +48,25 @@ export type AttributeValue =
 	string | number | boolean | null | AttributeValue[] | { [key: string]: AttributeValue };
 /** Limits on a value; which ones apply depends on the type (AT-01). */
 export type AttributeRules = Schemas['AttributeRules'];
-export type Attribute = Omit<Schemas['Attribute'], 'default'> & {
+export type Attribute = Omit<Schemas['Attribute'], 'default' | 'writers'> & {
 	/** What a user has until a value is set. */
 	default: AttributeValue;
+	/**
+	 * A shared attribute's projects that may write it (none: only people in the console); `null`
+	 * for a project's own. Absent from an older control plane, which has no such list.
+	 */
+	writers?: string[] | null;
 };
 /** The scope decides where the definition is created (the workspace or the project). */
 export type NewAttribute = Pick<
 	Attribute,
 	'name' | 'type' | 'scope' | 'writable_by' | 'include_in_session' | 'default' | 'validation'
->;
+> & { writers?: string[] };
 /** The type and the scope of a definition never change. */
 export type AttributeUpdate = Pick<
 	Attribute,
 	'writable_by' | 'include_in_session' | 'default' | 'validation'
->;
+> & { writers?: string[] };
 
 export const authKeys = {
 	all: (projectId: string) => ['project', projectId, 'auth'] as const,

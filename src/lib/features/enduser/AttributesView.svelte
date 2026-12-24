@@ -22,6 +22,8 @@
 	import AttributeDialog from './AttributeDialog.svelte';
 	import { ATTRIBUTE_TYPE, SCOPE, valueLabel, WRITABLE } from './labels';
 	import { rulesText } from './values';
+	import { keepsWriters, writersText } from './writers';
+	import { projectNamesQuery } from '#lib/features/projects/api.js';
 
 	/** Extra fields kept on each user. `adding` opens the dialog (the page header owns the button). */
 	let { projectId, adding = $bindable(false) }: { projectId: string; adding?: boolean } = $props();
@@ -32,6 +34,15 @@
 	const mayChange = (attribute: Attribute) =>
 		attribute.scope === 'workspace' ? shell.can('admin') : mayDefine;
 	const attributes = createQuery(() => attributesQuery(projectId));
+	// Shared attributes name the projects that write them; an older control plane sends no list.
+	const withWriters = $derived(
+		(attributes.data ?? []).some((a) => a.scope === 'workspace' && Array.isArray(a.writers))
+	);
+	const projectNames = createQuery(() => ({
+		...projectNamesQuery(shell.workspace?.id ?? ''),
+		enabled: withWriters && Boolean(shell.workspace)
+	}));
+	const names = $derived(projectNames.data ?? new Map<string, string>());
 
 	let editing = $state<Attribute>();
 	let dialogOpen = $state(false);
@@ -89,6 +100,9 @@
 					<Table.Head class="hidden md:table-cell">{m.enduser_attr_default()}</Table.Head>
 					<Table.Head class="hidden sm:table-cell">{m.enduser_attr_scope()}</Table.Head>
 					<Table.Head class="hidden lg:table-cell">{m.enduser_attr_writable()}</Table.Head>
+					{#if withWriters}
+						<Table.Head class="hidden lg:table-cell">{m.enduser_attr_written_by()}</Table.Head>
+					{/if}
 					<Table.Head class="hidden text-center lg:table-cell">
 						{m.enduser_attr_in_session()}
 					</Table.Head>
@@ -120,6 +134,16 @@
 						<Table.Cell class="hidden text-gray-11 lg:table-cell">
 							{WRITABLE[attribute.writable_by]()}
 						</Table.Cell>
+						{#if withWriters}
+							{@const writers = writersText(attribute, names)}
+							<Table.Cell
+								class="hidden max-w-56 truncate text-gray-11 lg:table-cell"
+								data-testid="attribute-writers"
+								data-tooltip={writers && writers.all !== writers.shown ? writers.all : undefined}
+							>
+								{writers?.shown ?? ''}
+							</Table.Cell>
+						{/if}
 						<Table.Cell class="hidden text-center lg:table-cell">
 							{#if attribute.include_in_session}
 								<CheckIcon class="mx-auto size-4" aria-hidden="true" />
@@ -162,7 +186,12 @@
 </Card>
 
 {#if mayDefine}
-	<AttributeDialog bind:open={dialogOpen} {projectId} {editing} />
+	<AttributeDialog
+		bind:open={dialogOpen}
+		{projectId}
+		{editing}
+		keepsWriters={keepsWriters(attributes.data)}
+	/>
 {/if}
 {#if removing}
 	{@const attribute = removing}

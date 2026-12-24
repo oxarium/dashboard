@@ -70,3 +70,31 @@ export async function deleteProject(projectId: string, confirmName: string): Pro
 		})
 	);
 }
+
+/**
+ * Every project of a workspace as id → name, for lists that name projects by id (a shared
+ * attribute's writers). Pages through the list; 20 pages of 50 cover the 500 a list may name.
+ */
+export const projectNamesQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: [...keys.projects(workspaceId), 'names'] as const,
+		queryFn: async () => {
+			const names = new Map<string, string>();
+			let cursor = '';
+			for (let page = 0; page < 20; page++) {
+				const answer = await unwrap(
+					api.GET('/v1/workspaces/{workspace_id}/projects', {
+						params: {
+							path: { workspace_id: workspaceId },
+							query: { limit: 50, ...(cursor ? { cursor } : {}) }
+						}
+					})
+				);
+				for (const project of answer.data) names.set(project.id, project.name);
+				if (!answer.next_cursor) break;
+				cursor = answer.next_cursor;
+			}
+			return names;
+		},
+		staleTime: 30_000
+	});

@@ -24,13 +24,23 @@
 	import ValueInput from './ValueInput.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { parseOptions, parseValue, rulesFor, valueText } from './values';
+	import { writersText } from './writers';
+	import { projectNamesQuery } from '#lib/features/projects/api.js';
+	import { createQuery } from '@tanstack/svelte-query';
 
 	/** Defines an attribute, or with `editing` changes what may change (never name, type or scope). */
 	let {
 		open = $bindable(false),
 		projectId,
-		editing
-	}: { open?: boolean; projectId: string; editing?: Attribute | undefined } = $props();
+		editing,
+		keepsWriters = false
+	}: {
+		open?: boolean;
+		projectId: string;
+		editing?: Attribute | undefined;
+		/** The control plane keeps a shared attribute's writers (an older one has no such list). */
+		keepsWriters?: boolean;
+	} = $props();
 
 	const shell = useShell();
 	// A workspace attribute is seen by every project: only an admin defines one.
@@ -43,6 +53,7 @@
 	let scope = $state<Attribute['scope']>('project');
 	let writableBy = $state<Attribute['writable_by']>('backend');
 	let inSession = $state(false);
+	let writers = $state<string[]>([]);
 	// Limits, as typed; which ones show depends on the type.
 	let options = $state('');
 	let min = $state('');
@@ -62,6 +73,7 @@
 		scope = editing?.scope ?? 'project';
 		writableBy = editing?.writable_by ?? 'backend';
 		inSession = editing?.include_in_session ?? false;
+		writers = [...(editing?.writers ?? [])];
 		options = (rules.options ?? []).join(', ');
 		min = rules.min === undefined ? '' : String(rules.min);
 		max = rules.max === undefined ? '' : String(rules.max);
@@ -71,6 +83,25 @@
 		form.error = undefined;
 		form.fields = {};
 	});
+
+	// Who writes a shared attribute: projects of the workspace, chosen by name.
+	const withWriters = $derived(
+		scope === 'workspace' && keepsWriters && (!editing || Array.isArray(editing.writers))
+	);
+	const projectNames = createQuery(() => ({
+		...projectNamesQuery(shell.workspace?.id ?? ''),
+		enabled: open && withWriters && Boolean(shell.workspace)
+	}));
+	const projects = $derived(
+		[...(projectNames.data ?? new Map<string, string>())]
+			.map(([id, label]) => ({ id, label }))
+			.sort((a, b) => a.label.localeCompare(b.label))
+	);
+	const writersShown = $derived(
+		writers.length === 0
+			? m.enduser_attr_writers_none()
+			: (writersText({ scope: 'workspace', writers }, projectNames.data ?? new Map())?.shown ?? '')
+	);
 
 	// The default's own control follows the limits as they are typed (the choices of a choice).
 	const draft = $derived({ type, validation: { options: parseOptions(options) } });
@@ -106,7 +137,10 @@
 					writable_by: writableBy,
 					include_in_session: inSession,
 					default: start.value,
-					validation
+					validation,
+					// A new one sends the list only when something is chosen (an older control plane
+					// knows no such field); a change replaces it.
+					...(withWriters && (editing || writers.length > 0) ? { writers } : {})
 				};
 				const saved = editing
 					? await updateAttribute(editing.id, change)
@@ -305,6 +339,44 @@
 					(value) => (writableBy = value)
 				)}
 			</div>
+			{#if withWriters}
+				<Field
+					id="attribute-writers"
+					label={m.enduser_attr_writers()}
+					error={form.fields.writers}
+					hint={m.enduser_attr_writers_note()}
+				>
+					{#snippet children(props)}
+						<Select.Root
+							type="multiple"
+							value={writers}
+							onValueChange={(next) => {
+								writers = next;
+								form.clear('writers');
+							}}
+						>
+							<Select.Trigger
+								class="w-full"
+								id={props.id}
+								aria-describedby={props['aria-describedby']}
+								aria-invalid={props['aria-invalid']}
+								data-testid="attribute-writers-select"
+							>
+								<span class="truncate {writers.length === 0 ? 'text-gray-11' : ''}">
+									{writersShown}
+								</span>
+							</Select.Trigger>
+							<Select.Content>
+								{#each projects as project (project.id)}
+									<Select.Item value={project.id} label={project.label}>
+										{project.label}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					{/snippet}
+				</Field>
+			{/if}
 			<div class="flex items-center gap-3 border-y border-line py-3">
 				<div class="grid flex-1 gap-0.5">
 					<span id="attribute-session" class="text-sm font-medium">

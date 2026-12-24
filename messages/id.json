@@ -3469,5 +3469,16 @@
 	"projects_delete_databases_one": "{count} database",
 	"projects_delete_databases": "{count} database",
 	"projects_delete_goes_one": "{what} ikut terhapus.",
-	"projects_delete_goes_two": "{first} dan {second} ikut terhapus."
+	"projects_delete_goes_two": "{first} dan {second} ikut terhapus.",
+	"enduser_attr_writers": "Project yang boleh menulisnya",
+	"enduser_attr_writers_note": "Bila tak ada yang dipilih, hanya orang di konsol yang menulisnya.",
+	"enduser_attr_writers_none": "Tidak ada project",
+	"enduser_attr_written_by": "Ditulis oleh",
+	"enduser_attr_written_console": "Orang di konsol",
+	"enduser_attr_writers_more": "+{count}",
+	"field_writers_unknown": "Project yang dipilih sudah tidak ada di workspace ini.",
+	"field_writers_duplicate": "Satu project dipilih dua kali.",
+	"field_writers_too_many": "Pilih paling banyak 500 project.",
+	"field_writers_invalid": "Project yang dipilih tak terbaca. Pilih lagi.",
+	"field_writers_not_allowed": "Hanya atribut untuk semua project yang menyebut penulisnya."
 }

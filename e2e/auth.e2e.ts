@@ -423,6 +423,57 @@ test('auth: attributes: define, edit what may change, delete by typing the name'
 	expect(problems).toEqual([]);
 });
 
+test('auth: attributes: a shared one names the projects that write it', async ({ page }) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await tabs(page).getByRole('link', { name: 'Attributes' }).click();
+	await expect(page.getByRole('columnheader', { name: 'Written by' })).toBeVisible();
+	// `plan` is written by every project: two names and how many more.
+	const plan = page.getByRole('row').filter({ hasText: 'plan' });
+	await expect(plan.getByTestId('attribute-writers')).toHaveText(/^[^,]+, [^,]+ \+\d+$/);
+	// `locale` by no project: people in the console write it.
+	const locale = page.getByRole('row').filter({ hasText: 'locale' });
+	await expect(locale.getByTestId('attribute-writers')).toHaveText('People in the console');
+	// A project's own attribute has no such list.
+	const phone = page.getByRole('row').filter({ hasText: 'phone' });
+	await expect(phone.getByTestId('attribute-writers')).toHaveText('');
+
+	// A new one for all projects: none chosen, then one.
+	await page.getByRole('button', { name: 'Add attribute' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add attribute' });
+	await expect(dialog.getByRole('combobox', { name: 'Projects that may write it' })).toHaveCount(0);
+	await dialog.getByLabel('Name').fill('region');
+	await dialog.getByRole('combobox', { name: 'Readable by' }).click();
+	await page.getByRole('option', { name: 'All projects' }).click();
+	const writers = dialog.getByRole('combobox', { name: 'Projects that may write it' });
+	await expect(writers).toHaveText('No project');
+	await expect(
+		dialog.getByText('With none chosen, only people in the console write it.')
+	).toBeVisible();
+	await writers.click();
+	await page.getByRole('option', { name: 'Checkout' }).click();
+	await page.keyboard.press('Escape');
+	await expect(writers).toHaveText('Checkout');
+	await dialog.getByRole('button', { name: 'Add attribute' }).click();
+	await expect(dialog).toHaveCount(0);
+	const region = page.getByRole('row').filter({ hasText: 'region' });
+	await expect(region.getByTestId('attribute-writers')).toHaveText('Checkout');
+
+	// Changing the list replaces it: Checkout out, no project left.
+	await region.getByRole('button', { name: 'Edit region' }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit attribute' });
+	const list = edit.getByRole('combobox', { name: 'Projects that may write it' });
+	await expect(list).toHaveText('Checkout');
+	await list.click();
+	await page.getByRole('option', { name: 'Checkout' }).click();
+	await page.keyboard.press('Escape');
+	await edit.getByRole('button', { name: 'Save' }).click();
+	await expect(edit).toHaveCount(0);
+	await expect(region.getByTestId('attribute-writers')).toHaveText('People in the console');
+
+	expect(problems).toEqual([]);
+});
+
 test('auth: filter users by an attribute, open one, change their attributes', async ({ page }) => {
 	const problems = watch(page);
 	await openAuth(page);
