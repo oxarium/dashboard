@@ -15178,10 +15178,11 @@ export interface components {
             environment_id: string | null;
             tier: components["schemas"]["DatabaseTier"];
             status: components["schemas"]["DatabaseStatus"];
-            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing" | "crash_loop" | "disk_high");
+            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing" | "crash_loop" | "disk_high" | "disk_full");
             /** @example 18 */
             postgres_version: string;
             size_bytes: number | null;
+            /** @description The most it may hold. On a self-hosted server, which has no quota: the size of the server's data disk */
             quota_bytes: number;
             /** @description Client connections at the last report */
             connections: number | null;
@@ -15289,6 +15290,8 @@ export interface components {
              * @enum {string}
              */
             tier?: "free" | "paid";
+            /** @description Self-hosted servers only, and only an operator, as memory_bytes. After this long without a client the database sleeps; null: never. */
+            sleep_after_s?: number | null;
         };
         TrafficRules: {
             /**
@@ -16021,13 +16024,13 @@ export interface components {
             last_exit?: "oom" | "error" | "signal" | null;
         };
         UpdateServiceRuntimeRequest: {
-            /** @description More than 1 needs the paid tier; cron is 0 or 1. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit } */
+            /** @description cron is 0 or 1. In the cloud, more than 1 needs the paid tier. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit }. On a self-hosted server 422 does_not_fit when it has no room for them */
             replicas?: number;
             /** @description Platform billing off only; with it on, 422 not_supported (set size) */
             resources?: components["schemas"]["ServiceResources"];
             /** @description A compute size name (GET /v1/compute/sizes); platform billing on only. Free: only nano (403 plan_required). Pro: up to the included size at once; above it, 200 with size_pending set until the add-on is paid. resources is then 422 not_supported */
             size?: string;
-            /** @description null (never) needs the paid tier */
+            /** @description null: never. In the cloud that needs the paid tier */
             sleep_after_s?: number | null;
             /** @description api only */
             public?: boolean;
