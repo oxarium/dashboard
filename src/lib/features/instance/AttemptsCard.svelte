@@ -43,11 +43,15 @@
 					<Table.Cell class="align-top whitespace-nowrap">
 						<RelativeTime iso={backup.started_at} />
 					</Table.Cell>
-					<Table.Cell class="align-top">
-						<span class="inline-flex items-center gap-2 whitespace-nowrap">
+					<Table.Cell class="align-top whitespace-normal">
+						<span
+							class="inline-flex items-center gap-2 whitespace-nowrap"
+							data-tooltip={backup.error ?? undefined}
+						>
 							<span class={cn('dot', result.dot)} aria-hidden="true"></span>{result.word()}
 						</span>
-						{#if backup.error}
+						<!-- The same reason as the attempt before is not said again. -->
+						{#if backup.error && backup.error !== backups.data[i - 1]?.error}
 							<span class="block text-[13px] text-danger-text">{backup.error}</span>
 						{/if}
 					</Table.Cell>

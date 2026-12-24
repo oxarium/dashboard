@@ -88,6 +88,8 @@ for (const locale of ['en', 'id'] as const)
 					await scenario(page, name);
 					await settle(page, '/servers/installation');
 					await expect(page.getByTestId('backup-state')).toBeVisible();
+					// Ten failures for one reason: the reason is said once.
+					if (name === 'late') await expect(page.getByText('The bucket refused')).toHaveCount(1);
 					await shot(`1-backup-${name}`);
 				}
 				// `off` leads to the storage form.
