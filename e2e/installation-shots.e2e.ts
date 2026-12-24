@@ -115,6 +115,8 @@ for (const locale of ['en', 'id'] as const)
 				await shot('2-key-question');
 				await page.getByRole('button', { name: t.yes }).click();
 				await expect(page.getByTestId('recovery-key-confirmed')).toContainText(t.confirmed);
+				// The refetched attempts (new rows, the same count) stay on pages of ten.
+				await expect(page.locator('[data-testid="backup-attempt"]:visible')).toHaveCount(10);
 				await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
 				await shot('2-key-confirmed');
 				await settle(page, project);

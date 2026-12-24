@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { COUNT_CAP, countLabel, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
@@ -38,6 +38,9 @@
 	let page = $state(0);
 	// Rows in the body: the ones loaded so far.
 	let rows = $state(0);
+	// Bumped on every change of the body: rows replaced one for one (a refetch with new keys, a
+	// capped list that gained one and lost one) keep the count but must be paged again.
+	let changes = $state(0);
 	let waiting = $state(false);
 
 	$effect(() => {
@@ -45,6 +48,8 @@
 		if (!table) return;
 		const count = () => {
 			rows = [...table.tBodies].reduce((sum, body) => sum + body.rows.length, 0);
+			// Read untracked: the effect that counts must not depend on what it bumps.
+			untrack(() => (changes += 1));
 		};
 		count();
 		const watch = new MutationObserver(count);
@@ -81,6 +86,7 @@
 		const table = ref;
 		if (!table) return;
 		void rows;
+		void changes;
 		const from = page * size;
 		let i = 0;
 		for (const body of table.tBodies)
