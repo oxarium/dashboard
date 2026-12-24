@@ -16,7 +16,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
-	import { approvalActionLabel, isRetryApproval } from '#lib/features/approvals/actions.js';
+	import {
+		approvalActionLabel,
+		decisionToast,
+		isRetryApproval
+	} from '#lib/features/approvals/actions.js';
 	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
 	import { refreshAfterDecision } from '#lib/features/approvals/decide.js';
 	import {
@@ -55,8 +59,8 @@
 	import { cn } from '#lib/utils.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
-	import { onDestroy } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { toast } from 'svelte-sonner';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
 
 	/**
@@ -143,7 +147,8 @@
 	};
 	const standing = $derived(summary.data ? vitalState(summary.data) : undefined);
 	const compute = $derived(summary.data?.compute ?? null);
-	const appUrl = $derived(compute?.url ?? null);
+	// The address is there from the first deploy on, an app only once a release went live.
+	const appUrl = $derived(compute?.active_deployment ? compute.url : null);
 
 	/** Where a need that is not a decision is looked at. */
 	function place(need: Need): ResolvedPathname {
@@ -217,41 +222,20 @@
 		true
 	);
 
-	// Approving answers at once and can be taken back for a few seconds: the request leaves when
-	// the time is up (or when the page is left), so "Undo" never has to undo anything on the server.
-	const UNDO_MS = 5000;
-	const leaving = new SvelteMap<
-		string,
-		{ approval: Approval; timer: ReturnType<typeof setTimeout> }
-	>();
+	/** Decided here, still in the list until it is asked again. Sent at once: a click has decided. */
+	const decided = new SvelteSet<string>();
 	async function send(approval: Approval, decision: () => Promise<Approval>) {
+		decided.add(approval.id);
 		try {
-			await decision();
+			const { status } = await decision();
+			toast.success(decisionToast(approval, status === 'approved'));
+			if (openNeed?.approval.id === approval.id) void close();
 		} catch (error) {
+			decided.delete(approval.id);
 			toastFailure(error);
-		} finally {
-			refreshAfterDecision(ws.id, approval);
 		}
+		refreshAfterDecision(ws.id, approval);
 	}
-	function commit(id: string) {
-		const entry = leaving.get(id);
-		if (!entry) return;
-		clearTimeout(entry.timer);
-		void send(entry.approval, () => approve(id)).finally(() => leaving.delete(id));
-	}
-	function approveSoon(approval: Approval) {
-		if (leaving.has(approval.id)) return;
-		leaving.set(approval.id, { approval, timer: setTimeout(() => commit(approval.id), UNDO_MS) });
-	}
-	function undo(id: string) {
-		const entry = leaving.get(id);
-		if (!entry) return;
-		clearTimeout(entry.timer);
-		leaving.delete(id);
-	}
-	onDestroy(() => {
-		for (const id of [...leaving.keys()]) commit(id);
-	});
 
 	let rejecting = $state<Approval | null>(null);
 	let rejectOpen = $state(false);
@@ -294,13 +278,21 @@
 	{#if object}<code class={cn(CODE, 'text-gray-11')}>{object}</code>{/if}
 {/snippet}
 
+<!-- Before anything is live the decision is the page's next step, afterwards "Open app" is. -->
 {#snippet decide(approval: Approval)}
-	<Button size="sm" variant="outline" onclick={() => approveSoon(approval)}>
+	{@const busy = decided.has(approval.id)}
+	<Button
+		size="sm"
+		variant={appUrl ? 'outline' : 'default'}
+		disabled={busy}
+		onclick={() => send(approval, () => approve(approval.id))}
+	>
 		{m.approvals_approve()}
 	</Button>
 	<Button
 		size="sm"
 		variant="ghost"
+		disabled={busy}
 		onclick={() => {
 			rejecting = approval;
 			rejectOpen = true;
@@ -308,14 +300,6 @@
 	>
 		{m.approvals_reject()}
 	</Button>
-{/snippet}
-
-{#snippet approved(id: string)}
-	<span class="flex items-center gap-1.5 text-[13px] font-medium" role="status">
-		<CheckIcon class="size-3.5" aria-hidden="true" />
-		{m.today_approved()}
-	</span>
-	<Button size="sm" variant="ghost" onclick={() => undo(id)}>{m.action_undo()}</Button>
 {/snippet}
 
 <!-- The project's name and state on one line, its first actions at the right. -->
@@ -387,13 +371,7 @@
 									<RelativeTime iso={approval.requested_at} />
 								</span>
 							</a>
-							<span class="flex shrink-0 items-center gap-1">
-								{#if leaving.has(approval.id)}
-									{@render approved(approval.id)}
-								{:else}
-									{@render decide(approval)}
-								{/if}
-							</span>
+							<span class="flex shrink-0 items-center gap-1">{@render decide(approval)}</span>
 						{:else}
 							{@const line = title(need)}
 							<a
@@ -639,11 +617,7 @@
 			<p class="mt-4 text-[13px] text-gray-11">{m.approvals_retry_note()}</p>
 		{/if}
 		{#snippet footer()}
-			{#if leaving.has(approval.id)}
-				{@render approved(approval.id)}
-			{:else}
-				{@render decide(approval)}
-			{/if}
+			{@render decide(approval)}
 		{/snippet}
 	</Inspector>
 {:else if openEvent}
