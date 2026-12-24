@@ -88,6 +88,11 @@ for (const locale of ['en', 'id'] as const)
 				await page.waitForTimeout(200);
 				await shot('3d-rotate-in-progress');
 				await page.keyboard.press('Escape');
+				// The planned maintenance in its window: on a phone the button goes under the text.
+				const planned = page.getByTestId('planned-maintenance');
+				await planned.scrollIntoViewIfNeeded();
+				await page.waitForTimeout(200);
+				await shot('3e-planned-maintenance');
 
 				// 4. Deleting the project names what goes with it.
 				await settle(page, `${project}/settings`);
