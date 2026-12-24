@@ -42,7 +42,9 @@ body {
 h1 { position: absolute; margin: 0; font-family: 'Geist Serif', serif; font-weight: 400; letter-spacing: -0.025em; line-height: 1.02; text-wrap: balance; }
 h1 span { display: block; }
 p { position: absolute; margin: 0; color: var(--graphite); line-height: 1.3; text-wrap: balance; }
-.print { position: absolute; pointer-events: none; }
+.print { position: absolute; pointer-events: none;
+  /* The print's lower edge melts into the paper instead of stopping at a line. */
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 96%); }
 .print img { display: block; width: 100%; height: auto; }
 .dark .print img { opacity: 0.5; filter: brightness(1.6) saturate(0.85); }
 .sheet {

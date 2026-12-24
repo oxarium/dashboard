@@ -162,7 +162,7 @@ function storeOf(environmentId: string, kind: string): Store {
 				growth *
 				(weekday === 0 || weekday === 6 ? 0.6 : 1) *
 				scale *
-				(busy && d <= 60 ? 18 : 1)
+				(busy && d <= 60 ? 22 : 1)
 		);
 		for (let s = 0; s < count; s++) {
 			const start = day - DAY + r() * DAY;
