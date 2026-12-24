@@ -3044,6 +3044,7 @@
 	"workspace_restored": "{name} dipulihkan.",
 	"workspace_export_title": "Ekspor data",
 	"workspace_export_action": "Ekspor data",
+	"workspace_export_what": "Salinan semua isi workspace ini sebagai berkas, dengan tautan yang berlaku 7 hari.",
 	"workspace_export_requested": "Ekspor diminta. Para owner mendapat email saat sudah siap.",
 	"workspace_export_preparing": "Sedang disiapkan",
 	"workspace_export_ready": "Siap",

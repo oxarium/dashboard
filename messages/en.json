@@ -3044,6 +3044,7 @@
 	"workspace_restored": "{name} is restored.",
 	"workspace_export_title": "Export data",
 	"workspace_export_action": "Export data",
+	"workspace_export_what": "A copy of everything in this workspace as files, with links that last 7 days.",
 	"workspace_export_requested": "Export requested. The owners get an email when it's ready.",
 	"workspace_export_preparing": "Preparing",
 	"workspace_export_ready": "Ready",

@@ -48,15 +48,20 @@
 </script>
 
 <Card title={m.workspace_export_title()}>
-	{#snippet actions()}
+	<!-- One row: what it does, and the button; the exports asked for come under it. -->
+	<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+		<p class="min-w-0 flex-1 basis-48 text-sm text-gray-11">{m.workspace_export_what()}</p>
 		<Button size="sm" variant="outline" disabled={pending || preparing} onclick={request}>
 			{m.workspace_export_action()}
 		</Button>
-	{/snippet}
+	</div>
 	{#if exports.isError}
-		<QueryError error={exports.error} retry={() => exports.refetch()} />
+		<div class="mt-4"><QueryError error={exports.error} retry={() => exports.refetch()} /></div>
 	{:else if exports.data?.length}
-		<ul class="grid gap-3 text-sm" aria-label={m.workspace_export_list()}>
+		<ul
+			class="mt-4 grid gap-3 border-t border-line pt-4 text-sm"
+			aria-label={m.workspace_export_list()}
+		>
 			{#each exports.data as item (item.id)}
 				<li class="grid gap-1" data-testid="workspace-export">
 					<div class="flex flex-wrap items-baseline gap-x-3">
