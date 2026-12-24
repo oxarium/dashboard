@@ -122,6 +122,23 @@ describe('toApiError', () => {
 		expect(Object.values(error.fields).join(' ')).not.toContain('server text');
 	});
 
+	it('shows the detail of does_not_fit on its field: the server knows the room it has', () => {
+		const detail = 'This server has no room for 768 MiB more for this service.';
+		const error = toApiError({
+			status: 422,
+			code: 'validation_failed',
+			title: 'Invalid',
+			detail,
+			errors: [
+				{ field: 'replicas', code: 'does_not_fit' },
+				{ field: 'name', code: 'required' }
+			]
+		});
+		expect(error.fields.replicas).toBe(detail);
+		expect(error.fields.name).toBe(fieldMessage('name', 'required'));
+		expect(error.message).not.toContain('768');
+	});
+
 	it('keeps what the tier allows per field (tier_limit_exceeded)', () => {
 		const error = toApiError({
 			status: 422,

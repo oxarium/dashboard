@@ -9,7 +9,8 @@ export type ErrorCode = ProblemCode | ClientErrorCode;
 /**
  * Every failure of an API call ends up as an ApiError: a problem document from the server
  * (RFC 9457 with a stable `code`), a network failure, or an unexpected response.
- * `message` is always our own copy, never the server's `detail` text.
+ * `message` is always our own copy, never the server's `detail` text; only a `does_not_fit`
+ * field shows the detail, because only the server knows how much room it has left.
  */
 export class ApiError extends Error {
 	readonly status: number;
@@ -216,7 +217,10 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		const fields: Record<string, string> = {};
 		const limits: Record<string, number | null> = {};
 		for (const item of error.errors ?? []) {
-			fields[item.field] ??= fieldMessage(item.field, item.code);
+			fields[item.field] ??=
+				item.code === 'does_not_fit' && typeof error.detail === 'string' && error.detail !== ''
+					? error.detail.slice(0, 300)
+					: fieldMessage(item.field, item.code);
 			// `excluded_paths[2]`, `events[0]`: the form shows the list as one field.
 			const list = item.field.replace(/\[\d+\]$/, '');
 			if (list !== item.field) fields[list] ??= fields[item.field];
