@@ -15054,8 +15054,8 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -17596,16 +17596,16 @@ export interface components {
              */
             protocol?: "oidc" | "oauth2";
             /** Format: uri */
-            issuer?: string;
+            issuer?: string | null;
             /** Format: uri */
-            authorization_endpoint?: string;
+            authorization_endpoint?: string | null;
             /** Format: uri */
-            token_endpoint?: string;
+            token_endpoint?: string | null;
             /** Format: uri */
-            userinfo_endpoint?: string;
+            userinfo_endpoint?: string | null;
             scopes?: string[];
             claims?: {
-                [key: string]: string;
+                [key: string]: string | null;
             };
             /**
              * @description A custom record's: whether the provider's verified flag proves the address
@@ -17641,20 +17641,20 @@ export interface components {
             /** @enum {string} */
             kind?: "oidc" | "oauth2";
             /** Format: uri */
-            issuer?: string;
+            issuer?: string | null;
             /** Format: uri */
-            authorization_endpoint?: string;
+            authorization_endpoint?: string | null;
             /** Format: uri */
-            token_endpoint?: string;
+            token_endpoint?: string | null;
             /** Format: uri */
-            userinfo_endpoint?: string;
+            userinfo_endpoint?: string | null;
             scopes?: string[];
             claims?: {
                 sub?: string;
-                email?: string;
-                email_verified?: string;
-                name?: string;
-                picture?: string;
+                email?: string | null;
+                email_verified?: string | null;
+                name?: string | null;
+                picture?: string | null;
             };
             /**
              * @description A custom record's: whether the provider's verified flag proves the address
