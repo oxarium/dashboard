@@ -59,6 +59,7 @@ import {
 	type Handler
 } from './context';
 import { connection } from './billing';
+import { shop } from './sample';
 import { randomToken, uuid, type MockDb, type MockProject } from './db';
 
 const MIN = 60_000;
@@ -366,15 +367,19 @@ function sales(
 	provider: Provider,
 	count: number,
 	reviews: number,
-	ids: { project: string; environment: string }
+	ids: { project: string; environment: string },
+	/** When and how each payment went, instead of chance (the calm shop of `sample.ts`). */
+	plan?: (i: number) => { ago: number; status: PaymentStatus }
 ): void {
 	const prefix = state.reference_prefix;
 	let receipts = 0;
 	for (let i = 0; i < count; i += 1) {
-		const ago = rand() ** 1.6 * 30 * DAY + 5 * MIN;
+		const planned = plan?.(i);
+		const ago = planned?.ago ?? rand() ** 1.6 * 30 * DAY + 5 * MIN;
 		const roll = rand();
 		let status: PaymentStatus =
-			roll < 0.78 ? 'paid' : roll < 0.86 ? 'pending' : roll < 0.93 ? 'expired' : 'failed';
+			planned?.status ??
+			(roll < 0.78 ? 'paid' : roll < 0.86 ? 'pending' : roll < 0.93 ? 'expired' : 'failed');
 		let method: PaymentMethod =
 			provider === 'manual'
 				? 'manual_transfer'
@@ -391,7 +396,7 @@ function sales(
 		const paid = status === 'paid';
 		const amount = product?.amount ?? PRICES[Math.floor(rand() * PRICES.length)];
 		// Now and then a customer got part of their money back.
-		const refunded = paid && rand() < 0.04 ? Math.round(amount / 2) : 0;
+		const refunded = paid && !planned && rand() < 0.04 ? Math.round(amount / 2) : 0;
 		state.payments.push({
 			id: uuid(Date.now() - ago),
 			project_id: ids.project,
@@ -416,7 +421,8 @@ function sales(
 				? `${prefix}/${new Date().getFullYear()}/${String((receipts += 1)).padStart(5, '0')}`
 				: null,
 			created_at: iso(ago),
-			expires_at: iso(ago - DAY),
+			// A planned checkout lasts an hour, so one left this morning has expired by now.
+			expires_at: iso(planned ? ago - HOUR : ago - DAY),
 			paid_at: paid ? iso(ago - 4 * MIN) : null,
 			...(refunded ? { refund_reason: 'Half returned', refunded_at: iso(ago / 2) } : {})
 		});
@@ -555,13 +561,20 @@ export function seedDemoPillars(db: MockDb): void {
 				entitlement: 'gift',
 				access_days: 365
 			}),
-			product('starter_monthly', 'Starter (old)', 'subscription', 49_000, {
+			product('starter_monthly', shop() ? 'Starter' : 'Starter (old)', 'subscription', 49_000, {
 				active: false,
 				entitlement: 'starter'
 			})
 		].map((item) => ({ ...item, project_id: storefront.id }));
 		const ids = { project: storefront.id, environment: production(storefront.id) };
-		sales(state, rand, 'midtrans', 120, 0, ids);
+		if (shop()) {
+			// About 140 payments in 30 days, a few more each week; 3 failed, one checkout left to expire.
+			const failed = new Set([41, 88, 121]);
+			sales(state, rand, 'midtrans', 144, 0, ids, (i) => ({
+				ago: 30 * DAY * (i / 144) ** 1.15 + 5 * MIN + (i % 3) * 7 * MIN,
+				status: i === 4 ? 'expired' : failed.has(i) ? 'failed' : 'paid'
+			}));
+		} else sales(state, rand, 'midtrans', 120, 0, ids);
 		subscribers(state, rand, 23, ids);
 		state.billing.legal_name = 'PT Acme Niaga';
 		state.billing.legal_address = 'Jl. Merdeka 12, Bandung';

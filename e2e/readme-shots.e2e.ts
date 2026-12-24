@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { heroHtml, type Composition, type Theme } from './readme/hero';
 
 // The pictures of the public README (docs/images of the oxarium repository): six screens of the
-// self-hosted demo in light and dark at 1440 x 900, twice the pixels; the hero in its two
+// self-hosted demo in light and dark at 1440 x 900 (Analytics 1600 x 1000), twice the pixels; the hero in its two
 // compositions; the card of a shared link. Run on demand, for every release:
 //   README_SHOTS=<dir> npx playwright test readme-shots
 // CI runs it on the branch ci/readme-shots and keeps the directory as an artifact.
@@ -22,7 +22,7 @@ async function webp(browser: Browser, png: Buffer, max = MAX_BYTES): Promise<Buf
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	try {
-		for (const quality of [0.92, 0.88, 0.84, 0.8, 0.76, 0.72]) {
+		for (const quality of [0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68, 0.64]) {
 			const encoded = await page.evaluate(
 				async ([data, quality]) => {
 					const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
@@ -73,6 +73,8 @@ for (const theme of ['light', 'dark'] as const) {
 				// A quiet day of a busy small shop: nothing firing, thousands of visitors a week.
 				sessionStorage.setItem('oxarium-mock-alerts', 'calm');
 				sessionStorage.setItem('oxarium-mock-analytics-v2', 'busy');
+				// Sample data a careful reader does not trip over (src/lib/mock/sample.ts).
+				sessionStorage.setItem('oxarium-mock-sample', 'shop');
 			},
 			[theme]
 		);
@@ -85,7 +87,8 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(page).toHaveURL(/\/p\/[^/]+$/);
 		const project = new URL(page.url()).pathname;
 
-		const screens: [string, string, (() => Promise<void>)?][] = [
+		type Screen = [string, string, (() => Promise<void>)?, { width: number; height: number }?];
+		const screens: Screen[] = [
 			['today', project],
 			['compute', `${project}/env/production/compute`],
 			[
@@ -97,11 +100,13 @@ for (const theme of ['light', 'dark'] as const) {
 				}
 			],
 			['auth', `${project}/auth`],
-			['analytics', `${project}/analytics`],
+			// Taller, so that rows of Pages and Sources are in it.
+			['analytics', `${project}/analytics`, undefined, { width: 1600, height: 1000 }],
 			['billing', `${project}/billing`]
 		];
 		let today: Buffer | undefined;
-		for (const [name, path, prepare] of screens) {
+		for (const [name, path, prepare, size] of screens) {
+			await page.setViewportSize(size ?? { width: 1440, height: 900 });
 			await page.goto(path);
 			await settle(page);
 			if (prepare) {

@@ -46,6 +46,7 @@ import { fitsOn, freeMemoryOn } from './fleet';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
 import { hosts } from './hosts';
+import { SHOP_MEMORY_MIB, shop } from './sample';
 
 const SEC = 1_000;
 const MIN = 60 * SEC;
@@ -286,6 +287,15 @@ function deploy(state: MockCompute, rand: () => number, input: DeploymentInput):
 	const numbers = state.deployments.filter((d) => d.environment_id === env.id).map((d) => d.number);
 	const done = status === 'ready' || status === 'failed' || status === 'canceled';
 	const total = Math.round((45 + rand() * 80) * SEC);
+	let message = COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update';
+	if (shop()) {
+		// No two deployments of one environment with the same title.
+		const used = new Set(
+			state.deployments.filter((d) => d.environment_id === env.id).map((d) => d.git?.message)
+		);
+		if (used.has(message))
+			message = ['Add discount codes', ...COMMITS].find((m) => !used.has(m)) ?? message;
+	}
 	const item: Deployment = {
 		id: uuid(Date.now() - ago),
 		number: Math.max(0, ...numbers) + 1,
@@ -300,7 +310,7 @@ function deploy(state: MockCompute, rand: () => number, input: DeploymentInput):
 			repository: `acme/${project.slug}`,
 			sha: hex(rand, 40),
 			branch: input.branch ?? (env.kind === 'production' ? 'main' : env.name),
-			message: COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update',
+			message,
 			author: AUTHORS[Math.floor(rand() * AUTHORS.length)] ?? 'rani',
 			pull_request: env.kind === 'production' ? null : 40 + Math.floor(rand() * 60)
 		},
@@ -342,7 +352,9 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 			// A stable share per service, so cards do not all show the same bar.
 			const share =
 				0.28 + (runtime.service_id.charCodeAt(runtime.service_id.length - 1) % 9) * 0.06;
-			const used = Math.round(runtime.resources.memory_bytes * share);
+			const sample = shop() ? SHOP_MEMORY_MIB[runtime.service_name] : undefined;
+			const used =
+				sample !== undefined ? sample * MIB : Math.round(runtime.resources.memory_bytes * share);
 			runtime.status = 'running';
 			runtime.instances = Array.from({ length: Math.max(1, runtime.replicas) }, () =>
 				instance(deployment.id, used, startedAgo)

@@ -238,7 +238,8 @@ function storeOf(environmentId: string, kind: string): Store {
 					cls: Math.round(r() * 25) / 100,
 					ttfb: Math.round(80 + r() * 600)
 				});
-				const stay = 4000 + r() * 90_000;
+				// The busy shop: most who see one page leave within seconds (a bounce rate of about 40 %).
+				const stay = busy && views === 1 && r() < 0.75 ? 2000 + r() * 6000 : 4000 + r() * 90_000;
 				engaged += stay * 0.7;
 				at += stay;
 				// Where people go next: pricing → signup → app, blog → docs.
