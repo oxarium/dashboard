@@ -19,10 +19,14 @@
 	import { nodesQuery } from '#lib/features/fleet/api.js';
 	import { IN_CARD } from '#lib/components/data/table-in-card.js';
 	import { bytes, bytesOf } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createInfiniteQuery, createQuery, keepPreviousData } from '@tanstack/svelte-query';
+
+	// A self-hosted server has no plans: no tier to filter by or to list.
+	const shell = useShell();
 
 	// Filters live in the URL, so a filtered view can be shared and survives reloads.
 	const params = $derived(page.url.searchParams);
@@ -100,23 +104,27 @@
 					{/each}
 				</Select.Content>
 			</Select.Root>
-			<Select.Root
-				type="single"
-				value={tier ?? ''}
-				onValueChange={(value) => setFilter({ tier: value })}
-			>
-				<Select.Trigger size="sm" aria-label={m.admin_db_filter_tier()} class="min-w-28">
-					{tier ? tierLabel(tier) : m.admin_db_all_tiers()}
-				</Select.Trigger>
-				<Select.Content>
-					<Select.Item value="" label={m.admin_db_all_tiers()}>
-						{m.admin_db_all_tiers()}
-					</Select.Item>
-					{#each DATABASE_TIERS as option (option)}
-						<Select.Item value={option} label={tierLabel(option)}>{tierLabel(option)}</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
+			{#if shell.cloud}
+				<Select.Root
+					type="single"
+					value={tier ?? ''}
+					onValueChange={(value) => setFilter({ tier: value })}
+				>
+					<Select.Trigger size="sm" aria-label={m.admin_db_filter_tier()} class="min-w-28">
+						{tier ? tierLabel(tier) : m.admin_db_all_tiers()}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value="" label={m.admin_db_all_tiers()}>
+							{m.admin_db_all_tiers()}
+						</Select.Item>
+						{#each DATABASE_TIERS as option (option)}
+							<Select.Item value={option} label={tierLabel(option)}>
+								{tierLabel(option)}
+							</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{/if}
 			<Select.Root
 				type="single"
 				value={status ?? ''}
@@ -166,7 +174,9 @@
 							<Table.Head>{m.field_ref()}</Table.Head>
 							<Table.Head>{m.field_workspace()}</Table.Head>
 							<Table.Head>{m.field_status()}</Table.Head>
-							<Table.Head class="hidden md:table-cell">{m.field_tier()}</Table.Head>
+							{#if shell.cloud}
+								<Table.Head class="hidden md:table-cell">{m.field_tier()}</Table.Head>
+							{/if}
 							<Table.Head class="hidden md:table-cell">{m.field_node()}</Table.Head>
 							<Table.Head class="hidden lg:table-cell">{m.field_size()}</Table.Head>
 							<Table.Head class="hidden lg:table-cell">{m.servers_col_memory()}</Table.Head>
@@ -195,7 +205,9 @@
 									</span>
 								</Table.Cell>
 								<Table.Cell><StatusBadge view={databaseStatusView(db.status)} /></Table.Cell>
-								<Table.Cell class="hidden md:table-cell">{tierLabel(db.tier)}</Table.Cell>
+								{#if shell.cloud}
+									<Table.Cell class="hidden md:table-cell">{tierLabel(db.tier)}</Table.Cell>
+								{/if}
 								<Table.Cell class="hidden md:table-cell">
 									{#if db.node_id && db.node_hostname}
 										<a href={to.node(db.node_id)} class="font-mono text-[13px] hover:underline">

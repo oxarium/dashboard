@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -304,7 +305,8 @@ test.describe('maintenance seen from Jakarta', () => {
 test('operators: database list, detail and move', async ({ page }) => {
 	test.setTimeout(60_000);
 	const problems = watch(page);
-	await page.goto('/?mock=demo');
+	// The hosted edition: a self-hosted server has no other server to move a database to.
+	await page.goto(DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/acme$/);
 
 	await page.goto('/servers/databases');

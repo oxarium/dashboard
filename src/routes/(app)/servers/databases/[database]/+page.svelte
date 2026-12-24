@@ -28,6 +28,7 @@
 	import { nodeQuery, nodesQuery } from '#lib/features/fleet/api.js';
 	import { healthView, instanceView } from '#lib/features/fleet/status.js';
 	import { bytes, bytesOf } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -36,6 +37,8 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	// A self-hosted server has no plans and no second server to move a database to.
+	const shell = useShell();
 	const query = createQuery(() => adminDatabaseQuery(params.database));
 	const db = $derived(query.data);
 
@@ -108,10 +111,12 @@
 			<StatusBadge view={databaseStatusView(db.status)} />
 		{/snippet}
 		{#snippet actions()}
-			<Button variant="outline" disabled={locked} onclick={openTier}>
-				{m.admin_db_change_tier()}
-			</Button>
-			<Button disabled={locked} onclick={() => (moveOpen = true)}>{m.admin_db_move()}</Button>
+			{#if shell.cloud}
+				<Button variant="outline" disabled={locked} onclick={openTier}>
+					{m.admin_db_change_tier()}
+				</Button>
+				<Button disabled={locked} onclick={() => (moveOpen = true)}>{m.admin_db_move()}</Button>
+			{/if}
 		{/snippet}
 	</PageHeader>
 
@@ -159,8 +164,10 @@
 						–
 					{/if}
 				</dd>
-				<dt class="text-gray-11">{m.field_tier()}</dt>
-				<dd>{tierLabel(db.tier)}</dd>
+				{#if shell.cloud}
+					<dt class="text-gray-11">{m.field_tier()}</dt>
+					<dd>{tierLabel(db.tier)}</dd>
+				{/if}
 				<dt class="text-gray-11">{m.servers_col_memory()}</dt>
 				<dd class="tabular-nums">{bytes(db.memory_bytes)}</dd>
 				<dt class="text-gray-11">{m.admin_db_sleep_after()}</dt>
