@@ -14,7 +14,12 @@ export const SCOPE_LABEL: Record<TokenScope, () => string> = {
 	'databases:write': m.scope_databases_write,
 	'deployments:read': m.scope_deployments_read,
 	'deployments:write': m.scope_deployments_write,
-	'logs:read': m.scope_logs_read
+	'logs:read': m.scope_logs_read,
+	'auth:read': m.scope_auth_read,
+	'auth:write': m.scope_auth_write,
+	'billing:read': m.scope_billing_read,
+	'billing:write': m.scope_billing_write,
+	'metrics:read': m.scope_metrics_read
 };
 
 export const DEFAULT_SCOPES: TokenScope[] = ['projects:read', 'variables:read'];
@@ -49,12 +54,17 @@ const SCOPE_ROLE: Record<TokenScope, Role> = {
 	'variables:read': 'viewer',
 	'members:read': 'viewer',
 	'deployments:read': 'viewer',
+	'auth:read': 'viewer',
+	'billing:read': 'viewer',
+	'metrics:read': 'viewer',
 	'databases:read': 'developer',
 	'projects:write': 'developer',
 	'variables:write': 'developer',
 	'databases:write': 'developer',
 	'deployments:write': 'developer',
 	'logs:read': 'developer',
+	'auth:write': 'developer',
+	'billing:write': 'developer',
 	'approvals:read': 'admin',
 	'audit:read': 'admin'
 };

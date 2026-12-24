@@ -169,16 +169,25 @@ export const NODE_HEALTH = [
 
 export const ROLES = ['owner', 'admin', 'developer', 'viewer'] as const satisfies readonly Role[];
 
+/** Every scope there is, in the order the form shows them: what an app needs first. */
 export const TOKEN_SCOPES = [
 	'projects:read',
 	'projects:write',
+	'deployments:read',
+	'deployments:write',
+	'logs:read',
 	'variables:read',
 	'variables:write',
-	'approvals:read',
-	'audit:read',
-	'members:read',
 	'databases:read',
-	'databases:write'
+	'databases:write',
+	'auth:read',
+	'auth:write',
+	'billing:read',
+	'billing:write',
+	'metrics:read',
+	'members:read',
+	'approvals:read',
+	'audit:read'
 ] as const satisfies readonly TokenScope[];
 
 const RANK: Record<Role, number> = { viewer: 0, developer: 1, admin: 2, owner: 3 };

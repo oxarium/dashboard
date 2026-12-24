@@ -5951,7 +5951,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write" | "billing:read" | "billing:write" | "metrics:read";
         ApiToken: {
             /** Format: uuid */
             id: string;
