@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TOKEN_SCOPES } from '#lib/api/types.js';
-import { DEPLOY_SCOPES, SCOPE_LABEL, SCOPE_SETS, scopeSet } from './scopes';
+import {
+	AGENT_SCOPES,
+	DEPLOY_SCOPES,
+	SCOPE_AREAS,
+	SCOPE_LABEL,
+	SCOPE_SETS,
+	scopeSet,
+	toggleScope
+} from './scopes';
 
 describe('token permissions', () => {
 	// `SCOPE_LABEL` names every scope of the contract, or it does not compile.
@@ -12,5 +20,30 @@ describe('token permissions', () => {
 		for (const set of SCOPE_SETS) expect(scopeSet([...set.scopes].reverse())).toBe(set.id);
 		expect(scopeSet([...DEPLOY_SCOPES, 'audit:read'])).toBeNull();
 		expect(scopeSet([])).toBeNull();
+	});
+
+	it('the areas hold every permission once', () => {
+		const shown = SCOPE_AREAS.flatMap((a) => [a.read, a.change]).filter((s) => s !== null);
+		expect([...shown].sort()).toEqual([...TOKEN_SCOPES].sort());
+		expect(new Set(shown).size).toBe(shown.length);
+	});
+
+	it('changing an area reads it too', () => {
+		expect(toggleScope([], 'databases:write', true).sort()).toEqual([
+			'databases:read',
+			'databases:write'
+		]);
+		expect(toggleScope(['databases:read', 'databases:write'], 'databases:read', false)).toEqual([]);
+		expect(toggleScope(['databases:read', 'databases:write'], 'databases:write', false)).toEqual([
+			'databases:read'
+		]);
+		expect(toggleScope([], 'logs:read', true)).toEqual(['logs:read']);
+	});
+
+	it("an agent's set deploys and reads, and changes nothing else", () => {
+		expect(AGENT_SCOPES).toEqual(expect.arrayContaining(DEPLOY_SCOPES));
+		const changes = AGENT_SCOPES.filter((s) => s.endsWith(':write'));
+		expect(changes).toEqual(['deployments:write']);
+		expect(AGENT_SCOPES).not.toContain('billing:read');
 	});
 });

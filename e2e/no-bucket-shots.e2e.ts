@@ -96,9 +96,16 @@ for (const theme of ['light', 'dark'] as const)
 			await settle(page, `${workspace}/tokens?deploy=1`);
 			const sheet = page.getByRole('dialog');
 			await expect(sheet.getByLabel('Name')).toHaveValue('oxa');
-			await expect(sheet.getByRole('checkbox', { name: /deployments:write/ })).toBeChecked();
+			await expect(sheet.getByRole('checkbox', { name: 'Deployments: Change' })).toBeChecked();
 			await page.waitForTimeout(300);
 			await shot('16-token-form-deploy', false);
+			// The set for an AI agent: it reads and deploys.
+			await sheet.getByText('AI agent', { exact: true }).click();
+			await expect(sheet.getByRole('checkbox', { name: 'Databases: Read' })).toBeChecked();
+			await expect(sheet.getByRole('checkbox', { name: 'Databases: Change' })).not.toBeChecked();
+			await page.waitForTimeout(300);
+			await shot('16b-token-form-agent', false);
+			await sheet.getByText('Deploy', { exact: true }).click();
 			await sheet.getByRole('button', { name: 'Create token' }).click();
 			await expect(page.getByTestId('token-login')).toBeVisible();
 			await page.waitForTimeout(300);

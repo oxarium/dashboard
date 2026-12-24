@@ -90,7 +90,7 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	const deployToken = page.getByRole('dialog');
 	await expect(deployToken.getByLabel('Name')).toHaveValue('oxa');
 	await expect(deployToken.getByRole('radio', { name: 'Deploy' })).toBeChecked();
-	await expect(deployToken.getByRole('checkbox', { name: /^deployments:write/ })).toBeChecked();
+	await expect(deployToken.getByRole('checkbox', { name: 'Deployments: Change' })).toBeChecked();
 	await deployToken.getByRole('button', { name: 'Create token' }).click();
 	await expect(deployToken.locator('output')).toContainText('oxt_');
 	await expect(deployToken.getByTestId('token-login')).toContainText('oxa login --api-url http');
@@ -116,7 +116,7 @@ test('setup, sign in, project, variable, token change held for approval, approve
 	await page.getByRole('button', { name: 'Create token' }).first().click();
 	const tokenSheet = page.getByRole('dialog');
 	await tokenSheet.getByLabel('Name').fill('ci deploy');
-	await tokenSheet.getByText('variables:write').click();
+	await tokenSheet.getByRole('checkbox', { name: 'Variables: Change' }).click();
 	await tokenSheet.getByRole('button', { name: 'Create token' }).click();
 	const token = (await tokenSheet.locator('output').textContent())!.trim();
 	expect(token).toMatch(/^oxt_/);

@@ -3480,5 +3480,20 @@
 	"field_writers_duplicate": "Satu project dipilih dua kali.",
 	"field_writers_too_many": "Pilih paling banyak 500 project.",
 	"field_writers_invalid": "Project yang dipilih tak terbaca. Pilih lagi.",
-	"field_writers_not_allowed": "Hanya atribut untuk semua project yang menyebut penulisnya."
+	"field_writers_not_allowed": "Hanya atribut untuk semua project yang menyebut penulisnya.",
+	"scope_area_projects": "Project",
+	"scope_area_deployments": "Deployment",
+	"scope_area_logs": "Log",
+	"scope_area_variables": "Variabel",
+	"scope_area_databases": "Database",
+	"scope_area_auth": "Login pengguna",
+	"scope_area_billing": "Billing",
+	"scope_area_metrics": "Analytics dan metrik",
+	"scope_area_members": "Anggota",
+	"scope_area_approvals": "Persetujuan",
+	"scope_area_audit": "Log audit",
+	"tokens_read": "Baca",
+	"tokens_change": "Ubah",
+	"tokens_for_agent": "Agen AI",
+	"tokens_scope_box": "{area}: {what}"
 }
