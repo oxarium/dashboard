@@ -4,7 +4,7 @@
  *
  * `sessionStorage['oxarium-mock-alerts'] = '0'` is a server without alerts (./handlers, meta);
  * `sessionStorage['oxarium-mock-alerts'] = 'ledger'` adds a firing ledger alert, the one kind
- * that only a person closes.
+ * that only a person closes; `'calm'` is a quiet day, every alert resolved (the README pictures).
  */
 import type { Alert, AlertChannel, AlertRule, AlertRuleName } from '#lib/features/alerts/api.js';
 import type {
@@ -183,9 +183,15 @@ function seed(db: MockDb, workspaceId: string): MockAlerts {
 function stateOf(db: MockDb, workspaceId: string): MockAlerts {
 	db.alerts ??= {};
 	const state = (db.alerts[workspaceId] ??= seed(db, workspaceId));
-	const wanted =
-		typeof sessionStorage !== 'undefined' &&
-		sessionStorage.getItem('oxarium-mock-alerts') === 'ledger';
+	const flag =
+		typeof sessionStorage !== 'undefined' && sessionStorage.getItem('oxarium-mock-alerts');
+	if (flag === 'calm')
+		for (const alert of state.alerts)
+			if (alert.status === 'firing') {
+				alert.status = 'resolved';
+				alert.resolved_at = iso(5 * MINUTE);
+			}
+	const wanted = flag === 'ledger';
 	if (wanted && !state.alerts.some((a) => a.rule === 'ledger_integrity_failed')) {
 		state.alerts.push({
 			id: uuid(Date.now() - 3 * HOUR),

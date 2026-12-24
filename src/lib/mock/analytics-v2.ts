@@ -2,7 +2,8 @@
 // made-up events per environment, kept in memory, and a small query engine over them, so that
 // filters, breakdowns, funnels, retention and paths answer consistently with one another. Plus
 // the operators' shard map. Off with sessionStorage['oxarium-mock-analytics-v2'] = '0' (v1 only);
-// 'down' makes every v2 question answer 503, as while oxa-analytics is unreachable.
+// 'down' makes every v2 question answer 503, as while oxa-analytics is unreachable; 'busy' is a
+// shop with thousands of visitors a week in its last two months (the README pictures).
 import {
 	DAY,
 	Problem,
@@ -148,6 +149,7 @@ function storeOf(environmentId: string, kind: string): Store {
 	const events: Event[] = [];
 	const sessions = new Map<number, Session>();
 	const scale = kind === 'production' ? 1 : 0.04;
+	const busy = kind === 'production' && flag() === 'busy';
 	const people: string[] = [];
 	const users = new Map<string, string>();
 	let sessionId = 1;
@@ -156,7 +158,11 @@ function storeOf(environmentId: string, kind: string): Store {
 		const weekday = new Date(day).getUTCDay();
 		const growth = 0.35 + 0.65 * ((400 - d) / 400);
 		const count = Math.round(
-			(18 + r() * 10) * growth * (weekday === 0 || weekday === 6 ? 0.6 : 1) * scale
+			(18 + r() * 10) *
+				growth *
+				(weekday === 0 || weekday === 6 ? 0.6 : 1) *
+				scale *
+				(busy && d <= 60 ? 18 : 1)
 		);
 		for (let s = 0; s < count; s++) {
 			const start = day - DAY + r() * DAY;

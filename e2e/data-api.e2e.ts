@@ -96,7 +96,7 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	// Each environment answers at its own address; production at the root, a preview below it.
 	const production = card(page).getByTestId('data-api-env-production');
 	await expect(production).toContainText('On', { timeout: 10_000 });
-	await expect(production).toContainText(/https:\/\/\w+\.apps\.oxarium\.app(\s|$)/);
+	await expect(production).toContainText(/https:\/\/\w+\.apps\.example\.com(\s|$)/);
 	const others = await card(page)
 		.locator('[data-testid^="data-api-env-"]:not([data-testid="data-api-env-production"])')
 		.allInnerTexts();
