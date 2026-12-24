@@ -196,34 +196,31 @@ export function errorMessage(code: ErrorCode): string {
 const GIB = 1024 ** 3;
 
 /**
- * `does_not_fit` with its numbers (`resource`, `needed`, `free`): the console's own sentence, in
- * the reader's language. Both sizes take the unit of the larger, GiB from 1 GiB on with one
- * decimal ("perlu 79,8 GiB lagi, yang kosong 0,6 GiB"); CPU in cores. `null` without numbers
- * (an older server): then its `detail` is shown.
+ * `does_not_fit` with its `limit`, the largest value of the field that fits on the server now:
+ * the console's own sentence, in the reader's language, answering "how much can I have then?".
+ * Sizes in GiB from 1 GiB on with one decimal ("Paling banyak 3,5 GiB per instans"), CPU in
+ * cores. `null` without a number (an older server): then its `detail` is shown.
  */
 export function doesNotFitMessage(item: unknown): string | null {
-	const { resource, needed, free } = (item ?? {}) as {
-		resource?: unknown;
-		needed?: unknown;
-		free?: unknown;
-	};
-	if (typeof needed !== 'number' || typeof free !== 'number') return null;
+	const { field, limit } = (item ?? {}) as { field?: unknown; limit?: unknown };
+	if (typeof limit !== 'number' || limit < 0) return null;
 	const locale = getLocale() === 'en' ? 'en-GB' : 'id-ID';
 	const num = (value: number, digits: number) =>
 		new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
-	if (resource === 'cpu') {
-		return m.field_does_not_fit_cpu({
-			needed: num(needed / 1000, 2),
-			free: num(Math.max(0, free) / 1000, 2)
-		});
+	const size = (bytes: number) =>
+		bytes >= GIB ? `${num(bytes / GIB, 1)} GiB` : `${num(bytes / 1024 ** 2, 0)} MiB`;
+	switch (field) {
+		case 'replicas':
+			return m.field_does_not_fit_instances({ limit: num(limit, 0) });
+		case 'resources.memory_bytes':
+			return m.field_does_not_fit_per_instance({ limit: size(limit) });
+		case 'resources.cpu_millis':
+			return m.field_does_not_fit_cores({ limit: num(limit / 1000, 2) });
+		case 'memory_bytes':
+			return m.field_does_not_fit_database({ limit: size(limit) });
+		default:
+			return null;
 	}
-	if (resource !== 'memory') return null;
-	const gib = Math.max(needed, free) >= GIB;
-	const size = (value: number) =>
-		gib
-			? `${num(Math.max(0, value) / GIB, 1)} GiB`
-			: `${num(Math.max(0, value) / 1024 ** 2, 0)} MiB`;
-	return m.field_does_not_fit_memory({ needed: size(needed), free: size(free) });
 }
 
 export function fieldMessage(field: string, code: string): string {
