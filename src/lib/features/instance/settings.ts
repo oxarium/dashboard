@@ -1,6 +1,6 @@
 // The installation's settings that `install` may have skipped (self-host.md "Settings after
 // install"). The console edits the storage group: the bucket that backups go to.
-import { proposalApi, unwrap } from '#lib/api/client.js';
+import { draftApi, unwrap } from '#lib/api/client.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import { instanceKeys } from './backups';
 
@@ -27,17 +27,20 @@ export type StorageInput = {
 	secret_access_key?: string;
 };
 
+/** The bucket is the `storage` group of `/v1/instance/settings/{group}`. */
+const STORAGE = { params: { path: { group: 'storage' as const } } };
+
 export const storageQuery = () =>
 	queryOptions({
 		queryKey: instanceKeys.setting('storage'),
 		queryFn: async () =>
-			(await unwrap(proposalApi.GET('/v1/instance/settings/storage'))) as InstanceSetting
+			(await unwrap(draftApi.GET('/v1/instance/settings/{group}', STORAGE))) as InstanceSetting
 	});
 
 /** Checked live before anything is stored (a test object written, read and deleted). */
 export const putStorage = async (values: StorageInput) =>
 	(await unwrap(
-		proposalApi.PUT('/v1/instance/settings/storage', { body: values })
+		draftApi.PUT('/v1/instance/settings/{group}', { ...STORAGE, body: values })
 	)) as InstanceSetting;
 
 export const text = (setting: InstanceSetting | undefined, key: string): string => {

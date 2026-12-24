@@ -1,6 +1,5 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
-	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import AttemptsCard from '#lib/features/instance/AttemptsCard.svelte';
@@ -12,11 +11,15 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
-	/** The installation's own settings: its backup, the recovery key and the bucket. */
+	/**
+	 * The installation's own settings: its backup, the recovery key and the bucket. A server
+	 * without the backups (`instance_backups`) still keeps its bucket here.
+	 */
 	const shell = useShell();
+	const backed = $derived(shell.has('instance_backups'));
 	const backups = createQuery(() => ({
 		...backupsQuery(),
-		enabled: shell.has('instance_backups')
+		enabled: backed
 	}));
 	let storageOpen = $state(false);
 	// With attempts the state runs across the page and the key and the bucket stand beside the
@@ -24,11 +27,13 @@
 	const attempts = $derived((backups.data?.data.length ?? 0) > 0);
 </script>
 
-{#if !shell.has('instance_backups')}
-	<PillarUnavailable name={m.nav_installation()} />
-{:else}
-	<PageHeader title={m.nav_installation()} />
+<PageHeader title={m.nav_installation()} />
 
+{#if !backed}
+	<div class="grid max-w-2xl gap-6">
+		<StorageCard bind:open={storageOpen} />
+	</div>
+{:else}
 	<!-- The state first, then the key and the bucket, then the attempts (on a wide screen the key
 	     and the bucket stand beside them). -->
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
