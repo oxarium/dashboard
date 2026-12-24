@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { notOnServer } from '#lib/api/errors.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
+	import StorageOff from '#lib/features/instance/StorageOff.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -102,7 +103,10 @@
 	);
 </script>
 
-{#if !offered}
+{#if !offered && !shell.cloud}
+	<!-- A self-hosted server keeps logs in its bucket: without one they are off, not missing. -->
+	<StorageOff what="logs" />
+{:else if !offered}
 	<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_logs() })} />
 {:else if !allowed}
 	<EmptyState title={m.compute_logs_role()} />
