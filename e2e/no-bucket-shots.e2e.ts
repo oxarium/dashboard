@@ -3,8 +3,8 @@ import { open } from './screens';
 
 // Screenshots of a server installed with only Enter, which has no bucket (`?mock=installed`):
 // the database's backups, overview and settings, Today, the logs, the deploy dialog, the operators'
-// database page and the installation page, for design review. Run on demand:
-// SHOTS=<dir> npx playwright test no-bucket-shots
+// database page, the installation page and two empty states with an action, for design review.
+// Run on demand: SHOTS=<dir> npx playwright test no-bucket-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
 test.use({ timezoneId: 'Asia/Jakarta' });
@@ -67,6 +67,12 @@ for (const theme of ['light', 'dark'] as const)
 			await page.waitForTimeout(300);
 			await shot('6-deploy-dialog', false);
 			await page.keyboard.press('Escape');
+
+			// Empty states with an action: the action stands at the end of the row.
+			await settle(page, `${project}/auth`);
+			await shot('10-auth-sign-in-off');
+			await settle(page, `${project}/billing`);
+			await shot('11-billing-sign-in-first');
 
 			await settle(page, '/servers/installation');
 			await expect(
