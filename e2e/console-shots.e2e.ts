@@ -123,7 +123,8 @@ for (const locale of ['en', 'id'] as const)
 				await scale.locator('[aria-labelledby="scale-memory-label"]').click();
 				await page.getByRole('option').last().click();
 				await scale.locator('button[type="submit"]').click();
-				await expect(scale.locator('#scale-replicas-error')).toBeVisible();
+				// Ten of the largest size: the size is too big, said on the size field.
+				await expect(scale.locator('#scale-memory-error')).toBeVisible();
 				await page.waitForTimeout(200);
 				await shot('6b-scale-no-room');
 				await page.keyboard.press('Escape');
