@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { queryClient } from '#lib/api/query-client.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
@@ -18,7 +17,6 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { authKeys } from './api';
 	import { METHOD } from './labels';
 	import ListField from './ListField.svelte';
 	import {
@@ -27,7 +25,6 @@
 		removeProvider,
 		takesIdTokens,
 		updateWay,
-		wayKeys,
 		waysQuery,
 		type Way,
 		type WayUpdate
@@ -35,8 +32,8 @@
 
 	/**
 	 * Every way into the workspace's sign-in in one table: the built-in ones, the providers and
-	 * the workspace's own. Each row says its state in a word and which projects turned it off;
-	 * "Set up" opens its form.
+	 * the workspace's own. Each row says its state in a word; "Set up" opens its form. Every write
+	 * goes through `changeWorkspaceAuth`, which sends the whole document back.
 	 */
 	let { workspaceId, admin }: { workspaceId: string; admin: boolean } = $props();
 
@@ -50,19 +47,6 @@
 		unset: { label: m.wsauth_way_unset, dot: 'dot dot-hollow text-gray-9' }
 	};
 	const wayState = (way: Way) => (way.enabled ? 'on' : way.configured ? 'off' : 'unset');
-
-	async function settled(next?: Way) {
-		if (next)
-			queryClient.setQueryData<Way[]>(wayKeys.all(workspaceId), (list) =>
-				list?.map((way) => (way.key === next.key ? next : way))
-			);
-		await queryClient.invalidateQueries({ queryKey: wayKeys.all(workspaceId) });
-		// The workspace's own document and every project show the ways it offers.
-		void queryClient.invalidateQueries({ queryKey: authKeys.workspace(workspaceId) });
-		void queryClient.invalidateQueries({
-			predicate: (query) => query.queryKey[0] === 'project' && query.queryKey[2] === 'auth'
-		});
-	}
 
 	// --- one form for a way: set it up, turn it on or off
 	let open = $state(false);
@@ -121,14 +105,12 @@
 		await form.run(
 			async () => {
 				if (!way) {
-					await settled(
-						await addProvider(workspaceId, {
-							name: providerName.trim(),
-							issuer: issuer.trim(),
-							client_id: clientId.trim(),
-							client_secret: secret
-						})
-					);
+					await addProvider(workspaceId, {
+						name: providerName.trim(),
+						issuer: issuer.trim(),
+						client_id: clientId.trim(),
+						client_secret: secret
+					});
 				} else {
 					const body: WayUpdate = { enabled };
 					if (needsClient) {
@@ -142,14 +124,15 @@
 								id_token_without_nonce: withoutNonce
 							});
 					}
-					await settled(await updateWay(workspaceId, way.key, body));
+					await updateWay(workspaceId, way.key, body);
 				}
 				open = false;
 				toast.success(m.enduser_saved());
 			},
 			{
 				onError: (error) => {
-					if (error.fields.enabled) {
+					// The last way in cannot go while sign-in is on.
+					if (error.fields.enabled || error.fields.methods) {
 						form.error = m.enduser_method_last();
 						return true;
 					}
@@ -178,7 +161,6 @@
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
 					<Table.Head>{m.field_status()}</Table.Head>
-					<Table.Head class="hidden sm:table-cell">{m.wsauth_col_off_in()}</Table.Head>
 					{#if admin}
 						<Table.Head class="w-24"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 					{/if}
@@ -194,9 +176,6 @@
 								<span class={s.dot} aria-hidden="true"></span>
 								{s.label()}
 							</span>
-						</Table.Cell>
-						<Table.Cell class="hidden text-gray-11 sm:table-cell">
-							{way.off_in.length > 0 ? way.off_in.map((project) => project.name).join(', ') : '—'}
 						</Table.Cell>
 						{#if admin}
 							<Table.Cell class="text-right">
@@ -454,7 +433,6 @@
 		confirmLabel={m.wsauth_provider_remove()}
 		onConfirm={async () => {
 			await removeProvider(workspaceId, way.key);
-			await settled();
 			toast.success(m.wsauth_provider_removed());
 		}}
 	/>

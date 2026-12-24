@@ -502,12 +502,12 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	await expect(page.getByRole('heading', { name: 'Sign-in', level: 1 })).toBeVisible();
 	await expect(page.getByText('https://acme.auth.example.com').first()).toBeVisible();
 
-	// Every way in is a row with its state in a word; Checkout turned Google off for itself.
+	// Every way in is a row with its state in a word.
 	const method = (name: string) => page.getByRole('switch', { name });
 	const ways = page.getByRole('region', { name: 'Ways to sign in' });
 	await expect(page.getByTestId('way-github')).toContainText('Off');
 	await expect(page.getByTestId('way-apple')).toContainText('Not set up');
-	await expect(page.getByTestId('way-google')).toContainText('Checkout');
+	await expect(page.getByTestId('way-google')).toContainText('On');
 	// A way turned on here appears in every project.
 	const dialog = page.getByRole('dialog');
 	await ways.getByRole('button', { name: 'Set up Password' }).click();
@@ -515,6 +515,9 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByTestId('way-password')).toContainText('On');
+	// The whole document went back: the other ways are as they were.
+	await expect(page.getByTestId('way-google')).toContainText('On');
+	await expect(page.getByTestId('way-github')).toContainText('Off');
 
 	// Apple needs its team and key before it can be on.
 	await ways.getByRole('button', { name: 'Set up Apple' }).click();

@@ -52,13 +52,13 @@ export type AnalyticsV2Feature = 'analytics_v2' | 'analytics_v2_embedded';
 /** The workspace's people, one row per person across its projects: no server lists it yet. */
 export type PeopleFeature = 'people';
 /**
- * Proposed for the contract, one per group of calls that no released server answers yet (v0.1.0-rc.1
- * answers none of them): `instance_backups` the installation's backup and recovery key
+ * One per group of calls that no released server answers yet (v0.1.0-rc.1 answers none of them):
+ * `instance_backups` the installation's backup and recovery key
  * (`/v1/instance/backups…`), `auth_accounts` one project account's page and its actions
- * (`/v1/projects/{id}/users/{user_id}…`, adding a user), `auth_providers` the workspace's ways in
- * (`/v1/workspaces/{id}/auth/providers…`). A screen that needs them stays out of sight without them.
+ * (`/v1/projects/{id}/users/{user_id}…`, adding a user). In the contract with `people`; a screen
+ * that needs them stays out of sight without them.
  */
-export type ProposedFeature = 'instance_backups' | 'auth_accounts' | 'auth_providers';
+export type ProposedFeature = 'instance_backups' | 'auth_accounts';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature

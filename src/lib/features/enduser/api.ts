@@ -126,17 +126,8 @@ export const senderDnsQuery = (workspaceId: string, from: string | null) =>
 		refetchOnReconnect: false
 	});
 
-/** Secrets are write-only: leaving them out keeps the stored value. */
-export const updateWorkspaceAuth = (
-	workspaceId: string,
-	change: WorkspaceAuthUpdate
-): Promise<WorkspaceAuth> =>
-	unwrap(
-		draftApi.PUT('/v1/workspaces/{workspace_id}/auth', {
-			params: { path: { workspace_id: workspaceId } },
-			body: change
-		})
-	);
+// Writing the workspace's document: `changeWorkspaceAuth` in ./providers, the only writer (it
+// sends the whole document back, which the PUT needs).
 
 /** A new secret key for the environment's backend, shown once; the old one works for 24 hours. */
 export const rotateSecretKey = (environmentId: string) =>

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { toApiError } from '#lib/api/errors.js';
-	import { queryClient } from '#lib/api/query-client.js';
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
@@ -20,13 +19,8 @@
 	import { cn } from '#lib/utils.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import {
-		authKeys,
-		updateWorkspaceAuth,
-		workspaceAuthQuery,
-		type WorkspaceAuth,
-		type WorkspaceAuthUpdate
-	} from './api';
+	import { workspaceAuthQuery, type WorkspaceAuth, type WorkspaceAuthUpdate } from './api';
+	import { changeWorkspaceAuth } from './providers';
 	import SenderDns from './SenderDns.svelte';
 	import SignInState from './SignInState.svelte';
 	import WaysCard from './WaysCard.svelte';
@@ -41,43 +35,15 @@
 	const admin = $derived(shell.can('admin'));
 	const auth = createQuery(() => workspaceAuthQuery(workspaceId));
 	/**
-	 * Every write carries the whole document (secrets aside, which are kept when left out), so
-	 * the result is the same whether the API merges a PUT or replaces with it.
+	 * Every write reads the document fresh and sends all of it back (`changeWorkspaceAuth`): the
+	 * ways in, the sender and sign-up stay as they were unless this change is about them.
 	 */
-	function whole(data: WorkspaceAuth): WorkspaceAuthUpdate {
-		const { sender, google } = data;
-		const smtpPort = PORTS.find((option) => option === sender.smtp_port);
-		return {
-			enabled: data.enabled,
-			custom_domain: data.custom_domain?.hostname ?? null,
-			signup: data.signup,
-			methods: data.methods,
-			...(google.client_id ? { google: { client_id: google.client_id } } : {}),
-			sender:
-				sender.source === 'workspace' && sender.from && sender.smtp_host && smtpPort
-					? {
-							from: sender.from,
-							smtp_host: sender.smtp_host,
-							smtp_port: smtpPort,
-							...(sender.smtp_username ? { smtp_username: sender.smtp_username } : {})
-						}
-					: null
-		};
-	}
-	async function change(update: WorkspaceAuthUpdate): Promise<WorkspaceAuth> {
-		const current = auth.data ? whole(auth.data) : {};
-		const next = await updateWorkspaceAuth(workspaceId, {
-			...current,
+	const change = (update: WorkspaceAuthUpdate) =>
+		changeWorkspaceAuth(workspaceId, (doc) => ({
+			...doc,
 			...update,
-			methods: { ...current.methods, ...update.methods }
-		});
-		queryClient.setQueryData(authKeys.workspace(workspaceId), next);
-		// Every project of the workspace shows what changed here.
-		void queryClient.invalidateQueries({
-			predicate: (query) => query.queryKey[0] === 'project' && query.queryKey[2] === 'auth'
-		});
-		return next;
-	}
+			methods: { ...doc.methods, ...update.methods }
+		}));
 
 	// --- on and off
 	let turning = $state(false);
@@ -326,9 +292,7 @@
 	     and switching off stand beside them. One column below 1024 px, the switch-off last. -->
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
 		<div class="grid min-w-0 gap-6">
-			{#if shell.has('auth_providers')}
-				<WaysCard {workspaceId} {admin} />
-			{/if}
+			<WaysCard {workspaceId} {admin} />
 			<Card title={m.wsauth_signup_card()}>
 				<div class="flex flex-wrap items-center gap-3">
 					<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>

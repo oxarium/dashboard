@@ -160,8 +160,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 								sessionStorage.getItem('oxarium-mock-people') === '0'
 									? []
 									: (['people'] as const)),
-								// Proposed names for calls no released server answers yet (types.ts).
-								...(['instance_backups', 'auth_accounts', 'auth_providers'] as const),
+								// Calls no released server answers yet (types.ts).
+								...(['instance_backups', 'auth_accounts'] as const),
 								// oxa-analytics (insights.md "Web analytics v2"); off with
 								// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 								// default (overview and realtime only) with 'embedded'.

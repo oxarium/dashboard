@@ -2897,7 +2897,6 @@
 	"wsauth_apple_private_key": "Kunci privat (.p8)",
 	"wsauth_apple_team": "Team ID",
 	"wsauth_apps": "Untuk app",
-	"wsauth_col_off_in": "Dimatikan di",
 	"wsauth_domain": "Domain sendiri",
 	"wsauth_domain_in_use": "Alamat tidak dapat diubah setelah ada pengguna yang mendaftar.",
 	"wsauth_domain_invalid": "Masukkan nama host, seperti login.example.com.",

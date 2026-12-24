@@ -2897,7 +2897,6 @@
 	"wsauth_apple_private_key": "Private key (.p8)",
 	"wsauth_apple_team": "Team ID",
 	"wsauth_apps": "For apps",
-	"wsauth_col_off_in": "Off in",
 	"wsauth_domain": "Your own domain",
 	"wsauth_domain_in_use": "The address cannot change once people have signed up.",
 	"wsauth_domain_invalid": "Enter a hostname, like login.example.com.",
