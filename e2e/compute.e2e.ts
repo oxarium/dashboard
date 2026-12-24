@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_CLOUD } from './screens';
 
 /** WCAG 2.2 AA violations of what is on screen now, one line per element. */
 async function axe(page: Page): Promise<string[]> {
@@ -38,8 +39,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** Signs in to the demo (Rani: owner) and opens a project by name. */
-async function openProject(page: Page, name: string): Promise<void> {
-	await page.goto('/?mock=demo');
+/** The demo project; `cloud`: as the hosted edition shows it (tiers, plans). */
+async function openProject(page: Page, name: string, cloud = false): Promise<void> {
+	await page.goto(cloud ? DEMO_CLOUD : '/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name, exact: true }).first().click();
@@ -276,7 +278,7 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 
 test('scale: what the tier does not allow is said in the unit of the control', async ({ page }) => {
 	const problems = watch(page);
-	await openProject(page, 'Storefront');
+	await openProject(page, 'Storefront', true);
 	await page.goto(page.url() + '/env/preview/compute/services');
 	const services = items(page, 'Services');
 	await expect(services.first()).toBeVisible();
@@ -303,6 +305,45 @@ test('scale: what the tier does not allow is said in the unit of the control', a
 	await page.getByRole('option', { name: '256 MiB' }).click();
 	await dialog.getByRole('combobox', { name: 'CPU' }).click();
 	await page.getByRole('option', { name: '0.25', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('scale on a self-hosted server: no tier, no CPU number, the room said on the field', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await page.goto(page.url() + '/env/preview/compute/services');
+	const services = items(page, 'Services');
+	await services
+		.first()
+		.getByRole('button', { name: /^Actions: / })
+		.click();
+	await page.getByRole('menuitem', { name: 'Scale' }).click();
+	const dialog = page.getByRole('dialog', { name: /^Scale / });
+	await expect(dialog.getByText(/Tier/)).toHaveCount(0);
+	await expect(dialog.getByRole('combobox', { name: 'CPU' })).toHaveCount(0);
+	await expect(
+		dialog.getByText('CPU is shared: a service gets what the server has free.')
+	).toBeVisible();
+	expect(await axe(page)).toEqual([]);
+
+	// Ten instances of 8 GiB do not fit: the field says how much more it would need.
+	await dialog.getByLabel('Instances').fill('10');
+	await dialog.getByRole('combobox', { name: 'Size' }).click();
+	await page.getByRole('option', { name: '8 GiB RAM' }).click();
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByText(/no room for \d+ MiB more for this service/)).toBeVisible();
+	await expect(dialog.getByLabel('Instances')).toHaveAttribute('aria-invalid', 'true');
+
+	// Two instances that never sleep save, on the free tier too.
+	await dialog.getByLabel('Instances').fill('2');
+	await dialog.getByRole('combobox', { name: 'Size' }).click();
+	await page.getByRole('option', { name: '512 MiB RAM' }).click();
+	await dialog.getByRole('combobox', { name: 'Sleep when idle' }).click();
+	await page.getByRole('option', { name: 'Never' }).click();
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toHaveCount(0);
 	expect(problems).toEqual([]);
@@ -343,7 +384,7 @@ test('logs: live tail follows new lines, filters them, and stops', async ({ page
 
 test('tier: an operator moves a service to paid, and larger sizes then save', async ({ page }) => {
 	const problems = watch(page);
-	await openProject(page, 'Storefront');
+	await openProject(page, 'Storefront', true);
 	await page.goto(page.url() + '/env/preview/compute/services');
 	const services = items(page, 'Services');
 	const open = async () => {

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Screenshots of the password change, the project delete and the previews' webhook key, for
-// design review. Run on demand: SHOTS=<dir> npx playwright test console-shots
+// Screenshots of the password change, the project delete, the previews' webhook key and what a
+// self-hosted server offers instead of plans (scaling, a database's memory and sleep, a full
+// disk), for design review. Run on demand: SHOTS=<dir> npx playwright test console-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
 test.use({ timezoneId: 'Asia/Jakarta' });
@@ -11,13 +12,17 @@ const TEXT = {
 		rotate: 'Rotate the app password',
 		rotateTitle: 'Rotate the app password?',
 		confirm: 'Rotate',
-		del: 'Delete project'
+		del: 'Delete project',
+		actions: 'Actions',
+		scale: 'Scale'
 	},
 	id: {
 		rotate: 'Ganti kata sandi app',
 		rotateTitle: 'Ganti kata sandi app?',
 		confirm: 'Ganti',
-		del: 'Hapus project'
+		del: 'Hapus project',
+		actions: 'Aksi',
+		scale: 'Skala'
 	}
 } as const;
 
@@ -96,5 +101,46 @@ for (const locale of ['en', 'id'] as const)
 				// 5. The previews' webhook key.
 				await settle(page, `${project}/env/production/webhooks`);
 				await shot('5-webhook-keys', true);
+
+				// 6. Scaling a service on a self-hosted server: instances, a size by its memory, sleep;
+				// then more than the servers have room for.
+				await settle(page, `${project}/env/preview/compute/services`);
+				await page
+					.getByRole('button', { name: new RegExp(`^${t.actions}: `) })
+					.first()
+					.click();
+				await page.getByRole('menuitem', { name: t.scale, exact: true }).click();
+				const scale = page.getByRole('dialog');
+				await expect(scale.locator('#scale-replicas')).toBeVisible();
+				await page.waitForTimeout(300);
+				await shot('6a-scale');
+				await scale.locator('#scale-replicas').fill('10');
+				await scale.locator('[aria-labelledby="scale-memory-label"]').click();
+				await page.getByRole('option').last().click();
+				await scale.locator('button[type="submit"]').click();
+				await expect(scale.locator('#scale-replicas-error')).toBeVisible();
+				await page.waitForTimeout(200);
+				await shot('6b-scale-no-room');
+				await page.keyboard.press('Escape');
+				await expect(scale).toHaveCount(0);
+
+				// 7. A database's memory and sleep, set by the server's operator.
+				await settle(page, `${project}/env/production/database/settings`);
+				const memory = page.locator('#db-memory');
+				await memory.scrollIntoViewIfNeeded();
+				await page.waitForTimeout(200);
+				await shot('7a-db-memory-sleep');
+				await memory.locator('#db-sleep').click();
+				await expect(page.getByRole('option').first()).toBeVisible();
+				await page.waitForTimeout(200);
+				await shot('7b-db-sleep-options');
+				await page.keyboard.press('Escape');
+
+				// 8. The server's disk is almost full: every page of the database says so.
+				await page.evaluate(() => sessionStorage.setItem('oxarium-mock-disk-full', '1'));
+				await settle(page, `${project}/env/production/database/settings`);
+				await expect(page.locator('main .notice[role="status"]')).toBeVisible();
+				await shot('8-disk-full');
+				await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-disk-full'));
 			});
 		}
