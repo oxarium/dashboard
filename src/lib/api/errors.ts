@@ -185,7 +185,7 @@ const GIB = 1024 ** 3;
 /**
  * `does_not_fit` with its `limit`, the largest value of the field that fits on the server now:
  * the console's own sentence, in the reader's language, answering "how much can I have then?".
- * Sizes in GiB from 1 GiB on with one decimal ("Paling banyak 3,5 GiB per instans"), CPU in
+ * Sizes in GiB from 1 GiB on with one decimal ("Paling banyak 3,5 GiB per instance"), CPU in
  * cores. `null` without a number (an older server): then its `detail` is shown.
  */
 export function doesNotFitMessage(item: unknown): string | null {
