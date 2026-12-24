@@ -148,6 +148,15 @@ describe('cloud mode', () => {
 		expect(ids(workspaceNav(shell({ cloud: true })))).toContain('workspace-plan');
 	});
 
+	it("names the operators' area Server on a self-hosted install, Admin on the hosted edition", () => {
+		const selfHost = placeNav(shell({ operator: true }), '/servers/nodes');
+		expect(selfHost?.place?.label).toBe('Server');
+		expect(selfHost?.label).toBe('Server navigation');
+		const cloud = placeNav(shell({ operator: true, cloud: true }), '/servers');
+		expect(cloud?.place?.label).toBe('Admin');
+		expect(cloud?.label).toBe('Admin console navigation');
+	});
+
 	it('leads a self-hosted operator to the servers, not to the admin console', () => {
 		expect(placeNav(shell({ operator: true }), '/servers/nodes')?.place?.href).toBe('/servers');
 		expect(placeNav(shell({ operator: true, cloud: true }), '/servers')?.place?.href).toBe(

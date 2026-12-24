@@ -737,9 +737,12 @@ export function placeNav(shell: Shell, pathname: string): Place | null {
 	if (shell.project && shell.workspace)
 		return { label: m.nav_project_label(), items: projectNav(shell) };
 	if (shell.operator && (isActive(pathname, to.servers()) || isActive(pathname, ADMIN)))
+		// A self-hosted install has no admin page: its operators' area is the server.
 		return {
-			label: m.nav_admin_label(),
-			place: { label: m.nav_admin(), href: shell.cloud ? to.adminWorkspaces() : to.servers() },
+			label: shell.cloud ? m.nav_admin_label() : m.nav_server_label(),
+			place: shell.cloud
+				? { label: m.nav_admin(), href: to.adminWorkspaces() }
+				: { label: m.nav_server(), href: to.servers() },
 			items: serversNav(shell)
 		};
 	if (isActive(pathname, to.account()))

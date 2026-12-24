@@ -53,7 +53,7 @@
 		{#if shell.operator}
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item onSelect={() => goto(to.adminWorkspaces())}>
-				{m.nav_admin_console()}
+				{shell.cloud ? m.nav_admin_console() : m.nav_server()}
 			</DropdownMenu.Item>
 		{/if}
 		<DropdownMenu.Separator />

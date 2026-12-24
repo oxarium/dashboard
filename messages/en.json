@@ -2237,6 +2237,8 @@
 	"nav_project_settings": "Project settings",
 	"nav_projects": "Projects",
 	"nav_security": "Security",
+	"nav_server": "Server",
+	"nav_server_label": "Server navigation",
 	"nav_servers": "Servers",
 	"nav_sessions": "Sessions",
 	"nav_settings": "Settings",
