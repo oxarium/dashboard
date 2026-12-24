@@ -207,7 +207,7 @@ test('status: components, an incident from open to resolved', async ({ page }) =
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/servers');
 	await page
-		.getByRole('navigation', { name: 'Admin console navigation' })
+		.getByRole('navigation', { name: 'Server navigation' })
 		.getByRole('link', { name: 'Status' })
 		.click();
 	await expect(page.getByRole('heading', { name: 'Status', level: 1 })).toBeVisible();

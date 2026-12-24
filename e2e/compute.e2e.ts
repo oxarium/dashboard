@@ -375,7 +375,7 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/servers/github');
-	const servers = page.getByRole('navigation', { name: 'Admin console navigation' });
+	const servers = page.getByRole('navigation', { name: 'Server navigation' });
 	await expect(servers.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
 		'aria-current',
 		'page'
