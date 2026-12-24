@@ -46,6 +46,6 @@
 		{/each}
 	</ul>
 	{#if found.length === 0}
-		<p class="py-3 text-sm text-gray-11">{m.workspaces_none_found()}</p>
+		<EmptyState title={m.workspaces_none_found()} />
 	{/if}
 {/if}
