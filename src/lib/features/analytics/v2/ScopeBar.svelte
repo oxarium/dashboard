@@ -15,6 +15,7 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import { DIMENSIONS, FILTER_OPS, PROP_KEY, VALUELESS, filterValue, type FilterOp } from './api';
 	import { DIMENSION_LABEL, OP_LABEL, filterText } from './labels';
+	import CompareToggle from './CompareToggle.svelte';
 	import RangePicks from './RangePicks.svelte';
 	import { scope } from './scope.svelte.js';
 
@@ -59,18 +60,7 @@
 		<RangePicks />
 	{/if}
 
-	{#if compare}
-		<label class="flex items-center gap-2 text-[13px] text-gray-11">
-			<input
-				type="checkbox"
-				class="accent-[var(--accent-9)]"
-				checked={scope.compare !== 'none'}
-				onchange={(event) =>
-					(scope.compare = event.currentTarget.checked ? 'previous_period' : 'none')}
-			/>
-			{m.av2_compare()}
-		</label>
-	{/if}
+	{#if compare}<CompareToggle />{/if}
 
 	{#if filters}
 		<ul class="flex flex-wrap items-center gap-2" aria-label={m.av2_filters()}>

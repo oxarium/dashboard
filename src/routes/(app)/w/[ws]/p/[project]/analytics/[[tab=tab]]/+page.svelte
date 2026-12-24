@@ -27,6 +27,7 @@
 	import OverviewView from '#lib/features/analytics/v2/OverviewView.svelte';
 	import { scope } from '#lib/features/analytics/v2/scope.svelte.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { fullAnalytics } from '#lib/features/shell/nav.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
@@ -37,8 +38,10 @@
 	const developer = $derived(shell.can('developer'));
 	let settingsOpen = $state(false);
 
-	// v2 when the server runs `oxa-analytics`; the v1 counters otherwise (and always beneath).
+	// v2 when the server runs `oxa-analytics` or its own smaller version of it (the overview and
+	// realtime); the v1 counters otherwise (and always beneath).
 	const v2 = $derived(shell.has('analytics_v2'));
+	const full = $derived(fullAnalytics(shell));
 	const tab = $derived(v2 ? (page.params.tab ?? '') : '');
 	const TITLE: Record<string, () => string> = {
 		realtime: m.av2_tab_realtime,
@@ -76,7 +79,9 @@
 		{/key}
 	{:else if env}
 		{#key `${project.id}/${env.id}`}
-			{#if tab === 'sql' && !developer}
+			{#if !full && tab !== '' && tab !== 'realtime'}
+				<EmptyState title={m.av2_needs_full({ name: TITLE[tab]!() })} />
+			{:else if tab === 'sql' && !developer}
 				<EmptyState title={m.av2_sql_needs_developer()} />
 			{:else if tab === ''}
 				<OverviewView environmentId={env.id} />

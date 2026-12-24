@@ -29,6 +29,8 @@ export function vitalState(summary: Summary): VitalState {
 	const database = summary.database;
 	if ((compute?.running ?? 0) > 0) return 'alive';
 	if ((compute?.sleeping ?? 0) > 0) return 'asleep';
+	// Nothing deployed yet: the database has its own card, and does not make the project run.
+	if (compute?.services === 0) return 'empty';
 	if (database?.status === 'ready') return 'alive';
 	if (database?.status === 'sleeping') return 'asleep';
 	return 'empty';

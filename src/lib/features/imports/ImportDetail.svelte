@@ -131,13 +131,17 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-[minmax(0,1fr)] gap-8">
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		{#if !ended}
 			<ImportSteps state={item.state} />
 		{/if}
 
 		{#if running}
-			<p class="flex items-start gap-2 rounded-xl bg-gray-2 px-4 py-3 text-sm" role="status">
+			<p
+				class="flex items-start gap-2 rounded-lg border border-line bg-sheet px-5 py-3.5 text-sm shadow-(--elev-sm)"
+				data-surface="card"
+				role="status"
+			>
 				<LoaderIcon class="mt-0.5 size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
 				<span>
 					{m.import_running_note({ preview: preview?.name ?? m.import_preview_fallback() })}
@@ -160,12 +164,20 @@
 				<div><Button href={back} size="sm" variant="outline">{m.import_start_new()}</Button></div>
 			</div>
 		{:else if item.state === 'canceled'}
-			<div class="grid gap-1.5 rounded-xl bg-gray-2 px-4 py-3 text-sm" role="status">
+			<div
+				class="grid gap-1.5 rounded-lg border border-line bg-sheet px-5 py-3.5 text-sm shadow-(--elev-sm)"
+				data-surface="card"
+				role="status"
+			>
 				<p class="font-medium">{m.import_canceled_title()}</p>
 				<p class="text-gray-11">{m.import_canceled_note()}</p>
 			</div>
 		{:else if item.state === 'expired'}
-			<div class="grid gap-1.5 rounded-xl bg-gray-2 px-4 py-3 text-sm" role="status">
+			<div
+				class="grid gap-1.5 rounded-lg border border-line bg-sheet px-5 py-3.5 text-sm shadow-(--elev-sm)"
+				data-surface="card"
+				role="status"
+			>
 				<p class="font-medium">{m.import_expired_title()}</p>
 				<p class="text-gray-11">{m.import_expired_note()}</p>
 				<div><Button href={back} size="sm" variant="outline">{m.import_start_new()}</Button></div>

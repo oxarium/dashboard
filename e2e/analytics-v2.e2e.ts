@@ -68,6 +68,38 @@ test('analytics v2: overview totals, a filter from a ranked row scopes everythin
 	expect(problems).toEqual([]);
 });
 
+test('analytics without oxa-analytics: the overview and realtime, and nothing that cannot answer', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-analytics-v2', 'embedded'));
+	const project = await storefront(page);
+	// The workspace's home announces no funnels, retention or SQL.
+	await page.goto('/w/acme');
+	await expect(page.locator('#overview-projects')).toBeVisible();
+	await expect(page.getByTestId('notice-analytics-v2')).toHaveCount(0);
+
+	await page.goto(`${project}/analytics`);
+	await expect(page.getByTestId('analytics-totals')).toContainText('Visitors');
+	await expect(page.getByRole('link', { name: 'Realtime' }).first()).toBeVisible();
+	for (const name of ['Explore', 'Funnels', 'Retention', 'Paths', 'SQL'])
+		await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
+	// The whole period only: comparing works, filtering is not offered, and neither are countries.
+	await expect(page.getByLabel('Compare with the period before')).toBeChecked();
+	await page.getByLabel('Compare with the period before').uncheck();
+	await expect(page.getByTestId('analytics-totals')).toContainText('Visitors');
+	await expect(page.getByTestId('analytics-scope')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Show only/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Countries' })).toHaveCount(0);
+
+	await page.goto(`${project}/analytics/realtime`);
+	await expect(page.getByTestId('analytics-realtime')).toBeVisible();
+	// An old link to a page that this server cannot fill says why.
+	await page.goto(`${project}/analytics/explore`);
+	await expect(page.getByText('Explore needs the full analytics service')).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
 test('analytics v2: explorer adds a measure and a breakdown', async ({ page }) => {
 	const problems = watch(page);
 	const project = await storefront(page);

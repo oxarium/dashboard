@@ -644,7 +644,7 @@
 		{/snippet}
 	</Inspector>
 {:else if openEvent}
-	{@const detail = auditDetail(openEvent)}
+	{@const detail = auditDetail(openEvent, shell.cloud)}
 	{@const reason = auditReason(openEvent)}
 	<Inspector title={actionLabel(openEvent.action)} onclose={close}>
 		{@render eventFacts(openEvent, detail, reason)}

@@ -352,4 +352,10 @@ describe('instance audit', () => {
 		expect(auditReason({ metadata: { reason: 3 } })).toBeNull();
 		expect(auditDetail({ metadata: { pool: 'edge', from: 1, to: 3 } })).toBe('edge, 1 → 3');
 	});
+
+	it('names no plan on a self-hosted server', () => {
+		const created = { metadata: { environment: 'production', ref: 'k3f9', tier: 'free' } };
+		expect(auditDetail(created)).toBe('production, k3f9, free');
+		expect(auditDetail(created, false)).toBe('production, k3f9');
+	});
 });

@@ -17,9 +17,14 @@
 		if (!main) return;
 		settled = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
-		// Only a busy region restarts the wait; a page that keeps changing (a live log) still settles.
+		// Only a busy region restarts the wait; a page that keeps changing (a live log) still
+		// settles, and so does one with a tab nobody has opened (its skeleton is hidden).
+		const busy = () =>
+			[...main.querySelectorAll('[aria-busy="true"]')].some(
+				(region) => !region.closest('[hidden]')
+			);
 		const watch = () => {
-			if (main.querySelector('[aria-busy="true"]')) {
+			if (busy()) {
 				clearTimeout(timer);
 				timer = undefined;
 			} else timer ??= setTimeout(() => (settled = true), 400);
@@ -29,7 +34,7 @@
 			subtree: true,
 			childList: true,
 			attributes: true,
-			attributeFilter: ['aria-busy']
+			attributeFilter: ['aria-busy', 'hidden']
 		});
 		watch();
 		return () => {

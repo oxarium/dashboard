@@ -11,7 +11,7 @@
 
 <svelte:head><title>{m.nav_people()} · {ws.name}</title></svelte:head>
 
-{#if !shell.has('auth')}
+{#if !shell.has('people')}
 	<PillarUnavailable name={m.nav_people()} />
 {:else}
 	<PageHeader title={m.nav_people()} />

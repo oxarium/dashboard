@@ -5,11 +5,14 @@
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { fullAnalytics } from '#lib/features/shell/nav.js';
 	import { change, inTimeZone } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.js';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import { overviewQuery, rangeOf, type Overview, type Row } from './api';
+	import CompareToggle from './CompareToggle.svelte';
 	import DataNote from './DataNote.svelte';
 	import { formatMetric, tickMetric } from './format';
 	import { chartPoints } from './series';
@@ -22,6 +25,10 @@
 	/** Who came, how long they stayed and where from: the environment's totals and top lists. */
 	let { environmentId }: { environmentId: string } = $props();
 
+	// A server's own analytics (no oxa-analytics) answer the whole period only: no filters, and
+	// nothing about countries and devices.
+	const full = $derived(fullAnalytics(useShell()));
+
 	// The row of figures: who came, what they saw, who left at once, how long the rest stayed.
 	// Sessions and views per session are in Explore.
 	const STATS = ['visitors', 'pageviews', 'bounce_rate', 'session_seconds'] as const;
@@ -31,7 +38,7 @@
 		...overviewQuery(environmentId, {
 			range: rangeOf(scope.range),
 			compare: scope.compare,
-			...(scope.filters.length ? { filters: scope.filters } : {})
+			...(full && scope.filters.length ? { filters: scope.filters } : {})
 		}),
 		placeholderData: keepPreviousData
 	}));
@@ -96,7 +103,8 @@
 			overview.data.events.length === 0
 	);
 
-	const pick = (field: string) => (value: string) => scope.add({ field, op: 'eq', value });
+	const pick = (field: string) =>
+		full ? (value: string) => scope.add({ field, op: 'eq', value }) : undefined;
 
 	/** The lists, grouped: one card per question, a switch between its lists. */
 	const GROUPS = [
@@ -146,7 +154,7 @@
 	]);
 </script>
 
-<ScopeBar compare ranges={false} />
+{#if full}<ScopeBar compare ranges={false} />{/if}
 
 {#if overview.isError}
 	<QueryError error={overview.error} retry={() => overview.refetch()} />
@@ -157,7 +165,12 @@
 		aria-busy={overview.isPlaceholderData || overview.isPending}
 	>
 		<Card title={m.activity_title()} note={span} flush>
-			{#snippet actions()}<RangePicks segmented />{/snippet}
+			{#snippet actions()}
+				<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+					{#if !full}<CompareToggle />{/if}
+					<RangePicks segmented />
+				</div>
+			{/snippet}
 			{#if !data}
 				<div class="grid gap-4 p-5" aria-busy="true">
 					<Skeleton class="h-20" />
@@ -166,8 +179,11 @@
 			{:else}
 				<StatRow {stats} testid="analytics-totals" />
 				{#if quiet}
-					<div class="border-t border-line">
-						<EmptyState title={m.av2_quiet_title()} note={m.av2_quiet_note()} />
+					<div class="border-t border-line px-5 py-2">
+						<EmptyState
+							title={m.av2_quiet_title()}
+							note={full ? m.av2_quiet_note() : m.av2_quiet_note_plain()}
+						/>
 					</div>
 				{:else}
 					<section aria-label={perStep(charted)} class="border-t border-line p-5">
@@ -249,7 +265,9 @@
 			<!-- Where people went leads; where they came from and who they are stand in the rail. -->
 			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 				<div class="grid min-w-0 gap-6">{@render group(0)}{@render group(3)}</div>
-				<div class="grid min-w-0 gap-6">{@render group(1)}{@render group(2)}</div>
+				<div class="grid min-w-0 gap-6">
+					{@render group(1)}{#if full}{@render group(2)}{/if}
+				</div>
 			</div>
 		{/if}
 	</div>

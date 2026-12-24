@@ -193,8 +193,11 @@ export const FLEET_ACTION_FILTERS = [
 const text = (value: unknown): string | null =>
 	typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 
-/** Short, non-secret details from `metadata` worth showing next to the action. */
-export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
+/**
+ * Short, non-secret details from `metadata` worth showing next to the action. A self-hosted
+ * server has no plans (`cloud` false), so the tier it keeps inside is not one of them.
+ */
+export function auditDetail(event: Pick<AuditEvent, 'metadata'>, cloud = true): string {
 	const meta = event.metadata;
 	const parts: string[] = [];
 	const environment = text(meta.environment);
@@ -203,7 +206,7 @@ export function auditDetail(event: Pick<AuditEvent, 'metadata'>): string {
 	if (pool) parts.push(pool);
 	const ref = text(meta.ref) ?? text(meta.database_ref);
 	if (ref) parts.push(ref);
-	for (const key of ['role', 'extension', 'tier', 'node']) {
+	for (const key of ['role', 'extension', ...(cloud ? ['tier'] : []), 'node']) {
 		const value = text(meta[key]);
 		if (value) parts.push(value);
 	}

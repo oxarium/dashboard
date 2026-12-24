@@ -77,6 +77,12 @@ describe('vitalState', () => {
 			vitalState(summary({ compute: compute({ latest_deployment: deployment('building') }) }))
 		).toBe('deploying');
 		expect(vitalState(summary({ compute: compute({ services: 0, running: 0 }) }))).toBe('empty');
+		// Its database answers, its app was never deployed.
+		expect(
+			vitalState(
+				summary({ compute: compute({ services: 0, running: 0 }), database: database('ready') })
+			)
+		).toBe('empty');
 	});
 });
 

@@ -93,6 +93,7 @@ export const PROJECT = (project: string) => [
 	`${project}/analytics/paths`,
 	`${project}/analytics/sql`,
 	`${project}/settings`,
+	`${project}/imports`,
 	`${project}/env/production/database`,
 	`${project}/env/production/database/tables`,
 	`${project}/env/production/database/sql`,

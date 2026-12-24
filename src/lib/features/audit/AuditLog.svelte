@@ -10,6 +10,7 @@
 	import VirtualList from '#lib/components/common/VirtualList.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createInfiniteQuery, keepPreviousData } from '@tanstack/svelte-query';
 	import {
@@ -34,6 +35,7 @@
 		projects?: Project[];
 	} = $props();
 
+	const shell = useShell();
 	const workspace = $derived(scope.kind === 'workspace');
 	let action = $state('');
 	let actorType = $state('');
@@ -162,7 +164,7 @@
 					class="h-[min(70dvh,calc(100dvh-16rem))]"
 				>
 					{#snippet row(event)}
-						{@const detail = auditDetail(event)}
+						{@const detail = auditDetail(event, shell.cloud)}
 						{@const reason = auditReason(event)}
 						{@const agent = auditAgent(event)}
 						<div class="flex h-full items-center gap-4 border-b border-line px-5 text-[13px]">

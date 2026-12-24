@@ -52,17 +52,20 @@
 {:else if live}
 	<Card title={m.today_live_deploy()} flush>
 		{@const sha = shortSha(live.git?.sha)}
+		{@const message = live.git?.message?.split('\n')[0]}
 		{@const duration = took(live)}
 		<div class="grid gap-3 px-5 py-4" data-testid="today-deploy">
 			<div class="flex items-start gap-3">
 				<div class="min-w-0 flex-1">
 					<p class="truncate text-[15px] font-medium">
-						{live.git?.message?.split('\n')[0] ?? `#${live.number}`}
+						{message ?? `#${live.number}`}
 					</p>
 					<p
 						class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-gray-11 tabular-nums"
 					>
-						<span class="font-medium text-foreground">#{live.number}</span>
+						{#if message}
+							<span class="font-medium text-foreground">#{live.number}</span>
+						{/if}
 						{#if sha}
 							<span class="inline-flex items-center gap-1">
 								<GitCommitIcon class="size-3.5" aria-hidden="true" />

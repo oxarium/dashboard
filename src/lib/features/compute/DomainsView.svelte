@@ -84,13 +84,15 @@
 	flush
 >
 	{#if !offered || notOnServer(domains.error)}
-		<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} />
+		<div class="px-5 py-2">
+			<EmptyState title={m.pillar_unavailable({ name: m.compute_tab_domains() })} />
+		</div>
 	{:else if domains.isPending}
 		<div class="px-5"><RowsSkeleton rows={3} columns={3} /></div>
 	{:else if domains.isError}
 		<div class="p-5"><QueryError error={domains.error} retry={() => domains.refetch()} /></div>
 	{:else if list.length === 0}
-		<EmptyState title={m.compute_domain_empty_services()} />
+		<div class="px-5 py-2"><EmptyState title={m.compute_domain_empty_services()} /></div>
 	{:else}
 		<ul class="rows" aria-label={m.compute_tab_domains()}>
 			{#each list as domain (domain.id)}
