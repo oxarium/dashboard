@@ -50,11 +50,16 @@ test('a bucket set later: backups start, and the recovery key is asked about', a
 	// The bucket, from the installation page.
 	await page.getByRole('button', { name: 'Set up storage' }).first().click();
 	const form = page.getByRole('dialog');
-	await form.getByLabel('Endpoint').fill('https://s3.example.com');
+	// A plain http:// bucket on the internet is refused, and the form says why at the endpoint.
+	await form.getByLabel('Endpoint').fill('http://s3.example.com');
 	await form.getByLabel('Region').fill('auto');
 	await form.getByLabel('Bucket').fill('oxarium-backups');
 	await form.getByLabel('Access key ID').fill('key-id');
 	await form.getByLabel('Secret access key').fill('secret');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form.getByText('A bucket on the internet needs an https:// endpoint')).toBeVisible();
+	await expect(form.getByLabel('Endpoint')).toBeFocused();
+	await form.getByLabel('Endpoint').fill('https://s3.example.com');
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(form).toHaveCount(0);
 

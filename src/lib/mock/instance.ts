@@ -278,8 +278,12 @@ export const instanceRoutes: [method: string, pattern: string, handler: Handler]
 					'required'
 				]
 			]);
-			// The live check: a bucket named "missing" cannot be written to.
+			// The live check: a bucket named "missing" cannot be written to, and a plain http://
+			// one is only for a bucket in the server's own network.
 			if (text('bucket') === 'missing') fail(422, 'connection_check_failed');
+			const plain = /^http:\/\/([^/:]+)/i.exec(text('endpoint'))?.[1];
+			if (plain && !/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(plain))
+				fail(422, 'connection_check_failed');
 			inst.storage = {
 				endpoint: text('endpoint'),
 				region: text('region'),

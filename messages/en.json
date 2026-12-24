@@ -2685,6 +2685,7 @@
 	"storage_bucket": "Bucket",
 	"storage_change": "Change",
 	"storage_check_failed": "The bucket could not be written to. Check the endpoint, the bucket and the keys.",
+	"storage_https_needed": "A bucket on the internet needs an https:// endpoint; http:// is for one in your own network.",
 	"storage_endpoint": "Endpoint",
 	"storage_endpoint_invalid": "Enter an address that starts with https://",
 	"storage_from_env": "Set in the server's environment",
