@@ -149,6 +149,8 @@ for (const locale of ['en', 'id'] as const)
 				const lost = page.getByTestId('service-image-lost').first();
 				await expect(lost).toContainText(t.lost);
 				await expect(lost.getByRole('button', { name: t.again })).toBeVisible();
+				// One deployment brings every image back: one button, on the first such row.
+				await expect(page.getByRole('button', { name: t.again })).toHaveCount(1);
 				await shot('5-image-lost');
 				await lost.getByRole('button', { name: t.again }).click();
 				await expect(page.getByRole('dialog')).toBeVisible();

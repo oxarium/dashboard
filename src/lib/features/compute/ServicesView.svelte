@@ -66,6 +66,10 @@
 	let deploying = $state(false);
 	let deployWanted = $state(false);
 	const loadDeploy = patient(() => import('./DeployDialog.svelte'), true);
+	// One deployment brings every lost image back: the first such row offers it.
+	const firstLost = $derived(
+		(services.data ?? []).find((service) => imageLost(service.status_message))?.service_id
+	);
 	function deployAgain() {
 		deployWanted = true;
 		deploying = true;
@@ -233,7 +237,7 @@
 								data-testid="service-image-lost"
 							>
 								<span class="text-danger-text">{problem}</span>
-								{#if developer}
+								{#if developer && service.service_id === firstLost}
 									<Button
 										size="sm"
 										variant="outline"

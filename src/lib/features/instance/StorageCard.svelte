@@ -106,42 +106,41 @@
 	}
 </script>
 
-<Card title={m.storage_title()} flush class="min-w-0">
-	{#snippet actions()}
-		{#if setting && !fixed}
-			<Button variant="outline" size="sm" onclick={() => (open = true)}>
-				{set ? m.storage_change() : m.storage_set_up()}
-			</Button>
-		{/if}
-	{/snippet}
-	{#if storage.isPending}
-		<div class="px-5"><RowsSkeleton rows={2} columns={2} /></div>
-	{:else if storage.isError}
-		<div class="p-5"><QueryError error={storage.error} retry={() => storage.refetch()} /></div>
-	{:else if !set}
-		<p class="flex min-h-11 items-center px-5 text-gray-11" data-testid="storage-unset">
-			{m.storage_not_set()}
-		</p>
-	{:else}
-		<ul class="rows" data-testid="storage">
-			<li class="row gap-3">
-				<span class="text-gray-11">{m.storage_bucket()}</span>
-				<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
-					{text(setting, 'bucket')}{text(setting, 'prefix') ? `/${text(setting, 'prefix')}` : ''}
-				</code>
-			</li>
-			<li class="row gap-3">
-				<span class="text-gray-11">{m.storage_endpoint()}</span>
-				<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
-					{text(setting, 'endpoint')}
-				</code>
-			</li>
-			{#if fixed}
-				<li class="row text-[13px] text-gray-11">{m.storage_from_env()}</li>
+<!-- Without a bucket the backup's own line leads here ("Set up storage"): no card says it again. -->
+{#if !storage.isSuccess || set}
+	<Card title={m.storage_title()} flush class="min-w-0">
+		{#snippet actions()}
+			{#if setting && !fixed}
+				<Button variant="outline" size="sm" onclick={() => (open = true)}>
+					{m.storage_change()}
+				</Button>
 			{/if}
-		</ul>
-	{/if}
-</Card>
+		{/snippet}
+		{#if storage.isPending}
+			<div class="px-5"><RowsSkeleton rows={2} columns={2} /></div>
+		{:else if storage.isError}
+			<div class="p-5"><QueryError error={storage.error} retry={() => storage.refetch()} /></div>
+		{:else}
+			<ul class="rows" data-testid="storage">
+				<li class="row gap-3">
+					<span class="text-gray-11">{m.storage_bucket()}</span>
+					<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
+						{text(setting, 'bucket')}{text(setting, 'prefix') ? `/${text(setting, 'prefix')}` : ''}
+					</code>
+				</li>
+				<li class="row gap-3">
+					<span class="text-gray-11">{m.storage_endpoint()}</span>
+					<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
+						{text(setting, 'endpoint')}
+					</code>
+				</li>
+				{#if fixed}
+					<li class="row text-[13px] text-gray-11">{m.storage_from_env()}</li>
+				{/if}
+			</ul>
+		{/if}
+	</Card>
+{/if}
 
 <Dialog.Root bind:open>
 	<Dialog.Content>

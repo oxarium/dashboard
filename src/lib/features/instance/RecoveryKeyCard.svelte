@@ -56,9 +56,7 @@
 			<li class="grid gap-3 px-5 py-4" data-testid="recovery-key-question">
 				<p class="font-medium">{m.recovery_key_question()}</p>
 				<div class="flex items-center gap-2 rounded-md border border-line bg-gray-2 py-1 pr-1 pl-3">
-					<code
-						class="min-w-0 flex-1 [scrollbar-width:thin] overflow-x-auto font-mono text-[13px] whitespace-nowrap"
-					>
+					<code class="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere]">
 						{RECOVERY_KEY_COMMAND}
 					</code>
 					<CopyButton value={RECOVERY_KEY_COMMAND} variant="ghost" size="icon-sm" />
