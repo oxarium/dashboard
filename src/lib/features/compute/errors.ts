@@ -20,3 +20,6 @@ addErrorCopy({
 	source_too_large: m.error_source_too_large,
 	tier_limit_exceeded: m.error_tier_limit_exceeded
 });
+// A self-hosted server without room for more memory or one instance more (422 does_not_fit);
+// the server's detail, which says how much, is shown in its place when it has one.
+addErrorCopy({}, { does_not_fit: () => m.field_does_not_fit() });

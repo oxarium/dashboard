@@ -76,6 +76,12 @@ const HOSTED_MESSAGE: Partial<Record<DatabaseStatusMessage, () => string>> = {
 	unschedulable: m.db_message_unschedulable_hosted
 };
 
+/** Codes of the draft contract the released types do not have yet. */
+const DRAFT_MESSAGE: Record<string, () => string> = {
+	// A self-hosted server's own disk, not a quota (database.md "Self-hosted servers").
+	disk_full: m.db_message_disk_full
+};
+
 export const STATUS_MESSAGES = Object.keys(MESSAGE) as DatabaseStatusMessage[];
 
 /** One actionable sentence for `status_message`; a code newer than this dashboard stays honest. */
@@ -83,7 +89,8 @@ export function statusMessageText(code: string | null | undefined, hosted = fals
 	if (!code) return null;
 	const text =
 		(hosted && HOSTED_MESSAGE[code as DatabaseStatusMessage]) ||
-		MESSAGE[code as DatabaseStatusMessage];
+		MESSAGE[code as DatabaseStatusMessage] ||
+		DRAFT_MESSAGE[code];
 	return text ? text() : m.db_message_unknown();
 }
 

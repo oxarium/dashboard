@@ -29,6 +29,12 @@
 	const MEMORY = [256, 512, 1024, 2048, 4096].map((mib) => mib * MIB);
 	const CPU = [250, 500, 1000, 2000];
 	const SLEEP = [300, 900, 3600];
+	/**
+	 * A self-hosted server has no plans (self-host.md "No plans, no plan limits"): up to 10
+	 * instances and 8 GiB, any sleep or none; CPU is a share, not a number to pick.
+	 */
+	const OWN_MEMORY = [128, 256, 512, 1024, 2048, 4096, 8192].map((mib) => mib * MIB);
+	const OWN_SLEEP = [300, 900, 3600, 21_600, 86_400];
 
 	let replicas = $state(1);
 	let memory = $state(MEMORY[0]);
@@ -54,13 +60,21 @@
 		form.fields = {};
 	});
 
-	const memoryOptions = $derived([...new Set([...MEMORY, memory])].sort((a, b) => a - b));
+	const shell = useShell();
+	/** The console of a self-hosted server: no tier, no CPU number, no plan's limits. */
+	const own = $derived(!shell.cloud);
+	const memoryOptions = $derived(
+		[...new Set([...(own ? OWN_MEMORY : MEMORY), memory])].sort((a, b) => a - b)
+	);
 	const cpuOptions = $derived([...new Set([...CPU, cpu])].sort((a, b) => a - b));
 	const sleepOptions = $derived(
-		[...new Set([...SLEEP, ...(sleep === 'never' ? [] : [Number(sleep)])])].sort((a, b) => a - b)
+		[
+			...new Set([...(own ? OWN_SLEEP : SLEEP), ...(sleep === 'never' ? [] : [Number(sleep)])])
+		].sort((a, b) => a - b)
 	);
 	/** The free tier runs one instance and always sleeps when idle (compute.md, tiers). */
-	const free = $derived(runtime?.tier === 'free');
+	const free = $derived(!own && runtime?.tier === 'free');
+	const memoryLabel = (value: number) => (own ? m.size_ram({ size: bytes(value) }) : bytes(value));
 	const sleeps = $derived(runtime?.kind === 'web' || runtime?.kind === 'api');
 	const sizeName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 	const sleepLabel = (value: string) =>
@@ -88,7 +102,6 @@
 		return true;
 	}
 
-	const shell = useShell();
 	/**
 	 * With platform billing a service runs on a size its workspace's plan offers, not on numbers
 	 * of its own: the plan's sizes, each included or an add-on with its price a month.
@@ -150,7 +163,7 @@
 				else toast.success(m.compute_scale_saved({ name: target.service_name }));
 				open = false;
 			},
-			{ onError: tierLimits }
+			{ onError: own ? undefined : tierLimits }
 		);
 	}
 </script>
@@ -164,7 +177,7 @@
 					<Dialog.Title>{m.compute_scale_title({ name: runtime.service_name })}</Dialog.Title>
 				</Dialog.Header>
 				<FormError message={form.error} calm={form.calm} />
-				{#if !sized}
+				{#if !sized && !own}
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3">
 						<p class="min-w-0 flex-1 text-[13px]">
 							<span class="font-medium">{m.compute_tier()}: {tierLabel(runtime.tier)}</span>
@@ -257,8 +270,8 @@
 							{/if}
 						</div>
 					{:else}
-						<div class="grid gap-1.5">
-							<Label id="scale-memory-label">{m.compute_memory()}</Label>
+						<div class={own ? 'col-span-2 grid gap-1.5' : 'grid gap-1.5'}>
+							<Label id="scale-memory-label">{own ? m.compute_size() : m.compute_memory()}</Label>
 							<Select.Root
 								type="single"
 								value={String(memory)}
@@ -270,14 +283,16 @@
 									aria-invalid={form.fields['resources.memory_bytes'] ? true : undefined}
 									aria-describedby={form.fields['resources.memory_bytes']
 										? 'scale-memory-error'
-										: undefined}
+										: own
+											? 'scale-cpu-shared'
+											: undefined}
 								>
-									{bytes(memory)}
+									{memoryLabel(memory)}
 								</Select.Trigger>
 								<Select.Content>
 									{#each memoryOptions as option (option)}
-										<Select.Item value={String(option)} label={bytes(option)}>
-											{bytes(option)}
+										<Select.Item value={String(option)} label={memoryLabel(option)}>
+											{memoryLabel(option)}
 										</Select.Item>
 									{/each}
 								</Select.Content>
@@ -286,39 +301,43 @@
 								<p id="scale-memory-error" class="text-sm text-danger-text">
 									{form.fields['resources.memory_bytes']}
 								</p>
+							{:else if own}
+								<p id="scale-cpu-shared" class="text-sm text-gray-11">{m.compute_cpu_shared()}</p>
 							{/if}
 						</div>
-						<div class="grid gap-1.5">
-							<Label id="scale-cpu-label">{m.compute_scale_cpu()}</Label>
-							<Select.Root
-								type="single"
-								value={String(cpu)}
-								onValueChange={(value) => (cpu = Number(value))}
-							>
-								<Select.Trigger
-									class="w-full"
-									aria-labelledby="scale-cpu-label"
-									aria-invalid={form.fields['resources.cpu_millis'] ? true : undefined}
-									aria-describedby={form.fields['resources.cpu_millis']
-										? 'scale-cpu-error'
-										: undefined}
+						{#if !own}
+							<div class="grid gap-1.5">
+								<Label id="scale-cpu-label">{m.compute_scale_cpu()}</Label>
+								<Select.Root
+									type="single"
+									value={String(cpu)}
+									onValueChange={(value) => (cpu = Number(value))}
 								>
-									{cores(cpu)}
-								</Select.Trigger>
-								<Select.Content>
-									{#each cpuOptions as option (option)}
-										<Select.Item value={String(option)} label={cores(option)}>
-											{cores(option)}
-										</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-							{#if form.fields['resources.cpu_millis']}
-								<p id="scale-cpu-error" class="text-sm text-danger-text">
-									{form.fields['resources.cpu_millis']}
-								</p>
-							{/if}
-						</div>
+									<Select.Trigger
+										class="w-full"
+										aria-labelledby="scale-cpu-label"
+										aria-invalid={form.fields['resources.cpu_millis'] ? true : undefined}
+										aria-describedby={form.fields['resources.cpu_millis']
+											? 'scale-cpu-error'
+											: undefined}
+									>
+										{cores(cpu)}
+									</Select.Trigger>
+									<Select.Content>
+										{#each cpuOptions as option (option)}
+											<Select.Item value={String(option)} label={cores(option)}>
+												{cores(option)}
+											</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+								{#if form.fields['resources.cpu_millis']}
+									<p id="scale-cpu-error" class="text-sm text-danger-text">
+										{form.fields['resources.cpu_millis']}
+									</p>
+								{/if}
+							</div>
+						{/if}
 					{/if}
 					{#if sleeps}
 						<div class="col-span-2 grid gap-1.5">
