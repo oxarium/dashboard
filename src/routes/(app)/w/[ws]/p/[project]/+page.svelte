@@ -8,6 +8,7 @@
 	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
+	import FirstDeploy from '#lib/features/compute/FirstDeploy.svelte';
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -475,13 +476,13 @@
 
 {#snippet firstDeployCard()}
 	{#if env && firstDeploy}
-		<EmptyGuide
-			icon="container"
-			title={m.compute_empty({ env: env.name })}
-			code="oxa deploy --env {env.name}"
-			codeLabel={m.compute_deploy_copy()}
-		>
+		<EmptyGuide icon="container" title={m.compute_empty({ env: env.name })}>
 			{#snippet rows()}
+				<FirstDeploy
+					projectRef={project.id}
+					environment={env.name}
+					tokens={shell.has('tokens') && shell.can('admin') ? to.tokens(ws.slug) : null}
+				/>
 				{#if github && repository.isSuccess}
 					<div
 						class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5 pr-3 pl-5 sm:pl-6"
