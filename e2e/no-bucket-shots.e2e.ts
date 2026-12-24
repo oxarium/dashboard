@@ -97,6 +97,8 @@ for (const theme of ['light', 'dark'] as const)
 			const sheet = page.getByRole('dialog');
 			await expect(sheet.getByLabel('Name')).toHaveValue('oxa');
 			await expect(sheet.getByRole('checkbox', { name: 'Deployments: Change' })).toBeChecked();
+			// Scripts find a box by its scope, whatever the layout.
+			await expect(sheet.locator('[data-scope="deployments:write"]')).toBeChecked();
 			await page.waitForTimeout(300);
 			await shot('16-token-form-deploy', false);
 			// The set for an AI agent: it reads and deploys.
