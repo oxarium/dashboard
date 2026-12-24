@@ -512,6 +512,12 @@
 		border-color: var(--warning-line);
 		background-color: var(--warning-subtle);
 	}
+	/* The bottom bar of a phone or tablet (`h-12`): toasts stand above it, not on it. */
+	@media (width < 64rem) {
+		:root:has([data-bottom-bar]) {
+			--toast-bottom: calc(3rem + 1rem);
+		}
+	}
 	/* A hidden sidebar (the header's toggle): the page takes the whole width. */
 	@media (width >= 64rem) {
 		:root[data-sidebar='closed'] .shell-sidebar {
@@ -755,15 +761,20 @@
 		}
 	}
 	/* A section of a page as a link in its row. Where you are: ink, and a line on the hairline. */
-	/* Something to know or to do, said in plain words on the page's edge. Its state is the dot
-	   in the gutter (amber: waiting for you; red: broken; moss: done). No box. */
+	/* Something to know or to do, in a tinted panel of its own with the edges and padding of a
+	   card: never plain text on the paper. Its state is the tint and the dot at its start (amber:
+	   waiting for you; red: broken; moss: done). */
 	.notice {
 		position: relative;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background-color: var(--notice-tint, var(--warning-subtle));
+		padding: 0.875rem 1.25rem 0.875rem 2.5rem;
 		font-size: 0.875rem;
 		&::before {
 			position: absolute;
-			top: 0.375rem;
-			left: -1.125rem;
+			top: 1.25rem;
+			left: 1.25rem;
 			width: 0.5rem;
 			height: 0.5rem;
 			border-radius: 9999px;
@@ -773,9 +784,11 @@
 	}
 	.notice-danger {
 		--notice: var(--red);
+		--notice-tint: var(--danger-subtle);
 	}
 	.notice-ok {
 		--notice: var(--moss);
+		--notice-tint: var(--success-subtle);
 	}
 
 	/* One of a few, in a line (radios underneath): the chosen word is ink and underlined, the
