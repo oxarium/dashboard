@@ -97,6 +97,12 @@ for (const theme of ['light', 'dark'] as const)
 			const sheet = page.getByRole('dialog');
 			await expect(sheet.getByLabel('Name')).toHaveValue('oxa');
 			await expect(sheet.getByRole('checkbox', { name: 'Deployments: Change' })).toBeChecked();
+			// Each row draws its own line, over the grid's whole width.
+			const grid = await sheet.getByTestId('token-scope-grid').boundingBox();
+			for (const row of await sheet.getByTestId('token-scope-row').all()) {
+				const box = await row.boundingBox();
+				expect(Math.abs((box?.width ?? 0) - (grid?.width ?? 0))).toBeLessThan(1);
+			}
 			// Scripts find a box by its scope, whatever the layout.
 			await expect(sheet.locator('[data-scope="deployments:write"]')).toBeChecked();
 			await page.waitForTimeout(300);

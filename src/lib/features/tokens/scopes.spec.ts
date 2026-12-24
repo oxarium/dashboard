@@ -45,5 +45,8 @@ describe('token permissions', () => {
 		const changes = AGENT_SCOPES.filter((s) => s.endsWith(':write'));
 		expect(changes).toEqual(['deployments:write']);
 		expect(AGENT_SCOPES).not.toContain('billing:read');
+		// A list of customers' addresses is nothing an agent needs by default.
+		expect(AGENT_SCOPES).not.toContain('auth:read');
+		expect(AGENT_SCOPES).toContain('databases:read');
 	});
 });

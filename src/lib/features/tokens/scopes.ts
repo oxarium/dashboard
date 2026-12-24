@@ -34,8 +34,8 @@ export const DEPLOY_SCOPES: TokenScope[] = [
 
 /**
  * For an AI agent (Claude Code through the MCP server, a CI bot): it reads what explains a fault
- * (deployments, logs, variables, databases, sign-in, metrics) and deploys; it changes nothing
- * else and sees no payments, members or audit log.
+ * (deployments, logs, variables, the databases' schema, metrics) and deploys; it changes nothing
+ * else and sees no customers (sign-in), payments, members or audit log: one tick adds any.
  */
 export const AGENT_SCOPES: TokenScope[] = [
 	'projects:read',
@@ -44,7 +44,6 @@ export const AGENT_SCOPES: TokenScope[] = [
 	'logs:read',
 	'variables:read',
 	'databases:read',
-	'auth:read',
 	'metrics:read'
 ];
 
