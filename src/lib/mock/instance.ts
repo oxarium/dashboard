@@ -4,6 +4,7 @@
 // `sessionStorage['oxarium-mock-backup']` picks what the server went through, for tests and the
 // review pictures: `key` (a new key nobody confirmed), `late`, `none`, `off`, `superseded` or
 // `recovered`. Without it the backup runs and the key was confirmed days ago: nothing to ask.
+import type { InstanceBackup } from '#lib/features/instance/backups.js';
 import { isCloud } from './cloud';
 import {
 	audit,
@@ -88,14 +89,18 @@ const object = (at: number) =>
 	`platform/${new Date(Date.now() - at).toISOString().slice(0, 16).replace(/:/g, '-')}Z.oxb`;
 
 /** Every ten minutes one attempt, newest first; `failed` says which ones went wrong. */
-function attempts(from: number, count: number, failed: (i: number) => string | null) {
+function attempts(
+	from: number,
+	count: number,
+	failed: (i: number) => string | null
+): InstanceBackup[] {
 	return Array.from({ length: count }, (_, i) => {
 		const ago = from + i * 10 * MIN;
 		const error = failed(i);
 		const took = (38 + ((i * 7) % 15)) * 1000;
 		return {
 			id: uuid(Date.now() - ago),
-			trigger: 'timer' as 'timer' | 'now' | 'file',
+			trigger: 'timer',
 			started_at: iso(ago),
 			finished_at: iso(ago - took),
 			object: error ? null : object(ago),
@@ -111,7 +116,7 @@ const UNREACHABLE = 'The storage endpoint did not answer within 30 s.';
 export function backupsView(db: MockDb) {
 	const inst = instanceOf(db);
 	const scenario = inst.scenario;
-	let data: ReturnType<typeof attempts> = [];
+	let data: InstanceBackup[] = [];
 	if (scenario === 'ok' || scenario === 'key' || scenario === 'recovered')
 		// One failure among the newest shows how an error reads.
 		data = attempts(4 * MIN, 50, (i) => (i === 6 ? UNREACHABLE : null));
@@ -134,11 +139,11 @@ export function backupsView(db: MockDb) {
 			}
 		];
 	const good = data.find((b) => b.object !== null) ?? null;
-	const lastGood =
+	const lastGood: InstanceBackup | null =
 		scenario === 'late'
 			? {
 					id: uuid(Date.now() - 26 * HOUR),
-					trigger: 'timer' as const,
+					trigger: 'timer',
 					started_at: iso(26 * HOUR),
 					finished_at: iso(26 * HOUR - 41_000),
 					object: object(26 * HOUR),
