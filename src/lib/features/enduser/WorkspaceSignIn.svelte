@@ -130,6 +130,9 @@
 	// --- the sign-in address may move to a domain of the workspace's own, until people sign up:
 	// their sessions and the apps' settings are tied to the address.
 	const locked = $derived((auth.data?.users.total ?? 0) > 0);
+	// A server that answers the domain flow says so (`auth_custom_domain`); the released one refuses
+	// every domain (`not_supported`), so its page offers none.
+	const domains = $derived(shell.has('auth_custom_domain'));
 	let domain = $state('');
 	let domainEl = $state<HTMLFormElement | null>(null);
 	const custom = new FormController(() => domainEl);
@@ -333,85 +336,89 @@
 							</span>
 						</div>
 					</div>
-					{#if locked}
-						<div class="grid gap-1.5 text-[13px] text-gray-11">
-							{#if data.custom_domain}
-								<p class="font-mono text-foreground">{data.custom_domain.hostname}</p>
-							{/if}
-							<p>{m.wsauth_domain_in_use()}</p>
-						</div>
-					{:else}
-						<form
-							bind:this={domainEl}
-							novalidate
-							class="grid gap-2"
-							onsubmit={(event) => {
-								event.preventDefault();
-								void saveDomain(domain.trim().toLowerCase());
-							}}
-						>
-							<Label for="signin-domain">{m.wsauth_domain()}</Label>
-							<div class="flex flex-wrap gap-2">
-								<Input
-									id="signin-domain"
-									bind:value={domain}
-									placeholder="login.example.com"
-									readonly={!admin}
-									inputmode="url"
-									autocomplete="off"
-									autocapitalize="none"
-									spellcheck={false}
-									maxlength={253}
-									class="min-w-48 flex-1 font-mono text-[13px]"
-									aria-invalid={custom.fields.custom_domain ? true : undefined}
-									aria-describedby={custom.fields.custom_domain ? 'signin-domain-error' : undefined}
-									oninput={() => custom.clear('custom_domain')}
-								/>
-								{#if admin}
-									<Button
-										type="submit"
-										variant="outline"
-										disabled={custom.pending ||
-											!domain.trim() ||
-											domain.trim() === data.custom_domain?.hostname}
-									>
-										{m.action_save()}
-									</Button>
-									{#if data.custom_domain}
+					{#if domains}
+						{#if locked}
+							<div class="grid gap-1.5 text-[13px] text-gray-11">
+								{#if data.custom_domain}
+									<p class="font-mono text-foreground">{data.custom_domain.hostname}</p>
+								{/if}
+								<p>{m.wsauth_domain_in_use()}</p>
+							</div>
+						{:else}
+							<form
+								bind:this={domainEl}
+								novalidate
+								class="grid gap-2"
+								onsubmit={(event) => {
+									event.preventDefault();
+									void saveDomain(domain.trim().toLowerCase());
+								}}
+							>
+								<Label for="signin-domain">{m.wsauth_domain()}</Label>
+								<div class="flex flex-wrap gap-2">
+									<Input
+										id="signin-domain"
+										bind:value={domain}
+										placeholder="login.example.com"
+										readonly={!admin}
+										inputmode="url"
+										autocomplete="off"
+										autocapitalize="none"
+										spellcheck={false}
+										maxlength={253}
+										class="min-w-48 flex-1 font-mono text-[13px]"
+										aria-invalid={custom.fields.custom_domain ? true : undefined}
+										aria-describedby={custom.fields.custom_domain
+											? 'signin-domain-error'
+											: undefined}
+										oninput={() => custom.clear('custom_domain')}
+									/>
+									{#if admin}
 										<Button
-											type="button"
-											variant="ghost"
-											disabled={custom.pending}
-											onclick={() => saveDomain(null)}
+											type="submit"
+											variant="outline"
+											disabled={custom.pending ||
+												!domain.trim() ||
+												domain.trim() === data.custom_domain?.hostname}
 										>
-											{m.wsauth_domain_remove()}
+											{m.action_save()}
 										</Button>
+										{#if data.custom_domain}
+											<Button
+												type="button"
+												variant="ghost"
+												disabled={custom.pending}
+												onclick={() => saveDomain(null)}
+											>
+												{m.wsauth_domain_remove()}
+											</Button>
+										{/if}
 									{/if}
+								</div>
+								{#if custom.fields.custom_domain ?? custom.error}
+									<p id="signin-domain-error" class="text-sm text-danger-text" role="alert">
+										{custom.fields.custom_domain ?? custom.error}
+									</p>
+								{/if}
+							</form>
+						{/if}
+						{#if data.custom_domain}
+							<div class="grid gap-2">
+								<p class="text-[13px]">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
+								{#if data.custom_domain.status !== 'active'}
+									<ul class="grid gap-1.5">
+										{#each data.custom_domain.dns_records ?? [] as record, i (i)}
+											<li class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
+												<span class="font-medium">{record.type}</span>
+												<span class="min-w-0 truncate">{record.name}</span>
+												<span class="min-w-0 flex-1 truncate text-gray-11">{record.value}</span>
+												<CopyButton value={record.value} variant="ghost" size="icon-sm" />
+											</li>
+										{/each}
+									</ul>
 								{/if}
 							</div>
-							{#if custom.fields.custom_domain ?? custom.error}
-								<p id="signin-domain-error" class="text-sm text-danger-text" role="alert">
-									{custom.fields.custom_domain ?? custom.error}
-								</p>
-							{/if}
-						</form>
-					{/if}
-					{#if data.custom_domain}
-						<div class="grid gap-2">
-							<p class="text-[13px]">{DOMAIN_STATUS[data.custom_domain.status]()}</p>
-							{#if data.custom_domain.status !== 'active'}
-								<ul class="grid gap-1.5">
-									{#each data.custom_domain.dns_records ?? [] as record, i (i)}
-										<li class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
-											<span class="font-medium">{record.type}</span>
-											<span class="min-w-0 truncate">{record.name}</span>
-											<span class="min-w-0 flex-1 truncate text-gray-11">{record.value}</span>
-											<CopyButton value={record.value} variant="ghost" size="icon-sm" />
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
+						{/if}
 					{/if}
 				</div>
 			</Card>

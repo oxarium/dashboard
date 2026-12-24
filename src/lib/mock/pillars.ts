@@ -759,7 +759,7 @@ function projectAuthView(
 	db: MockDb,
 	project: MockProject,
 	state: MockPillars
-): ProjectAuth & { signup: MockPillars['auth']['signup'] } {
+): ProjectAuth & { signup?: MockPillars['auth']['signup'] } {
 	const ws = workspaceAuthView(db, project.workspace_id);
 	const off = new Set(state.auth.disabled_methods);
 	const clientId = `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`;
@@ -781,7 +781,8 @@ function projectAuthView(
 			password: ws.methods.password && !off.has('password')
 		},
 		disabled_methods: state.auth.disabled_methods,
-		signup: { ...state.auth.signup },
+		// The project's own sign-up rules: a proposal; the released server has none.
+		...(db.installed ? {} : { signup: { ...state.auth.signup } }),
 		branding: state.auth.branding,
 		oidc: {
 			issuer: ws.issuer,

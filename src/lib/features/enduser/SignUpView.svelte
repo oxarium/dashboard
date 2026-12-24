@@ -6,7 +6,6 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
-	import WaitingForBackend from '#lib/components/common/WaitingForBackend.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -104,13 +103,11 @@
 			</li>
 		{/if}
 	{/snippet}
-	<!-- Who may join and how they sign in, side by side: each half the width. -->
-	<div class="grid items-start gap-6 lg:grid-cols-2">
-		<Card title={m.signup_card()} flush>
-			{#if !data.signup}
-				<div class="p-5"><WaitingForBackend name={m.signup_card()} /></div>
-				{#if data.api_auth}<ul class="rows border-t border-line">{@render linking()}</ul>{/if}
-			{:else}
+	<!-- Who may join and how they sign in, side by side: each half the width. A server without the
+	     project's own sign-up rules (no `signup` in its GET) shows how they sign in only. -->
+	<div class={['grid items-start gap-6', data.signup ? 'lg:grid-cols-2' : 'max-w-2xl']}>
+		{#if data.signup}
+			<Card title={m.signup_card()} flush>
 				<ul class="rows">
 					<li class="row gap-3">
 						<span id="signup-open" class="flex-1">{m.signup_open()}</span>
@@ -142,8 +139,8 @@
 					</li>
 					{@render linking()}
 				</ul>
-			{/if}
-		</Card>
+			</Card>
+		{/if}
 
 		<Card title={m.enduser_methods()} flush>
 			<ul class="rows">
@@ -181,6 +178,7 @@
 						<p id="method-last">{m.enduser_method_last()}</p>
 					</li>
 				{/if}
+				{#if !data.signup}{@render linking()}{/if}
 			</ul>
 		</Card>
 	</div>

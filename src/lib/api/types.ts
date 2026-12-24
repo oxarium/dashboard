@@ -55,10 +55,12 @@ export type PeopleFeature = 'people';
  * One per group of calls that no released server answers yet (v0.1.0-rc.1 answers none of them):
  * `instance_backups` the installation's backup and recovery key
  * (`/v1/instance/backups…`), `auth_accounts` one project account's page and its actions
- * (`/v1/projects/{id}/users/{user_id}…`, adding a user). In the contract with `people`; a screen
- * that needs them stays out of sight without them.
+ * (`/v1/projects/{id}/users/{user_id}…`, adding a user), `auth_custom_domain` the workspace sign-in's
+ * own domain (`custom_domain` in `PUT /v1/workspaces/{id}/auth`, which v0.1.0-rc.1 refuses as
+ * `not_supported`). In the contract with `people`; a screen that needs them stays out of sight
+ * without them.
  */
-export type ProposedFeature = 'instance_backups' | 'auth_accounts';
+export type ProposedFeature = 'instance_backups' | 'auth_accounts' | 'auth_custom_domain';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature

@@ -164,7 +164,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 											? []
 											: (['people'] as const)),
 										// Calls no released server answers yet (types.ts).
-										...(['instance_backups', 'auth_accounts'] as const),
+										...(['instance_backups', 'auth_accounts', 'auth_custom_domain'] as const),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
 										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 										// default (overview and realtime only) with 'embedded'.
