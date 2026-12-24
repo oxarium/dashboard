@@ -103,7 +103,20 @@ describe('mock installation backup', () => {
 		const saved = await call(db, 'PUT', path, { ...values, bucket: 'oxarium-backups' });
 		expect(saved.status).toBe(200);
 		expect(saved.body.restart).toBe(true);
-		expect((await backups(db)).state).toBe('none');
+		const before = await backups(db);
+		expect(before.state).toBe('none');
+		expect(before.recovery_key.id).toBeNull();
+		// The first platform backup (a server's within ten minutes) names the key: then asked.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			vi.setSystemTime(Date.now() + 60_000);
+			const after = await backups(db);
+			expect(after.state).toBe('ok');
+			expect(after.recovery_key.id).not.toBeNull();
+			expect(after.recovery_key.confirmed_at).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('is not there on the hosted edition', async () => {

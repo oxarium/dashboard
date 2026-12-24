@@ -21,6 +21,7 @@ test('a self-hosted operator reaches the server from the account menu', async ({
 });
 
 test('a bucket set later: backups start, and the recovery key is asked about', async ({ page }) => {
+	test.setTimeout(120_000);
 	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-latency', '0'));
 	// The self-hosted demo on a server without storage (as the released server answers from 0.1.0-rc.3).
 	await page.goto('/?mock=demo');
@@ -54,9 +55,14 @@ test('a bucket set later: backups start, and the recovery key is asked about', a
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(form).toHaveCount(0);
 
-	// The first platform backup named the key: asked on the installation page and on Today.
+	// As on a real server, nothing to confirm until the first platform backup (there within ten
+	// minutes) has named the key; then it is asked on the installation page and on Today.
 	await settle(page, '/servers/installation');
-	await expect(page.getByTestId('recovery-key-question')).toBeVisible();
+	await expect(page.getByTestId('recovery-key-question')).toHaveCount(0);
+	await expect(async () => {
+		await settle(page, '/servers/installation');
+		await expect(page.getByTestId('recovery-key-question')).toBeVisible({ timeout: 2_000 });
+	}).toPass({ timeout: 45_000 });
 	await settle(page, project);
 	await expect(page.getByTestId('today-backup')).toContainText('Confirm the recovery key');
 

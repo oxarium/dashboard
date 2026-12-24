@@ -34,7 +34,7 @@ export type MockInstallation = {
 	confirmed: { key_id: string; at: string; by: string } | null;
 	storage: MockStorage | null;
 	storage_updated: { at: string; by: string } | null;
-	/** A bucket set on a server that had none: its first backup (ms), which names the key. */
+	/** A bucket set on a server that had none: when its first backup ends (ms), naming the key. */
 	first_backup?: number;
 };
 
@@ -116,9 +116,25 @@ function attempts(
 const UPLOAD = 'The bucket refused the upload: 403 AccessDenied.';
 const UNREACHABLE = 'The storage endpoint did not answer within 30 s.';
 
+/**
+ * A bucket set later: the state is `none` until the first platform backup (a server makes it within
+ * ten minutes; the mock after FIRST_BACKUP), which stores the key's id. From then on it is `ok`, and
+ * the console asks whether the key is kept safe.
+ */
+const FIRST_BACKUP = 8_000;
+const firstBackupDone = (inst: MockInstallation, now = Date.now()) => {
+	if (inst.first_backup === undefined || now < inst.first_backup) return false;
+	if (inst.key_id === null) {
+		inst.key_id = NEW_KEY;
+		inst.confirmed = null;
+	}
+	return true;
+};
+
 export function backupsView(db: MockDb) {
 	const inst = instanceOf(db);
 	const scenario = inst.scenario;
+	const first = firstBackupDone(inst);
 	let data: InstanceBackup[] = [];
 	if (scenario === 'ok' || scenario === 'key' || scenario === 'recovered')
 		// One failure among the newest shows how an error reads.
@@ -129,13 +145,13 @@ export function backupsView(db: MockDb) {
 	else if (scenario === 'superseded')
 		// The other server took over two hours ago: no attempts since.
 		data = attempts(2 * HOUR + 3 * MIN, 50, () => null);
-	else if (scenario === 'off' && inst.first_backup)
+	else if (scenario === 'off' && first && inst.first_backup)
 		data = [
 			{
 				id: uuid(inst.first_backup),
 				trigger: 'timer',
-				started_at: new Date(inst.first_backup).toISOString(),
-				finished_at: new Date(inst.first_backup + 41_000).toISOString(),
+				started_at: new Date(inst.first_backup - 41_000).toISOString(),
+				finished_at: new Date(inst.first_backup).toISOString(),
 				object: object(Date.now() - inst.first_backup),
 				bytes: 48_200_000,
 				error: null
@@ -273,13 +289,10 @@ export const instanceRoutes: [method: string, pattern: string, handler: Handler]
 				access_key_id: text('access_key_id')
 			};
 			inst.storage_updated = { at: now(), by: account.email };
-			if (inst.key_id === null) {
-				// The first platform backup (on a server within ten minutes; here at once) stores the
-				// key's id, and from then on the console asks whether the key is kept safe. Every
-				// database begins in the bucket with a base backup.
-				inst.first_backup = Date.now();
-				inst.key_id = NEW_KEY;
-				inst.confirmed = null;
+			if (inst.key_id === null && inst.first_backup === undefined) {
+				// The first platform backup comes later (FIRST_BACKUP); every database begins in the
+				// bucket with a base backup.
+				inst.first_backup = Date.now() + FIRST_BACKUP;
 				for (const database of ctx.db.databases)
 					if (database.status === 'ready' || database.status === 'sleeping')
 						database.backup_due ??= Date.now();
