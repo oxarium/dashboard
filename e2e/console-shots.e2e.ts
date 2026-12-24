@@ -89,8 +89,10 @@ for (const locale of ['en', 'id'] as const)
 				await shot('3d-rotate-in-progress');
 				await page.keyboard.press('Escape');
 				// The planned maintenance in its window: on a phone the button goes under the text.
+				// The whole panel in view, with no toast left over it.
 				const planned = page.getByTestId('planned-maintenance');
-				await planned.scrollIntoViewIfNeeded();
+				await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+				await planned.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 				await page.waitForTimeout(200);
 				await shot('3e-planned-maintenance');
 
