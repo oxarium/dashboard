@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { hasCode } from '#lib/api/errors.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import Field from '#lib/components/common/Field.svelte';
@@ -106,7 +105,8 @@
 				onError: (error) => {
 					// The live check wrote nothing: the bucket or its keys are wrong.
 					// A plain http:// bucket on the internet comes back at its field (`https_required`).
-					if (!hasCode(error, 'connection_check_failed')) return false;
+					// The raw problem: its copy is registered with billing, which this page need not load.
+					if (error.problem !== 'connection_check_failed') return false;
 					form.error = m.storage_check_failed();
 					return true;
 				}
