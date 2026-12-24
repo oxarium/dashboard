@@ -3331,6 +3331,7 @@
 	"activity_none": "Angka akan muncul di sini setelah aplikasi Anda punya pengunjung atau pengguna.",
 	"tokens_api_address": "Alamat API",
 	"tokens_api_address_copy": "Salin alamat API",
+	"tokens_login": "Masuk dari komputer Anda",
 	"tokens_step1_title": "Buat token",
 	"tokens_step1_body": "Beri nama sesuai agent atau mesin yang memakainya, dan beri hanya scope yang diperlukan.",
 	"tokens_step2_title": "Salin sekali",

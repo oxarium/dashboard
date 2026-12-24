@@ -3331,6 +3331,7 @@
 	"activity_none": "Numbers show here once your apps have visitors or users.",
 	"tokens_api_address": "API address",
 	"tokens_api_address_copy": "Copy the API address",
+	"tokens_login": "Sign in from your computer",
 	"tokens_step1_title": "Create a token",
 	"tokens_step1_body": "Name it after the agent or machine that uses it, and give it only the scopes it needs.",
 	"tokens_step2_title": "Copy it once",

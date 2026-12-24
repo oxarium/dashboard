@@ -479,7 +479,7 @@
 		<EmptyGuide icon="container" title={m.compute_empty({ env: env.name })}>
 			{#snippet rows()}
 				<FirstDeploy
-					projectRef={project.id}
+					projectRef={project.slug}
 					environment={env.name}
 					tokens={shell.has('tokens') && shell.can('admin') ? to.tokens(ws.slug) : null}
 				/>
