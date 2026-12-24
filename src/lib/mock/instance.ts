@@ -59,7 +59,8 @@ const STORAGE: MockStorage = {
 
 /** The installation's state, made on first use; a new scenario starts it again. */
 export function instanceOf(db: MockDb): MockInstallation {
-	const scenario = scenarioNow();
+	// A server installed with only Enter has no bucket.
+	const scenario = db.installed ? 'off' : scenarioNow();
 	const current = db.installation;
 	if (current && current.scenario === scenario) return current;
 	const fresh: MockInstallation = {

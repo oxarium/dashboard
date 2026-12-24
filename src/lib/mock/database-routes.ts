@@ -67,6 +67,7 @@ import {
 	TIMING,
 	adminDatabaseView,
 	applyTier,
+	backedUp,
 	candidateNodes,
 	changeExtension,
 	checkRestoreTarget,
@@ -186,6 +187,11 @@ const resourceOf = (database: MockDatabase) => ({
 });
 
 /** A database the caller can see (404 otherwise, also for tokens of another project). */
+/** A server without storage for backups has none to take, restore, or pause into (501). */
+function needsStorage(ctx: Ctx): void {
+	if (!backedUp(ctx.db)) fail(501, 'not_supported');
+}
+
 function databaseOr404(ctx: Ctx): MockDatabase {
 	const database = ctx.db.databases.find((d) => d.id === ctx.params.database);
 	if (!database) return fail(404, 'not_found');
@@ -775,6 +781,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 		'/v1/databases/:database/backups',
 		(ctx) => {
 			const database = databaseOr404(ctx);
+			needsStorage(ctx);
 			const decision = authorize(ctx, database, 'write', isProduction(ctx.db, database));
 			serving(database);
 			if (decision === 'approval')
@@ -795,6 +802,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 		(ctx) => {
 			// Into a new database in a new preview environment (#30): the source is untouched.
 			const database = databaseOr404(ctx);
+			needsStorage(ctx);
 			authorize(ctx, database, 'write', false);
 			const target = restoreTarget(ctx.body);
 			if (!target) fail(422, 'validation_failed', [{ field: 'target', code: 'required' }]);
@@ -839,6 +847,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 		'/v1/databases/:database/restore/in-place',
 		(ctx) => {
 			const database = databaseOr404(ctx);
+			needsStorage(ctx);
 			const decision = authorize(ctx, database, 'write', isProduction(ctx.db, database));
 			const target = restoreTarget(ctx.body);
 			if (!target) fail(422, 'validation_failed', [{ field: 'target', code: 'required' }]);
@@ -866,6 +875,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 		'/v1/databases/:database/archive',
 		(ctx) => {
 			const database = databaseOr404(ctx);
+			needsStorage(ctx);
 			authorize(ctx, database, 'write', false);
 			if (database.kind !== 'project') return fail(404, 'not_found');
 			if (database.status !== 'ready' && database.status !== 'sleeping')

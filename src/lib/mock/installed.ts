@@ -1,9 +1,12 @@
-// `?mock=installed`: the mock as the released self-hosted server answers right after its install,
-// so the screens are tried in the state where a real server shows them first. The installer's
-// owner is signed in (an operator), with the workspace the installer named, this one machine and
-// one empty project (as one is made first): no user, no deployment, no variable, no database.
+// `?mock=installed`: the mock as the released self-hosted server answers right after an install
+// with only Enter, so the screens are tried in the state where a real server shows them first. The
+// installer's owner is signed in (an operator), with the workspace the installer named, this one
+// machine and one project with the database somebody makes first: no user, no deployment, no
+// variable of their own. No bucket: the database runs without backups (`mode: off`), and there
+// are no logs and no builds.
 // `/v1/meta` sends exactly the features that server sends; a call that server does not have
 // answers 404, and the balances (off unless the operator turns them on) answer 501.
+import { createDatabase } from './databases';
 import { addNode } from './fleet';
 import { DEMO_TOTP_SECRET, emptyDb, uuid, type MockDb } from './db';
 import { RELEASED_ROUTES } from './released-routes';
@@ -78,13 +81,14 @@ export function installedDb(): MockDb {
 	db.memberships.push({ workspace_id: ws.id, account_id: owner.id, role: 'owner', joined_at: at });
 	db.operators.push({ account_id: owner.id, granted_at: at });
 	db.projects.push(project);
-	db.environments.push({
+	const production = {
 		id: uuid(),
 		project_id: project.id,
 		name: 'production',
-		kind: 'production',
+		kind: 'production' as const,
 		created_at: at
-	});
+	};
+	db.environments.push(production);
 	const session = {
 		id: uuid(),
 		account_id: owner.id,
@@ -98,5 +102,17 @@ export function installedDb(): MockDb {
 	db.current_session = session.id;
 	// One machine runs everything.
 	addNode(db, 'system', Date.now(), 'ready');
+	// The first database, made ten minutes ago: ready, with no backup (no bucket).
+	createDatabase(
+		db,
+		{
+			kind: 'project',
+			workspace_id: ws.id,
+			project_id: project.id,
+			environment_id: production.id,
+			catalog: 'starter'
+		},
+		Date.now() - 10 * 60_000
+	);
 	return db;
 }

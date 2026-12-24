@@ -28,6 +28,7 @@ import {
 	type SampleCatalogName
 } from './db';
 import { fitsOn, freeAddress, nodeHealth } from './fleet';
+import { instanceOf } from './instance';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
@@ -496,6 +497,12 @@ export function extensionDependents(database: MockDatabase, name: ExtensionName)
 	);
 }
 
+/**
+ * Whether the server has storage for backups: a server installed with only Enter has none, and its
+ * databases run without backups (`mode: off`) until a bucket is set (`oxa settings storage`).
+ */
+export const backedUp = (db: MockDb): boolean => !db.installed || instanceOf(db).storage !== null;
+
 export function requestBackup(database: MockDatabase, now = Date.now()): void {
 	database.backup_due ??= now + TIMING.backup;
 }
@@ -545,7 +552,7 @@ function step(db: MockDb, database: MockDatabase, now: number): void {
 	}
 	database.extension_changes = database.extension_changes.filter((c) => c.at > now);
 	if (database.backup_due !== null && database.backup_due <= now) {
-		addBackup(database, database.backup_due - TIMING.backup, database.backup_due);
+		if (backedUp(db)) addBackup(database, database.backup_due - TIMING.backup, database.backup_due);
 		database.backup_due = null;
 	}
 
@@ -563,7 +570,7 @@ function step(db: MockDb, database: MockDatabase, now: number): void {
 			database.since = at;
 			database.last_active = at;
 			// The first full backup is taken right away: it starts the restore window.
-			addBackup(database, at, at + 1_000);
+			if (backedUp(db)) addBackup(database, at, at + 1_000);
 			systemEvent(db, database, 'database.ready', at);
 			return;
 		}
@@ -676,6 +683,35 @@ export function shownQuota(db: MockDb, database: MockDatabase): number {
 	return node?.capacity.disk_bytes ?? database.quota_bytes;
 }
 
+/** A database's backups on a server with storage: daily or point in time, by its tier. */
+function backupOf(
+	database: MockDatabase,
+	earliest: number | null,
+	latest: number | null,
+	lastBackup: number | null,
+	now: number
+) {
+	return {
+		mode: TIERS[database.tier].mode,
+		retention_days: 7,
+		earliest_restore_at: earliest === null ? null : iso(earliest),
+		latest_restore_at: latest === null ? null : iso(latest),
+		last_backup_at: lastBackup === null ? null : iso(lastBackup),
+		healthy:
+			database.status_message !== 'archive_failing' &&
+			(lastBackup === null
+				? now - Date.parse(database.created_at) < 36 * HOUR
+				: now - lastBackup < 36 * HOUR) &&
+			!database.retention_failed,
+		retention_failed_at: database.retention_failed?.at ?? null,
+		retention_error: database.retention_failed?.error ?? null,
+		storage_bytes:
+			database.backups.length === 0
+				? null
+				: database.backups.reduce((sum, b) => sum + b.size_bytes, 0)
+	};
+}
+
 export function databaseView(db: MockDb, database: MockDatabase, now = Date.now()) {
 	const { earliest, latest } = restoreWindow(database, now);
 	const newest = database.backups.at(-1);
@@ -728,25 +764,19 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 					.map(([role, until]) => [role, iso(until)])
 			)
 		},
-		backup: {
-			mode: TIERS[database.tier].mode,
-			retention_days: 7,
-			earliest_restore_at: earliest === null ? null : iso(earliest),
-			latest_restore_at: latest === null ? null : iso(latest),
-			last_backup_at: lastBackup === null ? null : iso(lastBackup),
-			healthy:
-				database.status_message !== 'archive_failing' &&
-				(lastBackup === null
-					? now - Date.parse(database.created_at) < 36 * HOUR
-					: now - lastBackup < 36 * HOUR) &&
-				!database.retention_failed,
-			retention_failed_at: database.retention_failed?.at ?? null,
-			retention_error: database.retention_failed?.error ?? null,
-			storage_bytes:
-				database.backups.length === 0
-					? null
-					: database.backups.reduce((sum, b) => sum + b.size_bytes, 0)
-		},
+		backup: backedUp(db)
+			? backupOf(database, earliest, latest, lastBackup, now)
+			: {
+					mode: 'off' as const,
+					retention_days: 7,
+					earliest_restore_at: null,
+					latest_restore_at: null,
+					last_backup_at: null,
+					healthy: false,
+					retention_failed_at: null,
+					retention_error: null,
+					storage_bytes: null
+				},
 		restored_from: database.restored_from ?? null,
 		maintenance_window: database.maintenance_window ?? null,
 		maintenance: database.maintenance ?? null,
