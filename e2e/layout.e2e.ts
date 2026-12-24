@@ -341,3 +341,16 @@ for (const theme of ['light', 'dark'] as const) {
 		await shot(page, `workspace-db-${theme}`);
 	});
 }
+
+test('the sign-in line of a new token stays readable on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const { workspace } = await open(page, 'light', 'en', 'installed');
+	await page.goto(`${workspace}/tokens?deploy=1`);
+	const sheet = page.getByRole('dialog');
+	await sheet.getByRole('button', { name: 'Create token' }).click();
+	const line = sheet.getByTestId('token-login').locator('code');
+	await expect(line).toContainText('oxa login --api-url http');
+	await expect(sheet.getByRole('button', { name: 'Copy the sign-in command' })).toBeVisible();
+	// Three rows of text at most: the button beside it leaves the line its room.
+	expect((await line.boundingBox())!.height).toBeLessThan(80);
+});
