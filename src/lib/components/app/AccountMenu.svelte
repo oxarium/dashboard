@@ -52,7 +52,8 @@
 		<DropdownMenu.Item onSelect={() => goto(to.sessions())}>{m.nav_sessions()}</DropdownMenu.Item>
 		{#if shell.operator}
 			<DropdownMenu.Separator />
-			<DropdownMenu.Item onSelect={() => goto(to.adminWorkspaces())}>
+			<!-- The hosted edition's operators have the admin console; a self-hosted one, the server. -->
+			<DropdownMenu.Item onSelect={() => goto(shell.cloud ? to.adminWorkspaces() : to.servers())}>
 				{shell.cloud ? m.nav_admin_console() : m.nav_server()}
 			</DropdownMenu.Item>
 		{/if}
