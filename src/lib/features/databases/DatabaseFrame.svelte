@@ -77,6 +77,8 @@
 	const title = $derived((TITLE[page.params.tab ?? ''] ?? m.nav_database)());
 	// Tables and SQL take the whole screen; what the database has to say sits in a strip above.
 	const fill = $derived(page.params.tab === 'tables' || page.params.tab === 'sql');
+	// Above a page of cards, a calm line (progress, asleep) sits on a sheet of its own, not the paper.
+	const SHEET = 'rounded-lg border border-line bg-sheet px-5 py-3 shadow-(--elev-sm)';
 </script>
 
 {#if pending}
@@ -105,7 +107,7 @@
 	{#if isTransitional(db.status) || db.status === 'failed' || message || db.status === 'sleeping'}
 		<div class={fill ? 'border-b px-(--edge) py-3' : 'mb-4'}>
 			{#if isTransitional(db.status)}
-				<div class="grid gap-2" role="status" data-testid="db-progress">
+				<div class={['grid gap-2', !fill && SHEET]} role="status" data-testid="db-progress">
 					<p class="text-sm">{progressText(db.status, shell.cloud)}</p>
 					<div
 						class="h-1 overflow-hidden rounded-full bg-gray-4"
@@ -126,7 +128,7 @@
 					{message}
 				</p>
 			{:else if db.status === 'sleeping'}
-				<p class="flex items-center gap-2 text-sm text-gray-11" role="status">
+				<p class={['flex items-center gap-2 text-sm text-gray-11', !fill && SHEET]} role="status">
 					<MoonIcon class="size-4 shrink-0" aria-hidden="true" />
 					{m.db_sleeping_note()}
 				</p>
