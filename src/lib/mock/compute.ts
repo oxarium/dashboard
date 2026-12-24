@@ -27,6 +27,7 @@ import {
 	environmentById,
 	fail,
 	json,
+	noRoom,
 	now,
 	paginate,
 	Problem,
@@ -41,6 +42,7 @@ import {
 } from './context';
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
 import { chooseSize, isCloud, withSize } from './cloud';
+import { fitsOn } from './fleet';
 import { planNameOf } from './platform';
 
 const SEC = 1_000;
@@ -1303,9 +1305,36 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					'invalid_format'
 				]
 			]);
-			// What the tier does not allow is its own problem, with the most it does allow.
-			const cap = free ? FREE_TIER : PAID_TIER;
 			const asked = (resources ?? {}) as { cpu_millis?: unknown; memory_bytes?: unknown };
+			// A self-hosted server has no plan limits (self-host.md "No plans, no plan limits"): up to
+			// 10 instances and 8 GiB, never sleeping if asked, as far as a server has room.
+			const selfHosted = !isCloud(ctx.db) && !ctx.db.hosted;
+			if (selfHosted) {
+				const memory =
+					asked.memory_bytes === undefined
+						? runtime.resources.memory_bytes
+						: Number(asked.memory_bytes);
+				validate([
+					[
+						'resources.memory_bytes',
+						Number.isInteger(memory) && memory >= 32 * 1024 ** 2 && memory <= 8 * 1024 ** 3,
+						'out_of_range'
+					]
+				]);
+				const count = typeof replicas === 'number' ? replicas : runtime.replicas;
+				const more = memory * count - runtime.resources.memory_bytes * runtime.replicas;
+				const room = ctx.db.nodes.some(
+					(n) => n.pool === 'compute' && n.status === 'ready' && fitsOn(ctx.db, n, 0, more)
+				);
+				if (more > 0 && !room)
+					noRoom(count > runtime.replicas ? 'replicas' : 'resources.memory_bytes', more, 'service');
+			}
+			// What the tier does not allow is its own problem, with the most it does allow.
+			const cap = selfHosted
+				? { replicas: 10, cpu_millis: Infinity, memory_bytes: Infinity }
+				: free
+					? FREE_TIER
+					: PAID_TIER;
 			const over: { field: string; code: string; limit: number | null }[] = [];
 			if (Number(replicas) > cap.replicas)
 				over.push({ field: 'replicas', code: 'tier_limit', limit: cap.replicas });
@@ -1313,7 +1342,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				over.push({ field: 'resources.cpu_millis', code: 'tier_limit', limit: cap.cpu_millis });
 			if (Number(asked.memory_bytes) > cap.memory_bytes)
 				over.push({ field: 'resources.memory_bytes', code: 'tier_limit', limit: cap.memory_bytes });
-			if (free && sleep === null)
+			if (free && !selfHosted && sleep === null)
 				over.push({ field: 'sleep_after_s', code: 'tier_limit', limit: null });
 			if (over.length > 0) fail(422, 'tier_limit_exceeded', over);
 			if (typeof replicas === 'number') {
