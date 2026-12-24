@@ -16,6 +16,7 @@ import {
 	ApiError,
 	errorCodes,
 	describeError,
+	doesNotFitMessage,
 	errorMessage,
 	fieldMessage,
 	hasCode,
@@ -120,6 +121,42 @@ describe('toApiError', () => {
 		expect(error.fields.password).toBe(fieldMessage('password', 'too_short'));
 		expect(error.fields.name).toBe(fieldMessage('name', 'invalid_format'));
 		expect(Object.values(error.fields).join(' ')).not.toContain('server text');
+	});
+
+	it('writes its own does_not_fit sentence from the numbers, in GiB from 1 GiB on', () => {
+		const detail = 'This server has no room for 81664 MiB more for this service.';
+		const error = toApiError({
+			status: 422,
+			code: 'validation_failed',
+			title: 'Invalid',
+			detail,
+			errors: [
+				{
+					field: 'replicas',
+					code: 'does_not_fit',
+					resource: 'memory',
+					needed: 81664 * 1024 ** 2,
+					free: Math.round(0.6 * 1024 ** 3)
+				} as never
+			]
+		});
+		expect(error.fields.replicas).toBe(
+			'Server ini tidak punya ruang: perlu 79,8 GiB lagi, yang kosong 0,6 GiB.'
+		);
+		expect(
+			doesNotFitMessage({ resource: 'memory', needed: 512 * 1024 ** 2, free: 128 * 1024 ** 2 })
+		).toBe('Server ini tidak punya ruang: perlu 512 MiB lagi, yang kosong 128 MiB.');
+		expect(doesNotFitMessage({ resource: 'cpu', needed: 1500, free: -20 })).toBe(
+			'Server ini tidak punya CPU lagi: perlu 1,5 inti lagi, yang kosong 0.'
+		);
+		expect(
+			withLocale('en', () =>
+				doesNotFitMessage({ resource: 'memory', needed: 81664 * 1024 ** 2, free: 0 })
+			)
+		).toBe('This server has no room: it needs 79.8 GiB more, 0 GiB is free.');
+		// No numbers (an older server) or a resource it does not know: the server's detail.
+		expect(doesNotFitMessage({ needed: 1 })).toBeNull();
+		expect(doesNotFitMessage({ resource: 'disk', needed: 1, free: 1 })).toBeNull();
 	});
 
 	it('shows the detail of does_not_fit on its field: the server knows the room it has', () => {

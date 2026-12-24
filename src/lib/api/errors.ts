@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Problem, ProblemCode } from './types';
 
 /** Client-side failure codes that never come from the server. */
@@ -10,7 +11,7 @@ export type ErrorCode = ProblemCode | ClientErrorCode;
  * Every failure of an API call ends up as an ApiError: a problem document from the server
  * (RFC 9457 with a stable `code`), a network failure, or an unexpected response.
  * `message` is always our own copy, never the server's `detail` text; only a `does_not_fit`
- * field shows the detail, because only the server knows how much room it has left.
+ * field from a server that sends no numbers for it shows the detail ([`doesNotFitMessage`]).
  */
 export class ApiError extends Error {
 	readonly status: number;
@@ -192,6 +193,39 @@ export function errorMessage(code: ErrorCode): string {
 }
 
 /** Copy for a field-level error code from `Problem.errors[]`. Unknown codes get a generic message. */
+const GIB = 1024 ** 3;
+
+/**
+ * `does_not_fit` with its numbers (`resource`, `needed`, `free`): the console's own sentence, in
+ * the reader's language. Both sizes take the unit of the larger, GiB from 1 GiB on with one
+ * decimal ("perlu 79,8 GiB lagi, yang kosong 0,6 GiB"); CPU in cores. `null` without numbers
+ * (an older server): then its `detail` is shown.
+ */
+export function doesNotFitMessage(item: unknown): string | null {
+	const { resource, needed, free } = (item ?? {}) as {
+		resource?: unknown;
+		needed?: unknown;
+		free?: unknown;
+	};
+	if (typeof needed !== 'number' || typeof free !== 'number') return null;
+	const locale = getLocale() === 'en' ? 'en-GB' : 'id-ID';
+	const num = (value: number, digits: number) =>
+		new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+	if (resource === 'cpu') {
+		return m.field_does_not_fit_cpu({
+			needed: num(needed / 1000, 2),
+			free: num(Math.max(0, free) / 1000, 2)
+		});
+	}
+	if (resource !== 'memory') return null;
+	const gib = Math.max(needed, free) >= GIB;
+	const size = (value: number) =>
+		gib
+			? `${num(Math.max(0, value) / GIB, 1)} GiB`
+			: `${num(Math.max(0, value) / 1024 ** 2, 0)} MiB`;
+	return m.field_does_not_fit_memory({ needed: size(needed), free: size(free) });
+}
+
 export function fieldMessage(field: string, code: string): string {
 	return (FIELD_COPY[code] ?? FIELD_COPY.invalid_format ?? m.error_unknown)(field);
 }
@@ -218,9 +252,10 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 		const limits: Record<string, number | null> = {};
 		for (const item of error.errors ?? []) {
 			fields[item.field] ??=
-				item.code === 'does_not_fit' && typeof error.detail === 'string' && error.detail !== ''
+				(item.code === 'does_not_fit' && doesNotFitMessage(item)) ||
+				(item.code === 'does_not_fit' && typeof error.detail === 'string' && error.detail !== ''
 					? error.detail.slice(0, 300)
-					: fieldMessage(item.field, item.code);
+					: fieldMessage(item.field, item.code));
 			// `excluded_paths[2]`, `events[0]`: the form shows the list as one field.
 			const list = item.field.replace(/\[\d+\]$/, '');
 			if (list !== item.field) fields[list] ??= fields[item.field];

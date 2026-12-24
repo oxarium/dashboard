@@ -1658,6 +1658,8 @@
 	"field_not_found": "This doesn't exist anymore.",
 	"field_out_of_range": "Out of the allowed range.",
 	"field_does_not_fit": "The server has no room for this size.",
+	"field_does_not_fit_memory": "This server has no room: it needs {needed} more, {free} is free.",
+	"field_does_not_fit_cpu": "This server has no CPU to spare: it needs {needed} cores more, with {free} free.",
 	"field_password": "Password",
 	"field_password_too_short": "At least 10 characters.",
 	"field_pool": "Pool",

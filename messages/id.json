@@ -1658,6 +1658,8 @@
 	"field_not_found": "Ini sudah tidak ada.",
 	"field_out_of_range": "Di luar rentang yang diizinkan.",
 	"field_does_not_fit": "Server tidak punya ruang untuk ukuran ini.",
+	"field_does_not_fit_memory": "Server ini tidak punya ruang: perlu {needed} lagi, yang kosong {free}.",
+	"field_does_not_fit_cpu": "Server ini tidak punya CPU lagi: perlu {needed} inti lagi, yang kosong {free}.",
 	"field_password": "Kata sandi",
 	"field_password_too_short": "Minimal 10 karakter.",
 	"field_pool": "Pool",
