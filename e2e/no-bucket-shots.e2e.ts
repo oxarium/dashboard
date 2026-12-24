@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import { open } from './screens';
+
+// Screenshots of a server installed with only Enter, which has no bucket (`?mock=installed`):
+// the database's backups, overview and settings, Today, the logs, the deploy dialog, the operators'
+// database page and the installation page, for design review. Run on demand:
+// SHOTS=<dir> npx playwright test no-bucket-shots
+const DIR = process.env.SHOTS;
+test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
+test.use({ timezoneId: 'Asia/Jakarta' });
+
+async function settle(page: Page, path: string) {
+	await page.goto(path);
+	await expect(page.locator('main h1').first(), path).toBeVisible({ timeout: 15_000 });
+	await page.waitForLoadState('networkidle');
+	await expect(page.locator('main [aria-busy="true"]:visible'), path).toHaveCount(0);
+	await page.waitForTimeout(400);
+}
+
+for (const theme of ['light', 'dark'] as const)
+	for (const width of [1440, 390] as const) {
+		test(`a server without a bucket, ${theme} ${width}`, async ({ page }) => {
+			test.setTimeout(180_000);
+			// The page scrolls inside its panel: grow the window to the page's height for the shot.
+			const shot = async (name: string, whole = true) => {
+				if (whole) {
+					const height = await page.evaluate(() => {
+						const main = document.querySelector('main');
+						return main ? main.scrollHeight + main.getBoundingClientRect().top + 16 : innerHeight;
+					});
+					await page.setViewportSize({ width, height: Math.max(900, Math.ceil(height)) });
+					await page.waitForTimeout(300);
+				}
+				await page.screenshot({ path: `${DIR}/no-bucket-${name}-${theme}-${width}.png` });
+				if (whole) await page.setViewportSize({ width, height: 900 });
+			};
+			await page.setViewportSize({ width, height: 900 });
+			const { project } = await open(page, theme, 'en', 'installed');
+			const database = `${project}/env/production/database`;
+
+			await settle(page, `${database}/backups`);
+			await expect(
+				page.getByText('Backups are off. This server has no storage for them yet.')
+			).toBeVisible();
+			await expect(page.getByRole('button', { name: 'Back up now' })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0);
+			await shot('1-backups');
+
+			await settle(page, database);
+			await shot('2-database-overview');
+			await settle(page, `${database}/settings`);
+			await expect(page.getByRole('button', { name: 'Pause database' })).toHaveCount(0);
+			await shot('3-database-settings');
+
+			await settle(page, project);
+			await shot('4-today');
+
+			await settle(page, `${project}/env/production/compute/logs`);
+			await expect(
+				page.getByText('Logs are off. This server has no storage for them yet.')
+			).toBeVisible();
+			await shot('5-logs');
+
+			await settle(page, `${project}/env/production/compute`);
+			await page.getByRole('button', { name: 'Deploy', exact: true }).first().click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			await page.waitForTimeout(300);
+			await shot('6-deploy-dialog', false);
+			await page.keyboard.press('Escape');
+
+			await settle(page, '/servers/installation');
+			await expect(
+				page.getByText('Backups are off. This server has no storage for them yet.')
+			).toBeVisible();
+			await shot('7-installation');
+			await page.getByRole('button', { name: 'Set up storage' }).click();
+			await expect(page.getByRole('dialog')).toBeVisible();
+			await page.waitForTimeout(300);
+			await shot('8-storage-form', false);
+			await page.keyboard.press('Escape');
+
+			await settle(page, '/servers/databases');
+			const row = page.locator('main a[href^="/servers/databases/"]').first();
+			await settle(page, (await row.getAttribute('href'))!);
+			await shot('9-operators-database');
+		});
+	}
