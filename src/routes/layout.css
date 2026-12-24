@@ -552,7 +552,7 @@
 	.hang {
 		position: absolute;
 		top: 50%;
-		left: -1.125rem;
+		left: var(--hang, -1.125rem);
 		translate: 0 -50%;
 	}
 
@@ -751,6 +751,8 @@
 		}
 	}
 	[data-card] .row {
+		/* The state dot hangs in the row's own padding, never outside the card. */
+		--hang: 0.375rem;
 		padding-inline: 1.25rem;
 		&::before {
 			left: 0;

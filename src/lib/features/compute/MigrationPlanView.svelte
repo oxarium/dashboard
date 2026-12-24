@@ -74,7 +74,7 @@
 						</code>
 					{/each}
 					{#each file.warnings ?? [] as warning, i (i)}
-						<div class="relative grid gap-1">
+						<div class="relative grid gap-1 [--hang:-0.875rem]">
 							<span class="hang top-2.5! dot text-amber" aria-hidden="true"></span>
 							<p>
 								{m.migration_hazard_line({ line: warning.line })}
