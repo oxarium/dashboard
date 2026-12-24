@@ -53,7 +53,7 @@
 		aria-labelledby="planned-{db.id}"
 		data-testid="planned-maintenance"
 	>
-		<div class="grid min-w-0 flex-1 gap-1 text-sm">
+		<div class="grid min-w-0 flex-1 basis-64 gap-1 text-sm">
 			<h2 id="planned-{db.id}" class="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
 				{plannedTitle(work, hosted)}
 				{#if work.urgent}
