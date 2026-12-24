@@ -246,8 +246,10 @@
 								<code class="truncate font-mono text-[13px]">{db.ref}</code>
 								<CopyButton value={db.ref} variant="ghost" size="icon-sm" />
 							</dd>
-							<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
-							<dd>{tierLabel(db.tier)}</dd>
+							{#if shell.cloud}
+								<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
+								<dd>{tierLabel(db.tier)}</dd>
+							{/if}
 						</dl>
 					</div>
 				</Card>
