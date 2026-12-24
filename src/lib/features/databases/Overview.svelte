@@ -25,7 +25,7 @@
 	import GatedButton from './GatedButton.svelte';
 	import LoginDialog from './LoginDialog.svelte';
 	import PlannedMaintenance from './PlannedMaintenance.svelte';
-	import { isQueryable } from './status';
+	import { backupsOff, isQueryable } from './status';
 
 	const database = useDatabase();
 	const db = $derived(database.db);
@@ -108,7 +108,9 @@
 					</dd>
 					<dt class={term}>{m.db_last_backup()}</dt>
 					<dd class="text-right">
-						{#if db.backup.last_backup_at}<RelativeTime
+						{#if backupsOff(db.backup)}<span class="text-gray-11">
+								{m.db_backup_mode_off()}
+							</span>{:else if db.backup.last_backup_at}<RelativeTime
 								iso={db.backup.last_backup_at}
 							/>{:else}{m.db_backups_empty()}{/if}
 					</dd>

@@ -30,6 +30,9 @@ export type StorageInput = {
 /** The bucket is the `storage` group of `/v1/instance/settings/{group}`. */
 const STORAGE = { params: { path: { group: 'storage' as const } } };
 
+/** What sets the server's bucket from a shell (operators), as the console's own form does. */
+export const STORAGE_COMMAND = 'oxa settings storage';
+
 export const storageQuery = () =>
 	queryOptions({
 		queryKey: instanceKeys.setting('storage'),

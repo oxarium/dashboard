@@ -17,6 +17,7 @@
 	import { adminDatabaseQuery, adminUpdateDatabase } from '#lib/features/databases/api.js';
 	import {
 		backupModeLabel,
+		backupsOff,
 		databaseStatusView,
 		isLocked,
 		progressText,
@@ -218,9 +219,12 @@
 				<dt class="text-gray-11">{m.db_tab_backups()}</dt>
 				<dd>
 					<span class="mr-2">{backupModeLabel(db.backup.mode)}</span>
-					<span class={db.backup.healthy ? '' : 'text-danger-text'}>
-						{db.backup.healthy ? m.db_backups_healthy() : m.db_backups_unhealthy()}
-					</span>
+					<!-- Off is how the server was set up, not a fault: no word of health for it. -->
+					{#if !backupsOff(db.backup)}
+						<span class={db.backup.healthy ? '' : 'text-danger-text'}>
+							{db.backup.healthy ? m.db_backups_healthy() : m.db_backups_unhealthy()}
+						</span>
+					{/if}
 				</dd>
 			</dl>
 		</section>

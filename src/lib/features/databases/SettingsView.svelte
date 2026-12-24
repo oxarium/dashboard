@@ -17,7 +17,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { documentVisible } from '#lib/features/fleet/live.js';
-	import { isArchived, tierLabel } from './status';
+	import { backupsOff, isArchived, tierLabel } from './status';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -227,10 +227,11 @@
 	// A project database can be paused and resumed (developers; the workspace's own cannot).
 	const shell = useShell();
 	const archived = $derived(isArchived(db));
+	// A pause keeps the data as a backup: a server without storage has none to keep it in (501).
 	const mayPause = $derived(
 		shell.can('developer') &&
 			db.kind === 'project' &&
-			(archived || db.status === 'ready' || db.status === 'sleeping')
+			(archived || (!backupsOff(db.backup) && (db.status === 'ready' || db.status === 'sleeping')))
 	);
 	let pauseOpen = $state(false);
 	let resuming = $state(false);
@@ -558,7 +559,9 @@
 				<div class="grid gap-3">
 					<div class="flex flex-wrap items-center gap-3">
 						<p class="min-w-0 flex-1 text-sm text-gray-11">
-							{m.db_delete_body({ days: db.backup.retention_days })}
+							{backupsOff(db.backup)
+								? m.db_delete_body_no_backups()
+								: m.db_delete_body({ days: db.backup.retention_days })}
 						</p>
 						<GatedButton
 							gate={deleteGate}

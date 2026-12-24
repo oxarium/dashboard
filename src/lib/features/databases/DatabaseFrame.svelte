@@ -11,7 +11,13 @@
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { DatabaseContext, provideDatabase, type DatabaseScope } from './context.svelte';
-	import { databaseStatusView, isTransitional, progressText, statusMessageText } from './status';
+	import {
+		backupsOff,
+		databaseStatusView,
+		isTransitional,
+		progressText,
+		statusMessageText
+	} from './status';
 
 	/**
 	 * The bar and the state shared by every database page (environment and Workspace DB).
@@ -55,7 +61,12 @@
 		}
 		lastStatus = status;
 	});
-	const message = $derived(db ? statusMessageText(db.status_message, shell.cloud) : null);
+	// Without storage there is no archive that could be failing: off is not a fault.
+	const message = $derived(
+		db && !(backupsOff(db.backup) && db.status_message === 'archive_failing')
+			? statusMessageText(db.status_message, shell.cloud)
+			: null
+	);
 
 	const TITLE: Record<string, () => string> = {
 		tables: m.db_tab_tables,

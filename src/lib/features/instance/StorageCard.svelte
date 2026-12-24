@@ -15,13 +15,21 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { instanceKeys } from './backups';
+	import StorageOff from './StorageOff.svelte';
 	import { putStorage, storageQuery, text, type StorageInput } from './settings';
 
 	/**
 	 * The bucket the installation's backups go to (the `storage` settings group). Set in the
 	 * server's environment it is read-only here.
 	 */
-	let { open = $bindable(false) }: { open?: boolean } = $props();
+	let {
+		open = $bindable(false),
+		alone = false
+	}: {
+		open?: boolean;
+		/** No backup card beside it to lead here: without a bucket it says so itself. */
+		alone?: boolean;
+	} = $props();
 
 	const storage = createQuery(() => storageQuery());
 	const setting = $derived(storage.data);
@@ -106,8 +114,11 @@
 	}
 </script>
 
-<!-- Without a bucket the backup's own line leads here ("Set up storage"): no card says it again. -->
-{#if !storage.isSuccess || set}
+<!-- Without a bucket the backup's own line leads here ("Set up storage"): no card says it again,
+     unless there is no backup card. -->
+{#if alone && storage.isSuccess && !set}
+	<StorageOff what="backups" onsetup={() => (open = true)} />
+{:else if !storage.isSuccess || set}
 	<Card title={m.storage_title()} flush class="min-w-0">
 		{#snippet actions()}
 			{#if setting && !fixed}

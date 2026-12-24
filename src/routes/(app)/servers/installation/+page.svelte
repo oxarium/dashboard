@@ -30,9 +30,7 @@
 <PageHeader title={m.nav_installation()} />
 
 {#if !backed}
-	<div class="grid max-w-2xl gap-6">
-		<StorageCard bind:open={storageOpen} />
-	</div>
+	<StorageCard bind:open={storageOpen} alone />
 {:else}
 	<!-- The state first, then the key and the bucket, then the attempts (on a wide screen the key
 	     and the bucket stand beside them). -->

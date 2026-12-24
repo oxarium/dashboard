@@ -4,6 +4,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import Meter from '#lib/components/data/Meter.svelte';
 	import { databaseQuery } from '#lib/features/databases/api.js';
+	import { backupsOff } from '#lib/features/databases/status.js';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -56,7 +57,9 @@
 					</dd>
 					<dt class="text-gray-11">{m.db_last_backup()}</dt>
 					<dd class="text-right @xl:text-left">
-						{#if data.backup.last_backup_at}
+						{#if backupsOff(data.backup)}
+							<span class="text-gray-11">{m.db_backup_mode_off()}</span>
+						{:else if data.backup.last_backup_at}
 							<RelativeTime iso={data.backup.last_backup_at} />
 						{:else}
 							<span class="text-gray-11">{m.db_backups_empty()}</span>
