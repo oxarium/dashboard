@@ -3,6 +3,8 @@
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { fullAnalytics } from '#lib/features/shell/nav.js';
 	import { compactNumber, formatNumber, timeOfDay } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -14,6 +16,8 @@
 	/** Who is here now: the last 5 and 30 minutes, asked again every 15 seconds. */
 	let { environmentId }: { environmentId: string } = $props();
 
+	// A server's own analytics (no oxa-analytics) do not know countries.
+	const full = $derived(fullAnalytics(useShell()));
 	const live = createQuery(() => realtimeQuery(environmentId));
 
 	// Per-minute buckets are UTC minutes; shown in the browser's time.
@@ -94,12 +98,14 @@
 				dimension="referrer_source"
 				metric="visitors"
 			/>
-			<TopList
-				title={m.av2_countries()}
-				rows={data.countries}
-				dimension="country"
-				metric="visitors"
-			/>
+			{#if full}
+				<TopList
+					title={m.av2_countries()}
+					rows={data.countries}
+					dimension="country"
+					metric="visitors"
+				/>
+			{/if}
 			<TopList
 				title={m.analytics_events()}
 				rows={data.events}

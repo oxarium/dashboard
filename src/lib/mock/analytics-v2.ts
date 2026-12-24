@@ -2,7 +2,9 @@
 // made-up events per environment, kept in memory, and a small query engine over them, so that
 // filters, breakdowns, funnels, retention and paths answer consistently with one another. Plus
 // the operators' shard map. Off with sessionStorage['oxarium-mock-analytics-v2'] = '0' (v1 only);
-// 'down' makes every v2 question answer 503, as while oxa-analytics is unreachable.
+// 'down' makes every v2 question answer 503, as while oxa-analytics is unreachable; 'embedded' is a
+// self-hosted server without oxa-analytics: the overview without filters and realtime answer,
+// without countries and devices, and every other question is 501.
 import {
 	DAY,
 	Problem,
@@ -21,6 +23,7 @@ import { uuid } from './db';
 const KEY = 'oxarium-mock-analytics-v2';
 const flag = () => (typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(KEY));
 export const analyticsV2On = () => flag() !== '0';
+export const analyticsV2Embedded = () => flag() === 'embedded';
 
 // ------------------------------------------------------------------ made-up events
 
@@ -1008,8 +1011,8 @@ function sql(store: Store, text: string) {
 
 // ------------------------------------------------------------------ routes
 
-function open(ctx: Ctx) {
-	if (!analyticsV2On()) fail(501, 'not_supported');
+function open(ctx: Ctx, embedded = false) {
+	if (!analyticsV2On() || (analyticsV2Embedded() && !embedded)) fail(501, 'not_supported');
 	const { env, project } = environmentById(ctx, ctx.params.env);
 	requireRole(ctx, project.workspace_id, 'viewer');
 	if (flag() === 'down')
@@ -1018,9 +1021,12 @@ function open(ctx: Ctx) {
 }
 
 const ask =
-	(answer: (store: Store, body: Record<string, unknown>, now: number) => unknown): Handler =>
+	(
+		answer: (store: Store, body: Record<string, unknown>, now: number) => unknown,
+		embedded = false
+	): Handler =>
 	(ctx) => {
-		const { store } = open(ctx);
+		const { store } = open(ctx, embedded);
 		return json(200, answer(store, ctx.body, Date.now()));
 	};
 
@@ -1186,6 +1192,8 @@ export const analyticsV2Routes: [method: string, pattern: string, handler: Handl
 		'POST',
 		'/v1/environments/:env/analytics/v2/overview',
 		ask((store, body, now) => {
+			const small = analyticsV2Embedded();
+			if (small && (body.filters as Filter[] | undefined)?.length) fail(501, 'not_supported');
 			const base = {
 				range: body.range,
 				filters: body.filters as Filter[] | undefined,
@@ -1227,13 +1235,13 @@ export const analyticsV2Routes: [method: string, pattern: string, handler: Handl
 				entry_pages: top(['sessions', 'bounce_rate'], 'entry_page', pageviews),
 				sources: top(['visitors', 'sessions'], 'referrer_source'),
 				campaigns: top(['visitors'], 'utm_campaign', [{ field: 'utm_campaign', op: 'is_set' }]),
-				countries: top(['visitors'], 'country'),
-				devices: top(['visitors'], 'device'),
-				browsers: top(['visitors'], 'browser'),
-				operating_systems: top(['visitors'], 'os'),
+				countries: small ? [] : top(['visitors'], 'country'),
+				devices: small ? [] : top(['visitors'], 'device'),
+				browsers: small ? [] : top(['visitors'], 'browser'),
+				operating_systems: small ? [] : top(['visitors'], 'os'),
 				events: top(['events', 'visitors'], 'goal', [{ field: 'goal', op: 'is_set' }])
 			};
-		})
+		}, true)
 	],
 	['POST', '/v1/environments/:env/analytics/v2/funnel', ask(funnel)],
 	['POST', '/v1/environments/:env/analytics/v2/retention', ask(retention)],
@@ -1241,7 +1249,10 @@ export const analyticsV2Routes: [method: string, pattern: string, handler: Handl
 	[
 		'GET',
 		'/v1/environments/:env/analytics/v2/realtime',
-		(ctx) => (open(ctx), json(200, realtime()))
+		(ctx) => {
+			open(ctx, true);
+			return json(200, { ...realtime(), ...(analyticsV2Embedded() ? { countries: [] } : {}) });
+		}
 	],
 	[
 		'POST',
@@ -1257,7 +1268,7 @@ export const analyticsV2Routes: [method: string, pattern: string, handler: Handl
 		'/v1/admin/analytics/shards',
 		(ctx) => {
 			requireOperator(ctx);
-			if (!analyticsV2On()) fail(501, 'not_supported');
+			if (!analyticsV2On() || analyticsV2Embedded()) fail(501, 'not_supported');
 			for (const p of placements.values()) advance(p);
 			return json(200, { data: shardList() });
 		}

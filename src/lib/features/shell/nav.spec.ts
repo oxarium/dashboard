@@ -33,7 +33,14 @@ const FEATURES = [
 ];
 
 function shell(
-	at: { project?: boolean; operator?: boolean; workspace?: boolean; cloud?: boolean } = {}
+	at: {
+		project?: boolean;
+		operator?: boolean;
+		workspace?: boolean;
+		cloud?: boolean;
+		/** What the server can do besides `FEATURES`. */
+		also?: string[];
+	} = {}
 ): Shell {
 	return new Shell(() => ({
 		account: { operator: at.operator ?? false } as Account,
@@ -43,7 +50,7 @@ function shell(
 		projectGone: false,
 		environments: at.project ? [production] : [],
 		environment: at.project ? production : undefined,
-		features: new Set(FEATURES),
+		features: new Set([...FEATURES, ...(at.also ?? [])]),
 		cloud: at.cloud ?? false
 	}));
 }
@@ -79,6 +86,45 @@ describe('placeNav', () => {
 			expect(all.every((key) => key && /^[a-z]$/.test(key))).toBe(true);
 			expect(new Set(all).size).toBe(all.length);
 		}
+	});
+});
+
+describe('what the server answers decides what is offered', () => {
+	const analytics = (...also: string[]) =>
+		placeNav(shell({ project: true, also }), '/w/acme/p/p1')?.items.find(
+			(item) => item.id === 'analytics'
+		);
+
+	it('offers every analytics page with oxa-analytics, two without it, one with the counters', () => {
+		expect(analytics('analytics_v2')?.pages?.map((page) => page.id)).toEqual([
+			'analytics-overview',
+			'analytics-realtime',
+			'analytics-explore',
+			'analytics-funnels',
+			'analytics-retention',
+			'analytics-paths',
+			'analytics-sql'
+		]);
+		const own = analytics('analytics_v2', 'analytics_v2_embedded');
+		expect(own?.pages?.map((page) => page.id)).toEqual([
+			'analytics-overview',
+			'analytics-realtime'
+		]);
+		expect(own?.fresh).toBeUndefined();
+		expect(analytics()?.pages).toBeUndefined();
+	});
+
+	it('keeps the shards of oxa-analytics out of an operator area without it', () => {
+		const ids = (...also: string[]) =>
+			serversNav(shell({ operator: true, cloud: true, also })).map((item) => item.id);
+		expect(ids('analytics_v2')).toContain('servers-analytics');
+		expect(ids('analytics_v2', 'analytics_v2_embedded')).not.toContain('servers-analytics');
+	});
+
+	it('lists people only where a server answers for them', () => {
+		const ids = (...also: string[]) => workspaceNav(shell({ also })).map((item) => item.id);
+		expect(ids()).not.toContain('workspace-people');
+		expect(ids('people')).toContain('workspace-people');
 	});
 });
 

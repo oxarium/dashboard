@@ -131,7 +131,7 @@ const WORKSPACE_NAV: Definition[] = [
 		key: 'o',
 		label: m.nav_people,
 		href: to.workspacePeople,
-		feature: 'auth',
+		feature: 'people',
 		role: 'developer'
 	},
 	{
@@ -282,6 +282,14 @@ export function workspaceNav(shell: Shell): NavItem[] {
 			: {})
 	}));
 }
+
+/**
+ * Analytics v2 whole (`oxa-analytics`): the explorer, funnels, retention, paths, SQL and filters.
+ * A self-hosted server's own analytics (`analytics_v2_embedded`) answer the overview and
+ * realtime only, so nothing else is offered there.
+ */
+export const fullAnalytics = (shell: Pick<Shell, 'has'>): boolean =>
+	shell.has('analytics_v2') && !shell.has('analytics_v2_embedded');
 
 const ANALYTICS_TABS = {
 	realtime: m.av2_tab_realtime,
@@ -435,8 +443,9 @@ export function projectNav(shell: Shell): NavItem[] {
 			label: m.nav_analytics(),
 			href: to.projectAnalytics(ws.slug, project.id),
 			key: 'n',
-			...(shell.has('analytics_v2') ? { fresh: true } : {}),
-			// Analytics v2 (oxa-analytics): one page per question; v1 is the one page otherwise.
+			...(fullAnalytics(shell) ? { fresh: true } : {}),
+			// Analytics v2: one page per question with oxa-analytics, the overview and realtime
+			// without it; v1 is the one page otherwise.
 			...(shell.has('analytics') && shell.has('analytics_v2') && env
 				? {
 						pages: [
@@ -445,12 +454,15 @@ export function projectNav(shell: Shell): NavItem[] {
 								label: m.av2_tab_overview(),
 								href: to.projectAnalytics(ws.slug, project.id)
 							},
-							...(['realtime', 'explore', 'funnels', 'retention', 'paths'] as const).map((tab) => ({
+							...(fullAnalytics(shell)
+								? (['realtime', 'explore', 'funnels', 'retention', 'paths'] as const)
+								: (['realtime'] as const)
+							).map((tab) => ({
 								id: `analytics-${tab}`,
 								label: ANALYTICS_TABS[tab](),
 								href: to.projectAnalytics(ws.slug, project.id, tab)
 							})),
-							...(shell.can('developer')
+							...(fullAnalytics(shell) && shell.can('developer')
 								? [
 										{
 											id: 'analytics-sql',
@@ -615,7 +627,7 @@ function serverPlaces(shell: Pick<Shell, 'has'>): NavItem[] {
 					}
 				]
 			: []),
-		...(shell.has('analytics_v2')
+		...(fullAnalytics(shell)
 			? [
 					{
 						id: 'servers-analytics',

@@ -43,10 +43,16 @@ export type AuditPage = S['AuditPage'];
 export type PlannedFeature = 'auth' | 'billing' | 'ledger' | 'analytics';
 /** In the contract since OB-02 (a server from before it does not send it); newer than the generated types. */
 export type AlertsFeature = 'alerts';
-/** insights.md "Web analytics v2": in the contract's draft, newer than the generated types. */
-export type AnalyticsV2Feature = 'analytics_v2';
+/**
+ * insights.md "Web analytics v2": in the contract's draft, newer than the generated types.
+ * `analytics_v2_embedded` comes with it on a server without oxa-analytics (the self-hosted
+ * default): the overview without filters and realtime answer there, nothing else.
+ */
+export type AnalyticsV2Feature = 'analytics_v2' | 'analytics_v2_embedded';
+/** The workspace's people, one row per person across its projects: no server lists it yet. */
+export type PeopleFeature = 'people';
 export type Feature =
-	Meta['features'][number] | PlannedFeature | AlertsFeature | AnalyticsV2Feature;
+	Meta['features'][number] | PlannedFeature | AlertsFeature | AnalyticsV2Feature | PeopleFeature;
 
 // Fleet (iteration 2, operators only). `Node` would clash with the DOM type, hence FleetNode.
 export type Pool = S['Pool'];

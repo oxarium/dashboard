@@ -91,7 +91,7 @@ import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
-import { analyticsV2On, analyticsV2Routes } from './analytics-v2';
+import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
 
 // ------------------------------------------------------------------ routes
 
@@ -152,9 +152,17 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 										typeof sessionStorage === 'undefined' ||
 										sessionStorage.getItem('oxarium-mock-analytics') !== '0'
 								),
+								// The workspace's people: a call no server answers yet; off with
+								// sessionStorage['oxarium-mock-people'] = '0'.
+								...(typeof sessionStorage !== 'undefined' &&
+								sessionStorage.getItem('oxarium-mock-people') === '0'
+									? []
+									: (['people'] as const)),
 								// oxa-analytics (insights.md "Web analytics v2"); off with
-								// sessionStorage['oxarium-mock-analytics-v2'] = '0'.
-								...(analyticsV2On() ? (['analytics_v2'] as const) : [])
+								// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
+								// default (overview and realtime only) with 'embedded'.
+								...(analyticsV2On() ? (['analytics_v2'] as const) : []),
+								...(analyticsV2Embedded() ? (['analytics_v2_embedded'] as const) : [])
 							] as const))
 				]
 			})

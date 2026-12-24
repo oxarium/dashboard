@@ -14,6 +14,7 @@
 	import ProjectCard from '#lib/features/projects/ProjectCard.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { fullAnalytics } from '#lib/features/shell/nav.js';
 	import { now as clockNow } from '#lib/components/common/now.svelte.js';
 	import { summaryQuery } from '#lib/features/workspace/api.js';
 	import ActivityCard from '#lib/features/workspace/ActivityCard.svelte';
@@ -252,7 +253,7 @@
 	});
 	// News for a workspace whose projects now have analytics v2: the newest project's sections.
 	const analyticsProject = $derived(
-		shell.has('analytics') && shell.has('analytics_v2') && list[0]
+		shell.has('analytics') && fullAnalytics(shell) && list[0]
 			? [...list].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
 			: undefined
 	);
