@@ -5,7 +5,7 @@
 // `/v1/meta` sends exactly the features that server sends; a call that server does not have
 // answers 404, and the balances (off unless the operator turns them on) answer 501.
 import { addNode } from './fleet';
-import { emptyDb, uuid, type MockDb } from './db';
+import { DEMO_TOTP_SECRET, emptyDb, uuid, type MockDb } from './db';
 import { RELEASED_ROUTES } from './released-routes';
 
 /**
@@ -56,10 +56,12 @@ export function installedDb(): MockDb {
 		name: 'Owner',
 		password: 'password1234',
 		created_at: at,
-		mfa_enabled: false,
-		totp_secret: null,
+		// An operator sets up the second step before anything else (WS-04): the server's state
+		// once its owner has done that, so every screen after it opens.
+		mfa_enabled: true,
+		totp_secret: DEMO_TOTP_SECRET,
 		totp_pending: null,
-		recovery_codes: []
+		recovery_codes: ['inst-rec1-0001', 'inst-rec2-0002']
 	};
 	const ws = { id: uuid(), name: 'Site', slug: 'site', created_at: at };
 	const project = {

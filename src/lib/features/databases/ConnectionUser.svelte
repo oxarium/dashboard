@@ -105,7 +105,9 @@
 		{#if shown && secret}
 			<span class="min-w-0 truncate font-mono" data-testid="db-password">{secret}</span>
 		{:else}
-			<span class="font-mono text-gray-11" aria-label={m.db_password_hidden()}>••••••••••••</span>
+			<span class="min-w-0 truncate font-mono text-gray-11" aria-label={m.db_password_hidden()}>
+				••••••••••••
+			</span>
 		{/if}
 		<GatedButton
 			{gate}

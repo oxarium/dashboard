@@ -141,7 +141,8 @@
 								</div>
 							</Table.Cell>
 							<Table.Cell class="hidden md:table-cell">
-								<div class="grid leading-tight">
+								<!-- As wide as its longer line, so a tight table narrows the customer instead. -->
+								<div class="grid w-max leading-tight">
 									<!-- An archived product leaves no name and no price behind. -->
 									<span>{subscription.product_name || m.billing_product_gone()}</span>
 									{#if subscription.product_name}
@@ -155,7 +156,7 @@
 								<StatusBadge view={subscriptionStatusView(subscription.status)} />
 							</Table.Cell>
 							<Table.Cell class="text-right">
-								<div class="grid leading-tight">
+								<div class="ml-auto grid w-max leading-tight">
 									<span class="tabular-nums">{shortDate(subscription.current_period_end)}</span>
 									{#if subscription.status === 'ending' && subscription.reminder_sent_at}
 										<span class="text-[13px] text-gray-11">
@@ -167,7 +168,7 @@
 								</div>
 							</Table.Cell>
 							<Table.Cell class="hidden text-right text-gray-11 lg:table-cell">
-								<div class="grid leading-tight">
+								<div class="ml-auto grid w-max leading-tight">
 									<span class="tabular-nums">{shortDate(subscription.started_at)}</span>
 									{#if subscription.renewals > 0}
 										<span class="text-[13px]">

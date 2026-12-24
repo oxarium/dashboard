@@ -166,7 +166,8 @@
 	>
 		<Card title={m.activity_title()} note={span} flush>
 			{#snippet actions()}
-				<div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<!-- May shrink below its picks (they scroll), or a narrow screen is wider than it. -->
+				<div class="flex max-w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
 					{#if !full}<CompareToggle />{/if}
 					<RangePicks segmented />
 				</div>
