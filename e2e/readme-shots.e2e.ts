@@ -15,7 +15,7 @@ test.use({
 	deviceScaleFactor: 2
 });
 
-const MAX_BYTES = 300 * 1024;
+const MAX_BYTES = 300_000;
 
 /** A PNG as WebP, at the best quality that stays under `max` bytes (encoded by the browser). */
 async function webp(browser: Browser, png: Buffer, max = MAX_BYTES): Promise<Buffer> {
@@ -58,7 +58,7 @@ async function settle(page: Page) {
 
 function save(name: string, bytes: Buffer) {
 	writeFileSync(`${DIR}/${name}`, bytes);
-	console.log(`${name}: ${(bytes.length / 1024).toFixed(0)} KB`);
+	console.info(`${name}: ${(bytes.length / 1000).toFixed(0)} KB`);
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -70,6 +70,9 @@ for (const theme of ['light', 'dark'] as const) {
 				localStorage.setItem('theme', theme);
 				localStorage.setItem('locale', 'en');
 				sessionStorage.setItem('oxarium-mock-latency', '0');
+				// A quiet day of a busy small shop: nothing firing, thousands of visitors a week.
+				sessionStorage.setItem('oxarium-mock-alerts', 'calm');
+				sessionStorage.setItem('oxarium-mock-analytics-v2', 'busy');
 			},
 			[theme]
 		);
@@ -91,16 +94,6 @@ for (const theme of ['light', 'dark'] as const) {
 				async () => {
 					await page.getByRole('button', { name: /^orders(\s|$)/ }).click();
 					await expect(page.getByRole('grid', { name: 'public.orders' })).toBeVisible();
-				}
-			],
-			[
-				'database-sql',
-				`${project}/env/production/database/sql`,
-				async () => {
-					const editor = page.getByLabel('SQL statement');
-					await editor.fill('SELECT * FROM orders LIMIT 12');
-					await page.getByRole('button', { name: 'Run', exact: true }).click();
-					await expect(page.getByRole('grid', { name: 'Results' })).toBeVisible();
 				}
 			],
 			['auth', `${project}/auth`],

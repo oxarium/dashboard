@@ -54,15 +54,16 @@ p { position: absolute; margin: 0; color: var(--graphite); line-height: 1.3; tex
 `;
 
 // 2400 x 1500. Sizes for a picture shown 360 px wide: the headline 168 px (25 px there), the line 66 px (10 px).
+// The console runs out of the lower edge only: nothing of it is cut at the sides.
 const LAYOUT: Record<Composition, string> = {
 	ledger: `
 body { width: 2400px; height: 1500px; }
-.brand { left: 160px; top: 120px; gap: 26px; font-size: 64px; }
+.brand { left: 160px; top: 110px; gap: 26px; font-size: 64px; }
 .brand svg { width: 64px; height: 64px; }
-h1 { left: 152px; top: 276px; font-size: 168px; }
-p { left: 160px; top: 664px; width: 1180px; font-size: 66px; }
-.print { right: -60px; top: 470px; width: 1600px; }
-.sheet { left: 640px; top: 930px; width: 1960px; border-radius: 28px; }
+h1 { left: 152px; top: 240px; font-size: 168px; }
+p { left: 160px; top: 620px; width: 1180px; font-size: 66px; }
+.print { right: -60px; top: 430px; width: 1600px; }
+.sheet { left: 240px; top: 870px; width: 2000px; border-radius: 28px; }
 `,
 	horizon: `
 body { width: 2400px; height: 1500px; }
@@ -70,7 +71,7 @@ body { width: 2400px; height: 1500px; }
 .brand svg { width: 60px; height: 60px; }
 h1 { left: 0; right: 0; top: 250px; text-align: center; font-size: 168px; }
 p { left: 0; right: 0; top: 636px; margin: 0 auto; width: 1500px; text-align: center; font-size: 66px; }
-.print { left: 50%; top: 660px; width: 1600px; transform: translateX(-38%); }
+.print { right: -80px; top: 560px; width: 1800px; }
 .sheet { left: 220px; top: 940px; width: 1960px; border-radius: 28px; }
 `
 };
@@ -78,12 +79,12 @@ p { left: 0; right: 0; top: 636px; margin: 0 auto; width: 1500px; text-align: ce
 // 1280 x 640, the card of a shared link.
 const CARD = `
 body { width: 1280px; height: 640px; }
-.brand { left: 72px; top: 60px; gap: 14px; font-size: 32px; }
-.brand svg { width: 32px; height: 32px; }
-h1 { left: 68px; top: 140px; font-size: 80px; }
-p { left: 72px; top: 336px; width: 560px; font-size: 30px; }
-.print { right: -40px; top: 240px; width: 900px; }
-.sheet { left: 600px; top: 420px; width: 1040px; border-radius: 18px; border-width: 1.5px; }
+.brand { left: 72px; top: 52px; gap: 14px; font-size: 30px; }
+.brand svg { width: 30px; height: 30px; }
+h1 { left: 68px; top: 116px; font-size: 76px; }
+p { left: 72px; top: 296px; width: 560px; font-size: 28px; }
+.print { right: -40px; top: 150px; width: 860px; }
+.sheet { left: 120px; top: 412px; width: 1088px; border-radius: 16px; border-width: 1.5px; }
 `;
 
 export function heroHtml(o: {
