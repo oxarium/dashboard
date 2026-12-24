@@ -31,6 +31,7 @@ import type {
 	SenderDnsCheck,
 	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
+import type { SignInProvider } from '#lib/features/enduser/providers.js';
 import type {
 	Account,
 	AccountDetail,
@@ -656,7 +657,7 @@ export function seedDemoPillars(db: MockDb): void {
  */
 function providerViews(auth: MockWorkspaceAuth, issuer: string | null) {
 	const callback = (key: string) => (issuer ? `${issuer}/signin/${key}/callback` : null);
-	const view = (key: string, p: MockProvider) => ({
+	const view = (key: string, p: MockProvider): SignInProvider => ({
 		key,
 		enabled: p.enabled,
 		client_id: p.client_id,
@@ -672,9 +673,10 @@ function providerViews(auth: MockWorkspaceAuth, issuer: string | null) {
 				}
 			: {}),
 		...(key === 'microsoft' ? { microsoft: { tenant: p.tenant ?? 'common' } } : {}),
-		...(p.custom ?? {}),
+		// A custom record as stored (name, kind, issuer, endpoints, scopes, claims, email_trust).
+		...(p.custom as Partial<SignInProvider> | undefined),
 		protocol: key.startsWith('custom-')
-			? ((p.custom?.kind as string | undefined) ?? 'oidc')
+			? ((p.custom?.kind as SignInProvider['kind']) ?? 'oidc')
 			: OIDC_PRESETS.has(key)
 				? 'oidc'
 				: 'oauth2',
@@ -718,10 +720,7 @@ function signInState(enabled: boolean): Pick<WorkspaceAuth, 'state' | 'state_rea
 	return { state: 'ready', state_reason: null };
 }
 
-function workspaceAuthView(
-	db: MockDb,
-	workspaceId: string
-): WorkspaceAuth & { providers: ReturnType<typeof providerViews> } {
+function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	const auth = workspaceAuthOf(db, workspaceId);
 	const issuer = auth.enabled ? `https://${ws?.slug ?? 'workspace'}.${hosts.auth}` : null;

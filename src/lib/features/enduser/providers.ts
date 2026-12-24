@@ -1,5 +1,6 @@
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { queryClient } from '#lib/api/query-client.js';
+import type { components } from '#lib/api/schema-draft.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import { authKeys, workspaceAuthQuery, type WorkspaceAuth, type WorkspaceAuthUpdate } from './api';
 
@@ -7,67 +8,16 @@ import { authKeys, workspaceAuthQuery, type WorkspaceAuth, type WorkspaceAuthUpd
  * The ways into a workspace's sign-in, as one list: the built-in email code and password, the
  * preset providers (Google first) and the workspace's own. All of it lives in one document,
  * `GET`/`PUT /v1/workspaces/{id}/auth` (contract `WorkspaceAuth.providers` → `SignInProvider`,
- * `WorkspaceAuthUpdate.providers` → `SignInProviderUpdate`); newer than the generated draft types.
+ * `WorkspaceAuthUpdate.providers` → `SignInProviderUpdate`).
  */
-export type SignInProvider = {
-	key: string;
-	enabled: boolean;
-	client_id: string | null;
-	has_client_secret: boolean;
-	redirect_uri: string | null;
-	apple?: { team_id: string | null; key_id: string | null; has_private_key: boolean };
-	microsoft?: { tenant: string | null };
-	name?: string;
-	kind?: 'oidc' | 'oauth2';
-	protocol?: 'oidc' | 'oauth2';
-	issuer?: string | null;
-	authorization_endpoint?: string | null;
-	token_endpoint?: string | null;
-	userinfo_endpoint?: string | null;
-	scopes?: string[];
-	claims?: Record<string, string | null>;
-	email_trust?: 'verified' | 'never';
-	extra_client_ids?: string[];
-	id_token_without_nonce?: boolean;
-	app_scopes?: string[];
-	app_tokens?: boolean;
-};
-export type SignInProviderUpdate = {
-	key: string;
-	enabled?: boolean;
-	client_id?: string;
-	client_secret?: string;
-	apple?: { team_id?: string; key_id?: string; private_key?: string };
-	microsoft?: { tenant?: string };
-	name?: string;
-	kind?: 'oidc' | 'oauth2';
-	issuer?: string;
-	authorization_endpoint?: string;
-	token_endpoint?: string;
-	userinfo_endpoint?: string;
-	scopes?: string[];
-	claims?: {
-		sub?: string;
-		email?: string;
-		email_verified?: string;
-		name?: string;
-		picture?: string;
-	};
-	email_trust?: 'verified' | 'never';
-	extra_client_ids?: string[];
-	id_token_without_nonce?: boolean;
-	app_scopes?: string[];
-	app_tokens?: boolean;
-};
-/** `notify_new_device`: sent by the released server, not yet in the contract; off when left out. */
-export type AuthDocument = WorkspaceAuth & {
-	providers?: SignInProvider[];
-	notify_new_device?: boolean;
-};
-export type AuthDocumentUpdate = WorkspaceAuthUpdate & {
-	providers?: SignInProviderUpdate[];
-	notify_new_device?: boolean;
-};
+export type SignInProvider = components['schemas']['SignInProvider'];
+export type SignInProviderUpdate = components['schemas']['SignInProviderUpdate'];
+/**
+ * `notify_new_device` is kept when left out by the contract, but a v0.1.0-rc.2 server turns it
+ * off: the document always sends it back.
+ */
+export type AuthDocument = WorkspaceAuth;
+export type AuthDocumentUpdate = WorkspaceAuthUpdate;
 
 export type WayKind = 'builtin' | 'preset' | 'custom';
 export type Way = {
@@ -207,8 +157,13 @@ export function waysOf(auth: AuthDocument): Way[] {
 /** A stored provider as the PUT takes it back unchanged: no secret, so the stored one stays. */
 function entryOf(p: SignInProvider): SignInProviderUpdate {
 	const text = (value: string | null | undefined) => value ?? undefined;
-	const claims = p.claims
-		? Object.fromEntries(Object.entries(p.claims).filter(([, v]) => typeof v === 'string'))
+	// A released server sends a claim it has not set as null; the update takes only strings.
+	const claims: SignInProviderUpdate['claims'] = p.claims
+		? Object.fromEntries(
+				Object.entries(p.claims as Record<string, string | null>).filter(
+					([, v]) => typeof v === 'string'
+				)
+			)
 		: undefined;
 	return {
 		key: p.key,
@@ -293,7 +248,12 @@ export function withWay(
 			}
 		};
 	}
-	const before = doc.providers.find((p) => p.key === key) ?? { key, enabled: false };
+	const before = doc.providers.find((p) => p.key === key) ?? {
+		key,
+		enabled: false,
+		id_token_without_nonce: false,
+		app_tokens: false
+	};
 	const { client_secret, team_id, key_id, ...rest } = update;
 	const next: SignInProviderUpdate = { ...before, ...rest };
 	if (key === 'apple') {
@@ -347,7 +307,9 @@ export function withProvider(doc: AuthDocumentUpdate, provider: NewProvider): Au
 					name: '/name',
 					picture: '/picture'
 				},
-				email_trust: 'verified'
+				email_trust: 'verified',
+				id_token_without_nonce: false,
+				app_tokens: false
 			}
 		]
 	};

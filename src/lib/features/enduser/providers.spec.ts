@@ -64,11 +64,8 @@ const AUTH: AuthDocument = {
 			name: 'Acme ID',
 			kind: 'oidc',
 			issuer: 'https://id.acme.example',
-			authorization_endpoint: null,
-			token_endpoint: null,
-			userinfo_endpoint: null,
 			scopes: ['openid', 'email'],
-			claims: { sub: '/sub', email: '/email', email_verified: null, name: null, picture: null },
+			claims: { sub: '/sub', email: '/email' },
 			email_trust: 'never'
 		},
 		{

@@ -4269,6 +4269,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/instance/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The backups of the platform itself (operators only; self-host.md "The platform's own backup, and a lost server")
+         * @description Its state, the newest attempts and what the installation knows about its recovery key: the key's id, never the key.
+         *     A backup is started on the server (`sudo oxarium-install backup --now`), not here: only the unit that makes backups can
+         *     read the key.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceBackups"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instance/backups/recovery-key/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that the recovery key is kept in a safe place (operators only, a signed-in person with MFA; never a token)
+         * @description For the key named by `key_id`; `409 conflict` when another key is in use by now. Audited
+         *     (`platform.recovery_key_confirmed`). A new key asks again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        key_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Noted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/operators": {
         parameters: {
             query?: never;
@@ -8800,7 +8887,7 @@ export interface paths {
         };
         /**
          * Docker registry token service (used by docker, BuildKit and containerd, not by people)
-         * @description Standard Docker token authentication. HTTP Basic with user `oxa` and an API token (`deployments:write`) as the password. Answers a 5-minute ES256 token limited to the requested scopes the caller may have. Anonymous requests get 401.
+         * @description Standard Docker token authentication. HTTP Basic with user `oxa` and an API token (`deployments:write`) as the password. Answers a 5-minute ES256 token limited to the requested scopes the caller may have. Anonymous requests get 401. The registry on a self-hosted server (self-host.md "The registry on the server") takes no push while the server's disk is almost full: a push scope then gets 507 `disk_full`.
          */
         get: {
             parameters: {
@@ -8824,6 +8911,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Problem"];
+                507: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -14269,6 +14357,61 @@ export interface components {
             /** Format: email */
             updated_by?: string | null;
         };
+        /**
+         * @description `state`: `ok`; `late` (a bucket is set, and there was no good backup for 24 hours or the last three attempts failed);
+         *     `none` (a bucket is set, no backup was made yet); `off` (no bucket: only `oxarium-install backup --to <file>`);
+         *     `superseded` (this installation was restored on another server: this one makes no backups any more, nor do its databases).
+         */
+        InstanceBackups: {
+            /** @enum {string} */
+            state: "ok" | "late" | "none" | "off" | "superseded";
+            last_good: null | components["schemas"]["InstanceBackup"];
+            recovery_key: {
+                /** @description Id of the key in use */
+                id: string | null;
+                /**
+                 * Format: date-time
+                 * @description When an operator said that the key is kept in a safe place
+                 */
+                confirmed_at: string | null;
+                /** Format: email */
+                confirmed_by: string | null;
+            };
+            /** @description This server was made from a backup */
+            recovered: {
+                /** Format: date-time */
+                at: string;
+                /**
+                 * Format: date-time
+                 * @description The time of the backup it was made from
+                 */
+                backup_at: string;
+            } | null;
+            superseded: {
+                /** Format: date-time */
+                since: string;
+            } | null;
+            /** @description The newest attempts, newest first */
+            data: components["schemas"]["InstanceBackup"][];
+        };
+        InstanceBackup: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            trigger: "timer" | "now" | "file";
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description null: under way, or ended with the server
+             */
+            finished_at: string | null;
+            /** @description Its name in the bucket or the file; null when it failed */
+            object: string | null;
+            bytes: number | null;
+            /** @description Why it failed, without secrets */
+            error: string | null;
+        };
         /** @description The fields of the group in the path (others are refused). Secrets are write-only. */
         InstanceSettingInput: components["schemas"]["SmtpSettingsInput"] | components["schemas"]["StorageSettingsInput"] | components["schemas"]["OauthSettingsInput"] | components["schemas"]["TelegramSettingsInput"] | components["schemas"]["AnalyticsSettingsInput"];
         SmtpSettingsInput: {
@@ -14875,13 +15018,18 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
             errors?: {
                 field: string;
-                /** @description e.g. required, too_short, too_long, invalid_format, tier_limit */
+                /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
                 code: string;
-                /** @description With tier_limit_exceeded: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free) */
+                /** @description With tier_limit: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free). With does_not_fit: the largest value of this field the server has room for now (bytes per instance, instances, or millicores) */
                 limit?: number | null;
+                /**
+                 * @description does_not_fit only: what the server is short of
+                 * @enum {string}
+                 */
+                resource?: "memory" | "cpu";
             }[];
             request_id?: string;
             /** @description query_failed only: Postgres SQLSTATE */
@@ -14906,8 +15054,8 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -15667,7 +15815,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, node.requested, node.request_failed, node.released, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.backup_download_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
+            /** @description Dotted verb, e.g. workspace.created, workspace.renamed, member.invited, member.joined, member.role_changed, member.removed, project.created, project.renamed, project.deleted, environment.created, environment.deleted, variable.set, variable.deleted, token.created, token.revoked, token.used_first, approval.requested, approval.approved, approval.rejected, approval.expired, account.login, account.login_failed, account.mfa_enabled, account.mfa_disabled, account.password_changed, node.joined, node.cordoned, node.uncordoned, node.ready, node.health_changed, node.draining, node.removed, node.disk_high, node.disk_ok, node.requested, node.request_failed, node.released, join_token.created, join_token.revoked, account.session_revoked, workload.created, workload.updated, workload.deleted, instance.restart_requested, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.recovered, platform.superseded, platform.recovery_key_confirmed, database.created, database.ready, database.deleted, database.settings_updated, database.backup_requested, database.backup_download_requested, database.restore_requested, database.restored, database.backup_retention_failing, migration.import_started, migration.preview_ready, migration.import_failed, migration.canceled, migration.expired, migration.cutover_requested, migration.cutover_started, migration.cutover_completed, migration.cutover_failed, database.crash_loop, database.disk_high, database.reap_warning, database.reap_canceled, database.archived, database.archive_failed, database.unarchived, database.unarchive_failed, database.maintenance_scheduled, database.maintenance_imminent, database.maintenance_urgent, database.maintenance_done, database.maintenance_canceled, database.backup_verified, database.backup_verification_failed, database.backup_verification_requested, database.backup_storage_high, database.credentials_rotated, database.extension_added, database.extension_removed, database.query, database.session_created, database.session_revoked, database.tunnel_opened, database.tunnel_closed, database.moved, database.tier_changed, database.failed, database.operation_ended, workspace_database.created, workspace_database.access_updated, database.migrations_applied, service.created, service.updated, service.deleted, service.runtime_updated, service.removed, service.restarted, service.run_requested, deployment.created, deployment.ready, deployment.failed, deployment.canceled, deployment.promoted, deployment.rolled_back, deployment.migrations_applied, domain.added, domain.verified, domain.removed, repository.linked, repository.unlinked, github_installation.linked, github_installation.unlinked, github_app.registered, github_app.removed, registry_credential.set, registry_credential.deleted, deploy_settings.updated, log.tail_opened, environment.auto_created, environment.auto_deleted */
             action: string;
             resource?: {
                 type?: string;
@@ -15957,7 +16105,7 @@ export interface components {
             environment_id: string | null;
             tier: components["schemas"]["DatabaseTier"];
             status: components["schemas"]["DatabaseStatus"];
-            status_message: null | ("node_down" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing" | "crash_loop" | "disk_high" | "disk_full");
+            status_message: null | ("node_down" | "no_backup" | "provision_failed" | "restore_failed" | "image_pull_failed" | "unschedulable" | "over_quota" | "archive_failing" | "crash_loop" | "disk_high" | "disk_full");
             /** @example 18 */
             postgres_version: string;
             size_bytes: number | null;
@@ -16747,7 +16895,7 @@ export interface components {
             runtime: "container" | "static" | null;
             tier: components["schemas"]["ServiceTier"];
             status: components["schemas"]["ServiceStatus"];
-            status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "unschedulable" | "node_down" | "sandbox_unavailable");
+            status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "image_lost" | "unschedulable" | "node_down" | "sandbox_unavailable");
             /**
              * Format: uuid
              * @description The deployment whose image runs
@@ -17292,6 +17440,8 @@ export interface components {
         };
         /** @enum {string} */
         SignInMethod: "google" | "email_code" | "password";
+        /** @description A sign-in method (`SignInMethod`) or a sign-in provider's key (a preset's, or `custom-<slug>`) */
+        DisabledMethod: string;
         /** @enum {string} */
         EndUserStatus: "active" | "banned";
         WorkspaceAuth: {
@@ -17329,6 +17479,8 @@ export interface components {
                 /** @description To register in the Google console */
                 redirect_uri: string | null;
             };
+            /** @description Google first, then the other providers by key (auth.md "Sign-in providers") */
+            providers?: components["schemas"]["SignInProvider"][];
             sender: {
                 /**
                  * @description Where mail comes from. `none`: the instance has no default sender (`MAIL_SMTP_URL` unset) and the workspace set none, so no mail can be sent; turning on sign-in, `email_code` or `password` then fails with `422 validation_failed` until a sender is set.
@@ -17342,6 +17494,8 @@ export interface components {
                 smtp_username: string | null;
                 has_smtp_password: boolean;
             };
+            /** @description Mail a user after a sign-in from a browser that is new to them (auth.md "Messages") */
+            notify_new_device: boolean;
             users: components["schemas"]["EndUserCounts"];
             /**
              * @description Whether the sign-in pages serve (auth.md "Readiness"): `preparing` until the Workspace DB exists and holds the sign-in schema, then `ready`; `failed` when it cannot get there. `null` while sign-in is off.
@@ -17379,9 +17533,11 @@ export interface components {
              */
             policy?: "none" | "quarantine" | "reject" | null;
         };
-        /** @description The whole document: a field left out returns to its default. Only write-only secrets (Google client secret, SMTP password) are kept when left out. */
+        /** @description The whole document: a field left out returns to its default. Write-only secrets (Google client secret, SMTP password) and `notify_new_device` are kept when left out. */
         WorkspaceAuthUpdate: {
             enabled?: boolean;
+            /** @description Kept as it is when left out: a client that does not know it must not turn a security mail off */
+            notify_new_device?: boolean;
             /** @description Only while the workspace has no users */
             slug?: string;
             /**
@@ -17400,6 +17556,8 @@ export interface components {
                 client_id?: string;
                 client_secret?: string;
             };
+            /** @description The whole list; a provider left out is removed. Write-only secrets are kept when left out. Google's entry and the `google`/`methods.google` fields are the same setting. */
+            providers?: components["schemas"]["SignInProviderUpdate"][];
             sender?: null | {
                 from: string;
                 smtp_host: string;
@@ -17408,6 +17566,107 @@ export interface components {
                 smtp_username?: string;
                 smtp_password?: string;
             };
+        };
+        SignInProvider: {
+            /** @description A preset (google, apple, github, microsoft, facebook, discord, x, linkedin) or custom-<slug> */
+            key: string;
+            enabled: boolean;
+            client_id: string | null;
+            has_client_secret: boolean;
+            /** @description To register at the provider: <issuer>/signin/<key>/callback */
+            redirect_uri: string | null;
+            apple?: {
+                team_id?: string | null;
+                key_id?: string | null;
+                has_private_key?: boolean;
+            };
+            microsoft?: {
+                tenant?: string | null;
+            };
+            /** @description A custom record's */
+            name?: string;
+            /**
+             * @description A custom record's
+             * @enum {string}
+             */
+            kind?: "oidc" | "oauth2";
+            /**
+             * @description What the provider speaks, for presets too (oidc: google, apple, microsoft, linkedin; a custom record: its kind). extra_client_ids and id_token_without_nonce are for oidc only
+             * @enum {string}
+             */
+            protocol?: "oidc" | "oauth2";
+            /** Format: uri */
+            issuer?: string;
+            /** Format: uri */
+            authorization_endpoint?: string;
+            /** Format: uri */
+            token_endpoint?: string;
+            /** Format: uri */
+            userinfo_endpoint?: string;
+            scopes?: string[];
+            claims?: {
+                [key: string]: string;
+            };
+            /**
+             * @description A custom record's: whether the provider's verified flag proves the address
+             * @enum {string}
+             */
+            email_trust?: "verified" | "never";
+            /** @description Client ids of the iOS and Android apps whose ID tokens are accepted (kind oidc) */
+            extra_client_ids?: string[];
+            /** @description Accept an ID token of an app that sent no nonce, once each (kind oidc) */
+            id_token_without_nonce?: boolean;
+            /** @description Scopes that an app may ask for on top of the sign-in ones */
+            app_scopes?: string[];
+            /** @description Whether an app gets the provider's own tokens with the session */
+            app_tokens?: boolean;
+        };
+        SignInProviderUpdate: {
+            key: string;
+            /** @default false */
+            enabled: boolean;
+            client_id?: string;
+            client_secret?: string;
+            apple?: {
+                team_id?: string;
+                key_id?: string;
+                /** @description PEM, PKCS#8, P-256 */
+                private_key?: string;
+            };
+            microsoft?: {
+                tenant?: string;
+            };
+            /** @description A custom record's fields from here on */
+            name?: string;
+            /** @enum {string} */
+            kind?: "oidc" | "oauth2";
+            /** Format: uri */
+            issuer?: string;
+            /** Format: uri */
+            authorization_endpoint?: string;
+            /** Format: uri */
+            token_endpoint?: string;
+            /** Format: uri */
+            userinfo_endpoint?: string;
+            scopes?: string[];
+            claims?: {
+                sub?: string;
+                email?: string;
+                email_verified?: string;
+                name?: string;
+                picture?: string;
+            };
+            /**
+             * @description A custom record's: whether the provider's verified flag proves the address
+             * @enum {string}
+             */
+            email_trust?: "verified" | "never";
+            extra_client_ids?: string[];
+            /** @default false */
+            id_token_without_nonce: boolean;
+            app_scopes?: string[];
+            /** @default false */
+            app_tokens: boolean;
         };
         EndUserCounts: {
             total: number;
@@ -17457,7 +17716,7 @@ export interface components {
                 email_code: boolean;
                 password: boolean;
             };
-            disabled_methods: components["schemas"]["SignInMethod"][];
+            disabled_methods: components["schemas"]["DisabledMethod"][];
             branding: components["schemas"]["AuthBranding"];
             oidc: {
                 /** Format: uri */
@@ -17640,7 +17899,7 @@ export interface components {
         };
         ProjectAuthUpdate: {
             api_auth?: components["schemas"]["ProjectApiAuthUpdate"];
-            disabled_methods?: components["schemas"]["SignInMethod"][];
+            disabled_methods?: components["schemas"]["DisabledMethod"][];
             branding?: {
                 app_name?: string;
                 accent?: string;
