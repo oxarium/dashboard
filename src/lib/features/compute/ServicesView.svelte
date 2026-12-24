@@ -123,17 +123,23 @@
 			<QueryError error={services.error} retry={() => services.refetch()} />
 		</div>
 	{:else if services.data.length === 0}
-		<EmptyState icon="container" title={m.compute_empty({ env: environmentName })}>
-			{#snippet action()}
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<p class="text-[13px] text-gray-11">{m.compute_empty_command()}</p>
-					<div class="flex items-center gap-1">
-						<code class="font-mono text-[13px]">oxa deploy --env {environmentName}</code>
-						<CopyButton value="oxa deploy --env {environmentName}" variant="ghost" size="icon-sm" />
+		<div class="px-5 py-2">
+			<EmptyState icon="container" title={m.compute_empty({ env: environmentName })}>
+				{#snippet action()}
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<p class="text-[13px] text-gray-11">{m.compute_empty_command()}</p>
+						<div class="flex items-center gap-1">
+							<code class="font-mono text-[13px]">oxa deploy --env {environmentName}</code>
+							<CopyButton
+								value="oxa deploy --env {environmentName}"
+								variant="ghost"
+								size="icon-sm"
+							/>
+						</div>
 					</div>
-				</div>
-			{/snippet}
-		</EmptyState>
+				{/snippet}
+			</EmptyState>
+		</div>
 	{:else}
 		<!-- A change waits for a restart: said at the top of the list it is about. -->
 		{#if stale}

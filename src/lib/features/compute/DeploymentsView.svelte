@@ -120,7 +120,7 @@
 			<QueryError error={deployments.error} retry={() => deployments.refetch()} />
 		</div>
 	{:else if list.length === 0}
-		<EmptyState title={m.compute_deploy_empty()} />
+		<div class="px-5 py-2"><EmptyState title={m.compute_deploy_empty()} /></div>
 	{:else}
 		<ul class="rows" aria-label={m.compute_tab_deployments()}>
 			{#each list as deployment (deployment.id)}
