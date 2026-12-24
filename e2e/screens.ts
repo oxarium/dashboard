@@ -122,6 +122,7 @@ export const SERVERS = [
 	'/servers/github',
 	'/servers/audit',
 	'/servers/databases',
+	'/servers/installation',
 	'/servers/status',
 	'/servers/analytics'
 ];
