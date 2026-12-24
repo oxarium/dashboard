@@ -3,7 +3,8 @@ import { open } from './screens';
 
 // Screenshots of a server installed with only Enter, which has no bucket (`?mock=installed`):
 // the database's backups, overview and settings, Today, the logs, the deploy dialog, the operators'
-// database page, the installation page and two empty states with an action, for design review.
+// database page, the installation page, empty states with an action and the workspace's pages,
+// for design review.
 // Run on demand: SHOTS=<dir> npx playwright test no-bucket-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
@@ -20,7 +21,7 @@ async function settle(page: Page, path: string) {
 for (const theme of ['light', 'dark'] as const)
 	for (const width of [1440, 390] as const) {
 		test(`a server without a bucket, ${theme} ${width}`, async ({ page }) => {
-			test.setTimeout(180_000);
+			test.setTimeout(240_000);
 			// The page scrolls inside its panel: grow the window to the page's height for the shot.
 			const shot = async (name: string, whole = true) => {
 				if (whole) {
@@ -53,6 +54,12 @@ for (const theme of ['light', 'dark'] as const)
 			await shot('3-database-settings');
 
 			await settle(page, project);
+			// Nothing deployed: the three lines from no oxa to a deployment.
+			await expect(page.getByTestId('first-deploy-install')).toContainText('install.sh | sh');
+			await expect(page.getByTestId('first-deploy-login')).toContainText('oxa login --api-url ');
+			await expect(page.getByTestId('first-deploy-deploy')).toContainText(
+				'&& oxa deploy --env production'
+			);
 			await shot('4-today');
 
 			await settle(page, `${project}/env/production/compute/logs`);
@@ -73,6 +80,18 @@ for (const theme of ['light', 'dark'] as const)
 			await shot('10-auth-sign-in-off');
 			await settle(page, `${project}/billing`);
 			await shot('11-billing-sign-in-first');
+
+			// The workspace: its first steps, its sign-in while off, its settings and its tokens.
+			const workspace = project.split('/p/')[0];
+			await settle(page, workspace);
+			await shot('12-workspace');
+			await settle(page, `${workspace}/sign-in`);
+			await shot('13-workspace-sign-in-off');
+			await settle(page, `${workspace}/settings`);
+			await shot('14-workspace-settings');
+			await settle(page, `${workspace}/tokens`);
+			await expect(page.getByTestId('api-login')).toContainText('oxa login --api-url ');
+			await shot('15-tokens');
 
 			await settle(page, '/servers/installation');
 			await expect(
