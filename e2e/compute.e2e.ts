@@ -330,12 +330,15 @@ test('scale on a self-hosted server: no tier, no CPU number, the room said on th
 	).toBeVisible();
 	expect(await axe(page)).toEqual([]);
 
-	// Ten instances of 8 GiB do not fit: the field says how much more it would need.
+	// Ten instances of 8 GiB do not fit: the field says, in its own words, how much more it would
+	// need and how much is free.
 	await dialog.getByLabel('Instances').fill('10');
 	await dialog.getByRole('combobox', { name: 'Size' }).click();
 	await page.getByRole('option', { name: '8 GiB RAM' }).click();
 	await dialog.getByRole('button', { name: 'Save' }).click();
-	await expect(dialog.getByText(/no room for \d+ MiB more for this service/)).toBeVisible();
+	await expect(
+		dialog.getByText(/^This server has no room: it needs [\d.]+ GiB more, [\d.]+ GiB is free\.$/)
+	).toBeVisible();
 	await expect(dialog.getByLabel('Instances')).toHaveAttribute('aria-invalid', 'true');
 
 	// Two instances that never sleep save, on the free tier too.
