@@ -110,6 +110,8 @@ export const CORE_CODES = [
 	'approval_invalid',
 	'rate_limited',
 	'payload_too_large',
+	// A registry push while a self-hosted server's disk is almost full (507, draft contract).
+	'disk_full',
 	'internal',
 	// Admin console (admin.md): a disabled account signing in, a suspended project deploying,
 	// an operator someone tried to disable.
