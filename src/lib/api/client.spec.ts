@@ -43,6 +43,16 @@ describe('request', () => {
 		expect(calls[1]?.init).not.toHaveProperty('cache');
 	});
 
+	it('passes keepalive on, and none by default', async () => {
+		await api.POST('/v1/approvals/{approval_id}/approve', {
+			params: { path: { approval_id: 'a1' } },
+			keepalive: true
+		});
+		await draftApi.GET('/v1/status');
+		expect(calls[0]?.init.keepalive).toBe(true);
+		expect(calls[1]?.init).not.toHaveProperty('keepalive');
+	});
+
 	it('fills in path parameters, encoded', async () => {
 		await api.GET('/v1/projects/{project_id}', {
 			params: { path: { project_id: 'a/b c?d' } }

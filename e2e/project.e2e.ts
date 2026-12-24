@@ -30,7 +30,7 @@ const storefront = async (page: Page) => {
 	return new URL(page.url()).pathname;
 };
 
-test('project: a request approved on Today is approved, also when the page is left at once', async ({
+test('project: Today says "approved" only when it is, so the page can be left at once', async ({
 	page
 }) => {
 	const project = await storefront(page);
@@ -38,7 +38,9 @@ test('project: a request approved on Today is approved, also when the page is le
 		hasText: 'SENTRY_DSN'
 	});
 	await waiting.getByRole('button', { name: 'Approve' }).click();
-	await page.goto(`${project}/env/production`);
+	await expect(page.getByText('Change to SENTRY_DSN approved and applied.')).toBeVisible();
+	// A full load: nothing that the page still meant to do is done after it.
+	await page.goto(`${project}/env/production/variables`);
 	await expect(
 		page.getByTestId('variables-list').getByText('SENTRY_DSN', { exact: true })
 	).toBeVisible();
