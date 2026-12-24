@@ -479,7 +479,7 @@
 			icon="container"
 			title={m.compute_empty({ env: env.name })}
 			code="oxa deploy --env {env.name}"
-			codeLabel={m.compute_empty_command()}
+			codeLabel={m.compute_deploy_copy()}
 		>
 			{#snippet rows()}
 				{#if github && repository.isSuccess}

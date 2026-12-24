@@ -18,7 +18,9 @@
 
 	/**
 	 * The key that opens the backups. The console cannot read it: it shows the key's id and, until
-	 * an operator said it is kept safe, asks so with the command that shows the key.
+	 * an operator said it is kept safe, asks so with the command that shows the key. The installer
+	 * made the key; a server without a bucket learns its id only with the first backup, so until
+	 * then the command stands alone (nothing to confirm yet).
 	 */
 	let { backups }: { backups: InstanceBackups } = $props();
 
@@ -42,6 +44,15 @@
 	}
 </script>
 
+{#snippet command()}
+	<div class="flex items-center gap-2 rounded-md border border-line bg-gray-2 py-1 pr-1 pl-3">
+		<code class="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere]">
+			{RECOVERY_KEY_COMMAND}
+		</code>
+		<CopyButton value={RECOVERY_KEY_COMMAND} variant="ghost" size="icon-sm" />
+	</div>
+{/snippet}
+
 <Card title={m.recovery_key_title()} flush class="min-w-0">
 	<ul class="rows" data-testid="recovery-key">
 		<li class="row gap-3">
@@ -52,15 +63,12 @@
 				<span class="text-gray-11">{m.recovery_key_none()}</span>
 			{/if}
 		</li>
-		{#if keyUnconfirmed(backups)}
+		{#if !key.id}
+			<li class="px-5 py-4" data-testid="recovery-key-command">{@render command()}</li>
+		{:else if keyUnconfirmed(backups)}
 			<li class="grid gap-3 px-5 py-4" data-testid="recovery-key-question">
 				<p class="font-medium">{m.recovery_key_question()}</p>
-				<div class="flex items-center gap-2 rounded-md border border-line bg-gray-2 py-1 pr-1 pl-3">
-					<code class="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere]">
-						{RECOVERY_KEY_COMMAND}
-					</code>
-					<CopyButton value={RECOVERY_KEY_COMMAND} variant="ghost" size="icon-sm" />
-				</div>
+				{@render command()}
 				<div>
 					<Button disabled={busy} onclick={confirm}>
 						{busy ? m.state_working() : m.recovery_key_confirm()}
