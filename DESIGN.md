@@ -201,7 +201,7 @@ components:
 
 # Design System: Oxarium console
 
-<!-- Provenance: recorded from the shipped code (dashboard at git a845dd2) and refreshed from it after later changes (fonts, paper tile, page art, sidebar, data patterns). dashboard/CLAUDE.md still says blue is primary; the shipped primary is terracotta and this file records that. Light values are in the frontmatter; the dark theme ("the same paper at night") is in .impeccable/design.json. -->
+<!-- Provenance: recorded from the shipped code (dashboard at git a845dd2) and refreshed from it after later changes (fonts, paper tile, page art, sidebar, data patterns). Light values are in the frontmatter; the dark theme ("the same paper at night") is in .impeccable/design.json. -->
 
 ## Overview
 
