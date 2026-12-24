@@ -63,6 +63,7 @@ addErrorCopy(copy, {
 	out_of_range: () => m.field_out_of_range(),
 	not_found: () => m.field_not_found(),
 	private_address: () => m.field_private_address(),
+	https_required: () => m.field_https_required(),
 	tier_limit: () => m.compute_scale_tier_limit()
 });
 

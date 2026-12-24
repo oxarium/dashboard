@@ -105,12 +105,9 @@
 			{
 				onError: (error) => {
 					// The live check wrote nothing: the bucket or its keys are wrong.
+					// A plain http:// bucket on the internet comes back at its field (`https_required`).
 					if (!hasCode(error, 'connection_check_failed')) return false;
-					// A plain http:// bucket is refused when it is on the internet (what the apps
-					// print would cross it unencrypted): said at the endpoint, in our own words.
-					if (/^http:\/\//i.test(values.endpoint.trim()))
-						form.setFields({ endpoint: m.storage_https_needed() });
-					else form.error = m.storage_check_failed();
+					form.error = m.storage_check_failed();
 					return true;
 				}
 			}

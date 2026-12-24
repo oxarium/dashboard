@@ -59,7 +59,20 @@ test('a bucket set later: backups start, and the recovery key is asked about', a
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(form.getByText('A bucket on the internet needs an https:// endpoint')).toBeVisible();
 	await expect(form.getByLabel('Endpoint')).toBeFocused();
+	// http:// in the server's own network is fine; a bucket that cannot be written to is said so.
+	await form.getByLabel('Endpoint').fill('http://10.0.0.5:9000');
+	await form.getByLabel('Bucket').fill('missing');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(
+		form.getByText(
+			'The bucket could not be written to. Check the endpoint, the bucket and the keys.'
+		)
+	).toBeVisible();
+	await expect(form.getByText('A bucket on the internet needs an https:// endpoint')).toHaveCount(
+		0
+	);
 	await form.getByLabel('Endpoint').fill('https://s3.example.com');
+	await form.getByLabel('Bucket').fill('oxarium-backups');
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(form).toHaveCount(0);
 
