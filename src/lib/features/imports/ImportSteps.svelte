@@ -12,7 +12,11 @@
 	const waiting = $derived(state === 'awaiting_approval');
 </script>
 
-<ol class="grid grid-cols-7 gap-1.5" aria-label={m.import_steps_label()}>
+<ol
+	class="grid grid-cols-7 gap-1.5 rounded-lg border border-line bg-sheet p-5 shadow-(--elev-sm)"
+	data-surface="card"
+	aria-label={m.import_steps_label()}
+>
 	{#each STEPS as step, i (step)}
 		{@const done = at > i}
 		{@const current = at === i}

@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { notOnServer } from '#lib/api/errors.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import Card from '#lib/components/common/Card.svelte';
+	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
@@ -44,43 +46,39 @@
 		<QueryError error={list.error} retry={() => list.refetch()} />
 	{/if}
 {:else}
-	<div class="grid grid-cols-[minmax(0,1fr)] gap-8">
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		{#if open}
-			<section aria-labelledby="import-open" class="grid gap-3">
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<h2 id="import-open" class="text-sm font-medium">{m.import_open_title()}</h2>
-					<StatusBadge view={stateView(open.state)} />
+			<Card title={m.import_open_title()}>
+				{#snippet actions()}<StatusBadge view={stateView(open.state)} />{/snippet}
+				<div class="grid gap-4">
+					<p class="max-w-prose text-sm text-gray-11">
+						{open.state === 'awaiting_approval'
+							? m.import_open_awaiting()
+							: open.state === 'ready'
+								? m.import_open_ready()
+								: m.import_open_running()}
+					</p>
+					<div>
+						<Button href={href(open)}>
+							{m.import_open_view()}
+							<ArrowRightIcon aria-hidden="true" />
+						</Button>
+					</div>
 				</div>
-				<p class="max-w-prose text-sm text-gray-11">
-					{open.state === 'awaiting_approval'
-						? m.import_open_awaiting()
-						: open.state === 'ready'
-							? m.import_open_ready()
-							: m.import_open_running()}
-				</p>
-				<div>
-					<Button href={href(open)}>
-						{m.import_open_view()}
-						<ArrowRightIcon aria-hidden="true" />
-					</Button>
-				</div>
-			</section>
+			</Card>
 		{:else if shell.can('developer')}
 			<StartImportForm projectId={project.id} onstarted={(item) => goto(href(item))} />
 		{:else}
-			<p class="text-sm text-gray-11">
-				{m.import_developer_only()}
-			</p>
+			<EmptyState title={m.import_developer_only()} />
 		{/if}
 
 		{#if earlier.length > 0}
-			<section aria-labelledby="import-earlier" class="grid gap-3">
-				<h2 id="import-earlier" class="text-sm font-medium">{m.import_earlier()}</h2>
-				<ul class="rows" aria-labelledby="import-earlier">
+			<Card title={m.import_earlier()} flush>
+				<ul class="rows" aria-label={m.import_earlier()}>
 					{#each earlier as item (item.id)}
 						<li>
 							<a
-								class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm outline-none hover:underline focus-visible:underline"
+								class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm outline-none hover:underline focus-visible:underline"
 								href={href(item)}
 							>
 								<span class="font-medium">{sourcesLabel(item)}</span>
@@ -93,7 +91,7 @@
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 		{/if}
 	</div>
 {/if}
