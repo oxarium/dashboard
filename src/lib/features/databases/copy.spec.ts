@@ -84,6 +84,16 @@ describe('iteration 3 copy', () => {
 		});
 	});
 
+	it('says a self-hosted disk that is almost full in its own words (draft code disk_full)', () => {
+		eachLocale(() => {
+			const text = statusMessageText('disk_full') ?? '';
+			expect(text).not.toBe(statusMessageText('brand_new'));
+			expect(text).not.toBe(statusMessageText('over_quota'));
+			expect(text.length).toBeLessThan(140);
+			expect(text).toMatch(/\.$/);
+		});
+	});
+
 	it('names no server, node or operator on the hosted edition', () => {
 		eachLocale(() => {
 			for (const code of ['node_down', 'image_pull_failed', 'unschedulable']) {

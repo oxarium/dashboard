@@ -246,6 +246,7 @@
 								<code class="truncate font-mono text-[13px]">{db.ref}</code>
 								<CopyButton value={db.ref} variant="ghost" size="icon-sm" />
 							</dd>
+							<!-- A self-hosted server has no plans: its tier only says how backups run. -->
 							{#if shell.cloud}
 								<dt class="text-[13px] text-gray-11">{m.db_identity_plan()}</dt>
 								<dd>{tierLabel(db.tier)}</dd>

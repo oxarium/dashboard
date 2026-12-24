@@ -267,15 +267,16 @@ export const updateDatabase = (databaseId: string, statementTimeoutMs: number): 
 	);
 
 /**
- * Self-hosted servers: an operator's new memory limit. The server checks its room first
- * (`422 does_not_fit`); the database restarts in place.
+ * Self-hosted servers: an operator's memory limit and idle sleep (`null`: never). The server
+ * checks its room for the memory first (`422 does_not_fit`); a new memory restarts the database
+ * in place, a new sleep does not.
  */
-export const resizeDatabase = (databaseId: string, memoryBytes: number): Promise<Database> =>
+export const sizeDatabase = (
+	databaseId: string,
+	body: { memory_bytes?: number; sleep_after_s?: number | null }
+): Promise<Database> =>
 	unwrap(
-		draftApi.PATCH('/v1/databases/{database_id}', {
-			...dbPath(databaseId),
-			body: { memory_bytes: memoryBytes }
-		})
+		draftApi.PATCH('/v1/databases/{database_id}', { ...dbPath(databaseId), body })
 	) as Promise<Database>;
 
 /**
