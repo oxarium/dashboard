@@ -261,7 +261,7 @@
 	<QueryError error={failure} retry={() => auth.refetch()} />
 {:else if auth.data && !auth.data.enabled}
 	<section
-		class="flex max-w-2xl flex-wrap items-center gap-x-5 gap-y-3"
+		class="flex max-w-2xl flex-wrap items-center gap-x-5 gap-y-3 card px-5 py-4 sm:px-6"
 		aria-labelledby="signin-off"
 	>
 		<div class="grid min-w-48 flex-1 gap-0.5">
@@ -275,7 +275,7 @@
 		{/if}
 	</section>
 	{#if admin && needsSender}
-		<section class="mt-8 max-w-2xl" aria-labelledby="signin-sender">
+		<section class="mt-4 max-w-2xl card px-5 py-4 sm:px-6" aria-labelledby="signin-sender">
 			<h2 id="signin-sender" class="text-sm font-medium">{m.wsauth_sender_needed_title()}</h2>
 			<p class="mb-4 text-sm text-gray-11">{m.wsauth_sender_needed_note()}</p>
 			<form bind:this={senderEl} onsubmit={saveSender} novalidate class="grid gap-4">
