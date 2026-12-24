@@ -1630,6 +1630,7 @@
 	"error_page_not_found_title": "Halaman tidak ditemukan",
 	"error_page_title": "Terjadi kesalahan",
 	"error_payload_too_large": "Data terlalu besar.",
+	"error_disk_full": "Disk server hampir penuh. Kosongkan sebagian ruangnya, lalu coba lagi.",
 	"error_mail_quota_exceeded": "Workspace ini sudah mengirim semua email untuk jam ini. Coba lagi nanti, atau pasang pengirim email sendiri.",
 	"error_payment_required": "Bayar paket workspace dulu.",
 	"error_plan_limit": "Paket workspace ini sudah mencapai batasnya. Naikkan paket atau hapus salah satu dulu.",

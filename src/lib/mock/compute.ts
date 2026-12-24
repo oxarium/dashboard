@@ -342,8 +342,7 @@ function loseImages(state: MockCompute, environmentId: string): void {
 		if (runtime.environment_id !== environmentId || !runtime.deployment_id) continue;
 		if (runtime.kind === 'cron') continue;
 		runtime.status = 'failed';
-		// In the contract, not yet in the draft types the mock is written against.
-		runtime.status_message = 'image_lost' as unknown as ServiceRuntime['status_message'];
+		runtime.status_message = 'image_lost';
 		runtime.instances = [];
 	}
 }
