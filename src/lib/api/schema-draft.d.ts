@@ -16158,8 +16158,11 @@ export interface components {
                 };
             };
             backup: {
-                /** @enum {string} */
-                mode: "daily" | "pitr";
+                /**
+                 * @description off: this installation has no backup storage (yet), so no backups and nothing to restore
+                 * @enum {string}
+                 */
+                mode: "daily" | "pitr" | "off";
                 retention_days: number;
                 /** Format: date-time */
                 earliest_restore_at: string | null;
@@ -16174,7 +16177,7 @@ export interface components {
                 download_days?: number | null;
                 /** Format: date-time */
                 last_backup_at: string | null;
-                /** @description false while WAL archiving fails, retention failed twice in a row, or no backup in 36 h */
+                /** @description false while WAL archiving fails, retention failed twice in a row, no backup in 36 h, or `mode` is off */
                 healthy: boolean;
                 /**
                  * Format: date-time
@@ -16313,8 +16316,11 @@ export interface components {
         };
         BackupList: {
             data: components["schemas"]["Backup"][];
-            /** @enum {string} */
-            mode: "daily" | "pitr";
+            /**
+             * @description off: no backup storage; `data` is empty
+             * @enum {string}
+             */
+            mode: "daily" | "pitr" | "off";
             /** Format: date-time */
             earliest_restore_at: string | null;
             /** Format: date-time */

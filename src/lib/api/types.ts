@@ -102,16 +102,19 @@ export type ExtensionName = S['ExtensionName'];
 type DraftDatabase = DraftComponents['schemas']['Database'];
 /**
  * Backup retention and storage (#33), the source of a restore into a new database (#30) and the
- * maintenance window with planned work (#35) are on contract main and in the draft types; the
- * released schema does not have them yet.
+ * maintenance window with planned work (#35) and backups `off` on a server without storage are on
+ * contract main and in the draft types; the released schema does not have them yet.
  */
 type DraftDatabaseFields = Pick<
 	DraftDatabase,
 	'restored_from' | 'maintenance_window' | 'maintenance'
 >;
 export type Database = Omit<S['Database'], 'backup' | 'connection'> & {
-	backup: S['Database']['backup'] &
-		Pick<DraftDatabase['backup'], 'retention_failed_at' | 'retention_error' | 'storage_bytes'>;
+	backup: Omit<S['Database']['backup'], 'mode'> &
+		Pick<
+			DraftDatabase['backup'],
+			'mode' | 'retention_failed_at' | 'retention_error' | 'storage_bytes'
+		>;
 	connection: S['Database']['connection'] & Pick<DraftDatabase['connection'], 'user_projects'>;
 } & DraftDatabaseFields;
 export type RevealCredentialsRequest = DraftComponents['schemas']['RevealCredentialsRequest'];
@@ -125,7 +128,8 @@ export type MetricsRange = DraftComponents['schemas']['MetricsRange'];
 export type DatabaseMetrics = DraftComponents['schemas']['DatabaseMetrics'];
 export type DatabaseList = S['DatabaseList'];
 export type Backup = S['Backup'];
-export type BackupList = S['BackupList'];
+export type BackupList = Omit<S['BackupList'], 'mode'> &
+	Pick<DraftComponents['schemas']['BackupList'], 'mode'>;
 export type RestoreRequest = S['RestoreRequest'];
 export type RestoreTarget = RestoreRequest['target'];
 export type Extension = S['Extension'];

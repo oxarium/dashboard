@@ -113,14 +113,11 @@ export function progressText(status: DatabaseStatus, hosted = false): string | n
 export const tierLabel = (tier: DatabaseTier): string =>
 	tier === 'paid' ? m.db_tier_paid() : m.db_tier_free();
 
-/**
- * A server without storage for backups answers `mode: "off"` (backend 0.1.0-rc.3): no backups and
- * nothing to restore. The contract's types have only `daily` and `pitr` yet.
- */
-export type BackupMode = Database['backup']['mode'] | 'off';
-export const backupsOff = (backup: { mode: string }): boolean => backup.mode === 'off';
+/** A server without storage for backups: no backups and nothing to restore (all 501). */
+export const backupsOff = (backup: Pick<Database['backup'], 'mode'>): boolean =>
+	backup.mode === 'off';
 
-export const backupModeLabel = (mode: BackupMode): string =>
+export const backupModeLabel = (mode: Database['backup']['mode']): string =>
 	mode === 'off'
 		? m.db_backup_mode_off()
 		: mode === 'pitr'
