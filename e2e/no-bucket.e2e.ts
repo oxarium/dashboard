@@ -22,7 +22,10 @@ test('a self-hosted operator reaches the server from the account menu', async ({
 
 test('a bucket set later: backups start, and the recovery key is asked about', async ({ page }) => {
 	test.setTimeout(120_000);
-	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-latency', '0'));
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
 	// The self-hosted demo on a server without storage (as the released server answers from 0.1.0-rc.3).
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
