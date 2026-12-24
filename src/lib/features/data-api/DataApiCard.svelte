@@ -82,7 +82,7 @@
 	{:else if api.data}
 		{@const data = api.data}
 		{#if !data.enabled}
-			<p class="row text-sm text-gray-11">{m.data_api_off()}</p>
+			<p class="row py-3 text-sm text-gray-11">{m.data_api_off()}</p>
 		{:else}
 			<!-- Fixed columns: a long address shortens with "…" instead of widening the card. -->
 			<Table.Root class="table-fixed">
