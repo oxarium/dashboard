@@ -315,6 +315,12 @@ export function fitsOn(db: MockDb, node: MockNode, cpu: number, memory: number):
 	return used.cpu_millis + cpu <= node.capacity.cpu_millis && used.memory_bytes + memory <= limit;
 }
 
+/** Memory still free on `node`, as `fitsOn` counts it (`does_not_fit`'s `free`). */
+export function freeMemoryOn(db: MockDb, node: MockNode): number {
+	const limit = node.capacity.memory_bytes * (OVERCOMMIT[node.pool] ?? 1);
+	return Math.max(0, limit - allocatedOn(db, node.id).memory_bytes);
+}
+
 function fits(db: MockDb, node: MockNode, spec: ContainerSpec): boolean {
 	const r = requests(spec);
 	return fitsOn(db, node, r.cpu, r.memory);
