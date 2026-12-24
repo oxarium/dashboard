@@ -4,8 +4,10 @@ import { AREAS, INSTALLED_AREAS, open } from './screens';
 /**
  * Nothing is read on the paper: every table, list, form, filter control, chart
  * and notice sits on a card's surface. The test looks at what is painted under each one: the
- * nearest ancestor with a background of its own must not be the textured page. And every table
- * shows its pager, even on one page.
+ * nearest ancestor with a background of its own must not be the textured page. Every table
+ * shows its pager, even on one page. And on a card, no text stands against its left edge (less
+ * than 8 px from it) and no state dot hangs outside it, as the real-server check looks
+ * (`layout()` in the one-server console run).
  */
 async function onPaper(page: Page, path: string): Promise<string[]> {
 	await page.goto(path);
@@ -60,6 +62,39 @@ async function onPaper(page: Page, path: string): Promise<string[]> {
 			const container = table.closest('[data-slot=table-container], [data-pager]');
 			if (!container?.querySelector('[data-slot=table-pager], [data-pager-footer]'))
 				out.push(`no pager: ${say(table)}`);
+		}
+		const seen = (el: Element) => {
+			const box = el.getBoundingClientRect();
+			return box.width >= 4 && box.height >= 4 && getComputedStyle(el).visibility !== 'hidden';
+		};
+		for (const card of main.querySelectorAll('[data-card]')) {
+			if (card.closest(SKIP) || !seen(card)) continue;
+			const edge = card.getBoundingClientRect();
+			// Text: its first line's own box, not its element's (padding keeps a text off the edge).
+			const texts = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+			while (texts.nextNode()) {
+				const text = texts.currentNode as Text;
+				const el = text.parentElement;
+				if (!el || !text.data.trim() || !seen(el)) continue;
+				if (el.closest('.sr-only, svg') || el.closest('[data-card]') !== card) continue;
+				const range = document.createRange();
+				range.selectNodeContents(text);
+				const { left, width } = range.getBoundingClientRect();
+				if (width > 0 && left < edge.left + 8) out.push(`against the card's edge: ${say(el)}`);
+			}
+			// A row's state dot hangs in the row's padding, inside the card.
+			for (const dot of card.querySelectorAll('.dot')) {
+				if (dot.closest('[data-card]') !== card) continue;
+				const box = dot.getBoundingClientRect();
+				if (box.width === 0 || getComputedStyle(dot).visibility === 'hidden') continue;
+				if (
+					box.left < edge.left - 0.5 ||
+					box.right > edge.right + 0.5 ||
+					box.top < edge.top - 0.5 ||
+					box.bottom > edge.bottom + 0.5
+				)
+					out.push(`dot outside its card: ${say(dot.parentElement ?? dot)}`);
+			}
 		}
 		return [...new Set(out)];
 	});
