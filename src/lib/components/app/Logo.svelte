@@ -21,5 +21,5 @@
 	stroke-linecap="round"
 >
 	<path d="M5 4.5c.5 6 4.6 9.4 11 9.4s10.5-3.4 11-9.4" />
-	<circle cx="16" cy="21" r="7.3" />
+	<circle cx="16" cy="21.2" r="7.3" />
 </svg>
