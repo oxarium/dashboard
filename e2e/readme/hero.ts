@@ -14,7 +14,7 @@ export const HEADLINE = ['Own the whole stack.', 'Rent one small server.'];
 export const LINE = 'Apps, Postgres, sign-in, payments and analytics on a server you own.';
 
 // The ox mark of Logo.svelte, in ink.
-const MARK = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5c.5 6 4.6 9.4 11 9.4s10.5-3.4 11-9.4"/><circle cx="16" cy="21" r="7.3"/></svg>`;
+const MARK = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5c.5 6 4.6 9.4 11 9.4s10.5-3.4 11-9.4"/><circle cx="16" cy="21.2" r="7.3"/></svg>`;
 
 const BASE = `
 @font-face { font-family: 'Outfit'; src: url('/fonts/outfit-wght-400-600-latin.woff2') format('woff2'); font-weight: 400 600; }
