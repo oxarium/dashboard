@@ -4776,6 +4776,7 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4966,6 +4967,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5021,6 +5023,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5104,6 +5107,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -18151,6 +18155,8 @@ export interface components {
             project_id: string | null;
             /** @enum {string} */
             writable_by: "backend" | "user";
+            /** @description Workspace scope: the projects whose key (and, with `writable_by: user`, whose users) may write it (docs/auth-parity.md rule 8). Null for project scope: its project writes it. */
+            writers: string[] | null;
             include_in_session: boolean;
             default: components["schemas"]["AttributeValue"];
             validation: components["schemas"]["AttributeRules"];
@@ -18166,6 +18172,8 @@ export interface components {
              * @enum {string}
              */
             writable_by: "backend" | "user";
+            /** @description Workspace scope only (project scope: `422`): projects of this workspace that may write it. Left out: none. */
+            writers?: string[];
             /** @default false */
             include_in_session: boolean;
             default?: components["schemas"]["AttributeValue"];
@@ -18174,6 +18182,8 @@ export interface components {
         AttributeUpdate: {
             /** @enum {string} */
             writable_by?: "backend" | "user";
+            /** @description Replaces the list (workspace scope only). */
+            writers?: string[];
             include_in_session?: boolean;
             default?: components["schemas"]["AttributeValue"];
             validation?: components["schemas"]["AttributeRules"];
