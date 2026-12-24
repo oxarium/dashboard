@@ -40,6 +40,7 @@ import type {
 } from '#lib/features/enduser/accounts.js';
 import type { Person, PersonDetail } from '#lib/features/enduser/people.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
+import { hosts } from './hosts';
 import { projectRef } from './ref';
 import {
 	EMAIL,
@@ -687,8 +688,6 @@ function wayViews(db: MockDb, workspaceId: string) {
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-const AUTH_DOMAIN = 'auth.oxarium.app';
-
 function userCounts(users: MockUser[]): ProjectAuth['users'] {
 	const since = Date.now() - 7 * DAY;
 	return {
@@ -722,7 +721,7 @@ function signInState(enabled: boolean): Pick<WorkspaceAuth, 'state' | 'state_rea
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	const auth = workspaceAuthOf(db, workspaceId);
-	const issuer = auth.enabled ? `https://${ws?.slug ?? 'workspace'}.${AUTH_DOMAIN}` : null;
+	const issuer = auth.enabled ? `https://${ws?.slug ?? 'workspace'}.${hosts.auth}` : null;
 	return {
 		workspace_id: workspaceId,
 		enabled: auth.enabled,
@@ -767,7 +766,7 @@ function projectAuthView(
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
 		// What an app pastes into its client: the API host (a label of its own) and the public key.
 		api: {
-			url: ws.enabled ? `https://${projectRef(project)}.apps.oxarium.app` : null,
+			url: ws.enabled ? `https://${projectRef(project)}.${hosts.api}` : null,
 			// The server answers the project's ref (10 characters).
 			publishable_key: projectRef(project)
 		},
@@ -783,7 +782,7 @@ function projectAuthView(
 			issuer: ws.issuer,
 			client_id: clientId,
 			redirect_uris: state.auth.redirect_uris,
-			automatic_redirect_uris: [`https://${project.slug}.oxarium.app/auth/callback`],
+			automatic_redirect_uris: [`https://${project.slug}.${hosts.apps}/auth/callback`],
 			post_logout_redirect_uris: state.auth.post_logout_redirect_uris
 		},
 		users: userCounts(state.users),
@@ -1749,7 +1748,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				auth.custom_domain = {
 					hostname: domain,
 					status: 'pending_dns',
-					dns_records: [{ type: 'CNAME', name: domain, value: `${ws.slug}.${AUTH_DOMAIN}` }]
+					dns_records: [{ type: 'CNAME', name: domain, value: `${ws.slug}.${hosts.auth}` }]
 				};
 			auth.enabled = enabled;
 			auth.methods = methods;

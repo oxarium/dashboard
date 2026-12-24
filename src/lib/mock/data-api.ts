@@ -8,6 +8,7 @@ import type { components } from '#lib/api/schema-draft.js';
 import { fail, json, projectById, requireRole, type Ctx, type Handler } from './context';
 import type { MockDatabase, MockDb } from './db';
 import { catalogFor, type ColumnType, type SampleSchema } from './catalog';
+import { hosts } from './hosts';
 import { projectRef } from './ref';
 
 type S = components['schemas'];
@@ -218,7 +219,7 @@ function refOf(db: MockDb, projectId: string): string {
 
 /** The address of the project's API host: production at its root, a preview under `/preview/<name>`. */
 function apiHost(db: MockDb, projectId: string): string {
-	return `https://${refOf(db, projectId)}.apps.oxarium.app`;
+	return `https://${refOf(db, projectId)}.${hosts.api}`;
 }
 
 function view(db: MockDb, projectId: string): S['DataApi'] {

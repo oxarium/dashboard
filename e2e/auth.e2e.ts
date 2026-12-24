@@ -500,7 +500,7 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 		.getByRole('link', { name: 'Sign-in' })
 		.click();
 	await expect(page.getByRole('heading', { name: 'Sign-in', level: 1 })).toBeVisible();
-	await expect(page.getByText('https://acme.auth.oxarium.app').first()).toBeVisible();
+	await expect(page.getByText('https://acme.auth.example.com').first()).toBeVisible();
 
 	// Every way in is a row with its state in a word; Checkout turned Google off for itself.
 	const method = (name: string) => page.getByRole('switch', { name });

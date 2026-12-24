@@ -45,13 +45,13 @@ import { chooseSize, isCloud, withSize } from './cloud';
 import { fitsOn, freeMemoryOn } from './fleet';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
+import { hosts } from './hosts';
 
 const SEC = 1_000;
 const MIN = 60 * SEC;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const MIB = 1024 * 1024;
-const APPS_DOMAIN = 'oxarium.app';
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 
 type Definition = {
@@ -143,12 +143,12 @@ const hex = (rand: () => number, length: number) =>
 
 function hostname(state: MockCompute, env: MockEnvironment, service: string): string {
 	return env.kind === 'production'
-		? `${service}-${state.ref}.${APPS_DOMAIN}`
-		: `${service}-${env.name}-${state.ref}.${APPS_DOMAIN}`;
+		? `${service}-${state.ref}.${hosts.apps}`
+		: `${service}-${env.name}-${state.ref}.${hosts.apps}`;
 }
 
 function image(state: MockCompute, service: string, rand: () => number): string {
-	return `registry.${APPS_DOMAIN}/${state.ref}/${service}@sha256:${hex(rand, 64)}`;
+	return `registry.${hosts.apps}/${state.ref}/${service}@sha256:${hex(rand, 64)}`;
 }
 
 function instance(deploymentId: string, memory: number, startedAgo: number) {
@@ -697,7 +697,7 @@ export function tickCompute(db: MockDb): void {
 					entry.state = 'succeeded';
 					entry.duration_ms = Math.round(share);
 					entry.image_bytes ??= 64 * MIB;
-					entry.image ??= `registry.${APPS_DOMAIN}/${state.ref}/${entry.service_name}@sha256:${uuid().replace(/-/g, '').repeat(2)}`;
+					entry.image ??= `registry.${hosts.apps}/${state.ref}/${entry.service_name}@sha256:${uuid().replace(/-/g, '').repeat(2)}`;
 				} else if (age >= from) entry.state = 'building';
 			}
 			if (stage) {
@@ -1712,7 +1712,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			validate([
 				['hostname', name.length > 0, 'required'],
 				['hostname', !name || HOSTNAME.test(name), 'invalid_format'],
-				['hostname', !name.endsWith(`.${APPS_DOMAIN}`), 'invalid_format'],
+				['hostname', !name.endsWith(`.${hosts.apps}`), 'invalid_format'],
 				['service_id', Boolean(definition && runs), 'invalid_format']
 			]);
 			const taken = Object.values(ctx.db.compute ?? {}).some((other) =>

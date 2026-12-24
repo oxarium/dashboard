@@ -7,6 +7,7 @@ import { cloudDb, demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
 import { failureFor } from './failures';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
+import { setEdition } from './hosts';
 
 declare global {
 	interface Window {
@@ -33,6 +34,13 @@ export function installMock(apiBase: string, location: URL): URL | null {
 	let cleaned: URL | null = null;
 	const preset = location.searchParams.get('mock');
 	if (!installed) {
+		// The hosts go into the seed's records: the edition decides them first.
+		const saved = preset ? null : loadDb();
+		setEdition(
+			preset === 'demo-cloud' ||
+				preset === 'cloud' ||
+				(saved !== null && (saved.cloud !== undefined || saved.hosted === true))
+		);
 		db =
 			preset === 'demo'
 				? demoDb()
@@ -42,7 +50,7 @@ export function installMock(apiBase: string, location: URL): URL | null {
 						? cloudDb()
 						: preset === 'reset'
 							? emptyDb()
-							: loadDb();
+							: (saved ?? loadDb());
 		saveDb(db);
 	}
 	if (preset) {

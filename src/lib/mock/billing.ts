@@ -3,6 +3,7 @@
  * inheritance from the workspace, settings, products with price versions, payments with their
  * review and refund, subscriptions.
  */
+import { hosts } from './hosts';
 import { sampleSlip } from './png';
 import type {
 	BillingSettings,
@@ -70,9 +71,7 @@ export function connection(
 		status_message: null,
 		bank: null,
 		notification_url:
-			provider === 'midtrans' || provider === 'xendit'
-				? `https://acme.oxarium.app/webhooks/${id}`
-				: null,
+			provider === 'midtrans' || provider === 'xendit' ? `${hosts.console}/webhooks/${id}` : null,
 		has_credentials: provider !== 'manual',
 		updated_at: now(),
 		...extra
@@ -341,9 +340,9 @@ function detail(ctx: Ctx, item: MockPayment): PaymentDetail {
 	return {
 		...publicPayment(item),
 		metadata: {},
-		checkout_url: open ? `https://acme.oxarium.app/pay/${item.reference.toLowerCase()}` : null,
+		checkout_url: open ? `${hosts.console}/pay/${item.reference.toLowerCase()}` : null,
 		receipt_url: item.receipt_number
-			? `https://acme.oxarium.app/receipts/${item.id.replaceAll('-', '')}`
+			? `${hosts.console}/receipts/${item.id.replaceAll('-', '')}`
 			: null,
 		review: item.review ?? null,
 		events,
