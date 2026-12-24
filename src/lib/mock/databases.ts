@@ -27,6 +27,7 @@ import {
 	type MockProject,
 	type SampleCatalogName
 } from './db';
+import { isCloud } from './cloud';
 import { fitsOn, freeAddress, nodeHealth } from './fleet';
 import { instanceOf } from './instance';
 
@@ -499,9 +500,11 @@ export function extensionDependents(database: MockDatabase, name: ExtensionName)
 
 /**
  * Whether the server has storage for backups: a server installed with only Enter has none, and its
- * databases run without backups (`mode: off`) until a bucket is set (`oxa settings storage`).
+ * databases run without backups (`mode: off`) until a bucket is set (`oxa settings storage`). The
+ * hosted edition always has one.
  */
-export const backedUp = (db: MockDb): boolean => !db.installed || instanceOf(db).storage !== null;
+export const backedUp = (db: MockDb): boolean =>
+	isCloud(db) || Boolean(db.hosted) || instanceOf(db).storage !== null;
 
 export function requestBackup(database: MockDatabase, now = Date.now()): void {
 	database.backup_due ??= now + TIMING.backup;

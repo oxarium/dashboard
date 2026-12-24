@@ -103,7 +103,7 @@ jobs:
       - name: Layout, database and smoke tests in the browser
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket-shots
+          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket no-bucket-shots
         env:
           SHOTS: ${{ runner.temp }}/shots
       # The pictures of the public README (docs/images of the oxarium repository), on their branch only.

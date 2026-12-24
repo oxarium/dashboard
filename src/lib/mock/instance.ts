@@ -34,6 +34,8 @@ export type MockInstallation = {
 	confirmed: { key_id: string; at: string; by: string } | null;
 	storage: MockStorage | null;
 	storage_updated: { at: string; by: string } | null;
+	/** A bucket set on a server that had none: its first backup (ms), which names the key. */
+	first_backup?: number;
 };
 
 const SCENARIOS = ['key', 'late', 'none', 'off', 'superseded', 'recovered'] as const;
@@ -127,6 +129,18 @@ export function backupsView(db: MockDb) {
 	else if (scenario === 'superseded')
 		// The other server took over two hours ago: no attempts since.
 		data = attempts(2 * HOUR + 3 * MIN, 50, () => null);
+	else if (scenario === 'off' && inst.first_backup)
+		data = [
+			{
+				id: uuid(inst.first_backup),
+				trigger: 'timer',
+				started_at: new Date(inst.first_backup).toISOString(),
+				finished_at: new Date(inst.first_backup + 41_000).toISOString(),
+				object: object(Date.now() - inst.first_backup),
+				bytes: 48_200_000,
+				error: null
+			}
+		];
 	else if (scenario === 'none' && inst.storage)
 		data = [
 			{
@@ -259,6 +273,17 @@ export const instanceRoutes: [method: string, pattern: string, handler: Handler]
 				access_key_id: text('access_key_id')
 			};
 			inst.storage_updated = { at: now(), by: account.email };
+			if (inst.key_id === null) {
+				// The first platform backup (on a server within ten minutes; here at once) stores the
+				// key's id, and from then on the console asks whether the key is kept safe. Every
+				// database begins in the bucket with a base backup.
+				inst.first_backup = Date.now();
+				inst.key_id = NEW_KEY;
+				inst.confirmed = null;
+				for (const database of ctx.db.databases)
+					if (database.status === 'ready' || database.status === 'sleeping')
+						database.backup_due ??= Date.now();
+			}
 			audit(ctx, null, 'instance.settings_changed', null, { metadata: { group: 'storage' } });
 			return json(200, { ...storageView(inst), restart: true });
 		}

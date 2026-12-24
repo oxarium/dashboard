@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test';
+import { open } from './screens';
+
+// A server installed with only Enter has no bucket: nothing asks about the recovery key, which
+// opens nothing yet. Once an operator sets a bucket, the first platform backup names the key, and
+// the console asks where an operator looks without searching for it: Today's "Needs you" and the
+// installation page. The databases begin their backups in the bucket.
+
+const settle = async (page: Page, path: string) => {
+	await page.goto(path);
+	await expect(page.locator('main h1').first()).toBeVisible();
+	await page.waitForLoadState('networkidle');
+};
+
+test('a self-hosted operator reaches the server from the account menu', async ({ page }) => {
+	await open(page, 'light', 'en', 'installed');
+	await page.getByRole('button', { name: /^Account menu/ }).click();
+	await page.getByRole('menuitem', { name: 'Server', exact: true }).click();
+	await expect(page).toHaveURL(/\/servers$/);
+	await expect(page.locator('main h1').first()).toBeVisible();
+});
+
+test('a bucket set later: backups start, and the recovery key is asked about', async ({ page }) => {
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-latency', '0'));
+	// The self-hosted demo on a server without storage (as the released server answers from 0.1.0-rc.3).
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
+	await settle(page, '/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	const project = new URL(page.url()).pathname;
+
+	// Without a bucket: no question and no line on Today; the database's backups are off.
+	await settle(page, project);
+	await expect(page.getByTestId('today-backup')).toHaveCount(0);
+	await settle(page, `${project}/env/production/database/backups`);
+	await expect(
+		page.getByText('Backups are off. This server has no storage for them yet.')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Back up now' })).toHaveCount(0);
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('recovery-key-question')).toHaveCount(0);
+	await expect(page.getByTestId('recovery-key-command')).toBeVisible();
+
+	// The bucket, from the installation page.
+	await page.getByRole('button', { name: 'Set up storage' }).first().click();
+	const form = page.getByRole('dialog');
+	await form.getByLabel('Endpoint').fill('https://s3.example.com');
+	await form.getByLabel('Region').fill('auto');
+	await form.getByLabel('Bucket').fill('oxarium-backups');
+	await form.getByLabel('Access key ID').fill('key-id');
+	await form.getByLabel('Secret access key').fill('secret');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+
+	// The first platform backup named the key: asked on the installation page and on Today.
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('recovery-key-question')).toBeVisible();
+	await settle(page, project);
+	await expect(page.getByTestId('today-backup')).toContainText('Confirm the recovery key');
+
+	// The database's backups are on: no "off", and a backup can be taken.
+	await settle(page, `${project}/env/production/database/backups`);
+	await expect(
+		page.getByText('Backups are off. This server has no storage for them yet.')
+	).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
+});
