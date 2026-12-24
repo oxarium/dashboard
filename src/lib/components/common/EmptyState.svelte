@@ -26,9 +26,10 @@
 			<NavIcon name={icon} class="size-4" />
 		</span>
 	{/if}
-	<div class="grid max-w-prose min-w-0 flex-1 basis-48 gap-0.5">
-		<p class="font-medium">{title}</p>
-		{#if note}<p class="text-gray-11">{note}</p>{/if}
+	<!-- The lines keep a reading width; the column fills the row, so the action stands at its end. -->
+	<div class="grid min-w-0 flex-1 basis-48 gap-0.5">
+		<p class="max-w-prose font-medium">{title}</p>
+		{#if note}<p class="max-w-prose text-gray-11">{note}</p>{/if}
 	</div>
 	{@render action?.()}
 </div>
