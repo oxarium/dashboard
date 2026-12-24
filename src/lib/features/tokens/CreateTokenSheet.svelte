@@ -124,7 +124,7 @@
 							>
 								{login}
 							</code>
-							<CopyButton value={login} label={m.first_deploy_login_copy()} />
+							<CopyButton value={login} name={m.first_deploy_login_copy()} />
 						</div>
 						<p class="text-sm text-gray-11">{m.tokens_login_hint()}</p>
 					</div>

@@ -7,11 +7,14 @@
 	let {
 		value,
 		label = m.action_copy(),
+		name,
 		variant = 'outline',
 		size = 'sm'
 	}: {
 		value: string;
 		label?: string;
+		/** What it is called for a screen reader, where the text on it says too little. */
+		name?: string;
 		variant?: 'outline' | 'ghost' | 'default';
 		size?: 'sm' | 'default' | 'icon-sm';
 	} = $props();
@@ -36,7 +39,7 @@
 	{variant}
 	{size}
 	onclick={copy}
-	aria-label={size === 'icon-sm' ? label : undefined}
+	aria-label={size === 'icon-sm' ? label : name}
 >
 	{#if copied}
 		<CheckIcon class="text-success-text" aria-hidden="true" />
