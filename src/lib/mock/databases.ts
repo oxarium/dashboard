@@ -652,6 +652,30 @@ export function tickDatabases(db: MockDb, now = Date.now()): void {
 
 // ------------------------------------------------------------------ views (contract shapes)
 
+/**
+ * A self-hosted server has no quota: the size of the serving node's data disk (database.md
+ * "Self-hosted servers"); the cloud keeps the database's own.
+ */
+/**
+ * For the pictures: `sessionStorage['oxarium-mock-disk-full'] = '1'` is a self-hosted server
+ * whose disk is almost full, so its ready databases are read-only (`disk_full`).
+ */
+function diskFull(db: MockDb, database: MockDatabase): boolean {
+	return (
+		!db.cloud &&
+		!db.hosted &&
+		database.status === 'ready' &&
+		typeof sessionStorage !== 'undefined' &&
+		sessionStorage.getItem('oxarium-mock-disk-full') === '1'
+	);
+}
+
+export function shownQuota(db: MockDb, database: MockDatabase): number {
+	if (db.cloud || db.hosted) return database.quota_bytes;
+	const node = db.nodes.find((n) => n.id === database.instance?.node_id);
+	return node?.capacity.disk_bytes ?? database.quota_bytes;
+}
+
 export function databaseView(db: MockDb, database: MockDatabase, now = Date.now()) {
 	const { earliest, latest } = restoreWindow(database, now);
 	const newest = database.backups.at(-1);
@@ -677,10 +701,10 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 		environment_id: database.environment_id,
 		tier: database.tier,
 		status: database.status,
-		status_message: database.status_message,
+		status_message: diskFull(db, database) ? 'disk_full' : database.status_message,
 		postgres_version: '18',
 		size_bytes: database.status === 'provisioning' ? null : database.size_bytes,
-		quota_bytes: database.quota_bytes,
+		quota_bytes: shownQuota(db, database),
 		connections:
 			database.status === 'ready'
 				? database.connections

@@ -202,6 +202,35 @@ describe('mock platform billing', () => {
 		expect((await call(own, 'PATCH', there, { size: 'micro' })).body.code).toBe('not_supported');
 	});
 
+	it('gives a self-hosted service no plan limits, only the room its servers have', async () => {
+		const db = demoDb();
+		as(db, 'Rani');
+		const runtime = Object.values(db.compute!)
+			.flatMap((state) => state.runtimes)
+			.find(
+				(r) =>
+					r.tier === 'free' && (r.kind === 'web' || r.kind === 'api') && r.deployment_id !== null
+			)!;
+		const path = `/v1/environments/${runtime.environment_id}/services/${runtime.service_id}`;
+		const resources = (memory_bytes: number) => ({
+			resources: { cpu_millis: runtime.resources.cpu_millis, memory_bytes }
+		});
+
+		// On the free tier, yet more than one instance, more memory and never sleeping save.
+		const grown = await call(db, 'PATCH', path, { replicas: 2, sleep_after_s: null });
+		expect(grown.body).toMatchObject({ replicas: 2, sleep_after_s: null });
+		expect((await call(db, 'PATCH', path, resources(1024 ** 3))).status).toBe(200);
+
+		// Beyond 8 GiB is out of range; more than a server has room for says how much.
+		const huge = await call(db, 'PATCH', path, resources(9 * 1024 ** 3));
+		expect(JSON.stringify(huge.body)).toContain('out_of_range');
+		const many = await call(db, 'PATCH', path, { replicas: 10, ...resources(8 * 1024 ** 3) });
+		expect(many.body.errors).toEqual([{ field: 'replicas', code: 'does_not_fit' }]);
+		expect(many.body.detail).toMatch(/no room for \d+ MiB more for this service/);
+		expect((await call(db, 'PATCH', path, { replicas: 11 })).status).toBe(422);
+		expect((await call(db, 'GET', path)).body).toMatchObject({ replicas: 2 });
+	});
+
 	it('lets an account run two Free projects, and a third once one is paused', async () => {
 		const db = cloudDb();
 		as(db, 'Rani');

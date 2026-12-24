@@ -37,6 +37,7 @@ import {
 	fail,
 	isOperator,
 	json,
+	noRoom,
 	now,
 	paginate,
 	projectById,
@@ -84,6 +85,7 @@ import {
 	removeManagedVariables,
 	requestBackup,
 	schemaView,
+	shownQuota,
 	startMove,
 	startRestore,
 	touch,
@@ -634,7 +636,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			const memory = ctx.body.memory_bytes;
 			if (memory !== undefined) {
 				// Self-hosted servers only, and only an operator (database.md "Self-hosted servers").
-				if (ctx.db.cloud || ctx.db.hosted) fail(422, 'validation_failed');
+				if (ctx.db.cloud || ctx.db.hosted) validate([['memory_bytes', false, 'follows_plan']]);
 				const p = ctx.principal;
 				if (p?.kind !== 'account' || !isOperator(ctx.db, p.account.id)) fail(403, 'forbidden');
 				validate([
@@ -650,13 +652,33 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				const node = ctx.db.nodes.find((n) => n.id === database.instance?.node_id);
 				const more = (memory as number) - database.memory_bytes;
 				if (node && more > 0 && !fitsOn(ctx.db, node, 0, more))
-					validate([['memory_bytes', false, 'does_not_fit']]);
+					noRoom('memory_bytes', more, 'database');
 				if (memory !== database.memory_bytes) {
 					const from = database.memory_bytes;
 					database.memory_bytes = memory as number;
 					auditDatabase(ctx, database, 'database.updated', {
 						memory_bytes: { from, to: memory }
 					});
+				}
+			}
+			const sleep = ctx.body.sleep_after_s;
+			if (sleep !== undefined) {
+				// As memory: self-hosted servers only, and only an operator (database.md).
+				if (ctx.db.cloud || ctx.db.hosted) validate([['sleep_after_s', false, 'follows_plan']]);
+				const p = ctx.principal;
+				if (p?.kind !== 'account' || !isOperator(ctx.db, p.account.id)) fail(403, 'forbidden');
+				validate([
+					[
+						'sleep_after_s',
+						sleep === null ||
+							(Number.isInteger(sleep) && (sleep as number) >= 60 && (sleep as number) <= 86_400),
+						'out_of_range'
+					]
+				]);
+				if (sleep !== database.sleep_after_s) {
+					const from = database.sleep_after_s;
+					database.sleep_after_s = sleep as number | null;
+					auditDatabase(ctx, database, 'database.updated', { sleep_after_s: { from, to: sleep } });
 				}
 			}
 			const current = database.maintenance_window ?? null;
@@ -715,7 +737,9 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 			const range = (ctx.url.searchParams.get('range') ?? '24h') as keyof typeof RANGE_MS;
 			validate([['range', range in RANGE_MS, 'invalid']]);
 			const since = Date.now() - RANGE_MS[range];
-			return json(200, metricsOf(database, range, annotationsSince(ctx, database, since)));
+			const metrics = metricsOf(database, range, annotationsSince(ctx, database, since));
+			metrics.limits.quota_bytes = shownQuota(ctx.db, database);
+			return json(200, metrics);
 		}
 	],
 

@@ -703,10 +703,38 @@ describe('mock databases: API', () => {
 			422,
 			expect.stringContaining('does_not_fit')
 		]);
+		expect(full.body.detail).toMatch(/no room for \d+ MiB more/);
 		expect(database.memory_bytes).toBe(512 * 2 ** 20);
 
 		db.operators = [];
 		expect((await patch(256 * 2 ** 20)).status).toBe(403);
+	});
+
+	it('lets an operator of a self-hosted server set a database to sleep, or never', async () => {
+		const db = demoDb();
+		const database = byRef(db, STOREFRONT);
+		const operator = db.accounts.find((a) => db.operators.some((o) => o.account_id === a.id))!;
+		as(db, operator.name.split(' ')[0]);
+		const patch = (sleep_after_s: unknown) =>
+			call(db, 'PATCH', `/v1/databases/${database.id}`, { body: { sleep_after_s } });
+
+		expect((await patch(null)).body).toMatchObject({ sleep_after_s: null });
+		expect((await patch(86_400)).body).toMatchObject({ sleep_after_s: 86_400 });
+		for (const wrong of [59, 86_401, 90.5]) {
+			const refused = await patch(wrong);
+			expect([refused.status, JSON.stringify(refused.body)]).toEqual([
+				422,
+				expect.stringContaining('out_of_range')
+			]);
+		}
+		expect(database.sleep_after_s).toBe(86_400);
+		// No quota on a self-hosted server: the database shows its server's disk.
+		const node = db.nodes.find((n) => n.id === database.instance?.node_id)!;
+		const shown = await call(db, 'GET', `/v1/databases/${database.id}`);
+		expect(shown.body.quota_bytes).toBe(node.capacity.disk_bytes);
+
+		db.operators = [];
+		expect((await patch(3600)).status).toBe(403);
 	});
 
 	it('lets operators list, re-tier and move databases', async () => {
