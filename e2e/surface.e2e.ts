@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, open } from './screens';
+import { AREAS, INSTALLED_AREAS, open } from './screens';
 
 /**
  * Nothing is read on the paper: every table, list, form, filter control, chart
@@ -67,7 +67,7 @@ async function onPaper(page: Page, path: string): Promise<string[]> {
 }
 
 const PER_TEST = 6;
-for (const [area, screens] of AREAS) {
+for (const [area, screens, server] of [...AREAS, ...INSTALLED_AREAS]) {
 	const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
 	for (let part = 0; part < parts; part++) {
 		test(`surface: nothing on the paper in ${area} screens, part ${part + 1} of ${parts}`, async ({
@@ -75,7 +75,7 @@ for (const [area, screens] of AREAS) {
 		}) => {
 			test.setTimeout(180_000);
 			await page.setViewportSize({ width: 1440, height: 900 });
-			const at = await open(page, 'light', 'en');
+			const at = await open(page, 'light', 'en', server);
 			const found: string[] = [];
 			for (const path of screens(at).slice(part * PER_TEST, (part + 1) * PER_TEST))
 				found.push(...(await onPaper(page, path)));

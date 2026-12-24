@@ -7,10 +7,22 @@ import { expect, type Page } from '@playwright/test';
 export const DEMO_CLOUD = '/w/acme?mock=demo-cloud';
 
 /**
+ * Which server the screens run against: the demo (every screen filled), or a self-hosted server
+ * as the released backend answers right after its install (`?mock=installed`: only the features
+ * it sends, 404 or 501 for the calls it lacks, one owner, one empty project).
+ */
+export type Server = 'demo' | 'installed';
+
+/**
  * Every screen of the demo data, for the tests that look at all of them (accessibility, rows
  * that must not overflow). A new screen goes here once and both see it.
  */
-export async function open(page: Page, theme: 'light' | 'dark', locale: 'en' | 'id') {
+export async function open(
+	page: Page,
+	theme: 'light' | 'dark',
+	locale: 'en' | 'id',
+	server: Server = 'demo'
+) {
 	await page.addInitScript(
 		([theme, locale]) => {
 			localStorage.setItem('theme', theme);
@@ -22,13 +34,14 @@ export async function open(page: Page, theme: 'light' | 'dark', locale: 'en' | '
 	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
 	// The hosted edition as its operator sees it: every screen there is (a self-hosted install
 	// has a subset: no plans, no admin console, no adding servers).
-	await page.goto(DEMO_CLOUD);
+	await page.goto(server === 'installed' ? '/?mock=installed' : DEMO_CLOUD);
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	const workspace = new URL(page.url()).pathname;
-	// The project with the most in it: services in two environments, users, payments.
+	// The project with the most in it: services in two environments, users, payments; on an
+	// installed server, its only one.
 	const project = await page
 		.locator('main ul[aria-labelledby="overview-projects"] a')
-		.filter({ hasText: 'Storefront' })
+		.filter({ hasText: server === 'installed' ? 'First try' : 'Storefront' })
 		.first()
 		.getAttribute('href');
 	expect(project).toBeTruthy();
@@ -113,8 +126,25 @@ export const SERVERS = [
 	'/servers/analytics'
 ];
 
-export const AREAS: [string, (at: { workspace: string; project: string }) => string[]][] = [
-	['workspace and account', ({ workspace }) => WORKSPACE(workspace)],
-	['project', ({ project }) => PROJECT(project)],
-	['server', () => SERVERS]
+type Area = [
+	name: string,
+	screens: (at: { workspace: string; project: string }) => string[],
+	server: Server
 ];
+
+/** The demo's areas, every screen filled. */
+export const AREAS: Area[] = [
+	['workspace and account', ({ workspace }) => WORKSPACE(workspace), 'demo'],
+	['project', ({ project }) => PROJECT(project), 'demo'],
+	['server', () => SERVERS, 'demo']
+];
+
+/**
+ * The same areas on a server as it is right after its install, whose screens must hold with what
+ * the released backend answers (surface, overflow, a11y run both). It has no preview environment.
+ */
+export const INSTALLED_AREAS: Area[] = AREAS.map(([name, screens]) => [
+	`installed: ${name}`,
+	(at) => screens(at).filter((path) => !path.includes('/env/preview/')),
+	'installed'
+]);

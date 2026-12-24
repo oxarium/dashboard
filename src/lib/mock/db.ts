@@ -369,6 +369,8 @@ export type MockDb = {
 	 * the demo as an operator of the hosted cloud sees it, admin console included.
 	 */
 	hosted?: true;
+	/** Answers as the released self-hosted server right after its install (`?mock=installed`). */
+	installed?: true;
 	/** Services, deployments and domains per project id (see ./compute). */
 	compute?: Record<string, MockCompute>;
 	/** GitHub App installations by workspace id. */

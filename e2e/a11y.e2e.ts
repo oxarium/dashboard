@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, open, PROJECT, SERVERS, WORKSPACE } from './screens';
+import { AREAS, INSTALLED_AREAS, open, PROJECT, SERVERS, WORKSPACE } from './screens';
 
 // WCAG 2.2 AA, checked by axe on every screen in both themes and both languages' worth of
 // labels (the rules are about names, roles, contrast and structure, not about wording).
@@ -29,14 +29,14 @@ for (const [theme, locale] of [
 	['light', 'en'],
 	['dark', 'id']
 ] as const) {
-	for (const [area, screens] of AREAS) {
+	for (const [area, screens, server] of [...AREAS, ...INSTALLED_AREAS]) {
 		const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
 		for (let part = 0; part < parts; part++) {
 			test(`a11y: ${area} screens, part ${part + 1} of ${parts} (${theme}, ${locale})`, async ({
 				page
 			}) => {
 				test.setTimeout(120_000);
-				const at = await open(page, theme, locale);
+				const at = await open(page, theme, locale, server);
 				const found: string[] = [];
 				for (const path of screens(at).slice(part * PER_TEST, (part + 1) * PER_TEST))
 					found.push(...(await violations(page, path)));

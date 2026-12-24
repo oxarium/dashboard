@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, open } from './screens';
+import { AREAS, INSTALLED_AREAS, open } from './screens';
 
 /**
  * No row lets its content out: in Indonesian (about a third longer than English) and at the two
@@ -40,7 +40,7 @@ async function spills(page: Page, path: string): Promise<string[]> {
 
 const PER_TEST = 6;
 for (const width of [1280, 1440]) {
-	for (const [area, screens] of AREAS) {
+	for (const [area, screens, server] of [...AREAS, ...INSTALLED_AREAS]) {
 		const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
 		for (let part = 0; part < parts; part++) {
 			test(`rows keep their content in: ${area} screens, part ${part + 1} of ${parts} (id, ${width})`, async ({
@@ -48,7 +48,7 @@ for (const width of [1280, 1440]) {
 			}) => {
 				test.setTimeout(120_000);
 				await page.setViewportSize({ width, height: 900 });
-				const at = await open(page, 'light', 'id');
+				const at = await open(page, 'light', 'id', server);
 				const found: string[] = [];
 				for (const path of screens(at).slice(part * PER_TEST, (part + 1) * PER_TEST))
 					found.push(...(await spills(page, path)));

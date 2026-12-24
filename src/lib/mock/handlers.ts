@@ -94,6 +94,7 @@ import { instanceRoutes } from './instance';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
+import { INSTALLED_FEATURES, installedRefusal } from './installed';
 
 // ------------------------------------------------------------------ routes
 
@@ -112,63 +113,65 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				sign_in_methods: isCloud(db)
 					? ['password', 'github', 'google', 'email_link']
 					: ['password'],
-				features: [
-					'projects',
-					'environments',
-					'variables',
-					'members',
-					'tokens',
-					'approvals',
-					'audit',
-					'mfa',
-					'fleet',
-					// Iteration 3; off with sessionStorage['oxarium-mock-databases'] = '0'.
-					...(typeof sessionStorage !== 'undefined' &&
-					sessionStorage.getItem('oxarium-mock-databases') === '0'
-						? []
-						: ['databases']),
-					// A server from before OB-02 has none: sessionStorage['oxarium-mock-alerts'] = '0'.
-					...(typeof sessionStorage !== 'undefined' &&
-					sessionStorage.getItem('oxarium-mock-alerts') === '0'
-						? []
-						: ['alerts']),
-					// Drafted or not in the contract yet (./compute, ./pillars); off with
-					// sessionStorage['oxarium-mock-pillars'] = '0' to see what a real server shows today.
-					...(typeof sessionStorage !== 'undefined' &&
-					sessionStorage.getItem('oxarium-mock-pillars') === '0'
-						? []
-						: ([
-								'compute',
-								'deploys',
-								'registries',
-								'builds',
-								'domains',
-								'logs',
-								'github',
-								'ledger',
-								'platform_billing',
-								// A server without oxa-analytics: sessionStorage['oxarium-mock-analytics'] = '0'.
-								...PILLAR_FEATURES.filter(
-									(feature) =>
-										feature !== 'analytics' ||
-										typeof sessionStorage === 'undefined' ||
-										sessionStorage.getItem('oxarium-mock-analytics') !== '0'
-								),
-								// The workspace's people: a call no server answers yet; off with
-								// sessionStorage['oxarium-mock-people'] = '0'.
-								...(typeof sessionStorage !== 'undefined' &&
-								sessionStorage.getItem('oxarium-mock-people') === '0'
-									? []
-									: (['people'] as const)),
-								// Calls no released server answers yet (types.ts).
-								...(['instance_backups', 'auth_accounts'] as const),
-								// oxa-analytics (insights.md "Web analytics v2"); off with
-								// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
-								// default (overview and realtime only) with 'embedded'.
-								...(analyticsV2On() ? (['analytics_v2'] as const) : []),
-								...(analyticsV2Embedded() ? (['analytics_v2_embedded'] as const) : [])
-							] as const))
-				]
+				features: db.installed
+					? [...INSTALLED_FEATURES]
+					: [
+							'projects',
+							'environments',
+							'variables',
+							'members',
+							'tokens',
+							'approvals',
+							'audit',
+							'mfa',
+							'fleet',
+							// Iteration 3; off with sessionStorage['oxarium-mock-databases'] = '0'.
+							...(typeof sessionStorage !== 'undefined' &&
+							sessionStorage.getItem('oxarium-mock-databases') === '0'
+								? []
+								: ['databases']),
+							// A server from before OB-02 has none: sessionStorage['oxarium-mock-alerts'] = '0'.
+							...(typeof sessionStorage !== 'undefined' &&
+							sessionStorage.getItem('oxarium-mock-alerts') === '0'
+								? []
+								: ['alerts']),
+							// Drafted or not in the contract yet (./compute, ./pillars); off with
+							// sessionStorage['oxarium-mock-pillars'] = '0' to see what a real server shows today.
+							...(typeof sessionStorage !== 'undefined' &&
+							sessionStorage.getItem('oxarium-mock-pillars') === '0'
+								? []
+								: ([
+										'compute',
+										'deploys',
+										'registries',
+										'builds',
+										'domains',
+										'logs',
+										'github',
+										'ledger',
+										'platform_billing',
+										// A server without oxa-analytics: sessionStorage['oxarium-mock-analytics'] = '0'.
+										...PILLAR_FEATURES.filter(
+											(feature) =>
+												feature !== 'analytics' ||
+												typeof sessionStorage === 'undefined' ||
+												sessionStorage.getItem('oxarium-mock-analytics') !== '0'
+										),
+										// The workspace's people: a call no server answers yet; off with
+										// sessionStorage['oxarium-mock-people'] = '0'.
+										...(typeof sessionStorage !== 'undefined' &&
+										sessionStorage.getItem('oxarium-mock-people') === '0'
+											? []
+											: (['people'] as const)),
+										// Calls no released server answers yet (types.ts).
+										...(['instance_backups', 'auth_accounts'] as const),
+										// oxa-analytics (insights.md "Web analytics v2"); off with
+										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
+										// default (overview and realtime only) with 'embedded'.
+										...(analyticsV2On() ? (['analytics_v2'] as const) : []),
+										...(analyticsV2Embedded() ? (['analytics_v2_embedded'] as const) : [])
+									] as const))
+						]
 			})
 	],
 
@@ -1885,6 +1888,10 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	// The operator's review of transfer proofs happens between calls.
 	reviewProofs(db);
 	const path = url.pathname;
+	// As the released server: what it does not have is not there, the balances are off.
+	const refused = db.installed ? installedRefusal(req.method, path) : null;
+	if (refused)
+		return problemResponse(new Problem(refused, refused === 404 ? 'not_found' : 'not_supported'));
 	const route = compiled.find((r) => r.method === req.method && r.regex.test(path));
 	if (!route) {
 		const exists = compiled.some((r) => r.regex.test(path));

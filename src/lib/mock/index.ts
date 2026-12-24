@@ -4,6 +4,7 @@
 import { APP_CODE, APP_STATE } from './compute';
 import { isCheckoutUrl, oauthReturn, payCheckout } from './cloud';
 import { cloudDb, demoDb, emptyDb, loadDb, saveDb, type MockDb } from './db';
+import { installedDb } from './installed';
 import { failureFor } from './failures';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
@@ -27,7 +28,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Replaces `fetch` for API paths. `?mock=demo` loads a populated workspace (signed in as the owner,
  * rani@example.com / password1234); `?mock=reset` starts empty (setup token: mock-setup-token);
  * `?mock=cloud` is the hosted edition with the same people, signed out (see ./cloud);
- * `?mock=demo-cloud` is the demo as the hosted edition's operator sees it (admin console, plans).
+ * `?mock=demo-cloud` is the demo as the hosted edition's operator sees it (admin console, plans);
+ * `?mock=installed` is the released self-hosted server right after its install (see ./installed).
  * Returns the URL without the `mock` parameter when one was consumed.
  */
 export function installMock(apiBase: string, location: URL): URL | null {
@@ -50,7 +52,11 @@ export function installMock(apiBase: string, location: URL): URL | null {
 						? cloudDb()
 						: preset === 'reset'
 							? emptyDb()
-							: (saved ?? loadDb());
+							: preset === 'installed'
+								? installedDb()
+								: (saved ?? loadDb());
+		// The released server's analytics: the overview and realtime (./analytics-v2).
+		if (preset === 'installed') sessionStorage.setItem('oxarium-mock-analytics-v2', 'embedded');
 		saveDb(db);
 	}
 	if (preset) {
