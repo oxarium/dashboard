@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
@@ -19,4 +19,92 @@ test('project: deleting it names how many accounts and databases go with it', as
 	// The numbers, never a list; nothing about other projects.
 	await expect(dialog).toContainText(/It takes \d+ user accounts? and \d+ databases? with it\./);
 	await expect(dialog.getByRole('listitem')).toHaveCount(0);
+});
+
+const storefront = async (page: Page) => {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	return new URL(page.url()).pathname;
+};
+
+test('project: a request approved on Today is approved, also when the page is left at once', async ({
+	page
+}) => {
+	const project = await storefront(page);
+	const waiting = page.getByTestId('today-needs').getByRole('listitem').filter({
+		hasText: 'SENTRY_DSN'
+	});
+	await waiting.getByRole('button', { name: 'Approve' }).click();
+	await page.goto(`${project}/env/production`);
+	await expect(
+		page.getByTestId('variables-list').getByText('SENTRY_DSN', { exact: true })
+	).toBeVisible();
+	await page.goto(project);
+	await expect(page.getByTestId('today-status')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(waiting).toHaveCount(0);
+});
+
+test('project: a decision made in the inspector closes it and says what it did', async ({
+	page
+}) => {
+	const project = await storefront(page);
+	await page
+		.getByTestId('today-needs')
+		.getByRole('link', { name: /SENTRY_DSN/ })
+		.click();
+	await expect(page).toHaveURL(/open=approval-/);
+	const inspector = page.getByRole('complementary').filter({ hasText: 'Send production errors' });
+	await inspector.getByRole('button', { name: 'Approve' }).click();
+	await expect(page.getByText('Change to SENTRY_DSN approved and applied.')).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`${project}$`));
+	await expect(page.getByTestId('today-needs').getByText('SENTRY_DSN')).toHaveCount(0);
+});
+
+test('project: "Open app" comes with the first release, not with the address', async ({ page }) => {
+	await page.goto('/?mock=installed');
+	await expect(page).toHaveURL(/\/w\/site$/);
+	await page.goto('/w/site/projects');
+	await page.getByRole('link', { name: 'First try', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	const project = new URL(page.url()).pathname;
+	const open = page.getByRole('main').getByRole('link', { name: 'Open app' });
+	await expect(page.getByTestId('today-status')).toHaveText(/Not deployed/);
+	await expect(open).toHaveCount(0);
+
+	// What `oxa deploy` sends: the service, then a deployment of its image.
+	const deployment = await page.evaluate(async (projectId) => {
+		const send = async (path: string, body: unknown) => {
+			const response = await fetch(path, {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body)
+			});
+			if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+			return (await response.json()) as { id: string };
+		};
+		await send(`/v1/projects/${projectId}/services`, { name: 'web', kind: 'web' });
+		const envs = (await (
+			await fetch(`/v1/projects/${projectId}/environments`, { credentials: 'include' })
+		).json()) as { data: { id: string }[] };
+		const image = `registry.example.com/first-try/web@sha256:${'a'.repeat(64)}`;
+		const made = await send(`/v1/environments/${envs.data[0].id}/deployments`, {
+			source: { type: 'images', images: { web: image } }
+		});
+		return made.id;
+	}, project.split('/').at(-1)!);
+	expect(deployment).toBeTruthy();
+
+	// The service has its address, and nothing answers there yet.
+	await page.goto(project);
+	await expect(page.getByTestId('today-status')).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('main').getByText('web', { exact: true }).first()).toBeVisible();
+	await expect(open).toHaveCount(0);
+	// Live: the page offers it.
+	await expect(open).toBeVisible({ timeout: 60_000 });
 });
