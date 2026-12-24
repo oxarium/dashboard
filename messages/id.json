@@ -886,6 +886,7 @@
 	"compute_logs_count": "{count} baris",
 	"compute_logs_empty": "Tidak ada baris log di rentang ini.",
 	"compute_logs_empty_filtered": "Tidak ada baris yang cocok.",
+	"compute_logs_empty_soon": "Tidak ada baris log dalam rentang ini. Baris baru tiba dalam satu atau dua menit.",
 	"compute_logs_live": "Langsung",
 	"compute_logs_live_capped": "Menampilkan {count} baris terbaru.",
 	"compute_logs_live_connecting": "Menghubungkan…",

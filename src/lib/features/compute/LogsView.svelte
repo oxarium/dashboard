@@ -49,10 +49,14 @@
 	});
 
 	const services = createQuery(() => ({ ...servicesQuery(environmentId), enabled: allowed }));
+	// A self-hosted server sends what the apps print to its bucket in chunks: a line shows a minute
+	// or two later. While there is none, the page asks again by itself.
 	const logs = createInfiniteQuery(() => ({
 		...logsQuery(environmentId, { serviceId, stream, query, range }),
 		enabled: allowed,
-		placeholderData: keepPreviousData
+		placeholderData: keepPreviousData,
+		refetchInterval: (q: { state: { data?: { pages: { data: unknown[] }[] } } }) =>
+			!shell.cloud && q.state.data?.pages.every((page) => page.data.length === 0) ? 15_000 : false
 	}));
 	const found = $derived(logs.data?.pages.flatMap((page) => page.data) ?? []);
 
@@ -261,7 +265,13 @@
 		{:else if logs.isError}
 			<div class="p-4"><QueryError error={logs.error} retry={() => logs.refetch()} /></div>
 		{:else if lines.length === 0}
-			<EmptyState title={filtered ? m.compute_logs_empty_filtered() : m.compute_logs_empty()} />
+			<EmptyState
+				title={filtered
+					? m.compute_logs_empty_filtered()
+					: shell.cloud
+						? m.compute_logs_empty()
+						: m.compute_logs_empty_soon()}
+			/>
 		{:else}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrolling region takes the keyboard) -->
 			<div

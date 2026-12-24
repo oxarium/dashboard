@@ -886,6 +886,7 @@
 	"compute_logs_count": "{count} lines",
 	"compute_logs_empty": "No log lines in this range.",
 	"compute_logs_empty_filtered": "No lines match.",
+	"compute_logs_empty_soon": "No log lines in this range. New lines arrive within a minute or two.",
 	"compute_logs_live": "Live",
 	"compute_logs_live_capped": "Showing the newest {count} lines.",
 	"compute_logs_live_connecting": "Connecting…",
