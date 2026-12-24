@@ -119,7 +119,7 @@
 						<Table.Row>
 							<Table.Cell class="max-w-64">
 								<div class="grid min-w-0 leading-tight">
-									{#if subscription.user_id && shell.has('auth')}
+									{#if subscription.user_id && shell.has('auth') && shell.has('auth_accounts')}
 										<a
 											href={to.projectUser(
 												shell.workspace?.slug ?? '',

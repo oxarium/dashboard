@@ -51,6 +51,8 @@
 	let { projectId }: { projectId: string } = $props();
 
 	const shell = useShell();
+	// One account's page and adding one: calls a server may not answer yet (types.ts).
+	const accounts = $derived(shell.has('auth_accounts'));
 	const admin = $derived(shell.can('admin'));
 
 	let term = $state('');
@@ -143,7 +145,7 @@
 	class="min-w-0"
 >
 	{#snippet actions()}
-		{#if admin && list.length > 0}
+		{#if admin && accounts && list.length > 0}
 			<Button size="sm" onclick={() => (adding = true)}>
 				<PlusIcon aria-hidden="true" />
 				{m.enduser_add()}
@@ -164,7 +166,7 @@
 						{#if settings.data?.login_url}
 							<CopyButton value={settings.data.login_url} label={m.enduser_copy_login()} />
 						{/if}
-						{#if admin}
+						{#if admin && accounts}
 							<Button size="sm" onclick={() => (adding = true)}>
 								<PlusIcon aria-hidden="true" />
 								{m.enduser_add()}
@@ -296,15 +298,26 @@
 											class={cn('size-8 text-[13px]', user.status === 'banned' && 'grayscale')}
 										/>
 										<div class="grid min-w-0 leading-tight">
-											<a
-												href={userHref(user.id)}
-												class={cn(
-													'truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
-													!user.name && !user.email && 'text-gray-11'
-												)}
-											>
-												{accountName(user)}
-											</a>
+											{#if accounts}
+												<a
+													href={userHref(user.id)}
+													class={cn(
+														'truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+														!user.name && !user.email && 'text-gray-11'
+													)}
+												>
+													{accountName(user)}
+												</a>
+											{:else}
+												<span
+													class={cn(
+														'truncate font-medium',
+														!user.name && !user.email && 'text-gray-11'
+													)}
+												>
+													{accountName(user)}
+												</span>
+											{/if}
 											{#if user.name && user.email}
 												<span class="truncate text-sm text-gray-11">{user.email}</span>
 											{/if}

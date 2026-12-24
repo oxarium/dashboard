@@ -96,7 +96,7 @@
 	}));
 
 	// A self-hosted server's operators: the installation's backup asks for them here too.
-	const installation = $derived(shell.operator && !shell.cloud);
+	const installation = $derived(shell.operator && !shell.cloud && shell.has('instance_backups'));
 	const platform = createQuery(() => ({
 		...backupsQuery(),
 		refetchInterval: false as const,

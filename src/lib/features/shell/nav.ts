@@ -679,13 +679,17 @@ function serverPlaces(shell: Pick<Shell, 'has'>): NavItem[] {
 					}
 				]
 			: []),
-		{
-			id: 'servers-installation',
-			icon: 'settings',
-			label: m.nav_installation(),
-			href: to.serversInstallation(),
-			key: 'b'
-		},
+		...(shell.has('instance_backups')
+			? [
+					{
+						id: 'servers-installation',
+						icon: 'settings' as const,
+						label: m.nav_installation(),
+						href: to.serversInstallation(),
+						key: 'b'
+					}
+				]
+			: []),
 		{
 			id: 'servers-audit',
 			icon: 'scroll-text',

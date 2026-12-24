@@ -10,7 +10,7 @@
 	const userId = $derived(page.params.user ?? '');
 </script>
 
-{#if !shell.has('auth')}
+{#if !shell.has('auth') || !shell.has('auth_accounts')}
 	<PillarUnavailable name={m.nav_auth()} />
 {:else}
 	{#key `${project.id}/${userId}`}

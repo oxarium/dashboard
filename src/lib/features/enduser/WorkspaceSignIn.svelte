@@ -326,7 +326,9 @@
 	     and switching off stand beside them. One column below 1024 px, the switch-off last. -->
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)]">
 		<div class="grid min-w-0 gap-6">
-			<WaysCard {workspaceId} {admin} />
+			{#if shell.has('auth_providers')}
+				<WaysCard {workspaceId} {admin} />
+			{/if}
 			<Card title={m.wsauth_signup_card()}>
 				<div class="flex flex-wrap items-center gap-3">
 					<Label id="signin-signup-label" class="flex-1 font-normal">{m.wsauth_signup()}</Label>
