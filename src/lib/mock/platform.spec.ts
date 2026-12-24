@@ -225,11 +225,17 @@ describe('mock platform billing', () => {
 		const huge = await call(db, 'PATCH', path, resources(9 * 1024 ** 3));
 		expect(JSON.stringify(huge.body)).toContain('out_of_range');
 		const many = await call(db, 'PATCH', path, { replicas: 10, ...resources(8 * 1024 ** 3) });
-		const [item] = many.body.errors as { limit: number }[];
-		expect(item).toMatchObject({ field: 'replicas', code: 'does_not_fit', resource: 'memory' });
-		// Never below today's 2 instances, never above 10.
-		expect(item?.limit).toBeGreaterThanOrEqual(2);
-		expect(item?.limit).toBeLessThanOrEqual(10);
+		const [item] = many.body.errors as { field: string; limit: number }[];
+		expect(item).toMatchObject({ code: 'does_not_fit', resource: 'memory' });
+		// Ten of today's 1 GiB fit: the size is too big (at least today's 1 GiB); else the number
+		// (at least today's 2, at most 10).
+		if (item?.field === 'replicas') {
+			expect([item.limit >= 2, item.limit <= 10]).toEqual([true, true]);
+		} else {
+			expect(item?.field).toBe('resources.memory_bytes');
+			const limit = item?.limit ?? 0;
+			expect([limit >= 1024 ** 3, limit < 8 * 1024 ** 3]).toEqual([true, true]);
+		}
 		expect(many.body.detail).toMatch(/no room for \d+ MiB more for this service/);
 		expect((await call(db, 'PATCH', path, { replicas: 11 })).status).toBe(422);
 		expect((await call(db, 'GET', path)).body).toMatchObject({ replicas: 2 });

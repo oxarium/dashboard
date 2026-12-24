@@ -1303,19 +1303,27 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				const more = memory * count - runtime.resources.memory_bytes * runtime.replicas;
 				const nodes = ctx.db.nodes.filter((n) => n.pool === 'compute' && n.status === 'ready');
 				const room = nodes.some((n) => fitsOn(ctx.db, n, 0, more));
-				// The largest value that fits now, never below today's (as the backend answers).
+				// As the backend answers (r, s wanted; r0, s0 today's): r of s0 fit → the size, for r;
+				// else r0 of s fit → the number; else the size, for r0. Never below today's value.
 				const free = Math.max(0, ...nodes.map((n) => freeMemoryOn(ctx.db, n)));
-				const held = runtime.resources.memory_bytes * runtime.replicas;
-				const grows = count > runtime.replicas;
+				const r0 = runtime.replicas;
+				const s0 = runtime.resources.memory_bytes;
+				const roomBytes = free + s0 * r0;
 				const mib = 2 ** 20;
-				const limit = grows
-					? Math.max(runtime.replicas, Math.min(10, Math.floor((free + held) / memory)))
-					: Math.max(
-							runtime.resources.memory_bytes,
-							Math.min(8 * 1024 ** 3, Math.floor((free + held) / count / mib) * mib)
+				const sizeFor = (n: number) =>
+					Math.max(s0, Math.min(8 * 1024 ** 3, Math.floor(roomBytes / Math.max(1, n) / mib) * mib));
+				if (more > 0 && !room) {
+					if (count * s0 <= roomBytes)
+						noRoom('resources.memory_bytes', more, sizeFor(count), 'service');
+					if (r0 * memory <= roomBytes)
+						noRoom(
+							'replicas',
+							more,
+							Math.max(r0, Math.min(10, Math.floor(roomBytes / memory))),
+							'service'
 						);
-				if (more > 0 && !room)
-					noRoom(grows ? 'replicas' : 'resources.memory_bytes', more, limit, 'service');
+					noRoom('resources.memory_bytes', more, sizeFor(r0), 'service');
+				}
 			}
 			// What the tier does not allow is its own problem, with the most it does allow.
 			const cap = selfHosted
