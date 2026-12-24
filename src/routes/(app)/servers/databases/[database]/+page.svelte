@@ -24,6 +24,7 @@
 		statusMessageText,
 		tierLabel
 	} from '#lib/features/databases/status.js';
+	import DatabaseNote from '#lib/features/databases/DatabaseNote.svelte';
 	import Meter from '#lib/features/fleet/Meter.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { nodeQuery, nodesQuery } from '#lib/features/fleet/api.js';
@@ -122,14 +123,7 @@
 	</PageHeader>
 
 	{#if progressText(db.status)}
-		<div class="mb-6 grid gap-2" role="status">
-			<p class="text-sm">{progressText(db.status)}</p>
-			<div class="h-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
-				<div
-					class="h-full w-1/3 animate-pulse rounded-full bg-accent-text motion-reduce:animate-none"
-				></div>
-			</div>
-		</div>
+		<div class="mb-6"><DatabaseNote progress={progressText(db.status)} /></div>
 	{:else if message}
 		<p
 			class="notice mb-6 {db.status === 'failed' ? 'notice-danger text-danger-text' : ''}"

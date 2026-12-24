@@ -7,10 +7,10 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import MoonIcon from '@lucide/svelte/icons/moon';
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { DatabaseContext, provideDatabase, type DatabaseScope } from './context.svelte';
+	import DatabaseNote from './DatabaseNote.svelte';
 	import {
 		backupsOff,
 		databaseStatusView,
@@ -77,8 +77,6 @@
 	const title = $derived((TITLE[page.params.tab ?? ''] ?? m.nav_database)());
 	// Tables and SQL take the whole screen; what the database has to say sits in a strip above.
 	const fill = $derived(page.params.tab === 'tables' || page.params.tab === 'sql');
-	// Above a page of cards, a calm line (progress, asleep) sits on a sheet of its own, not the paper.
-	const SHEET = 'rounded-lg border border-line bg-sheet px-5 py-3 shadow-(--elev-sm)';
 </script>
 
 {#if pending}
@@ -107,18 +105,7 @@
 	{#if isTransitional(db.status) || db.status === 'failed' || message || db.status === 'sleeping'}
 		<div class={fill ? 'border-b px-(--edge) py-3' : 'mb-4'}>
 			{#if isTransitional(db.status)}
-				<div class={['grid gap-2', !fill && SHEET]} role="status" data-testid="db-progress">
-					<p class="text-sm">{progressText(db.status, shell.cloud)}</p>
-					<div
-						class="h-1 overflow-hidden rounded-full bg-gray-4"
-						role="progressbar"
-						aria-label={m.db_progress_label()}
-					>
-						<div
-							class="h-full w-1/3 animate-pulse rounded-full bg-accent-9 motion-reduce:animate-none"
-						></div>
-					</div>
-				</div>
+				<DatabaseNote progress={progressText(db.status, shell.cloud)} />
 			{:else if db.status === 'failed'}
 				<p class="notice notice-danger text-danger-text" role="alert">
 					{message ?? m.db_message_unknown()}
@@ -128,10 +115,7 @@
 					{message}
 				</p>
 			{:else if db.status === 'sleeping'}
-				<p class={['flex items-center gap-2 text-sm text-gray-11', !fill && SHEET]} role="status">
-					<MoonIcon class="size-4 shrink-0" aria-hidden="true" />
-					{m.db_sleeping_note()}
-				</p>
+				<DatabaseNote />
 			{/if}
 		</div>
 	{/if}
