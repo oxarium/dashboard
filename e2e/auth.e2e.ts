@@ -427,16 +427,16 @@ test('auth: attributes: a shared one names the projects that write it', async ({
 	const problems = watch(page);
 	await openAuth(page);
 	await tabs(page).getByRole('link', { name: 'Attributes' }).click();
-	await expect(page.getByRole('columnheader', { name: 'Written by' })).toBeVisible();
-	// `plan` is written by every project: two names and how many more.
+	// One column says who changes it: `plan`'s projects stand where "Your backend" would.
+	await expect(page.getByRole('columnheader', { name: 'Written by' })).toHaveCount(0);
 	const plan = page.getByRole('row').filter({ hasText: 'plan' });
-	await expect(plan.getByTestId('attribute-writers')).toHaveText(/^[^,]+, [^,]+ \+\d+$/);
-	// `locale` by no project: people in the console write it.
+	await expect(plan.getByTestId('attribute-changed-by')).toHaveText(/^[^,]+, [^,]+ \+\d+$/);
+	// `locale` by no project: people in the console change it.
 	const locale = page.getByRole('row').filter({ hasText: 'locale' });
-	await expect(locale.getByTestId('attribute-writers')).toHaveText('People in the console');
-	// A project's own attribute has no such list.
+	await expect(locale.getByTestId('attribute-changed-by')).toHaveText('People in the console');
+	// A project's own attribute: its backend, and the user where users write it.
 	const phone = page.getByRole('row').filter({ hasText: 'phone' });
-	await expect(phone.getByTestId('attribute-writers')).toHaveText('');
+	await expect(phone.getByTestId('attribute-changed-by')).toHaveText('Your backend and the user');
 
 	// A new one for all projects: none chosen, then one.
 	await page.getByRole('button', { name: 'Add attribute' }).click();
@@ -457,7 +457,7 @@ test('auth: attributes: a shared one names the projects that write it', async ({
 	await dialog.getByRole('button', { name: 'Add attribute' }).click();
 	await expect(dialog).toHaveCount(0);
 	const region = page.getByRole('row').filter({ hasText: 'region' });
-	await expect(region.getByTestId('attribute-writers')).toHaveText('Checkout');
+	await expect(region.getByTestId('attribute-changed-by')).toHaveText('Checkout');
 
 	// Changing the list replaces it: Checkout out, no project left.
 	await region.getByRole('button', { name: 'Edit region' }).click();
@@ -469,7 +469,7 @@ test('auth: attributes: a shared one names the projects that write it', async ({
 	await page.keyboard.press('Escape');
 	await edit.getByRole('button', { name: 'Save' }).click();
 	await expect(edit).toHaveCount(0);
-	await expect(region.getByTestId('attribute-writers')).toHaveText('People in the console');
+	await expect(region.getByTestId('attribute-changed-by')).toHaveText('People in the console');
 
 	expect(problems).toEqual([]);
 });

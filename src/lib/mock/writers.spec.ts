@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadErrorCopy, toApiError } from '#lib/api/errors.js';
 import { m } from '#lib/paraglide/messages.js';
 import type { Attribute } from '#lib/features/enduser/api.js';
-import { keepsWriters, writersText } from '#lib/features/enduser/writers.js';
+import { changedByText, keepsWriters, writersText } from '#lib/features/enduser/writers.js';
 import { demoDb, uuid, type MockDb } from './db';
 import { handle } from './handlers';
 
@@ -143,6 +143,31 @@ describe('writers in the console', () => {
 		const older = [{ scope: 'workspace' } as Attribute, { scope: 'project' } as Attribute];
 		expect(keepsWriters(older)).toBe(false);
 		expect(keepsWriters([])).toBe(true);
+	});
+
+	it('says in one cell who changes it', () => {
+		const names = new Map([
+			['a', 'Storefront'],
+			['b', 'Checkout'],
+			['c', 'Search']
+		]);
+		const of = (extra: Partial<Attribute>) =>
+			changedByText({ scope: 'workspace', writable_by: 'backend', writers: [], ...extra }, names)
+				.shown;
+		expect(of({ scope: 'project', writers: null })).toBe(m.enduser_attr_writable_backend());
+		expect(of({ scope: 'project', writers: null, writable_by: 'user' })).toBe(
+			m.enduser_attr_writable_user()
+		);
+		expect(of({ writers: ['a', 'b', 'c'] })).toBe(
+			`Storefront, Checkout ${m.enduser_attr_writers_more({ count: 1 })}`
+		);
+		expect(of({ writers: ['a'], writable_by: 'user' })).toBe(
+			m.enduser_attr_writers_and_user({ projects: 'Storefront' })
+		);
+		expect(of({ writers: [] })).toBe(m.enduser_attr_written_console());
+		expect(of({ writers: [], writable_by: 'user' })).toBe(m.enduser_attr_written_console());
+		// An older control plane: as before.
+		expect(of({ writers: undefined })).toBe(m.enduser_attr_writable_backend());
 	});
 
 	it("has the field's own sentences for the API's codes", async () => {

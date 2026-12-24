@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Attribute } from './api';
+import { WRITABLE } from './labels';
 
 /** At most this many projects write one shared attribute (the API's limit). */
 export const WRITERS_MAX = 500;
@@ -34,5 +35,27 @@ export function writersText(
 	return {
 		shown: rest > 0 ? `${first} ${m.enduser_attr_writers_more({ count: rest })}` : first,
 		all: labels.join(', ')
+	};
+}
+
+/**
+ * The list's "Changed by": who writes the attribute, in one cell. A project's own attribute (or
+ * any on an older control plane) says whose backend; a shared one names its projects in place of
+ * "Your backend" ("Storefront, Checkout +2", with "and the user" when users write it too), or
+ * "People in the console" when no project does.
+ */
+export function changedByText(
+	attribute: Pick<Attribute, 'scope' | 'writers' | 'writable_by'>,
+	names: ReadonlyMap<string, string>
+): { shown: string; all: string } {
+	const writers = writersText(attribute, names);
+	if (!writers) {
+		const own = WRITABLE[attribute.writable_by]();
+		return { shown: own, all: own };
+	}
+	if (attribute.writers?.length === 0 || attribute.writable_by !== 'user') return writers;
+	return {
+		shown: m.enduser_attr_writers_and_user({ projects: writers.shown }),
+		all: m.enduser_attr_writers_and_user({ projects: writers.all })
 	};
 }

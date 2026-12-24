@@ -20,9 +20,9 @@
 	import { toast } from 'svelte-sonner';
 	import { attributesQuery, authKeys, deleteAttribute, type Attribute } from './api';
 	import AttributeDialog from './AttributeDialog.svelte';
-	import { ATTRIBUTE_TYPE, SCOPE, valueLabel, WRITABLE } from './labels';
+	import { ATTRIBUTE_TYPE, SCOPE, valueLabel } from './labels';
 	import { rulesText } from './values';
-	import { keepsWriters, writersText } from './writers';
+	import { changedByText, keepsWriters } from './writers';
 	import { projectNamesQuery } from '#lib/features/projects/api.js';
 
 	/** Extra fields kept on each user. `adding` opens the dialog (the page header owns the button). */
@@ -100,9 +100,6 @@
 					<Table.Head class="hidden md:table-cell">{m.enduser_attr_default()}</Table.Head>
 					<Table.Head class="hidden sm:table-cell">{m.enduser_attr_scope()}</Table.Head>
 					<Table.Head class="hidden lg:table-cell">{m.enduser_attr_writable()}</Table.Head>
-					{#if withWriters}
-						<Table.Head class="hidden lg:table-cell">{m.enduser_attr_written_by()}</Table.Head>
-					{/if}
 					<Table.Head class="hidden text-center lg:table-cell">
 						{m.enduser_attr_in_session()}
 					</Table.Head>
@@ -113,6 +110,7 @@
 			</Table.Header>
 			<Table.Body>
 				{#each attributes.data as attribute (attribute.id)}
+					{@const changedBy = changedByText(attribute, names)}
 					<Table.Row>
 						<Table.Cell class="font-mono text-[13px] font-medium">{attribute.name}</Table.Cell>
 						<Table.Cell class="text-gray-11">{ATTRIBUTE_TYPE[attribute.type]()}</Table.Cell>
@@ -131,19 +129,13 @@
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
 							{SCOPE[attribute.scope]()}
 						</Table.Cell>
-						<Table.Cell class="hidden text-gray-11 lg:table-cell">
-							{WRITABLE[attribute.writable_by]()}
+						<Table.Cell
+							class="hidden max-w-64 truncate text-gray-11 lg:table-cell"
+							data-testid="attribute-changed-by"
+							data-tooltip={changedBy.all !== changedBy.shown ? changedBy.all : undefined}
+						>
+							{changedBy.shown}
 						</Table.Cell>
-						{#if withWriters}
-							{@const writers = writersText(attribute, names)}
-							<Table.Cell
-								class="hidden max-w-56 truncate text-gray-11 lg:table-cell"
-								data-testid="attribute-writers"
-								data-tooltip={writers && writers.all !== writers.shown ? writers.all : undefined}
-							>
-								{writers?.shown ?? ''}
-							</Table.Cell>
-						{/if}
 						<Table.Cell class="hidden text-center lg:table-cell">
 							{#if attribute.include_in_session}
 								<CheckIcon class="mx-auto size-4" aria-hidden="true" />
