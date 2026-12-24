@@ -52,6 +52,9 @@ test('a11y: sign-in, and dialogs that open over a page', async ({ page }) => {
 		localStorage.setItem('locale', 'en');
 		sessionStorage.setItem('oxarium-mock-latency', '0');
 	});
+	// As every screen is scanned (open()): without motion, so a dialog is measured as it stands,
+	// not halfway through its fade, when its colours are still mixed with the page's.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	// The palette's result list scrolls with the arrow keys from its input (the options are
 	// reached through aria-activedescendant), which axe's scrollable-region rule cannot see.
 	const scan = async (label: string, skip: string[] = []) => {

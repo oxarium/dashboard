@@ -3400,6 +3400,8 @@
 	"table_page_of": "Page {page} of {pages}",
 	"table_prev": "Previous page",
 	"table_next": "Next page",
+	"table_scroll_region": "Table, scrolls sideways",
+	"code_scroll_region": "Command, scrolls sideways",
 	"db_upgrade_size": "Upgrade size",
 	"db_attention": "Needs attention",
 	"sql_query": "Query",

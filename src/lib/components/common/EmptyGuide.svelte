@@ -7,6 +7,8 @@
 	import type { NavIconName } from '#lib/features/shell/nav-icons.js';
 	import type { Snippet } from 'svelte';
 	import CopyButton from './CopyButton.svelte';
+	import { scrollFocus } from './scroll-focus.js';
+	import { m } from '#lib/paraglide/messages.js';
 
 	/**
 	 * A list page with nothing on it yet: one card that names what is missing, then how the
@@ -69,7 +71,8 @@
 	{#if code}
 		<div class="flex items-center gap-3 border-t border-line py-2 pr-3 pl-5 sm:pl-6">
 			<code
-				class="min-w-0 flex-1 [scrollbar-width:thin] overflow-x-auto py-1.5 font-mono text-[13px] whitespace-nowrap text-gray-11"
+				class="min-w-0 flex-1 [scrollbar-width:thin] overflow-x-auto rounded py-1.5 font-mono text-[13px] whitespace-nowrap text-gray-11 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				use:scrollFocus={m.code_scroll_region()}
 			>
 				{code}
 			</code>

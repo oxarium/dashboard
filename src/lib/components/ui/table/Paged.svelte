@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import { COUNT_CAP, countLabel, formatNumber } from '#lib/i18n/format.js';
+	import { scrollFocus } from '#lib/components/common/scroll-focus.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -123,7 +124,12 @@
      for screen readers only and the count is short; below 26rem the page number goes (the count
      and the arrows still say where you are). -->
 <div data-pager class="@container/pager">
-	<div class="w-full overflow-x-auto" bind:this={box}>
+	<!-- A table wider than its card scrolls here; then the keyboard reaches it too (scrollFocus). -->
+	<div
+		class="w-full overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+		bind:this={box}
+		use:scrollFocus={m.table_scroll_region()}
+	>
 		{@render children()}
 	</div>
 	<div
