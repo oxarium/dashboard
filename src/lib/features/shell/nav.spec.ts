@@ -1,5 +1,6 @@
 import type { Account, Environment, Project, Workspace } from '#lib/api/types.js';
 import { describe, expect, it } from 'vitest';
+import { m } from '#lib/paraglide/messages.js';
 import { Shell } from './context.svelte';
 import {
 	activeItem,
@@ -147,11 +148,12 @@ describe('cloud mode', () => {
 
 	it("names the operators' area Server on a self-hosted install, Admin on the hosted edition", () => {
 		const selfHost = placeNav(shell({ operator: true }), '/servers/nodes');
-		expect(selfHost?.place?.label).toBe('Server');
-		expect(selfHost?.label).toBe('Server navigation');
+		expect(selfHost?.place?.label).toBe(m.nav_server());
+		expect(selfHost?.label).toBe(m.nav_server_label());
 		const cloud = placeNav(shell({ operator: true, cloud: true }), '/servers');
-		expect(cloud?.place?.label).toBe('Admin');
-		expect(cloud?.label).toBe('Admin console navigation');
+		expect(cloud?.place?.label).toBe(m.nav_admin());
+		expect(cloud?.label).toBe(m.nav_admin_label());
+		expect(m.nav_server_label()).not.toBe(m.nav_admin_label());
 	});
 
 	it('leads a self-hosted operator to the servers, not to the admin console', () => {
