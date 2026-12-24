@@ -1325,14 +1325,19 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				const more = memory * count - runtime.resources.memory_bytes * runtime.replicas;
 				const nodes = ctx.db.nodes.filter((n) => n.pool === 'compute' && n.status === 'ready');
 				const room = nodes.some((n) => fitsOn(ctx.db, n, 0, more));
+				// The largest value that fits now, never below today's (as the backend answers).
 				const free = Math.max(0, ...nodes.map((n) => freeMemoryOn(ctx.db, n)));
+				const held = runtime.resources.memory_bytes * runtime.replicas;
+				const grows = count > runtime.replicas;
+				const mib = 2 ** 20;
+				const limit = grows
+					? Math.max(runtime.replicas, Math.min(10, Math.floor((free + held) / memory)))
+					: Math.max(
+							runtime.resources.memory_bytes,
+							Math.min(8 * 1024 ** 3, Math.floor((free + held) / count / mib) * mib)
+						);
 				if (more > 0 && !room)
-					noRoom(
-						count > runtime.replicas ? 'replicas' : 'resources.memory_bytes',
-						more,
-						free,
-						'service'
-					);
+					noRoom(grows ? 'replicas' : 'resources.memory_bytes', more, limit, 'service');
 			}
 			// What the tier does not allow is its own problem, with the most it does allow.
 			const cap = selfHosted
