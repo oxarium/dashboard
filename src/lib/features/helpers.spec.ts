@@ -4,7 +4,7 @@ import { describeAgent } from './account/agent';
 import { ACTION_FILTERS, actionLabel } from './audit/actions';
 import { ENVIRONMENT_NAME } from './environments/api';
 import { assignableRoles, roleLabel } from './members/roles';
-import { DEFAULT_SCOPES, SCOPE_LABEL } from './tokens/scopes';
+import { DEFAULT_SCOPES, DEPLOY_SCOPES, SCOPE_LABEL, scopeSet } from './tokens/scopes';
 import { normalizeKey, VARIABLE_KEY } from './variables/api';
 
 describe('variables', () => {
@@ -53,6 +53,15 @@ describe('tokens', () => {
 	it('defaults to read-only scopes', () => {
 		expect(DEFAULT_SCOPES.every((scope) => scope.endsWith(':read'))).toBe(true);
 		for (const label of Object.values(SCOPE_LABEL)) expect(label()).not.toBe('');
+	});
+
+	it('knows the sets it offers, in any order, and no set for any other choice', () => {
+		// Without it the registry refuses the image `oxa deploy` pushes.
+		expect(DEPLOY_SCOPES).toContain('deployments:write');
+		expect(scopeSet([...DEPLOY_SCOPES].reverse())).toBe('deploy');
+		expect(scopeSet(DEFAULT_SCOPES)).toBe('read');
+		expect(scopeSet([...DEFAULT_SCOPES, 'logs:read'])).toBeNull();
+		expect(scopeSet([])).toBeNull();
 	});
 });
 

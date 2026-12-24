@@ -39,7 +39,14 @@
 			: m.tokens_all_projects();
 
 	let creating = $state(false);
-	consumeQueryFlag('create', () => (creating = true));
+	// From the first deploy's card: the form is ready for `oxa deploy`.
+	let deploying = $state(false);
+	function create(forDeploy: boolean) {
+		deploying = forDeploy;
+		creating = true;
+	}
+	consumeQueryFlag('create', () => create(false));
+	consumeQueryFlag('deploy', () => create(true));
 
 	// The sheet loads on first use (or on hover/focus of its button) to keep this page light.
 	const loadSheet = patient(() => import('#lib/features/tokens/CreateTokenSheet.svelte'), true);
@@ -71,7 +78,7 @@
 <PageHeader title={m.nav_tokens()}>
 	{#snippet actions()}
 		<Button
-			onclick={() => (creating = true)}
+			onclick={() => create(false)}
 			onpointerenter={() => void loadSheet()}
 			onfocus={() => void loadSheet()}
 		>
@@ -181,6 +188,7 @@
 	{#await loadSheet() then { default: CreateTokenSheet }}
 		<CreateTokenSheet
 			bind:open={creating}
+			{deploying}
 			workspaceId={ws.id}
 			projects={projectList}
 			role={shell.role}

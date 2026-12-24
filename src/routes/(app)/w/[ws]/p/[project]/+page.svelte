@@ -481,7 +481,9 @@
 				<FirstDeploy
 					projectRef={project.slug}
 					environment={env.name}
-					tokens={shell.has('tokens') && shell.can('admin') ? to.tokens(ws.slug) : null}
+					tokens={shell.has('tokens') && shell.can('admin')
+						? withQuery(to.tokens(ws.slug), { deploy: '1' })
+						: null}
 				/>
 				{#if github && repository.isSuccess}
 					<div

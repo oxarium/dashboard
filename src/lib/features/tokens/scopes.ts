@@ -19,6 +19,27 @@ export const SCOPE_LABEL: Record<TokenScope, () => string> = {
 
 export const DEFAULT_SCOPES: TokenScope[] = ['projects:read', 'variables:read'];
 
+/** What `oxa link`, `oxa deploy` and `oxa logs` need, on a computer or in CI. */
+export const DEPLOY_SCOPES: TokenScope[] = [
+	'projects:read',
+	'deployments:read',
+	'deployments:write',
+	'logs:read'
+];
+
+/** What most tokens are made for: a whole set at once, above the single permissions. */
+export const SCOPE_SETS = [
+	{ id: 'deploy', label: m.tokens_for_deploy, scopes: DEPLOY_SCOPES },
+	{ id: 'read', label: m.tokens_for_read, scopes: DEFAULT_SCOPES }
+] as const;
+
+/** The set that `scopes` is exactly, or null for a choice of one's own. */
+export function scopeSet(scopes: readonly TokenScope[]): (typeof SCOPE_SETS)[number]['id'] | null {
+	const same = (set: readonly TokenScope[]) =>
+		set.length === scopes.length && set.every((scope) => scopes.includes(scope));
+	return SCOPE_SETS.find((set) => same(set.scopes))?.id ?? null;
+}
+
 /**
  * Lowest workspace role whose permissions cover a scope (contract README, "Roles"). A token can
  * only carry scopes its creator's role allows.

@@ -82,6 +82,21 @@ test('setup, sign in, project, variable, token change held for approval, approve
 		page.getByRole('heading', { name: 'Nothing is deployed to production yet.' })
 	).toBeVisible();
 
+	// Its second line needs a token: the link leads to one that may deploy, ready to be made.
+	await page
+		.getByTestId('first-deploy-login')
+		.getByRole('link', { name: 'Create a token' })
+		.click();
+	const deployToken = page.getByRole('dialog');
+	await expect(deployToken.getByLabel('Name')).toHaveValue('oxa');
+	await expect(deployToken.getByRole('radio', { name: 'Deploy' })).toBeChecked();
+	await expect(deployToken.getByRole('checkbox', { name: /^deployments:write/ })).toBeChecked();
+	await deployToken.getByRole('button', { name: 'Create token' }).click();
+	await expect(deployToken.locator('output')).toContainText('oxt_');
+	await expect(deployToken.getByTestId('token-login')).toContainText('oxa login --api-url http');
+	await deployToken.getByRole('button', { name: 'Done' }).click();
+	await expect(page.getByRole('row', { name: /^oxa oxt_/ })).toContainText('deployments:write');
+
 	// Set a variable in production from the dashboard (applies immediately).
 	await page.goto(`${projectUrl.pathname}/env/production`);
 	await page.getByRole('button', { name: 'Add variable' }).first().click();

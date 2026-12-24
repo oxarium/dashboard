@@ -3,6 +3,7 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { ApiTokenCreated, Project, Role, TokenScope } from '#lib/api/types.js';
 	import { TOKEN_SCOPES } from '#lib/api/types.js';
+	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
 	import FieldError from '#lib/components/common/FieldError.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
@@ -14,26 +15,33 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { onClientReset } from '#lib/features/auth/session.js';
+	import { loginLine } from '#lib/features/compute/first-deploy.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
 	import { createToken } from './api';
 	import {
 		DEFAULT_SCOPES,
 		DEFAULT_EXPIRY,
+		DEPLOY_SCOPES,
 		EXPIRY_OPTIONS,
 		SCOPE_LABEL,
+		SCOPE_SETS,
 		scopeAllowed,
 		scopeBlocker,
+		scopeSet,
 		type Expiry
 	} from './scopes';
 
 	let {
 		open = $bindable(false),
+		deploying = false,
 		workspaceId,
 		projects,
 		role
 	}: {
 		open?: boolean;
+		/** Opened on the way to a first deploy: filled in for `oxa`, one click from the token. */
+		deploying?: boolean;
 		workspaceId: string;
 		projects: Project[];
 		role: Role | undefined;
@@ -58,9 +66,16 @@
 	$effect(() => {
 		if (!open) reset();
 	});
+	$effect(() => {
+		if (!open || !deploying) return;
+		name = 'oxa';
+		scopes = [...DEPLOY_SCOPES];
+	});
 	onDestroy(reset);
 	onDestroy(onClientReset(reset));
 
+	const login = loginLine();
+	const chosenSet = $derived(scopeSet(scopes));
 	const expiryLabel = (days: Expiry) => m.tokens_expiry_days({ days });
 	const projectLabel = $derived(
 		projects.find((p) => p.id === projectId)?.name ?? m.tokens_all_projects()
@@ -101,6 +116,18 @@
 				<div class="grid content-start gap-3 px-5 py-4">
 					<SecretValue value={created.token} label={m.tokens_secret_label()} />
 					<p class="text-sm text-warning-text">{m.secret_shown_once()}</p>
+					<div class="mt-3 grid gap-2" data-testid="token-login">
+						<h3 class="text-sm font-medium">{m.tokens_login()}</h3>
+						<div class="flex items-stretch gap-2">
+							<code
+								class="min-w-0 flex-1 rounded-lg border border-line-strong bg-gray-2 px-2.5 py-1.5 font-mono text-[13px] leading-5 break-all select-all"
+							>
+								{login}
+							</code>
+							<CopyButton value={login} label={m.first_deploy_login_copy()} />
+						</div>
+						<p class="text-sm text-gray-11">{m.tokens_login_hint()}</p>
+					</div>
 				</div>
 				<Sheet.Footer class="mt-auto flex-row justify-end border-t px-5 py-3">
 					<Sheet.Close>
@@ -134,6 +161,30 @@
 						aria-describedby={form.fields.scopes ? 'token-scopes-error' : undefined}
 					>
 						<legend class="mb-2 text-sm font-medium">{m.tokens_scopes()}</legend>
+						<div
+							role="radiogroup"
+							aria-label={m.tokens_for()}
+							class="mb-1 inline-flex w-fit rounded-md border border-input bg-sheet p-0.5"
+						>
+							{#each SCOPE_SETS as set (set.id)}
+								<label
+									class="cursor-pointer rounded-[5px] px-2.5 py-1 text-[13px] font-medium text-gray-11 has-checked:bg-accent-subtle has-checked:text-accent-text has-focus-visible:ring-2 has-focus-visible:ring-ring"
+								>
+									<input
+										type="radio"
+										name="token-for"
+										value={set.id}
+										checked={chosenSet === set.id}
+										onchange={() => {
+											scopes = [...set.scopes];
+											form.clear('scopes');
+										}}
+										class="sr-only"
+									/>
+									{set.label()}
+								</label>
+							{/each}
+						</div>
 						{#each TOKEN_SCOPES as scope (scope)}
 							{@const blocker = scopeBlocker(role, scope)}
 							<label

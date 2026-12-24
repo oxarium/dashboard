@@ -63,8 +63,10 @@
 	// Same cache entry as the Services tab: an environment with none gets its first-run state.
 	const services = createQuery(() => ({
 		...servicesQuery(data.environmentId),
-		enabled: tab === ''
+		enabled: tab === '' || tab === 'domains'
 	}));
+	// A domain leads to a service that has an address: there is nothing to add it to before.
+	const addressed = $derived((services.data ?? []).some((service) => service.url));
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
 	const domains = createQuery(() => ({
 		...domainsQuery(data.environmentId),
@@ -91,7 +93,7 @@
 					{m.compute_new_action()}
 				</Button>
 			{/if}
-			{#if tab === 'domains' && shell.can('admin') && shell.has('domains') && !notOnServer(domains.error)}
+			{#if tab === 'domains' && addressed && shell.can('admin') && shell.has('domains') && !notOnServer(domains.error)}
 				<Button onclick={() => (addingDomain = true)}>{m.compute_domain_add()}</Button>
 			{/if}
 		{/snippet}

@@ -8,7 +8,7 @@
 
 	/**
 	 * Nothing deployed yet: the three lines from a computer without `oxa` to a deployment, each to
-	 * copy. `tokens` is the way to a token, for somebody who may make one.
+	 * copy. `tokens` is the way to a token that may deploy, for somebody who may make one.
 	 */
 	let {
 		projectRef,
