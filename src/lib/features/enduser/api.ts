@@ -12,7 +12,10 @@ export type SignInMethod = Schemas['SignInMethod'];
 export const SIGN_IN_METHODS = ['google', 'email_code', 'password'] as const;
 
 /** What one project adds to the workspace's sign-in: its look, the methods it turns off, its client. */
-export type ProjectAuth = Schemas['ProjectAuth'];
+/** `api` is required by the contract, but the released server leaves it out (0.1.0-rc.2). */
+export type ProjectAuth = Omit<Schemas['ProjectAuth'], 'api'> & {
+	api?: Schemas['ProjectAuth']['api'];
+};
 export type ProjectAuthUpdate = Schemas['ProjectAuthUpdate'];
 export type AuthBranding = Schemas['AuthBranding'];
 /** Sign-in belongs to the workspace: one identity for all of its projects. */

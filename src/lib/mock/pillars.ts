@@ -769,11 +769,16 @@ function projectAuthView(
 		state_reason: ws.state_reason ?? null,
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
 		// What an app pastes into its client: the API host (a label of its own) and the public key.
-		api: {
-			url: ws.enabled ? `https://${projectRef(project)}.${hosts.api}` : null,
-			// The server answers the project's ref (10 characters).
-			publishable_key: projectRef(project)
-		},
+		// The released server does not send it yet.
+		...(db.installed
+			? {}
+			: {
+					api: {
+						url: ws.enabled ? `https://${projectRef(project)}.${hosts.api}` : null,
+						// The server answers the project's ref (10 characters).
+						publishable_key: projectRef(project)
+					}
+				}),
 		methods: {
 			google: ws.methods.google && !off.has('google'),
 			email_code: ws.methods.email_code && !off.has('email_code'),
