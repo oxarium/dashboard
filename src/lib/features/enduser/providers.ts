@@ -27,6 +27,19 @@ export type Way = {
 	redirect_uri: string | null;
 	/** Projects that turned this way off for themselves. */
 	off_in: { id: string; name: string }[];
+	/**
+	 * `oidc`: the provider signs ID tokens, which a native app can send (`signInWithIdToken`).
+	 * The contract calls a custom record's protocol `kind`; here `kind` is already the way's.
+	 */
+	protocol?: 'oidc' | 'oauth2' | null;
+	/** Client ids of the iOS and Android apps whose ID tokens are accepted (oidc only). */
+	extra_client_ids?: string[];
+	/** Accept an ID token without a nonce, as some native sign-in libraries send (oidc only). */
+	id_token_without_nonce?: boolean;
+	/** Scopes an app may ask for on top of the sign-in ones. */
+	app_scopes?: string[];
+	/** Whether an app gets the provider's own tokens with the session. */
+	app_tokens?: boolean;
 };
 export type WayUpdate = {
 	enabled?: boolean;
@@ -37,7 +50,17 @@ export type WayUpdate = {
 	key_id?: string;
 	name?: string;
 	issuer?: string;
+	extra_client_ids?: string[];
+	id_token_without_nonce?: boolean;
+	app_scopes?: string[];
+	app_tokens?: boolean;
 };
+
+/** The most each list may hold (contract `SignInProviderUpdate`). */
+export const APP_LIMITS = { client_ids: 10, scopes: 20, length: 200 } as const;
+
+/** Whether native apps can sign in with this way's ID tokens. */
+export const takesIdTokens = (way: Way): boolean => way.protocol === 'oidc';
 
 export const wayKeys = {
 	all: (workspaceId: string) => ['workspace', workspaceId, 'auth-providers'] as const

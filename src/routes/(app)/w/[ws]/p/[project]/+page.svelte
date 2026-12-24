@@ -31,6 +31,7 @@
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
+	import { backupNeed, backupsQuery, type BackupNeed } from '#lib/features/instance/backups.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import {
@@ -94,6 +95,20 @@
 		enabled: shell.has('audit') && admin
 	}));
 
+	// A self-hosted server's operators: the installation's backup asks for them here too.
+	const installation = $derived(shell.operator && !shell.cloud);
+	const platform = createQuery(() => ({
+		...backupsQuery(),
+		refetchInterval: false as const,
+		enabled: installation
+	}));
+	const backup = $derived(installation ? backupNeed(platform.data) : null);
+	const BACKUP: Record<BackupNeed, { text: () => string; broken: boolean }> = {
+		superseded: { text: m.today_backup_superseded, broken: true },
+		late: { text: m.today_backup_late, broken: true },
+		key: { text: m.today_backup_key, broken: false }
+	};
+
 	const needs = $derived(
 		needsOf({
 			summary: summary.data,
@@ -113,6 +128,7 @@
 	const settled = $derived(
 		!env ||
 			(!summary.isPending &&
+				!(installation && platform.isPending) &&
 				!(admin && shell.has('approvals') && approvals.isPending) &&
 				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
 	);
@@ -319,7 +335,7 @@
 			{#if env}<span class="font-normal text-gray-11">{env.name}</span>{/if}
 		</span>
 	{/if}
-	{#if settled && needs.length === 0 && !start && !summary.isError}
+	{#if settled && needs.length === 0 && !backup && !start && !summary.isError}
 		<span
 			class="inline-flex items-center gap-1.5 text-[13px] text-gray-11"
 			data-testid="today-calm"
@@ -348,12 +364,9 @@
 		<Card title={m.today_needs()}>
 			<QueryError error={summary.error} retry={() => summary.refetch()} />
 		</Card>
-	{:else if settled && (needs.length > 0 || (start && !firstDeploy))}
-		<Card
-			title={m.today_needs()}
-			count={needs.length > 0 ? formatNumber(needs.length) : undefined}
-			flush
-		>
+	{:else if settled && (needs.length > 0 || backup || (start && !firstDeploy))}
+		{@const count = needs.length + (backup ? 1 : 0)}
+		<Card title={m.today_needs()} count={count > 0 ? formatNumber(count) : undefined} flush>
 			<ul class="rows" data-testid="today-needs">
 				{#each needs as need (need.id)}
 					<li class="row flex-wrap gap-y-1 py-2">
@@ -398,6 +411,23 @@
 						{/if}
 					</li>
 				{/each}
+				{#if backup}
+					{@const line = BACKUP[backup]}
+					<li class="row py-2" data-testid="today-backup">
+						<a
+							href={to.serversInstallation()}
+							data-row
+							class="min-w-0 flex-1 text-[13px] leading-5 outline-none focus-visible:underline focus-visible:underline-offset-4"
+						>
+							<span class={cn('font-medium', line.broken && 'text-danger-text')}>
+								{line.text()}
+							</span>
+						</a>
+						<Button size="sm" variant="outline" href={to.serversInstallation()} tabindex={-1}>
+							{m.overview_next_open()}
+						</Button>
+					</li>
+				{/if}
 				{#if start && !firstDeploy}
 					<li class="row py-2">
 						<a href={start.href} data-row class="min-w-0 flex-1 text-[13px] font-medium">

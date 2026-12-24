@@ -15,13 +15,17 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { authKeys } from './api';
 	import { METHOD } from './labels';
+	import ListField from './ListField.svelte';
 	import {
 		addProvider,
+		APP_LIMITS,
 		removeProvider,
+		takesIdTokens,
 		updateWay,
 		wayKeys,
 		waysQuery,
@@ -70,6 +74,11 @@
 	let keyId = $state('');
 	let providerName = $state('');
 	let issuer = $state('');
+	// For apps: native sign-in with the provider's ID token, and what an app may ask of it.
+	let clientIds = $state<string[]>([]);
+	let withoutNonce = $state(false);
+	let scopes = $state<string[]>([]);
+	let appTokens = $state(false);
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 	const apple = $derived(editing?.key === 'apple');
@@ -84,6 +93,10 @@
 		keyId = way?.key_id ?? '';
 		providerName = way?.name ?? '';
 		issuer = way?.issuer ?? '';
+		clientIds = [...(way?.extra_client_ids ?? [])];
+		withoutNonce = way?.id_token_without_nonce ?? false;
+		scopes = [...(way?.app_scopes ?? [])];
+		appTokens = way?.app_tokens ?? false;
 		form.fields = {};
 		form.error = undefined;
 		open = true;
@@ -122,6 +135,12 @@
 						body.client_id = clientId.trim();
 						if (secret) body.client_secret = secret;
 						if (apple) Object.assign(body, { team_id: teamId.trim(), key_id: keyId.trim() });
+						Object.assign(body, { app_scopes: scopes, app_tokens: appTokens });
+						if (takesIdTokens(way))
+							Object.assign(body, {
+								extra_client_ids: clientIds,
+								id_token_without_nonce: withoutNonce
+							});
 					}
 					await settled(await updateWay(workspaceId, way.key, body));
 				}
@@ -334,6 +353,69 @@
 							<CopyButton value={editing.redirect_uri} variant="ghost" size="icon-sm" />
 						</div>
 					</div>
+				{/if}
+				{#if editing}
+					{@const way = editing}
+					<!-- What native and other apps may do with this provider: closed until wanted. -->
+					<details class="group border-t border-line pt-4" data-testid="way-apps">
+						<summary
+							class="flex cursor-pointer items-center gap-2 rounded-sm text-sm font-medium outline-none select-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{m.wsauth_apps()}
+							<ChevronDownIcon
+								class="size-4 text-gray-10 transition-transform group-open:rotate-180"
+								aria-hidden="true"
+							/>
+						</summary>
+						<div class="mt-4 grid gap-4">
+							{#if takesIdTokens(way)}
+								<ListField
+									id="way-client-ids"
+									label={m.wsauth_app_client_ids()}
+									bind:items={clientIds}
+									max={APP_LIMITS.client_ids}
+									maxLength={APP_LIMITS.length}
+									error={form.fields.extra_client_ids}
+									onchange={() => form.clear('extra_client_ids')}
+								/>
+								<div class="flex items-center gap-3">
+									<span id="way-no-nonce" class="flex-1 text-sm font-medium">
+										{m.wsauth_app_without_nonce()}
+									</span>
+									<Switch
+										checked={withoutNonce}
+										labelledby="way-no-nonce"
+										onchange={(next) => (withoutNonce = next)}
+									/>
+								</div>
+							{/if}
+							<ListField
+								id="way-scopes"
+								label={m.wsauth_app_scopes()}
+								bind:items={scopes}
+								max={APP_LIMITS.scopes}
+								maxLength={APP_LIMITS.length}
+								error={form.fields.app_scopes}
+								onchange={() => form.clear('app_scopes')}
+							/>
+							<div class="grid gap-1">
+								<div class="flex items-center gap-3">
+									<span id="way-app-tokens" class="flex-1 text-sm font-medium">
+										{m.wsauth_app_tokens()}
+									</span>
+									<Switch
+										checked={appTokens}
+										labelledby="way-app-tokens"
+										describedby="way-app-tokens-what"
+										onchange={(next) => (appTokens = next)}
+									/>
+								</div>
+								<p id="way-app-tokens-what" class="text-[13px] text-gray-11">
+									{m.wsauth_app_tokens_what({ name: name(way) })}
+								</p>
+							</div>
+						</div>
+					</details>
 				{/if}
 			{/if}
 			<Dialog.Footer>

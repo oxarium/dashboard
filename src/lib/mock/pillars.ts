@@ -101,6 +101,8 @@ export type MockPillars = {
 		branding: AuthBranding;
 		redirect_uris: string[];
 		post_logout_redirect_uris: string[];
+		/** The API host's settings that were changed from their defaults. */
+		api_auth?: { manual_linking?: boolean };
 	};
 	users: MockUser[];
 	/** Project-scope definitions; the workspace's are in `MockWorkspaceAuth`. */
@@ -157,7 +159,24 @@ export type MockWorkspaceAuth = {
 	person_signed_out?: string[];
 	/** Providers besides Google (which keeps `methods.google` and `google`), by key. */
 	providers?: Record<string, MockProvider>;
+	/** What apps may do with each provider (auth.md A6), by key; absent: the defaults. */
+	apps?: Record<string, MockProviderApps>;
 };
+
+export type MockProviderApps = {
+	extra_client_ids: string[];
+	id_token_without_nonce: boolean;
+	app_scopes: string[];
+	app_tokens: boolean;
+};
+const NO_APPS: MockProviderApps = {
+	extra_client_ids: [],
+	id_token_without_nonce: false,
+	app_scopes: [],
+	app_tokens: false
+};
+/** The presets that sign ID tokens; the workspace's own providers are found by discovery. */
+const OIDC_PRESETS = new Set(['google', 'apple', 'microsoft']);
 export type MockProvider = {
 	enabled: boolean;
 	client_id: string | null;
@@ -683,7 +702,9 @@ function wayViews(db: MockDb, workspaceId: string) {
 		key_id: p?.key_id ?? null,
 		issuer: p?.issuer ?? null,
 		redirect_uri: issuer ? `${issuer}/callback/${key.replace(':', '-')}` : null,
-		off_in: offIn(key)
+		off_in: offIn(key),
+		protocol: kind === 'custom' || OIDC_PRESETS.has(key) ? ('oidc' as const) : ('oauth2' as const),
+		...(auth.apps?.[key] ?? NO_APPS)
 	});
 	const presets = PRESETS.map(([key, name]) =>
 		provider(
@@ -804,7 +825,7 @@ function projectAuthView(
 			signup: null,
 			confirm_email: true,
 			anonymous: false,
-			manual_linking: false,
+			manual_linking: state.auth.api_auth?.manual_linking ?? false,
 			secure_password_change: false,
 			password_min_length: 10,
 			email_link: null
@@ -1594,12 +1615,32 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				if (text('name')) next.name = text('name');
 				if (text('issuer')) next.issuer = text('issuer');
 				if (enabled !== undefined) next.enabled = enabled;
+				const apps: MockProviderApps = { ...NO_APPS, ...auth.apps?.[key] };
+				const words = (name: string, max: number) => {
+					const sent = body[name];
+					if (sent === undefined) return true;
+					if (!Array.isArray(sent) || sent.length > max) return false;
+					return sent.every((w) => typeof w === 'string' && /^\S{1,200}$/.test(w));
+				};
+				const oidc = key.startsWith('custom:') || OIDC_PRESETS.has(key);
+				validate([
+					['extra_client_ids', words('extra_client_ids', 10), 'invalid_format'],
+					['extra_client_ids', oidc || body.extra_client_ids === undefined, 'not_allowed'],
+					['app_scopes', words('app_scopes', 20), 'invalid_format']
+				]);
+				if (Array.isArray(body.extra_client_ids))
+					apps.extra_client_ids = body.extra_client_ids as string[];
+				if (typeof body.id_token_without_nonce === 'boolean' && oidc)
+					apps.id_token_without_nonce = body.id_token_without_nonce;
+				if (Array.isArray(body.app_scopes)) apps.app_scopes = body.app_scopes as string[];
+				if (typeof body.app_tokens === 'boolean') apps.app_tokens = body.app_tokens;
 				validate([
 					['client_id', !next.enabled || Boolean(next.client_id), 'required'],
 					['client_secret', !next.enabled || next.has_client_secret, 'required'],
 					['team_id', key !== 'apple' || !next.enabled || Boolean(next.team_id), 'required'],
 					['key_id', key !== 'apple' || !next.enabled || Boolean(next.key_id), 'required']
 				]);
+				auth.apps = { ...auth.apps, [key]: apps };
 				if (key === 'google') {
 					auth.methods = { ...auth.methods, google: next.enabled };
 					auth.google = { client_id: next.client_id, has_client_secret: next.has_client_secret };
@@ -1824,6 +1865,16 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				if (name !== undefined) state.auth.branding.app_name = name;
 				if (accent !== undefined) state.auth.branding.accent = accent.toLowerCase();
 				for (const key of links) state.auth.branding[key] = branding[key] as string | null;
+			}
+			const apiAuth = ctx.body.api_auth as Record<string, unknown> | undefined;
+			if (apiAuth && typeof apiAuth === 'object' && 'manual_linking' in apiAuth) {
+				validate([
+					['api_auth.manual_linking', typeof apiAuth.manual_linking === 'boolean', 'invalid_format']
+				]);
+				state.auth.api_auth = {
+					...state.auth.api_auth,
+					manual_linking: apiAuth.manual_linking as boolean
+				};
 			}
 			for (const key of ['redirect_uris', 'post_logout_redirect_uris'] as const) {
 				const sent = ctx.body[key];

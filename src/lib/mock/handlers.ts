@@ -90,6 +90,7 @@ import { webhookRoutes } from './webhooks';
 import { dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
+import { instanceRoutes } from './instance';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2On, analyticsV2Routes } from './analytics-v2';
@@ -1718,7 +1719,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...cloudRoutes,
 
 	// ------------------------------------------- imports from Supabase and Vercel (./imports)
-	...importRoutes
+	...importRoutes,
+	...instanceRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
@@ -1852,7 +1854,10 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 	['DELETE', /^\/v1\/projects\/[^/]+$/],
 	['DELETE', /^\/v1\/databases\/[^/]+$/],
 	['DELETE', /^\/v1\/projects\/[^/]+\/users\/[^/]+$/],
-	['DELETE', /^\/v1\/workspaces\/[^/]+\/users\/[^/]+$/]
+	['DELETE', /^\/v1\/workspaces\/[^/]+\/users\/[^/]+$/],
+	// The installation's recovery key and its backup bucket.
+	['POST', /^\/v1\/instance\/backups\/recovery-key\/confirm$/],
+	['PUT', /^\/v1\/instance\/settings\/[^/]+$/]
 ];
 
 function needsRecentSignIn(method: string, path: string, body: Record<string, unknown>): boolean {

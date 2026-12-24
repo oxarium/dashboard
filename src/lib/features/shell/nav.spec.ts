@@ -139,6 +139,9 @@ describe('cloud mode', () => {
 		const cloud = ids(serversNav(shell({ operator: true, cloud: true })));
 		expect(cloud).toContain('admin-workspaces');
 		expect(cloud).toContain('admin-plans');
+		// The installation's backup and storage belong to a self-hosted server.
+		expect(selfHost).toContain('servers-installation');
+		expect(cloud).not.toContain('servers-installation');
 
 		expect(ids(workspaceNav(shell()))).not.toContain('workspace-plan');
 		expect(ids(workspaceNav(shell()))).not.toContain('workspace-usage');

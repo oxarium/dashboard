@@ -58,6 +58,16 @@ describe('faults of our servers on the hosted edition', () => {
 	});
 });
 
+describe('a service whose image was lost with the old server', () => {
+	it('says so and asks for a deployment, in both languages', () => {
+		overwriteGetLocale(() => 'en');
+		expect(serviceProblem('image_lost')).toBe('The image was on the old server. Deploy again.');
+		overwriteGetLocale(() => 'id');
+		expect(serviceProblem('image_lost')).toBe('Image-nya ada di server lama. Deploy lagi.');
+		overwriteGetLocale(() => 'en');
+	});
+});
+
 describe('deployment stages', () => {
 	it('walks queued → building → migrating → releasing → ready in order', () => {
 		const order = (['queued', 'building', 'migrating', 'releasing', 'ready'] as const).map(

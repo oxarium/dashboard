@@ -13,6 +13,7 @@ import type { Currency, PlatformCheckout, PlatformPlanName } from '#lib/features
 import { newCheckout } from './pay';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import type { MockAlerts, MockStatus } from './alerts';
+import type { MockInstallation } from './instance';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -392,6 +393,8 @@ export type MockDb = {
 	alerts?: Record<string, MockAlerts>;
 	/** The status page's incidents. */
 	status?: MockStatus;
+	/** The installation's own backup and storage settings (see ./instance). */
+	installation?: MockInstallation;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';

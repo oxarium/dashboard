@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Card from '#lib/components/common/Card.svelte';
@@ -16,6 +17,7 @@
 	import { to } from '#lib/routes.js';
 	import { dateTime, formatNumber, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { patient } from '#lib/patient.js';
 	import { cn } from '#lib/utils.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -30,7 +32,14 @@
 		type ServiceRuntime
 	} from './api';
 	import ScaleDialog from './ScaleDialog.svelte';
-	import { KIND, memoryUsed, runView, serviceProblem, serviceStatusView } from './status';
+	import {
+		imageLost,
+		KIND,
+		memoryUsed,
+		runView,
+		serviceProblem,
+		serviceStatusView
+	} from './status';
 
 	/** What this environment runs of each service, and the few things one does to it. */
 	let {
@@ -51,6 +60,16 @@
 	let busy = $state<string | null>(null);
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) });
+
+	// An image lost with the old server comes back with a new deployment: the deploy dialog,
+	// loaded on first use.
+	let deploying = $state(false);
+	let deployWanted = $state(false);
+	const loadDeploy = patient(() => import('./DeployDialog.svelte'), true);
+	function deployAgain() {
+		deployWanted = true;
+		deploying = true;
+	}
 
 	async function restartServices(serviceIds?: string[]) {
 		busy = serviceIds?.[0] ?? 'all';
@@ -208,7 +227,25 @@
 					<div
 						class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 max-xl:order-last max-xl:w-full xl:flex-1 xl:flex-nowrap"
 					>
-						{#if problem}
+						{#if problem && imageLost(service.status_message)}
+							<p
+								class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 xl:flex-1"
+								data-testid="service-image-lost"
+							>
+								<span class="text-danger-text">{problem}</span>
+								{#if developer}
+									<Button
+										size="sm"
+										variant="outline"
+										onpointerenter={loadDeploy}
+										onfocus={loadDeploy}
+										onclick={deployAgain}
+									>
+										{m.compute_deploy_again()}
+									</Button>
+								{/if}
+							</p>
+						{:else if problem}
 							<p class="min-w-0 text-danger-text xl:flex-1">{problem}</p>
 						{:else if service.pause_at && service.status !== 'paused'}
 							<!-- Free: no request for days. It is paused then unless someone keeps it. -->
@@ -371,6 +408,20 @@
 </Card>
 
 <ScaleDialog bind:open={scaleOpen} runtime={scaling} />
+{#if deployWanted && shell.project && shell.workspace}
+	{@const project = shell.project}
+	{@const ws = shell.workspace}
+	{#await loadDeploy() then { default: DeployDialog }}
+		<DeployDialog
+			bind:open={deploying}
+			{environmentId}
+			{environmentName}
+			projectId={project.id}
+			{production}
+			ondeployed={() => goto(to.compute(ws.slug, project.id, environmentName, 'deployments'))}
+		/>
+	{/await}
+{/if}
 <ConfirmDialog
 	bind:open={pauseOpen}
 	title={pausing ? m.compute_pause_confirm_title({ name: pausing.service_name }) : ''}

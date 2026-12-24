@@ -90,6 +90,7 @@ export const to = {
 	serversGithub: () => resolve('/(app)/servers/github'),
 	serversStatus: () => resolve('/(app)/servers/status'),
 	serversAudit: () => resolve('/(app)/servers/audit'),
+	serversInstallation: () => resolve('/(app)/servers/installation'),
 	serversAnalytics: () => resolve('/(app)/servers/analytics'),
 	// Admin console (operators): customers, money and compute across all workspaces
 	admin: () => resolve('/(app)/admin'),

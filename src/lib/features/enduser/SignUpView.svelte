@@ -68,6 +68,10 @@
 				)) as ProjectAuth
 		);
 
+	// A signed-in user may connect another login to the account (`linkIdentity`); off by default.
+	const setLinking = (manual_linking: boolean) =>
+		run('linking', () => updateProjectAuth(projectId, { api_auth: { manual_linking } }));
+
 	// --- ways in: the workspace decides what exists, a project may turn some off
 	const shown = $derived(SIGN_IN_METHODS.filter((method) => data?.methods[method]).length);
 	const offForWorkspace = (auth: ProjectAuth, method: SignInMethod) =>
@@ -84,11 +88,28 @@
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else if data}
+	{#snippet linking()}
+		{#if data?.api_auth}
+			<li class="row gap-3">
+				<span id="signup-linking" class="flex-1">{m.signup_manual_linking()}</span>
+				<span class={data.api_auth.manual_linking ? 'text-success-text' : 'text-gray-11'}>
+					{data.api_auth.manual_linking ? m.state_on() : m.state_off()}
+				</span>
+				<Switch
+					checked={data.api_auth.manual_linking}
+					labelledby="signup-linking"
+					disabled={!mayEdit || busy !== undefined}
+					onchange={setLinking}
+				/>
+			</li>
+		{/if}
+	{/snippet}
 	<!-- Who may join and how they sign in, side by side: each half the width. -->
 	<div class="grid items-start gap-6 lg:grid-cols-2">
 		<Card title={m.signup_card()} flush>
 			{#if !data.signup}
 				<div class="p-5"><WaitingForBackend name={m.signup_card()} /></div>
+				{#if data.api_auth}<ul class="rows border-t border-line">{@render linking()}</ul>{/if}
 			{:else}
 				<ul class="rows">
 					<li class="row gap-3">
@@ -119,6 +140,7 @@
 							onchange={(confirm_email) => setSignUp({ confirm_email })}
 						/>
 					</li>
+					{@render linking()}
 				</ul>
 			{/if}
 		</Card>

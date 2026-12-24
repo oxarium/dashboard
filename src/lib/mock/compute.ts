@@ -329,6 +329,25 @@ function deploy(state: MockCompute, rand: () => number, input: DeploymentInput):
 	return item;
 }
 
+/**
+ * After a restore on a new server (self-host.md), the images that were in the old server's own
+ * registry are gone: the services wait for a deployment. Tests ask for it once with
+ * `sessionStorage['oxarium-mock-image-lost'] = '1'`; the next deployment brings them back.
+ */
+function loseImages(state: MockCompute, environmentId: string): void {
+	if (typeof sessionStorage === 'undefined') return;
+	if (sessionStorage.getItem('oxarium-mock-image-lost') !== '1') return;
+	sessionStorage.removeItem('oxarium-mock-image-lost');
+	for (const runtime of state.runtimes) {
+		if (runtime.environment_id !== environmentId || !runtime.deployment_id) continue;
+		if (runtime.kind === 'cron') continue;
+		runtime.status = 'failed';
+		// In the contract, not yet in the draft types the mock is written against.
+		runtime.status_message = 'image_lost' as unknown as ServiceRuntime['status_message'];
+		runtime.instances = [];
+	}
+}
+
 /** Makes `deployment` the one that runs: every service it built gets its image and instances. */
 function activate(state: MockCompute, deployment: Deployment, sleeping: string[] = []): void {
 	const startedAgo = Date.now() - Date.parse(deployment.finished_at ?? deployment.created_at);
@@ -1242,6 +1261,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/environments/:environment/services',
 		(ctx) => {
 			const { env, project, state } = scope(ctx);
+			loseImages(state, env.id);
 			return json(200, {
 				data: state.runtimes
 					.filter((r) => r.environment_id === env.id)

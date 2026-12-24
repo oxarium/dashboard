@@ -526,8 +526,13 @@ const CLOUD_ONLY = new Set([
  * On a self-hosted install, only the infrastructure and the settings.
  */
 export function serversNav(shell: Pick<Shell, 'has' | 'cloud'>): NavItem[] {
-	return serverPlaces(shell).filter((item) => shell.cloud || !CLOUD_ONLY.has(item.id));
+	return serverPlaces(shell).filter((item) =>
+		shell.cloud ? !SELF_HOST_ONLY.has(item.id) : !CLOUD_ONLY.has(item.id)
+	);
 }
+
+/** The installation's own backup and storage: a self-hosted server's settings (self-host.md). */
+const SELF_HOST_ONLY = new Set(['servers-installation']);
 
 function serverPlaces(shell: Pick<Shell, 'has'>): NavItem[] {
 	return [
@@ -662,6 +667,13 @@ function serverPlaces(shell: Pick<Shell, 'has'>): NavItem[] {
 					}
 				]
 			: []),
+		{
+			id: 'servers-installation',
+			icon: 'settings',
+			label: m.nav_installation(),
+			href: to.serversInstallation(),
+			key: 'b'
+		},
 		{
 			id: 'servers-audit',
 			icon: 'scroll-text',

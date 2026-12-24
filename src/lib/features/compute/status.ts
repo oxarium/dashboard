@@ -36,8 +36,14 @@ const SERVICE: Record<ServiceStatus, () => StatusView> = {
 };
 export const serviceStatusView = (status: ServiceStatus): StatusView => SERVICE[status]();
 
-const PROBLEM: Record<NonNullable<ServiceRuntime['status_message']>, () => string> = {
+/**
+ * `image_lost` is in the contract, not in the draft types yet: after a restore, a service whose
+ * image was in the old server's registry waits for a deployment (self-host.md).
+ */
+export type ServiceProblem = NonNullable<ServiceRuntime['status_message']> | 'image_lost';
+const PROBLEM: Record<ServiceProblem, () => string> = {
 	crash_loop: m.compute_problem_crash_loop,
+	image_lost: m.compute_problem_image_lost,
 	out_of_memory: m.compute_problem_out_of_memory,
 	unhealthy: m.compute_problem_unhealthy,
 	image_pull_failed: m.compute_problem_image_pull_failed,
@@ -53,10 +59,10 @@ const HOSTED_PROBLEM: Partial<Record<keyof typeof PROBLEM, () => string>> = {
 	unschedulable: m.compute_problem_unschedulable_hosted,
 	node_down: m.compute_problem_node_down_hosted
 };
-export const serviceProblem = (
-	code: ServiceRuntime['status_message'],
-	hosted = false
-): string | null => (code ? ((hosted && HOSTED_PROBLEM[code]) || PROBLEM[code])() : null);
+/** The image went with the old server: only a new deployment brings the service back. */
+export const imageLost = (code: ServiceProblem | null): boolean => code === 'image_lost';
+export const serviceProblem = (code: ServiceProblem | null, hosted = false): string | null =>
+	code ? ((hosted && HOSTED_PROBLEM[code]) || PROBLEM[code])() : null;
 
 const DEPLOYMENT: Record<DeploymentStatus, () => StatusView> = {
 	awaiting_upload: () => ({ label: m.compute_deploy_status_awaiting_upload(), tone: 'neutral' }),

@@ -1,0 +1,260 @@
+// The installation's own backup and its storage settings (self-host.md "The platform's own
+// backup, and a lost server", "Settings after install"): operators of a self-hosted server only.
+//
+// `sessionStorage['oxarium-mock-backup']` picks what the server went through, for tests and the
+// review pictures: `key` (a new key nobody confirmed), `late`, `none`, `off`, `superseded` or
+// `recovered`. Without it the backup runs and the key was confirmed days ago: nothing to ask.
+import { isCloud } from './cloud';
+import {
+	audit,
+	DAY,
+	empty,
+	fail,
+	json,
+	now,
+	requireOperator,
+	validate,
+	type Ctx,
+	type Handler
+} from './context';
+import { uuid, type MockDb } from './db';
+
+export type MockStorage = {
+	endpoint: string;
+	region: string;
+	bucket: string;
+	prefix: string;
+	force_path_style: boolean;
+	access_key_id: string;
+};
+export type MockInstallation = {
+	scenario: string;
+	key_id: string | null;
+	confirmed: { key_id: string; at: string; by: string } | null;
+	storage: MockStorage | null;
+	storage_updated: { at: string; by: string } | null;
+};
+
+const SCENARIOS = ['key', 'late', 'none', 'off', 'superseded', 'recovered'] as const;
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const OLD_KEY = 'a3f09c4d1e7b2c58';
+const NEW_KEY = 'c41e9b07d2a6f385';
+
+const scenarioNow = () => {
+	const flag =
+		typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem('oxarium-mock-backup');
+	return SCENARIOS.find((s) => s === flag) ?? 'ok';
+};
+
+const STORAGE: MockStorage = {
+	endpoint: 'https://s3.example.com',
+	region: 'auto',
+	bucket: 'oxarium-backups',
+	prefix: 'platform/',
+	force_path_style: true,
+	access_key_id: 'oxarium-backups-key'
+};
+
+/** The installation's state, made on first use; a new scenario starts it again. */
+export function instanceOf(db: MockDb): MockInstallation {
+	const scenario = scenarioNow();
+	const current = db.installation;
+	if (current && current.scenario === scenario) return current;
+	const fresh: MockInstallation = {
+		scenario,
+		key_id:
+			scenario === 'off' || scenario === 'none' ? null : scenario === 'ok' ? OLD_KEY : NEW_KEY,
+		confirmed:
+			scenario === 'ok'
+				? {
+						key_id: OLD_KEY,
+						at: new Date(Date.now() - 4 * DAY).toISOString(),
+						by: 'rani@example.com'
+					}
+				: null,
+		storage: scenario === 'off' ? null : { ...STORAGE },
+		storage_updated:
+			scenario === 'off'
+				? null
+				: { at: new Date(Date.now() - 40 * DAY).toISOString(), by: 'rani@example.com' }
+	};
+	db.installation = fresh;
+	return fresh;
+}
+
+const iso = (ago: number) => new Date(Date.now() - ago).toISOString();
+const object = (at: number) =>
+	`platform/${new Date(Date.now() - at).toISOString().slice(0, 16).replace(/:/g, '-')}Z.oxb`;
+
+/** Every ten minutes one attempt, newest first; `failed` says which ones went wrong. */
+function attempts(from: number, count: number, failed: (i: number) => string | null) {
+	return Array.from({ length: count }, (_, i) => {
+		const ago = from + i * 10 * MIN;
+		const error = failed(i);
+		const took = (38 + ((i * 7) % 15)) * 1000;
+		return {
+			id: uuid(Date.now() - ago),
+			trigger: 'timer' as 'timer' | 'now' | 'file',
+			started_at: iso(ago),
+			finished_at: iso(ago - took),
+			object: error ? null : object(ago),
+			bytes: error ? null : 48_200_000 + ((i * 7919) % 900_000),
+			error
+		};
+	});
+}
+
+const UPLOAD = 'The bucket refused the upload: 403 AccessDenied.';
+const UNREACHABLE = 'The storage endpoint did not answer within 30 s.';
+
+export function backupsView(db: MockDb) {
+	const inst = instanceOf(db);
+	const scenario = inst.scenario;
+	let data: ReturnType<typeof attempts> = [];
+	if (scenario === 'ok' || scenario === 'key' || scenario === 'recovered')
+		// One failure among the newest shows how an error reads.
+		data = attempts(4 * MIN, 50, (i) => (i === 6 ? UNREACHABLE : null));
+	else if (scenario === 'late')
+		// Nothing good for 26 hours: every attempt since then failed.
+		data = attempts(6 * MIN, 50, () => UPLOAD);
+	else if (scenario === 'superseded')
+		// The other server took over two hours ago: no attempts since.
+		data = attempts(2 * HOUR + 3 * MIN, 50, () => null);
+	else if (scenario === 'none' && inst.storage)
+		data = [
+			{
+				id: uuid(),
+				trigger: 'now',
+				started_at: iso(40_000),
+				finished_at: null,
+				object: null,
+				bytes: null,
+				error: null
+			}
+		];
+	const good = data.find((b) => b.object !== null) ?? null;
+	const lastGood =
+		scenario === 'late'
+			? {
+					id: uuid(Date.now() - 26 * HOUR),
+					trigger: 'timer' as const,
+					started_at: iso(26 * HOUR),
+					finished_at: iso(26 * HOUR - 41_000),
+					object: object(26 * HOUR),
+					bytes: 48_190_000,
+					error: null
+				}
+			: good;
+	const state =
+		scenario === 'superseded'
+			? 'superseded'
+			: !inst.storage
+				? 'off'
+				: scenario === 'late'
+					? 'late'
+					: lastGood
+						? 'ok'
+						: 'none';
+	const confirmed = inst.confirmed?.key_id === inst.key_id ? inst.confirmed : null;
+	return {
+		state,
+		last_good: lastGood,
+		recovery_key: {
+			id: inst.key_id,
+			confirmed_at: confirmed?.at ?? null,
+			confirmed_by: confirmed?.by ?? null
+		},
+		recovered:
+			scenario === 'recovered' ? { at: iso(3 * DAY), backup_at: iso(3 * DAY + 2 * HOUR) } : null,
+		superseded: scenario === 'superseded' ? { since: iso(2 * HOUR) } : null,
+		data
+	};
+}
+
+/** A self-hosted server's operators only; the hosted edition has none of this (404). */
+function operatorHere(ctx: Ctx) {
+	const account = requireOperator(ctx);
+	if (isCloud(ctx.db) || ctx.db.hosted) fail(404, 'not_found');
+	return account;
+}
+
+function storageView(inst: MockInstallation) {
+	return {
+		group: 'storage',
+		source: inst.storage ? 'api' : 'unset',
+		applied: true,
+		values: inst.storage ?? {},
+		secrets: { secret_access_key: inst.storage ? 'set' : 'unset' },
+		updated_at: inst.storage_updated?.at ?? null,
+		updated_by: inst.storage_updated?.by ?? null
+	};
+}
+
+export const instanceRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/instance/backups',
+		(ctx) => {
+			operatorHere(ctx);
+			return json(200, backupsView(ctx.db));
+		}
+	],
+	[
+		'POST',
+		'/v1/instance/backups/recovery-key/confirm',
+		(ctx) => {
+			const account = operatorHere(ctx);
+			const inst = instanceOf(ctx.db);
+			const keyId = typeof ctx.body.key_id === 'string' ? ctx.body.key_id : '';
+			validate([['key_id', /^[0-9a-f]{16}$/.test(keyId), 'invalid_format']]);
+			// Another key is in use now: the operator confirmed one that is gone.
+			if (keyId !== inst.key_id) fail(409, 'conflict');
+			inst.confirmed = { key_id: keyId, at: now(), by: account.email };
+			audit(ctx, null, 'platform.recovery_key_confirmed', null, { metadata: { key_id: keyId } });
+			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/instance/settings/storage',
+		(ctx) => {
+			operatorHere(ctx);
+			return json(200, storageView(instanceOf(ctx.db)));
+		}
+	],
+	[
+		'PUT',
+		'/v1/instance/settings/storage',
+		(ctx) => {
+			const account = operatorHere(ctx);
+			const inst = instanceOf(ctx.db);
+			const body = ctx.body;
+			const text = (key: string) => (typeof body[key] === 'string' ? body[key].trim() : '');
+			validate([
+				['endpoint', /^https?:\/\/\S+$/.test(text('endpoint')), 'invalid_format'],
+				['region', text('region').length > 0, 'required'],
+				['bucket', /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(text('bucket')), 'invalid_format'],
+				['access_key_id', text('access_key_id').length > 0, 'required'],
+				[
+					'secret_access_key',
+					Boolean(inst.storage) || text('secret_access_key').length > 0,
+					'required'
+				]
+			]);
+			// The live check: a bucket named "missing" cannot be written to.
+			if (text('bucket') === 'missing') fail(422, 'connection_check_failed');
+			inst.storage = {
+				endpoint: text('endpoint'),
+				region: text('region'),
+				bucket: text('bucket'),
+				prefix: text('prefix'),
+				force_path_style: body.force_path_style === true,
+				access_key_id: text('access_key_id')
+			};
+			inst.storage_updated = { at: now(), by: account.email };
+			audit(ctx, null, 'instance.settings_changed', null, { metadata: { group: 'storage' } });
+			return json(200, { ...storageView(inst), restart: true });
+		}
+	]
+];

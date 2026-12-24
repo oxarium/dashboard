@@ -1,0 +1,206 @@
+<script lang="ts">
+	import { hasCode } from '#lib/api/errors.js';
+	import { queryClient } from '#lib/api/query-client.js';
+	import Card from '#lib/components/common/Card.svelte';
+	import Field from '#lib/components/common/Field.svelte';
+	import FormError from '#lib/components/common/FormError.svelte';
+	import { FormController } from '#lib/components/common/form.svelte.js';
+	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import Switch from '#lib/components/common/Switch.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
+	import { instanceKeys } from './backups';
+	import { putStorage, storageQuery, text, type StorageInput } from './settings';
+
+	/**
+	 * The bucket the installation's backups go to (the `storage` settings group). Set in the
+	 * server's environment it is read-only here.
+	 */
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+
+	const storage = createQuery(() => storageQuery());
+	const setting = $derived(storage.data);
+	const fixed = $derived(setting?.source === 'environment');
+	const set = $derived(setting !== undefined && setting.source !== 'unset');
+
+	let values = $state<StorageInput>({
+		endpoint: '',
+		region: '',
+		bucket: '',
+		prefix: '',
+		force_path_style: false,
+		access_key_id: '',
+		secret_access_key: ''
+	});
+	let formEl = $state<HTMLFormElement | null>(null);
+	const form = new FormController(() => formEl);
+
+	// A fresh form each time it opens, filled with what is stored.
+	let wasOpen = false;
+	$effect(() => {
+		if (open && !wasOpen) {
+			values = {
+				endpoint: text(setting, 'endpoint'),
+				region: text(setting, 'region'),
+				bucket: text(setting, 'bucket'),
+				prefix: text(setting, 'prefix'),
+				force_path_style: setting?.values.force_path_style === true,
+				access_key_id: text(setting, 'access_key_id'),
+				secret_access_key: ''
+			};
+			form.fields = {};
+			form.error = undefined;
+		}
+		wasOpen = open;
+	});
+
+	const FIELDS = [
+		['endpoint', m.storage_endpoint, 'https://s3.example.com', 512],
+		['region', m.storage_region, 'auto', 64],
+		['bucket', m.storage_bucket, 'oxarium-backups', 63],
+		['prefix', m.storage_prefix, 'platform/', 256],
+		['access_key_id', m.storage_access_key, '', 256]
+	] as const;
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		const errors: Record<string, string> = {};
+		if (!/^https?:\/\/\S+$/.test(values.endpoint.trim()))
+			errors.endpoint = m.storage_endpoint_invalid();
+		for (const key of ['region', 'bucket', 'access_key_id'] as const)
+			if (!values[key].trim()) errors[key] = m.field_required();
+		if (!values.secret_access_key && setting?.secrets.secret_access_key !== 'set')
+			errors.secret_access_key = m.field_required();
+		if (!form.setFields(errors)) return;
+		const { secret_access_key, ...rest } = values;
+		await form.run(
+			async () => {
+				const next = await putStorage({
+					...rest,
+					endpoint: rest.endpoint.trim(),
+					region: rest.region.trim(),
+					bucket: rest.bucket.trim(),
+					prefix: rest.prefix.trim(),
+					access_key_id: rest.access_key_id.trim(),
+					...(secret_access_key ? { secret_access_key } : {})
+				});
+				queryClient.setQueryData(instanceKeys.setting('storage'), next);
+				void queryClient.invalidateQueries({ queryKey: instanceKeys.backups });
+				open = false;
+				toast.success(m.storage_saved());
+			},
+			{
+				onError: (error) => {
+					// The live check wrote nothing: the bucket or its keys are wrong.
+					if (!hasCode(error, 'connection_check_failed')) return false;
+					form.error = m.storage_check_failed();
+					return true;
+				}
+			}
+		);
+	}
+</script>
+
+<Card title={m.storage_title()} flush class="min-w-0">
+	{#snippet actions()}
+		{#if setting && !fixed}
+			<Button variant="outline" size="sm" onclick={() => (open = true)}>
+				{set ? m.storage_change() : m.storage_set_up()}
+			</Button>
+		{/if}
+	{/snippet}
+	{#if storage.isPending}
+		<div class="px-5"><RowsSkeleton rows={2} columns={2} /></div>
+	{:else if storage.isError}
+		<div class="p-5"><QueryError error={storage.error} retry={() => storage.refetch()} /></div>
+	{:else if !set}
+		<p class="flex min-h-11 items-center px-5 text-gray-11" data-testid="storage-unset">
+			{m.storage_not_set()}
+		</p>
+	{:else}
+		<ul class="rows" data-testid="storage">
+			<li class="row gap-3">
+				<span class="text-gray-11">{m.storage_bucket()}</span>
+				<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
+					{text(setting, 'bucket')}{text(setting, 'prefix') ? `/${text(setting, 'prefix')}` : ''}
+				</code>
+			</li>
+			<li class="row gap-3">
+				<span class="text-gray-11">{m.storage_endpoint()}</span>
+				<code class="min-w-0 flex-1 truncate text-right font-mono text-[13px]">
+					{text(setting, 'endpoint')}
+				</code>
+			</li>
+			{#if fixed}
+				<li class="row text-[13px] text-gray-11">{m.storage_from_env()}</li>
+			{/if}
+		</ul>
+	{/if}
+</Card>
+
+<Dialog.Root bind:open>
+	<Dialog.Content>
+		<form bind:this={formEl} class="grid gap-4" onsubmit={save} novalidate>
+			<Dialog.Header>
+				<Dialog.Title>{m.storage_title()}</Dialog.Title>
+			</Dialog.Header>
+			<FormError message={form.error} calm={form.calm} />
+			{#each FIELDS as [key, label, placeholder, max] (key)}
+				<Field id="storage-{key}" label={label()} error={form.fields[key]}>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							bind:value={values[key]}
+							{placeholder}
+							maxlength={max}
+							autocomplete="off"
+							autocapitalize="none"
+							spellcheck={false}
+							class="font-mono text-[13px]"
+							oninput={() => form.clear(key)}
+						/>
+					{/snippet}
+				</Field>
+			{/each}
+			<Field id="storage-secret" label={m.storage_secret()} error={form.fields.secret_access_key}>
+				{#snippet children(props)}
+					<Input
+						{...props}
+						type="password"
+						bind:value={values.secret_access_key}
+						placeholder={setting?.secrets.secret_access_key === 'set' ? m.wsauth_secret_kept() : ''}
+						maxlength={256}
+						autocomplete="new-password"
+						class="font-mono text-[13px]"
+						oninput={() => form.clear('secret_access_key')}
+					/>
+				{/snippet}
+			</Field>
+			<div class="flex items-center gap-3">
+				<span id="storage-path-style" class="flex-1 text-sm font-medium">
+					{m.storage_path_style()}
+				</span>
+				<Switch
+					checked={values.force_path_style}
+					labelledby="storage-path-style"
+					onchange={(next) => (values.force_path_style = next)}
+				/>
+			</div>
+			<Dialog.Footer>
+				<Dialog.Close>
+					{#snippet child({ props })}
+						<Button variant="outline" {...props}>{m.action_cancel()}</Button>
+					{/snippet}
+				</Dialog.Close>
+				<Button type="submit" disabled={form.pending}>
+					{form.pending ? m.state_saving() : m.action_save()}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
