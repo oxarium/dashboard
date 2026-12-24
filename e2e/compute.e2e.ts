@@ -330,15 +330,21 @@ test('scale on a self-hosted server: no tier, no CPU number, the room said on th
 	).toBeVisible();
 	expect(await axe(page)).toEqual([]);
 
-	// Ten instances of 8 GiB do not fit: the field says, in its own words, how many do.
+	// Ten instances of 8 GiB do not fit, ten of today's size do: the size is too big, and the
+	// field says, in its own words, the largest size for ten.
 	await dialog.getByLabel('Instances').fill('10');
 	await dialog.getByRole('combobox', { name: 'Size' }).click();
 	await page.getByRole('option', { name: '8 GiB RAM' }).click();
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(
-		dialog.getByText(/^Too many for this server\. At most \d+ instances of this size right now\.$/)
+		dialog.getByText(
+			/^Too large for this server\. At most [\d.]+ (MiB|GiB) per instance right now\.$/
+		)
 	).toBeVisible();
-	await expect(dialog.getByLabel('Instances')).toHaveAttribute('aria-invalid', 'true');
+	await expect(dialog.getByRole('combobox', { name: 'Size' })).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
 
 	// Two instances that never sleep save, on the free tier too.
 	await dialog.getByLabel('Instances').fill('2');
