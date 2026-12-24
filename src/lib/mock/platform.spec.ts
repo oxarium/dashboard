@@ -225,7 +225,15 @@ describe('mock platform billing', () => {
 		const huge = await call(db, 'PATCH', path, resources(9 * 1024 ** 3));
 		expect(JSON.stringify(huge.body)).toContain('out_of_range');
 		const many = await call(db, 'PATCH', path, { replicas: 10, ...resources(8 * 1024 ** 3) });
-		expect(many.body.errors).toEqual([{ field: 'replicas', code: 'does_not_fit' }]);
+		expect(many.body.errors).toEqual([
+			{
+				field: 'replicas',
+				code: 'does_not_fit',
+				resource: 'memory',
+				needed: expect.any(Number),
+				free: expect.any(Number)
+			}
+		]);
 		expect(many.body.detail).toMatch(/no room for \d+ MiB more for this service/);
 		expect((await call(db, 'PATCH', path, { replicas: 11 })).status).toBe(422);
 		expect((await call(db, 'GET', path)).body).toMatchObject({ replicas: 2 });

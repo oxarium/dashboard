@@ -51,7 +51,7 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
-import { fitsOn } from './fleet';
+import { fitsOn, freeMemoryOn } from './fleet';
 import {
 	uuid,
 	type DatabaseApprovalPayload,
@@ -652,7 +652,7 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 				const node = ctx.db.nodes.find((n) => n.id === database.instance?.node_id);
 				const more = (memory as number) - database.memory_bytes;
 				if (node && more > 0 && !fitsOn(ctx.db, node, 0, more))
-					noRoom('memory_bytes', more, 'database');
+					noRoom('memory_bytes', more, freeMemoryOn(ctx.db, node), 'database');
 				if (memory !== database.memory_bytes) {
 					const from = database.memory_bytes;
 					database.memory_bytes = memory as number;

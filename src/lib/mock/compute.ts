@@ -42,7 +42,7 @@ import {
 } from './context';
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
 import { chooseSize, isCloud, withSize } from './cloud';
-import { fitsOn } from './fleet';
+import { fitsOn, freeMemoryOn } from './fleet';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
 
@@ -1301,11 +1301,16 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				]);
 				const count = typeof replicas === 'number' ? replicas : runtime.replicas;
 				const more = memory * count - runtime.resources.memory_bytes * runtime.replicas;
-				const room = ctx.db.nodes.some(
-					(n) => n.pool === 'compute' && n.status === 'ready' && fitsOn(ctx.db, n, 0, more)
-				);
+				const nodes = ctx.db.nodes.filter((n) => n.pool === 'compute' && n.status === 'ready');
+				const room = nodes.some((n) => fitsOn(ctx.db, n, 0, more));
+				const free = Math.max(0, ...nodes.map((n) => freeMemoryOn(ctx.db, n)));
 				if (more > 0 && !room)
-					noRoom(count > runtime.replicas ? 'replicas' : 'resources.memory_bytes', more, 'service');
+					noRoom(
+						count > runtime.replicas ? 'replicas' : 'resources.memory_bytes',
+						more,
+						free,
+						'service'
+					);
 			}
 			// What the tier does not allow is its own problem, with the most it does allow.
 			const cap = selfHosted

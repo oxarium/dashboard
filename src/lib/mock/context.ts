@@ -35,7 +35,14 @@ export class Problem extends Error {
 	constructor(
 		readonly status: number,
 		readonly code: string,
-		readonly errors?: { field: string; code: string; limit?: number | null }[],
+		readonly errors?: {
+			field: string;
+			code: string;
+			limit?: number | null;
+			resource?: string;
+			needed?: number;
+			free?: number;
+		}[],
 		/** Extra members, e.g. for query_failed: the Postgres message as `detail`, sqlstate, position. */
 		readonly extra?: { detail?: string; sqlstate?: string; position?: number },
 		/** Response headers beyond the usual, e.g. `retry-after` of a 429. */
@@ -95,10 +102,20 @@ export function str(body: Record<string, unknown>, field: string): string {
 	return typeof value === 'string' ? value : '';
 }
 
-/** `422 does_not_fit` on one field, with the size in the detail as the backend says it. */
-export function noRoom(field: string, moreBytes: number, what: string): never {
+/**
+ * `422 does_not_fit` on one field, as the backend says it: the memory it needs more and what is
+ * free as fields, and the size in the (English) detail.
+ */
+export function noRoom(field: string, moreBytes: number, freeBytes: number, what: string): never {
 	const mib = Math.ceil(moreBytes / 2 ** 20);
-	throw new Problem(422, 'validation_failed', [{ field, code: 'does_not_fit' }], {
+	const item = {
+		field,
+		code: 'does_not_fit',
+		resource: 'memory',
+		needed: moreBytes,
+		free: freeBytes
+	};
+	throw new Problem(422, 'validation_failed', [item], {
 		detail: `This server has no room for ${mib} MiB more for this ${what}.`
 	});
 }
