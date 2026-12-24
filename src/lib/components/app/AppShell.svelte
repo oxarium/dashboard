@@ -215,6 +215,7 @@
 		{#if bar.length > 0}
 			<nav
 				aria-label={m.nav_project_label()}
+				data-bottom-bar
 				class="grid h-12 shrink-0 auto-cols-fr grid-flow-col border-t border-line px-2 lg:hidden"
 			>
 				{#each bar as item (item.id)}
@@ -252,7 +253,12 @@
 		<TooltipLayer />
 	{/await}
 	{#await loadToaster() then { default: Toaster }}
-		<Toaster position="bottom-right" />
+		<!-- Above the phone's bottom bar, never on it (`--toast-bottom`, layout.css). -->
+		<Toaster
+			position="bottom-right"
+			offset={{ bottom: 'var(--toast-bottom, 24px)' }}
+			mobileOffset={{ bottom: 'var(--toast-bottom, 16px)' }}
+		/>
 	{/await}
 {/if}
 
