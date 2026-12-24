@@ -13,6 +13,7 @@
 	import CreateProjectDialog from '#lib/features/projects/CreateProjectDialog.svelte';
 	import ProjectCard from '#lib/features/projects/ProjectCard.svelte';
 	import { projectsQuery } from '#lib/features/projects/api.js';
+	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { fullAnalytics } from '#lib/features/shell/nav.js';
 	import { now as clockNow } from '#lib/components/common/now.svelte.js';
@@ -42,6 +43,12 @@
 		enabled: shell.has('projects')
 	}));
 	const list = $derived(projects.data?.pages.flatMap((p) => p.data) ?? []);
+	// The first steps' second: is the first project deployed (its production environment)?
+	const first = $derived(list[0] ?? null);
+	const firstSummary = createQuery(() => ({
+		...projectSummaryQuery(first?.id ?? ''),
+		enabled: Boolean(first) && shell.can('admin') && shell.has('compute')
+	}));
 	let creating = $state(false);
 
 	const admin = $derived(shell.can('admin'));
@@ -227,14 +234,16 @@
 				done: s.projects > 0,
 				...(halted ? {} : { onclick: () => (creating = true) })
 			},
-			...(shell.has('members')
+			// Then what everybody needs next: the app deployed (the project page's three lines). Members
+			// have the button above; on a new server nobody can be invited by mail yet.
+			...(shell.has('compute')
 				? [
 						{
-							id: 'invite',
-							label: m.step_invite(),
-							body: m.step_invite_body(),
-							done: s.members > 1,
-							href: to.members(ws.slug)
+							id: 'deploy',
+							label: m.step_deploy(),
+							body: m.step_deploy_body(),
+							done: (firstSummary.data?.compute?.services ?? 0) > 0,
+							...(first ? { href: to.project(ws.slug, first.id) } : {})
 						}
 					]
 				: []),
