@@ -1,6 +1,6 @@
 # Every push and pull request: svelte-check, Prettier + ESLint, the unit tests, an audit of the
 # shipped dependencies, the production build, and browser tests on the mock build: the layout and
-# flows (e2e) and every screen (screens, three shards). The build writes THIRD-PARTY-NOTICES.txt
+# flows (e2e) and every screen (screens), three shards each. The build writes THIRD-PARTY-NOTICES.txt
 # from the bundle's own modules and fails on a licence outside third-party.config.js's allowlist.
 # Actions are pinned by commit SHA; only GITHUB_TOKEN is used, read-only.
 name: ci
@@ -90,6 +90,10 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -100,20 +104,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Mock build
         run: npm run build:mock
-      - name: Layout, database and smoke tests in the browser
+      - name: Layout, database and smoke tests in the browser, shard ${{ matrix.shard }} of 3
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket no-bucket-shots
+          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket no-bucket-shots --shard=${{ matrix.shard }}/3
         env:
           SHOTS: ${{ runner.temp }}/shots
       # The pictures of the public README (docs/images of the oxarium repository), on their branch only.
       - name: The README pictures
-        if: ${{ !cancelled() && github.ref == 'refs/heads/ci/readme-shots' }}
+        if: ${{ !cancelled() && matrix.shard == 1 && github.ref == 'refs/heads/ci/readme-shots' }}
         run: npx playwright test readme-shots
         env:
           README_SHOTS: ${{ runner.temp }}/readme
       - name: Keep the README pictures
-        if: ${{ !cancelled() && github.ref == 'refs/heads/ci/readme-shots' }}
+        if: ${{ !cancelled() && matrix.shard == 1 && github.ref == 'refs/heads/ci/readme-shots' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: readme-shots-${{ github.sha }}
@@ -124,7 +128,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-${{ github.sha }}
+          name: e2e-${{ matrix.shard }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/shots/
             test-results/
