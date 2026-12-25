@@ -22,31 +22,30 @@
 	<Table.Root>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
-				<Table.Head>{m.field_name()}</Table.Head>
+				<Table.Head class="w-1/2">{m.field_name()}</Table.Head>
 				<Table.Head>{m.field_reason()}</Table.Head>
-				<Table.Head class="w-32"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
 			{#each rows as row, i (i)}
 				<Table.Row>
-					<Table.Cell class="w-full whitespace-normal">
-						<span class="block font-mono text-[13px] break-words">{row.name}</span>
+					<Table.Cell class="wrap-anywhere whitespace-normal">
+						<span class="block font-mono text-[13px]">{row.name}</span>
 						{#if row.could}
-							<span class="block font-mono text-[12.5px] break-words text-gray-11">
-								{row.could}
-							</span>
+							<span class="block font-mono text-[12.5px] text-gray-11">{row.could}</span>
 						{/if}
 					</Table.Cell>
-					<Table.Cell class="max-w-64 min-w-36 whitespace-normal">{row.why}</Table.Cell>
-					<Table.Cell class="text-right">
-						{#if row.sql}
-							<CopyButton
-								value={row.sql}
-								label={m.import_copy_sql()}
-								name={m.import_copy_sql_named({ name: row.name })}
-							/>
-						{/if}
+					<Table.Cell class="wrap-anywhere whitespace-normal">
+						<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+							<span>{row.why}</span>
+							{#if row.sql}
+								<CopyButton
+									value={row.sql}
+									label={m.import_copy_sql()}
+									name={m.import_copy_sql_named({ name: row.name })}
+								/>
+							{/if}
+						</div>
 					</Table.Cell>
 				</Table.Row>
 			{/each}

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { spilled } from './screens';
 
 /** WCAG 2.2 AA violations of what is on screen now, one line per element. */
 async function axe(page: Page): Promise<string[]> {
@@ -156,6 +157,18 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await expect(page.getByRole('list', { name: 'Domains' })).toContainText('shop.example.com');
 	expect(await axe(page)).toEqual([]);
 
+	// On a phone too, why something is closed stands beside its name.
+	const desktop = page.viewportSize()!;
+	await page.setViewportSize({ width: 320, height: 640 });
+	const beyond = await closed.getByRole('table').evaluate((table) => {
+		const list = table.closest('.overflow-x-auto')!;
+		const main = document.querySelector('main')!;
+		return [list.scrollWidth - list.clientWidth, main.scrollWidth - main.clientWidth];
+	});
+	expect(beyond).toEqual([0, 0]);
+	expect(await spilled(page)).toEqual([]);
+	await page.setViewportSize(desktop);
+
 	// The cutover is held for approval: nothing reaches production yet.
 	await page.getByRole('button', { name: 'Ask for cutover' }).click();
 	await expect(
@@ -244,9 +257,10 @@ test('imports: with the Data API off no rule comes, and the report says so first
 	await expect(
 		page.getByRole('region', { name: 'Verification' }).getByRole('listitem').first()
 	).toContainText('4 policies and row level security did not come');
-	await expect(
-		page.getByRole('region', { name: 'Closed to visitors' }).getByRole('row', { name: /profiles/ })
-	).toContainText('Data API off');
+	const closed = page.getByRole('region', { name: 'Closed to visitors' });
+	await expect(closed.getByRole('row', { name: /profiles/ })).toContainText('Data API off');
+	// No statement opens anything while nobody serves it.
+	await expect(closed.getByRole('button', { name: /^Copy the SQL/ })).toHaveCount(0);
 	const rules = page.getByRole('region', { name: 'Row level security' });
 	await expect(rules).toContainText("Nothing limits which rows your app's server sees.");
 	await expect(rules.getByRole('link', { name: "Open the Data API's settings" })).toHaveAttribute(

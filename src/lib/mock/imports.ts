@@ -157,7 +157,7 @@ function rulesReport(apiOff: boolean): Rls {
 			carried: false,
 			policy_counts: { total: 4, created: 0, failed: 0, not_needed: 0 },
 			closed: [
-				{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: rlsOff },
+				{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: null },
 				...['coupons', 'orders', 'profiles'].map((name) => ({
 					...table,
 					...only,

@@ -133,8 +133,8 @@
 				{#each objects as [kind, count], i (kind)}
 					<span class="whitespace-nowrap">
 						<span class="text-foreground tabular-nums">{formatNumber(count)}</span>
-						{kind}{i < objects.length - 1 ? ',' : ''}
-					</span>
+						{kind}
+					</span>{i < objects.length - 1 ? ', ' : ''}
 				{/each}
 			</p>
 		{/if}
