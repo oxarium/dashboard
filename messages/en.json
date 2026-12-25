@@ -2698,6 +2698,8 @@
 	"storage_access_key": "Access key ID",
 	"storage_bucket": "Bucket",
 	"storage_change": "Change",
+	"storage_set_bucket": "Set a bucket",
+	"storage_on_server": "Backups stay on this server for {days} days and are lost together with it.",
 	"storage_check_failed": "The bucket could not be written to. Check the endpoint, the bucket and the keys.",
 	"storage_endpoint": "Endpoint",
 	"storage_endpoint_invalid": "Enter an address that starts with https://",

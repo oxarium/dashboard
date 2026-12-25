@@ -3,6 +3,7 @@
 // one-shot unit can read the recovery key; it shows the state, the attempts and the key's id.
 import { proposalApi, unwrap } from '#lib/api/client.js';
 import { queryOptions } from '@tanstack/svelte-query';
+import type { InstanceSetting } from './settings';
 
 export type BackupState = 'ok' | 'late' | 'none' | 'off' | 'superseded';
 export type InstanceBackup = {
@@ -61,14 +62,19 @@ export const keyUnconfirmed = (backups: InstanceBackups): boolean =>
 
 /**
  * What the Today page asks an operator about, at most one line: the server that was replaced
- * first, then a late backup, then a key nobody confirmed.
+ * first, then a late backup, then a key nobody confirmed. On the server's own disk the key lies
+ * beside what it opens: it is asked about once a bucket holds the backups.
  */
 export type BackupNeed = 'superseded' | 'late' | 'key';
-export function backupNeed(backups: InstanceBackups | undefined): BackupNeed | null {
+export function backupNeed(
+	backups: InstanceBackups | undefined,
+	/** Where they go (`storageQuery`); undefined until the server said so. */
+	source: InstanceSetting['source'] | undefined
+): BackupNeed | null {
 	if (!backups) return null;
 	if (backups.state === 'superseded') return 'superseded';
 	if (backups.state === 'late') return 'late';
-	if (keyUnconfirmed(backups)) return 'key';
+	if (keyUnconfirmed(backups) && source && source !== 'server') return 'key';
 	return null;
 }
 

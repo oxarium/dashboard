@@ -20,7 +20,8 @@
 	 * The key that opens the backups. The console cannot read it: it shows the key's id and, until
 	 * an operator said it is kept safe, asks so with the command that shows the key. The installer
 	 * made the key; a server without a bucket learns its id only with the first backup, so until
-	 * then the command stands alone (nothing to confirm yet).
+	 * then the command stands alone (nothing to confirm yet). One that keeps the backups itself has
+	 * no such card: its key lies beside what it opens.
 	 */
 	let { backups }: { backups: InstanceBackups } = $props();
 

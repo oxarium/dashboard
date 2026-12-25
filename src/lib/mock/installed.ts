@@ -2,8 +2,8 @@
 // with only Enter, so the screens are tried in the state where a real server shows them first. The
 // installer's owner is signed in (an operator), with the workspace the installer named, this one
 // machine and one project with the database somebody makes first: no user, no deployment, no
-// variable of their own. No bucket: the database runs without backups (`mode: off`), and there
-// are no logs and no builds.
+// variable of their own. No bucket: the server keeps the backups and the logs on its own disk
+// (./instance, `server`), and there are no builds.
 // `/v1/meta` sends exactly the features that server sends; a call that server does not have
 // answers 404, and the balances (off unless the operator turns them on) answer 501.
 import { createDatabase } from './databases';
@@ -34,7 +34,9 @@ export const INSTALLED_FEATURES = [
 	'analytics_v2',
 	'analytics_v2_embedded',
 	'auth',
-	'billing'
+	'billing',
+	'instance_backups',
+	'logs'
 ] as const;
 
 const released = RELEASED_ROUTES.map((route) => {
@@ -102,7 +104,7 @@ export function installedDb(): MockDb {
 	db.current_session = session.id;
 	// One machine runs everything.
 	addNode(db, 'system', Date.now(), 'ready');
-	// The first database, made ten minutes ago: ready, with no backup (no bucket).
+	// The first database, made ten minutes ago: ready, with its first backup.
 	createDatabase(
 		db,
 		{

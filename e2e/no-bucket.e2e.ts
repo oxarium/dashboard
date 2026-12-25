@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from './screens';
 
-// A server installed with only Enter has no bucket: nothing asks about the recovery key, which
-// opens nothing yet. Once an operator sets a bucket, the first platform backup names the key, and
-// the console asks where an operator looks without searching for it: Today's "Needs you" and the
-// installation page. The databases begin their backups in the bucket.
+// A server installed with only Enter keeps its backups itself: nothing asks about the recovery
+// key, which lies beside them. Nor does one without any storage, whose key opens nothing yet. Once
+// an operator sets a bucket, the console asks where an operator looks without searching for it:
+// Today's "Needs you" and the installation page. The databases begin their backups in the bucket.
 
 const settle = async (page: Page, path: string) => {
 	await page.goto(path);
@@ -18,6 +18,53 @@ test('a self-hosted operator reaches the server from the account menu', async ({
 	await page.getByRole('menuitem', { name: 'Server', exact: true }).click();
 	await expect(page).toHaveURL(/\/servers$/);
 	await expect(page.locator('main h1').first()).toBeVisible();
+});
+
+test('backups on the server itself: for how long, and a bucket in their place', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-backup', 'server'));
+	await settle(page, '/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	const project = new URL(page.url()).pathname;
+	await settle(page, project);
+	await expect(page.getByTestId('today-backup')).toHaveCount(0);
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('storage-on-server')).toHaveText(
+		'Backups stay on this server for 3 days and are lost together with it.'
+	);
+	await expect(page.getByTestId('storage')).toHaveCount(0);
+	await expect(page.getByTestId('recovery-key')).toHaveCount(0);
+
+	// The form is empty: the server's own storage is no bucket to change.
+	await page.getByRole('button', { name: 'Set a bucket' }).click();
+	const form = page.getByRole('dialog');
+	await expect(form.getByLabel('Endpoint')).toHaveValue('');
+	await expect(form.getByLabel('Bucket')).toHaveValue('');
+	await form.getByLabel('Endpoint').fill('https://s3.example.com');
+	await form.getByLabel('Region').fill('auto');
+	await form.getByLabel('Bucket').fill('oxarium-elsewhere');
+	await form.getByLabel('Access key ID').fill('key-id');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form.getByLabel('Secret access key')).toBeFocused();
+	await form.getByLabel('Secret access key').fill('secret');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+	await expect(page.getByTestId('storage')).toContainText('oxarium-elsewhere');
+	await expect(page.getByTestId('storage-on-server')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
+
+	// From now on the bucket and the key bring the server back: the question comes with the bucket.
+	await expect(page.getByTestId('recovery-key-question')).toBeVisible();
+	await settle(page, project);
+	await expect(page.getByTestId('today-backup')).toContainText('Confirm the recovery key');
 });
 
 test('a bucket set later: backups start, and the recovery key is asked about', async ({ page }) => {

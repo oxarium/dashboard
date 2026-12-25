@@ -6,6 +6,7 @@
 	import BackupCard from '#lib/features/instance/BackupCard.svelte';
 	import { backupsQuery } from '#lib/features/instance/backups.js';
 	import RecoveryKeyCard from '#lib/features/instance/RecoveryKeyCard.svelte';
+	import { storageQuery } from '#lib/features/instance/settings.js';
 	import StorageCard from '#lib/features/instance/StorageCard.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -13,7 +14,8 @@
 
 	/**
 	 * The installation's own settings: its backup, the recovery key and the bucket. A server
-	 * without the backups (`instance_backups`) still keeps its bucket here.
+	 * without the backups (`instance_backups`) still keeps its bucket here. The key comes with the
+	 * bucket: one that keeps the backups itself has it on the same disk.
 	 */
 	const shell = useShell();
 	const backed = $derived(shell.has('instance_backups'));
@@ -21,6 +23,7 @@
 		...backupsQuery(),
 		enabled: backed
 	}));
+	const storage = createQuery(() => storageQuery());
 	let storageOpen = $state(false);
 	// With attempts the state runs across the page and the key and the bucket stand beside the
 	// attempts; without, beside the state.
@@ -47,7 +50,7 @@
 			{/if}
 		</div>
 		<div class={['grid min-w-0 gap-6 lg:col-start-2', attempts && 'lg:row-start-2']}>
-			{#if backups.data}
+			{#if backups.data && !storage.isPending && storage.data?.source !== 'server'}
 				<RecoveryKeyCard backups={backups.data} />
 			{/if}
 			<StorageCard bind:open={storageOpen} />

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open } from './screens';
 
-// Screenshots of a server installed with only Enter, which has no bucket (`?mock=installed`):
+// Screenshots of a server that was just installed, without any storage (`OXARIUM_S3=off`):
 // the database's backups, overview and settings, Today, the logs, the deploy dialog, the operators'
 // database page, the installation page, empty states with an action, the workspace's pages and
 // the token form from the first deploy's card, for design review.
@@ -36,6 +36,7 @@ for (const theme of ['light', 'dark'] as const)
 				if (whole) await page.setViewportSize({ width, height: 900 });
 			};
 			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
 			const { project } = await open(page, theme, 'en', 'installed');
 			const database = `${project}/env/production/database`;
 
@@ -121,9 +122,7 @@ for (const theme of ['light', 'dark'] as const)
 			await page.keyboard.press('Escape');
 
 			await settle(page, '/servers/installation');
-			await expect(
-				page.getByText('Backups are off. This server has no storage for them yet.')
-			).toBeVisible();
+			await expect(page.getByTestId('backup-state')).toContainText('Off');
 			await shot('7-installation');
 			await page.getByRole('button', { name: 'Set up storage' }).click();
 			await expect(page.getByRole('dialog')).toBeVisible();

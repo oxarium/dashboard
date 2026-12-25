@@ -499,12 +499,15 @@ export function extensionDependents(database: MockDatabase, name: ExtensionName)
 }
 
 /**
- * Whether the server has storage for backups: a server installed with only Enter has none, and its
- * databases run without backups (`mode: off`) until a bucket is set (`oxa settings storage`). The
- * hosted edition always has one.
+ * Whether the server has storage for backups: a bucket or its own disk, as the hosted edition has.
+ * One without either (`OXARIUM_S3=off` at the install) runs its databases without backups
+ * (`mode: off`) until a bucket is set (`oxa settings storage`).
  */
-export const backedUp = (db: MockDb): boolean =>
-	isCloud(db) || Boolean(db.hosted) || instanceOf(db).storage !== null;
+export const backedUp = (db: MockDb): boolean => {
+	if (isCloud(db) || db.hosted) return true;
+	const { storage, on_server } = instanceOf(db);
+	return storage !== null || on_server;
+};
 
 export function requestBackup(database: MockDatabase, now = Date.now()): void {
 	database.backup_due ??= now + TIMING.backup;

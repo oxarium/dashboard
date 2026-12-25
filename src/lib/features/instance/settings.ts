@@ -6,8 +6,11 @@ import { instanceKeys } from './backups';
 
 export type InstanceSetting = {
 	group: 'smtp' | 'storage' | 'oauth' | 'telegram' | 'analytics';
-	/** `environment`: set in the server's env file and read-only here. */
-	source: 'environment' | 'api' | 'unset';
+	/**
+	 * `environment`: set in the server's env file and read-only here. `server`: nobody gave a
+	 * bucket, the backups are on the server's own disk (`values.pitr_days` back).
+	 */
+	source: 'environment' | 'api' | 'server' | 'unset';
 	/** false between a change and the restart that applies it. */
 	applied: boolean;
 	values: Record<string, unknown>;

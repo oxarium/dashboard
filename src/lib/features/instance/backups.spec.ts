@@ -48,11 +48,17 @@ describe('attemptOf', () => {
 
 describe('backupNeed', () => {
 	it('asks nothing when the backup is fine and the key confirmed', () => {
-		expect(backupNeed(backups({ recovery_key: confirmed }))).toBeNull();
-		expect(backupNeed(undefined)).toBeNull();
+		expect(backupNeed(backups({ recovery_key: confirmed }), 'api')).toBeNull();
+		expect(backupNeed(undefined, 'api')).toBeNull();
 	});
 	it('asks about the key until somebody confirmed it', () => {
-		expect(backupNeed(backups())).toBe('key');
+		expect(backupNeed(backups(), 'api')).toBe('key');
+		expect(backupNeed(backups(), 'environment')).toBe('key');
+	});
+	it('asks about no key beside backups on the server itself, or before it knows where they are', () => {
+		expect(backupNeed(backups(), 'server')).toBeNull();
+		expect(backupNeed(backups(), undefined)).toBeNull();
+		expect(backupNeed(backups({ state: 'late' }), 'server')).toBe('late');
 	});
 	it('a key that does not exist yet is not asked about', () => {
 		const none = backups({
@@ -62,16 +68,16 @@ describe('backupNeed', () => {
 			recovery_key: { id: null, confirmed_at: null, confirmed_by: null }
 		});
 		expect(keyUnconfirmed(none)).toBe(false);
-		expect(backupNeed(none)).toBeNull();
+		expect(backupNeed(none, 'unset')).toBeNull();
 	});
 	it('a replaced server comes before a late backup, and both before the key', () => {
-		expect(backupNeed(backups({ state: 'late' }))).toBe('late');
-		expect(backupNeed(backups({ state: 'superseded', superseded: { since: 'x' } }))).toBe(
+		expect(backupNeed(backups({ state: 'late' }), 'api')).toBe('late');
+		expect(backupNeed(backups({ state: 'superseded', superseded: { since: 'x' } }), 'api')).toBe(
 			'superseded'
 		);
 	});
 	it('off and none are said on the page only', () => {
-		expect(backupNeed(backups({ state: 'off', recovery_key: confirmed }))).toBeNull();
-		expect(backupNeed(backups({ state: 'none', recovery_key: confirmed }))).toBeNull();
+		expect(backupNeed(backups({ state: 'off', recovery_key: confirmed }), 'unset')).toBeNull();
+		expect(backupNeed(backups({ state: 'none', recovery_key: confirmed }), 'api')).toBeNull();
 	});
 });

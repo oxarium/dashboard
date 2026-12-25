@@ -162,6 +162,8 @@ export const RELEASED_ROUTES: readonly string[] = [
 	'GET /v1/imports/:',
 	'POST /v1/imports/:/cancel',
 	'POST /v1/imports/:/cutover',
+	'GET /v1/instance/backups',
+	'POST /v1/instance/backups/recovery-key/confirm',
 	'GET /v1/instance/settings',
 	'DELETE /v1/instance/settings/:',
 	'GET /v1/instance/settings/:',

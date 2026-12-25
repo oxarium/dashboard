@@ -2,8 +2,10 @@
 // backup, and a lost server", "Settings after install"): operators of a self-hosted server only.
 //
 // `sessionStorage['oxarium-mock-backup']` picks what the server went through, for tests and the
-// review pictures: `key` (a new key nobody confirmed), `late`, `none`, `off`, `superseded` or
-// `recovered`. Without it the backup runs and the key was confirmed days ago: nothing to ask.
+// review pictures: `key` (a new key nobody confirmed), `late`, `none`, `off`, `server` (backups on
+// the server's own disk, whose key nobody confirmed), `superseded` or `recovered`. Without it the
+// backup runs and the key was confirmed days ago: nothing to ask; a server that was just installed
+// (`?mock=installed`) is `server`.
 import type { InstanceBackup } from '#lib/features/instance/backups.js';
 import { isCloud } from './cloud';
 import {
@@ -33,12 +35,14 @@ export type MockInstallation = {
 	key_id: string | null;
 	confirmed: { key_id: string; at: string; by: string } | null;
 	storage: MockStorage | null;
+	/** Without a bucket: the server keeps the backups on its own disk. */
+	on_server: boolean;
 	storage_updated: { at: string; by: string } | null;
 	/** A bucket set on a server that had none: when its first backup ends (ms), naming the key. */
 	first_backup?: number;
 };
 
-const SCENARIOS = ['key', 'late', 'none', 'off', 'superseded', 'recovered'] as const;
+const SCENARIOS = ['key', 'late', 'none', 'off', 'server', 'superseded', 'recovered'] as const;
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const OLD_KEY = 'a3f09c4d1e7b2c58';
@@ -47,7 +51,7 @@ const NEW_KEY = 'c41e9b07d2a6f385';
 const scenarioNow = () => {
 	const flag =
 		typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem('oxarium-mock-backup');
-	return SCENARIOS.find((s) => s === flag) ?? 'ok';
+	return SCENARIOS.find((s) => s === flag);
 };
 
 const STORAGE: MockStorage = {
@@ -61,27 +65,26 @@ const STORAGE: MockStorage = {
 
 /** The installation's state, made on first use; a new scenario starts it again. */
 export function instanceOf(db: MockDb): MockInstallation {
-	// A server installed with only Enter has no bucket.
-	const scenario = db.installed ? 'off' : scenarioNow();
+	const scenario = scenarioNow() ?? (db.installed ? 'server' : 'ok');
 	const current = db.installation;
 	if (current && current.scenario === scenario) return current;
+	const quiet = scenario === 'ok';
+	const bucket = scenario !== 'off' && scenario !== 'server';
 	const fresh: MockInstallation = {
 		scenario,
-		key_id:
-			scenario === 'off' || scenario === 'none' ? null : scenario === 'ok' ? OLD_KEY : NEW_KEY,
-		confirmed:
-			scenario === 'ok'
-				? {
-						key_id: OLD_KEY,
-						at: new Date(Date.now() - 4 * DAY).toISOString(),
-						by: 'rani@example.com'
-					}
-				: null,
-		storage: scenario === 'off' ? null : { ...STORAGE },
-		storage_updated:
-			scenario === 'off'
-				? null
-				: { at: new Date(Date.now() - 40 * DAY).toISOString(), by: 'rani@example.com' }
+		key_id: scenario === 'off' || scenario === 'none' ? null : quiet ? OLD_KEY : NEW_KEY,
+		confirmed: quiet
+			? {
+					key_id: OLD_KEY,
+					at: new Date(Date.now() - 4 * DAY).toISOString(),
+					by: 'rani@example.com'
+				}
+			: null,
+		storage: bucket ? { ...STORAGE } : null,
+		on_server: scenario === 'server',
+		storage_updated: bucket
+			? { at: new Date(Date.now() - 40 * DAY).toISOString(), by: 'rani@example.com' }
+			: null
 	};
 	db.installation = fresh;
 	return fresh;
@@ -136,9 +139,10 @@ export function backupsView(db: MockDb) {
 	const scenario = inst.scenario;
 	const first = firstBackupDone(inst);
 	let data: InstanceBackup[] = [];
-	if (scenario === 'ok' || scenario === 'key' || scenario === 'recovered')
-		// One failure among the newest shows how an error reads.
-		data = attempts(4 * MIN, 50, (i) => (i === 6 ? UNREACHABLE : null));
+	if (['ok', 'key', 'server', 'recovered'].includes(scenario))
+		// One failure among the newest shows how an error reads; right after the install there was one
+		// attempt.
+		data = attempts(4 * MIN, db.installed ? 1 : 50, (i) => (i === 6 ? UNREACHABLE : null));
 	else if (scenario === 'late')
 		// Nothing good for 26 hours: every attempt since then failed.
 		data = attempts(6 * MIN, 50, () => UPLOAD);
@@ -185,7 +189,7 @@ export function backupsView(db: MockDb) {
 	const state =
 		scenario === 'superseded'
 			? 'superseded'
-			: !inst.storage
+			: !inst.storage && !inst.on_server
 				? 'off'
 				: scenario === 'late'
 					? 'late'
@@ -215,12 +219,14 @@ function operatorHere(ctx: Ctx) {
 	return account;
 }
 
+const ON_SERVER = { endpoint: 'http://10.96.0.1:3900', bucket: 'oxarium-backups', pitr_days: 3 };
+
 function storageView(inst: MockInstallation) {
 	return {
 		group: 'storage',
-		source: inst.storage ? 'api' : 'unset',
+		source: inst.storage ? 'api' : inst.on_server ? 'server' : 'unset',
 		applied: true,
-		values: inst.storage ?? {},
+		values: inst.storage ?? (inst.on_server ? ON_SERVER : {}),
 		secrets: { secret_access_key: inst.storage ? 'set' : 'unset' },
 		updated_at: inst.storage_updated?.at ?? null,
 		updated_by: inst.storage_updated?.by ?? null
