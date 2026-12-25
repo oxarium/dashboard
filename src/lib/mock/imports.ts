@@ -617,7 +617,7 @@ export function tickImports(db: MockDb): void {
 			}
 			// Named only while they may still be deleted before a cutover.
 			if (report.auth) delete report.auth.taken_addresses;
-			report.cutover = cut as never;
+			report.cutover = cut;
 			item.error = null;
 			finish(item, 'completed');
 		}

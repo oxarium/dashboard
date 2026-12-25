@@ -123,13 +123,13 @@ describe('imports mock', () => {
 		expect(await sessions(all.id)).toMatchObject({
 			wanted: true,
 			written: 140,
-			looks: { source_kept_until: expect.any(String), source_erased_at: null }
+			looks: { source_kept_until: expect.any(String) as string, source_erased_at: null }
 		});
 		expect((await call(db, 'DELETE', `/v1/imports/${all.id}/source`)).status).toBe(204);
 		const ended = {
 			looks: {
 				source_kept_until: null,
-				source_erased_at: expect.any(String),
+				source_erased_at: expect.any(String) as string,
 				ended_by: 'admin'
 			}
 		};
