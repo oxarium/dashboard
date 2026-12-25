@@ -82,6 +82,38 @@ async function blankBeside(page: Page, limit = 300): Promise<string[]> {
 }
 
 /**
+ * Half a page of paper: how long the cards go on, from the top down, without one that reaches
+ * four fifths of the page's width. More than 300 px and the right half of the window is empty.
+ */
+async function blankHalf(page: Page, limit = 300): Promise<string[]> {
+	return page.evaluate((limit) => {
+		const main = document.querySelector('main')!.getBoundingClientRect();
+		const cards = [...document.querySelectorAll('main [data-card], main .table-card')]
+			.map((card) => card.getBoundingClientRect())
+			.filter((box) => box.width > 0 && box.height > 0);
+		if (cards.length === 0) return ['no card on the page'];
+		const left = Math.min(...cards.map((box) => box.left));
+		// The page keeps the same edge on both sides.
+		const reach = left + (main.right - (left - main.left) - left) * 0.8;
+		let from: number | null = null;
+		const out: string[] = [];
+		const bottom = Math.max(...cards.map((box) => box.bottom));
+		for (let y = Math.min(...cards.map((box) => box.top)); y <= bottom; y += 10) {
+			const here = cards.filter((box) => box.top <= y && box.bottom >= y);
+			// Between two cards nothing starts or ends.
+			if (here.length === 0) continue;
+			if (Math.max(...here.map((box) => box.right)) >= reach) from = null;
+			else if (from === null) from = y;
+			else if (y - from > limit) {
+				out.push(`empty to the right from ${Math.round(from)} px down`);
+				break;
+			}
+		}
+		return out;
+	}, limit);
+}
+
+/**
  * How far the first card stands off the paper beside it, as drawn (fibres and grain included):
  * the contrast of the mean colour of a patch inside the card's padding and of one just left of it.
  */
@@ -322,6 +354,34 @@ for (const theme of ['light', 'dark'] as const) {
 			await shot(page, `blank-${name.replaceAll(' ', '-')}-${theme}`);
 			expect(await blankBeside(page)).toEqual([]);
 			// Every column of every table shows at this width: none scrolls sideways.
+			const clipped = await page.evaluate(() =>
+				[...document.querySelectorAll('main table')]
+					.map((table) => table.parentElement!)
+					.filter((box) => box.scrollWidth > box.clientWidth + 1)
+					.map((box) => `${box.scrollWidth} > ${box.clientWidth}: ${box.textContent!.slice(0, 40)}`)
+			);
+			expect(clipped).toEqual([]);
+		});
+	}
+
+	for (const [name, path] of [
+		['workspace settings', (at) => `${at.workspace}/settings`],
+		['payments', (at) => `${at.workspace}/billing`],
+		['provider', (at) => `${at.project}/billing/provider`],
+		['alert rules', (at) => `${at.workspace}/alerts/rules`],
+		['profile', () => '/account']
+	] as [string, (at: { workspace: string; project: string }) => string][]) {
+		test(`${name} uses the width of the page (${theme})`, async ({ page }) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			const at = await open(page, theme, 'id');
+			await settle(page, path(at));
+			await shot(page, `width-${name.replaceAll(' ', '-')}-${theme}`);
+			expect(await blankHalf(page)).toEqual([]);
+			expect(await blankBeside(page)).toEqual([]);
+			// The narrowest window with two columns: no table scrolls sideways, no row breaks.
+			await page.setViewportSize({ width: 1280, height: 900 });
+			await shot(page, `width-${name.replaceAll(' ', '-')}-1280-${theme}`);
+			expect(await documentOverflow(page)).toBe(0);
 			const clipped = await page.evaluate(() =>
 				[...document.querySelectorAll('main table')]
 					.map((table) => table.parentElement!)
