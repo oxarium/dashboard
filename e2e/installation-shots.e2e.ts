@@ -92,6 +92,22 @@ for (const locale of ['en', 'id'] as const)
 					if (name === 'late') await expect(page.getByText('The bucket refused')).toHaveCount(1);
 					await shot(`1-backup-${name}`);
 				}
+				// Nobody can sign in to a workspace's apps: above the backup, and beside the card.
+				await scenario(page, null);
+				for (const reason of ['database', 'router'] as const) {
+					await page.evaluate(
+						(state) => sessionStorage.setItem('oxarium-mock-signin-state', state),
+						`away:${reason}`
+					);
+					await settle(page, '/servers/installation');
+					await expect(page.getByTestId('sign-in-unavailable')).toBeVisible();
+					await shot(`1-sign-in-${reason}`);
+				}
+				await settle(page, '/w/acme/sign-in?open=sign-in-state');
+				await shot('1-sign-in-card', false);
+				await settle(page, '/servers/status');
+				await shot('1-sign-in-status');
+				await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-signin-state'));
 				// `off` leads to the storage form.
 				await scenario(page, 'off');
 				await settle(page, '/servers/installation');

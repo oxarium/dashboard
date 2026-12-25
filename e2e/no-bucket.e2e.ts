@@ -141,3 +141,50 @@ test('a bucket set later: backups start, and the recovery key is asked about', a
 	).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
 });
+
+test('the installation page says whose end users cannot sign in, and what to do', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	const notice = page.getByTestId('sign-in-unavailable');
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('backup-state')).toBeVisible();
+	await expect(notice).toHaveCount(0);
+
+	const says = async (reason: string) => {
+		await page.evaluate(
+			(state) => sessionStorage.setItem('oxarium-mock-signin-state', state),
+			`away:${reason}`
+		);
+		await settle(page, '/servers/installation');
+		await expect(notice.getByRole('listitem').first()).toBeVisible();
+	};
+	await says('database');
+	await expect(notice.getByRole('listitem').first()).toHaveText(
+		/^End users of .+ cannot sign in since .*\d{2}:\d{2}: its database does not answer\.$/
+	);
+	await expect(notice).toContainText('sudo journalctl -u oxarium-node');
+	await says('router');
+	await expect(notice).toContainText(
+		'the part of Oxarium that leads to the databases is not running'
+	);
+	await expect(notice).toContainText('sudo systemctl restart oxarium-node');
+
+	// The parts of the server say it too, and since when.
+	await settle(page, '/servers/status');
+	const signIn = page.getByTestId('status-components').getByRole('listitem').filter({
+		hasText: 'Sign-in'
+	});
+	await expect(signIn).toContainText('18 min');
+
+	// A server from before this has no such answer: its page stands as it did.
+	await open(page, 'light', 'en', 'installed');
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('backup-state')).toBeVisible();
+	await expect(notice).toHaveCount(0);
+});

@@ -105,10 +105,13 @@
 								<span class={['min-w-0 flex-1 rounded-[1px]', DAY[day.status]]}></span>
 							{/each}
 						</span>
+						{#if component.since}
+							<RelativeTime iso={component.since} class="ml-auto text-gray-11" />
+						{/if}
 						<StatusBadge
 							view={statusView(component.status)}
 							compact={component.status === 'operational'}
-							class="ml-auto"
+							class={component.since ? '' : 'ml-auto'}
 						/>
 					</li>
 				{/each}

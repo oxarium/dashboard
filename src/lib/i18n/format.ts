@@ -198,3 +198,10 @@ export function dayTime(iso: string, locale = tag()): string {
 			: shortDate(iso, locale);
 	return `${day}, ${timeOfDay(iso, locale)}`;
 }
+
+/** Since when something is so: "14:02", with the day once that was another one ("23 Dec, 16:02"). */
+export function sinceTime(iso: string, locale = tag()): string {
+	return new Date(iso).toDateString() === new Date().toDateString()
+		? timeOfDay(iso, locale)
+		: dayTime(iso, locale);
+}

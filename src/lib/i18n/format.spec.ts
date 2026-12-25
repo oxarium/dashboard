@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	change,
 	compactMoney,
@@ -11,6 +11,7 @@ import {
 	money,
 	relativeTime,
 	shortDate,
+	sinceTime,
 	weekday
 } from './format';
 
@@ -123,5 +124,16 @@ describe('weekday', () => {
 	it("speaks the page's language, not the browser's", () => {
 		expect(weekday('2026-12-10T12:00:00Z', 'id-ID')).toBe('Kam');
 		expect(weekday('2026-12-10T12:00:00Z', 'en-GB')).toBe('Thu');
+	});
+});
+
+describe('sinceTime', () => {
+	afterEach(() => vi.useRealTimers());
+	it('names the day only when it was another one', () => {
+		vi.useFakeTimers({ now: new Date(2026, 11, 25, 14, 30) });
+		const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 2).toISOString();
+		expect(sinceTime(at(25, 14), 'en-GB')).toBe('14:02');
+		expect(sinceTime(at(25, 0), 'id-ID')).toBe('00.02');
+		expect(sinceTime(at(24, 23), 'en-GB')).toBe('24 Dec, 23:02');
 	});
 });

@@ -7,13 +7,16 @@
 	import { backupsQuery } from '#lib/features/instance/backups.js';
 	import RecoveryKeyCard from '#lib/features/instance/RecoveryKeyCard.svelte';
 	import { storageQuery } from '#lib/features/instance/settings.js';
+	import { signInQuery } from '#lib/features/instance/sign-in.js';
+	import SignInNotice from '#lib/features/instance/SignInNotice.svelte';
 	import StorageCard from '#lib/features/instance/StorageCard.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * The installation's own settings: its backup, the recovery key and the bucket. A server
+	 * The installation's own settings: its backup, the recovery key and the bucket; above them,
+	 * whose end users cannot sign in now. A server
 	 * without the backups (`instance_backups`) still keeps its bucket here. The key comes with the
 	 * bucket: one that keeps the backups itself has it on the same disk, so its page has the state
 	 * and the attempts, each across the page.
@@ -25,6 +28,7 @@
 		enabled: backed
 	}));
 	const storage = createQuery(() => storageQuery());
+	const signIn = createQuery(() => ({ ...signInQuery(), enabled: shell.has('auth') }));
 	let storageOpen = $state(false);
 	const onServer = $derived(storage.data?.source === 'server');
 	// With attempts the state runs across the page and the key and the bucket stand beside the
@@ -34,10 +38,11 @@
 
 <PageHeader title={m.nav_installation()} />
 
+{#if signIn.data}<SignInNotice signIn={signIn.data} />{/if}
 {#if !backed}
 	<StorageCard bind:open={storageOpen} alone />
-{:else if backups.isPending || storage.isPending}
-	<!-- Both answers decide what stands where: nothing moves once it is there. -->
+{:else if backups.isPending || storage.isPending || signIn.isLoading}
+	<!-- These answers decide what stands where: nothing moves once it is there. -->
 	<div class="rounded-lg border border-line bg-sheet p-5">
 		<RowsSkeleton rows={6} columns={4} />
 	</div>
