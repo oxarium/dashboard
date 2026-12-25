@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, INSTALLED_AREAS, open, PROJECT, SERVERS, spilled, WORKSPACE } from './screens';
+import {
+	AREAS,
+	details,
+	INSTALLED_AREAS,
+	open,
+	PROJECT,
+	SERVERS,
+	spilled,
+	WORKSPACE
+} from './screens';
 
 // WCAG 2.2 AA, checked by axe on every screen in both themes and both languages' worth of
 // labels (the rules are about names, roles, contrast and structure, not about wording).
@@ -44,6 +53,13 @@ for (const [theme, locale] of [
 			});
 		}
 	}
+	test(`a11y: the page of one thing (${theme}, ${locale})`, async ({ page }) => {
+		test.setTimeout(120_000);
+		const found: string[] = [];
+		for (const path of await details(page, await open(page, theme, locale)))
+			found.push(...(await violations(page, path)));
+		expect(found).toEqual([]);
+	});
 }
 
 test('a11y: sign-in, and dialogs that open over a page', async ({ page }) => {
@@ -96,9 +112,10 @@ test('a11y: sign-in, and dialogs that open over a page', async ({ page }) => {
 test('a11y: every screen reflows at 320 px', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { workspace, project } = await open(page, 'light', 'id');
+	const one = await details(page, { workspace, project });
 	await page.setViewportSize({ width: 320, height: 640 });
 	const wide: string[] = [];
-	for (const path of [...WORKSPACE(workspace), ...PROJECT(project), ...SERVERS]) {
+	for (const path of [...WORKSPACE(workspace), ...PROJECT(project), ...SERVERS, ...one]) {
 		await page.goto(path);
 		await expect(page.locator('main h1').first(), path).toBeVisible({ timeout: 15_000 });
 		await page.waitForLoadState('networkidle');

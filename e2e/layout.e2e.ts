@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, open, spilled, type Server } from './screens';
+import { AREAS, firstLink, open, spilled, type Server } from './screens';
 
 /**
  * The shell's layout holds on every screen: the page scrolls inside its panel and the document
@@ -166,15 +166,6 @@ async function cardOnPaper(page: Page): Promise<number> {
 	}
 }
 
-/** The address of the first link on a page, waiting for the page to show one. */
-async function firstLink(page: Page, path: string, selector: string): Promise<string> {
-	await settle(page, path);
-	const link = page.locator(selector).first();
-	await expect(link, `${path}: ${selector}`).toBeVisible();
-	return (await link.getAttribute('href'))!;
-}
-
-/** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
 /** Two frames: what the page measures by the window (`dvh`) follows it one later. */
 async function frames(page: Page) {
 	await page.evaluate(
@@ -182,6 +173,7 @@ async function frames(page: Page) {
 	);
 }
 
+/** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
 async function shot(page: Page, name: string) {
 	if (!DIR) return;
 	const size = page.viewportSize()!;

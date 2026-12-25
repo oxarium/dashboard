@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { firstLink } from './screens';
 
 // Screenshots of the password change, the project delete, the previews' webhook key and what a
 // self-hosted server offers instead of plans (scaling, a database's memory and sleep, a full
-// disk), and the restart an app needs for its new database, for design review. Run on demand:
+// disk), the restart an app needs for its new database, and the server's own pages of one thing (a
+// server, a workload, a database), for design review. Run on demand:
 // SHOTS=<dir> npx playwright test console-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
@@ -170,5 +172,15 @@ for (const locale of ['en', 'id'] as const)
 				await stale.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 				await page.waitForTimeout(200);
 				await shot('9b-project-restart');
+
+				// 10. The server's own pages of one thing.
+				for (const [name, list] of [
+					['10a-server', '/servers/nodes'],
+					['10b-workload', '/servers/workloads'],
+					['10c-database', '/servers/databases']
+				]) {
+					await settle(page, await firstLink(page, list, `main a[href^="${list}/"]`));
+					await shot(name);
+				}
 			});
 		}

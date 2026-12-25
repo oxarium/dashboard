@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, INSTALLED_AREAS, open } from './screens';
+import { AREAS, details, INSTALLED_AREAS, open } from './screens';
 
 /**
  * Nothing is read on the paper: every table, list, form, filter control, chart
@@ -118,3 +118,12 @@ for (const [area, screens, server] of [...AREAS, ...INSTALLED_AREAS]) {
 		});
 	}
 }
+
+test('surface: nothing on the paper on the page of one thing', async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const found: string[] = [];
+	for (const path of await details(page, await open(page, 'light', 'en')))
+		found.push(...(await onPaper(page, path)));
+	expect(found).toEqual([]);
+});

@@ -65,6 +65,34 @@ export async function spilled(page: Page): Promise<string[]> {
 	);
 }
 
+/** Where the first link of a page leads that `selector` finds. */
+export async function firstLink(page: Page, path: string, selector: string): Promise<string> {
+	await page.goto(path);
+	const link = page.locator(selector).first();
+	await expect(link, `${path}: ${selector}`).toBeVisible({ timeout: 15_000 });
+	return (await link.getAttribute('href'))!;
+}
+
+/**
+ * The pages of one thing (a server, a database, a user), whose addresses only their lists know:
+ * what the first row of each leads to. The lists below cannot name them.
+ */
+export async function details(
+	page: Page,
+	{ workspace, project }: { workspace: string; project: string }
+): Promise<string[]> {
+	const found: string[] = [];
+	for (const [list, under] of [
+		['/servers/nodes', '/servers/nodes/'],
+		['/servers/workloads', '/servers/workloads/'],
+		['/servers/databases', '/servers/databases/'],
+		[`${project}/auth`, `${project}/auth/users/`],
+		[`${workspace}/users`, `${workspace}/users/`]
+	])
+		found.push(await firstLink(page, list, `main a[href^="${under}"]`));
+	return found;
+}
+
 export const WORKSPACE = (workspace: string) => [
 	workspace,
 	`${workspace}/projects`,
