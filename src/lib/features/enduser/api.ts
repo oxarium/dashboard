@@ -28,6 +28,9 @@ export type SignInStateReason =
 	| 'applying_schema'
 	| 'database_failed'
 	| 'schema_failed';
+/** Why nobody can sign in now although the pages are ready, and since when (auth.md "Readiness"). */
+export type SignInUnavailable = Schemas['SignInUnavailable'];
+export type SignInUnavailableReason = Schemas['SignInUnavailableReason'];
 /**
  * `state` and `state_reason` are in the contract (openapi.yaml, WorkspaceAuth) but not yet in
  * the generated types here; a server from before them leaves both out.
@@ -110,8 +113,14 @@ export const workspaceAuthQuery = (workspaceId: string) =>
 					params: { path: { workspace_id: workspaceId } }
 				})
 			),
-		// Getting ready takes seconds to minutes: look again until it is, or has failed.
-		refetchInterval: (query) => (query.state.data?.state === 'preparing' ? 3_000 : false)
+		// Getting ready takes seconds to minutes: look again until it is, or has failed. A database
+		// that does not answer is back by itself or by somebody at the server.
+		refetchInterval: (query) =>
+			query.state.data?.state === 'preparing'
+				? 3_000
+				: query.state.data?.unavailable
+					? 15_000
+					: false
 	});
 
 /**

@@ -4269,6 +4269,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/instance/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspaces whose end users cannot sign in now (operators only; auth.md "Readiness")
+         * @description Those it has been so for the longest first, 50 at most. One that is being restored or moved is not in it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceSignIn"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/instance/backups": {
         parameters: {
             query?: never;
@@ -14510,6 +14549,18 @@ export interface components {
             /** Format: email */
             updated_by?: string | null;
         };
+        InstanceSignIn: {
+            /** @description How many workspaces have sign-in and a database that should answer */
+            workspaces: number;
+            unavailable: {
+                /** Format: uuid */
+                workspace_id: string;
+                workspace_name: string;
+                /** Format: date-time */
+                since: string;
+                reason: components["schemas"]["SignInUnavailableReason"];
+            }[];
+        };
         /**
          * @description `state`: `ok`; `late` (a bucket is set, and there was no good backup for 24 hours or the last three attempts failed);
          *     `none` (a bucket is set, no backup was made yet); `off` (no bucket: only `oxarium-install backup --to <file>`);
@@ -17677,7 +17728,19 @@ export interface components {
              * @enum {string|null}
              */
             state_reason: "creating_database" | "unschedulable" | "database_busy" | "applying_schema" | "database_failed" | "schema_failed" | null;
+            unavailable: components["schemas"]["SignInUnavailable"];
         };
+        /**
+         * @description `database`: it does not answer (it does not run, it is full, or it says nothing in time). `router`: no database router runs, or none can be reached. `refused`: the platform's login is refused.
+         * @enum {string}
+         */
+        SignInUnavailableReason: "database" | "router" | "refused";
+        /** @description Since when nobody can sign in although `state` is `ready`, because the Workspace DB does not answer the platform (auth.md "Readiness"); `null` when it answers, and while `state` is not `ready`. */
+        SignInUnavailable: {
+            /** Format: date-time */
+            since: string;
+            reason: components["schemas"]["SignInUnavailableReason"];
+        } | null;
         SenderDns: {
             /** @example kopi.example */
             domain: string | null;
@@ -17867,6 +17930,7 @@ export interface components {
             state: "preparing" | "ready" | "failed" | null;
             /** @description As `WorkspaceAuth.state_reason` */
             state_reason: string | null;
+            unavailable: components["schemas"]["SignInUnavailable"];
             /** Format: uri */
             login_url: string | null;
             /** @description What an app passes to supabase-js: `createClient(url, publishable_key)` (auth.md "The project's API host") */
@@ -19067,10 +19131,10 @@ export interface components {
             detail: Record<string, never>;
         };
         /**
-         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on
+         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on, sign_in_unavailable only when the server has sign-in
          * @enum {string}
          */
-        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "credit_low";
+        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "sign_in_unavailable" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "credit_low";
         AlertRule: {
             rule: components["schemas"]["AlertRuleName"];
             enabled: boolean;
@@ -19180,6 +19244,11 @@ export interface components {
                 region: string | null;
                 /** @enum {string} */
                 status: "operational" | "degraded" | "outage";
+                /**
+                 * Format: date-time
+                 * @description When it became so; null while operational
+                 */
+                since: string | null;
                 /** @description One entry per day, oldest first, 90 days */
                 history: {
                     /** Format: date */

@@ -21,6 +21,7 @@ import {
 	type Handler
 } from './context';
 import { uuid, type MockDb } from './db';
+import { instanceSignIn } from './pillars';
 
 export type MockStorage = {
 	endpoint: string;
@@ -255,6 +256,14 @@ export const instanceRoutes: [method: string, pattern: string, handler: Handler]
 			inst.confirmed = { key_id: keyId, at: now(), by: account.email };
 			audit(ctx, null, 'platform.recovery_key_confirmed', null, { metadata: { key_id: keyId } });
 			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/instance/sign-in',
+		(ctx) => {
+			operatorHere(ctx);
+			return json(200, instanceSignIn(ctx.db));
 		}
 	],
 	[

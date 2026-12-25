@@ -1,3 +1,4 @@
+import type { InstanceSignIn } from '#lib/features/instance/sign-in.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demoDb, type MockDb } from './db';
 import { handle } from './handlers';
@@ -158,5 +159,31 @@ describe('mock installation backup', () => {
 		scenario(null);
 		const db = { ...demoDb(), hosted: true as const };
 		expect((await call(db, 'GET', '/v1/instance/backups')).status).toBe(404);
+	});
+});
+
+describe('mock sign-in of the installation', () => {
+	const flag = (state: string | null) =>
+		vi.stubGlobal('sessionStorage', {
+			getItem: (key: string) => (key === 'oxarium-mock-signin-state' ? state : null),
+			setItem: () => {},
+			removeItem: () => {}
+		});
+	const signIn = async () =>
+		(await call(demoDb(), 'GET', '/v1/instance/sign-in')).body as unknown as InstanceSignIn;
+
+	it('names the workspaces whose end users cannot sign in, and nobody otherwise', async () => {
+		flag(null);
+		const fine = await signIn();
+		expect(fine.workspaces).toBeGreaterThan(0);
+		expect(fine.unavailable).toEqual([]);
+		// Getting ready is not an outage.
+		flag('preparing:creating_database');
+		expect((await signIn()).unavailable).toEqual([]);
+		flag('away:router');
+		const away = await signIn();
+		expect(away.unavailable).toHaveLength(away.workspaces);
+		expect(away.unavailable[0].reason).toBe('router');
+		expect(Date.now() - Date.parse(away.unavailable[0].since)).toBeGreaterThan(5 * 60_000);
 	});
 });

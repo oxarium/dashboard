@@ -94,7 +94,7 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	// Rules: a switch each, one that cannot be turned off, and the spike's two numbers.
 	await tabs(page).getByRole('link', { name: 'Rules' }).click();
 	const rules = page.getByTestId('alert-rules').getByRole('listitem');
-	await expect(rules).toHaveCount(8);
+	await expect(rules).toHaveCount(9);
 	await expect(rules.filter({ hasText: 'Ledger does not add up' })).toContainText('Always on');
 	// Beside them, where they are sent; a row there opens the channel.
 	const sentTo = page.getByTestId('alert-sent-to').getByRole('listitem');

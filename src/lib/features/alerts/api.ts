@@ -15,6 +15,7 @@ export const RULES: readonly AlertRuleName[] = [
 	'error_spike',
 	'crash_loop',
 	'database_failed',
+	'sign_in_unavailable',
 	'webhook_failing',
 	'payment_connection_error',
 	'domain_certificate',

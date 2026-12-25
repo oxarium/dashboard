@@ -32,6 +32,7 @@ import type {
 	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
 import type { SignInProvider } from '#lib/features/enduser/providers.js';
+import type { InstanceSignIn } from '#lib/features/instance/sign-in.js';
 import type {
 	Account,
 	AccountDetail,
@@ -712,20 +713,45 @@ function workspaceProjects(db: MockDb, workspaceId: string): MockProject[] {
 	return db.projects.filter((p) => p.workspace_id === workspaceId);
 }
 
+const AWAY = ['database', 'router', 'refused'] as const;
 /**
  * Sign-in readiness. Ready as soon as it is on, unless the session says otherwise
- * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …).
+ * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …);
+ * "away:database" (or `router`, `refused`): ready, but nobody can sign in for 18 minutes now.
  */
-function signInState(enabled: boolean): Pick<WorkspaceAuth, 'state' | 'state_reason'> {
-	if (!enabled) return { state: null, state_reason: null };
+function signInState(
+	enabled: boolean
+): Pick<WorkspaceAuth, 'state' | 'state_reason' | 'unavailable'> {
+	if (!enabled) return { state: null, state_reason: null, unavailable: null };
 	const [state, reason] = (
 		typeof sessionStorage === 'undefined'
 			? ''
 			: (sessionStorage.getItem('oxarium-mock-signin-state') ?? '')
 	).split(':');
 	if (state === 'preparing' || state === 'failed')
-		return { state, state_reason: (reason || null) as WorkspaceAuth['state_reason'] };
-	return { state: 'ready', state_reason: null };
+		return {
+			state,
+			state_reason: (reason || null) as WorkspaceAuth['state_reason'],
+			unavailable: null
+		};
+	const away = state === 'away' ? AWAY.find((known) => known === reason) : undefined;
+	return {
+		state: 'ready',
+		state_reason: null,
+		unavailable: away ? { since: iso(18 * MIN), reason: away } : null
+	};
+}
+
+/** Whose end users cannot sign in now: what the session says, for each workspace with sign-in. */
+export function instanceSignIn(db: MockDb): InstanceSignIn {
+	const on = db.workspaces.filter((ws) => workspaceAuthOf(db, ws.id).enabled);
+	const { unavailable } = signInState(true);
+	return {
+		workspaces: on.length,
+		unavailable: unavailable
+			? on.map((ws) => ({ workspace_id: ws.id, workspace_name: ws.name, ...unavailable }))
+			: []
+	};
 }
 
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
@@ -776,6 +802,7 @@ function projectAuthView(
 		enabled: ws.enabled,
 		state: ws.state ?? null,
 		state_reason: ws.state_reason ?? null,
+		unavailable: ws.unavailable,
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
 		// What an app pastes into its client: the API host (a label of its own) and the public key.
 		// The released server does not send it yet.

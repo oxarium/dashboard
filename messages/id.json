@@ -281,6 +281,7 @@
 	"alert_rule_locked": "Selalu aktif",
 	"alert_rule_payment_connection_error": "Penyedia pembayaran bermasalah",
 	"alert_rule_saved": "Aturan disimpan.",
+	"alert_rule_sign_in_unavailable": "Login tidak berfungsi",
 	"alert_rule_webhook_failing": "Webhook gagal",
 	"alert_spike_least": "Permintaan gagal, minimal",
 	"alert_spike_least_unit": "dalam 5 mnt",

@@ -31,6 +31,7 @@ import {
 	type Handler
 } from './context';
 import { randomToken, uuid, type MockDb } from './db';
+import { instanceSignIn } from './pillars';
 
 export type MockAlerts = { alerts: Alert[]; rules: AlertRule[]; channels: AlertChannel[] };
 export type MockStatus = { incidents: StatusIncident[] };
@@ -46,6 +47,7 @@ const RULES: AlertRuleName[] = [
 	'webhook_failing',
 	'crash_loop',
 	'database_failed',
+	'sign_in_unavailable',
 	'payment_connection_error',
 	'domain_certificate',
 	'ledger_integrity_failed'
@@ -297,15 +299,20 @@ function statusOf(db: MockDb): MockStatus {
 
 function platformStatus(db: MockDb): PlatformStatus {
 	const open = statusOf(db).incidents.filter((incident) => incident.status !== 'resolved');
-	const components: PlatformStatus['components'] = COMPONENTS.map((name) => ({
-		name,
-		region: null,
-		status: 'operational',
-		history: history(name)
-	}));
+	const away = instanceSignIn(db).unavailable[0];
+	const components: PlatformStatus['components'] = COMPONENTS.map((name) => {
+		const broken = name === 'auth' && away !== undefined;
+		return {
+			name,
+			region: null,
+			status: broken ? 'outage' : 'operational',
+			since: broken ? away.since : null,
+			history: history(name)
+		};
+	});
 	return {
 		updated_at: new Date().toISOString(),
-		status: 'operational',
+		status: away ? 'outage' : 'operational',
 		components,
 		incidents: open
 	};

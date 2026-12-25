@@ -281,6 +281,7 @@
 	"alert_rule_locked": "Always on",
 	"alert_rule_payment_connection_error": "Payment provider error",
 	"alert_rule_saved": "Rule saved.",
+	"alert_rule_sign_in_unavailable": "Sign-in not working",
 	"alert_rule_webhook_failing": "Webhook failing",
 	"alert_spike_least": "Failed requests, at least",
 	"alert_spike_least_unit": "in 5 min",
