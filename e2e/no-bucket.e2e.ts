@@ -182,17 +182,32 @@ test('the installation page says whose end users cannot sign in, and what to do'
 	});
 	await expect(signIn).toContainText('18 min');
 
-	// A server from before this has no such answer: its page stands as it did. It is asked again when
-	// the window comes back, and what somebody is typing there stays.
-	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
+	// A server from before this has no such answer: its page stands as it did.
 	await open(page, 'light', 'en', 'installed');
 	await settle(page, '/servers/installation');
 	await expect(page.getByTestId('backup-state')).toBeVisible();
 	await expect(notice).toHaveCount(0);
+});
+
+test('the installation page stays where it is while something is asked again', async ({ page }) => {
+	// The question about sign-in has no answer here, so it is asked each time the window comes back:
+	// what somebody is typing stays.
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
+	await open(page, 'light', 'en', 'installed');
+	await settle(page, '/servers/installation');
 	await page.getByRole('button', { name: 'Set up storage' }).first().click();
 	const endpoint = page.getByRole('dialog').getByLabel('Endpoint');
 	await endpoint.fill('https://s3.example.com');
 	await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
 	await page.waitForTimeout(500);
 	await expect(endpoint).toHaveValue('https://s3.example.com');
+
+	// One that failed is asked again in its own place.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-fail', '500'));
+	await settle(page, '/servers/installation');
+	const again = page.getByRole('main').getByRole('button', { name: 'Try again' }).first();
+	await expect(again).toBeVisible({ timeout: 15_000 });
+	await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-fail'));
+	await again.click();
+	await expect(page.getByTestId('backup-state')).toBeVisible();
 });

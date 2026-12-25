@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
@@ -64,12 +65,17 @@
 		<div class={['min-w-0', attempts && !onServer && 'lg:col-span-2']}>
 			{#if backups.isError}
 				<QueryError error={backups.error} retry={() => backups.refetch()} />
-			{:else}
+			{:else if backups.data}
 				<BackupCard
 					backups={backups.data}
 					days={onServer ? Number(storage.data?.values.pitr_days) : undefined}
 					onstorage={() => (storageOpen = true)}
 				/>
+			{:else}
+				<!-- It failed and is asked again. -->
+				<Card title={m.backup_title()} flush class="min-w-0">
+					<div class="px-5"><RowsSkeleton rows={1} /></div>
+				</Card>
 			{/if}
 		</div>
 		<!-- On the server itself only the form is left of it, which opens over the page. -->
