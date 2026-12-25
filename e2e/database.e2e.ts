@@ -67,7 +67,8 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 	await tabs(page).getByRole('link', { name: 'Tables' }).click();
 	const schemas = page.getByRole('navigation', { name: 'Schemas' });
 	await expect(schemas.getByRole('button', { name: /^migrations(\s|$)/ })).toBeVisible();
-	await expect(page.getByText('No tables yet.')).toBeVisible();
+	// (A phone's list of tables says it too, hidden here.)
+	await expect(page.locator('p', { hasText: 'No tables yet.' })).toBeVisible();
 	await expect(page.getByRole('grid')).toHaveCount(0);
 	await page.getByText('New table', { exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'New table' })).toBeVisible();

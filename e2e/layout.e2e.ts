@@ -184,6 +184,10 @@ async function shot(page: Page, name: string) {
 	await page.waitForTimeout(400);
 	await page.screenshot({ path: `${DIR}/${name}.png` });
 	await page.setViewportSize(size);
+	// What the page measures by the window (`dvh`) follows it a frame later.
+	await page.evaluate(
+		() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+	);
 }
 
 const PER_TEST = 8;
@@ -383,8 +387,8 @@ for (const theme of ['light', 'dark'] as const) {
 			expect(await blankBeside(page)).toEqual([]);
 			// The narrowest window with two columns: no table scrolls sideways, no row breaks.
 			await page.setViewportSize({ width: 1280, height: 900 });
+			await expect.poll(() => documentOverflow(page)).toBe(0);
 			await shot(page, `width-${name.replaceAll(' ', '-')}-1280-${theme}`);
-			expect(await documentOverflow(page)).toBe(0);
 			const clipped = await page.evaluate(() =>
 				[...document.querySelectorAll('main table')]
 					.map((table) => table.parentElement!)
