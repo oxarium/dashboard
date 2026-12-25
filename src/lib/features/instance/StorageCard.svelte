@@ -18,9 +18,9 @@
 	import { putStorage, storageQuery, text, type StorageInput } from './settings';
 
 	/**
-	 * The bucket the installation's backups go to (the `storage` settings group). Set in the
-	 * server's environment it is read-only here. A server that keeps them itself says for how long
-	 * and offers a bucket: somebody chose that at the install, so no colour of trouble.
+	 * The bucket the installation's backups go to (the `storage` settings group), and its form. Set
+	 * in the server's environment it is read-only here. Of a server that keeps them itself the
+	 * backup's card speaks: here is only the form.
 	 */
 	let {
 		open = $bindable(false),
@@ -34,8 +34,8 @@
 	const storage = createQuery(() => storageQuery());
 	const setting = $derived(storage.data);
 	const fixed = $derived(setting?.source === 'environment');
-	const set = $derived(setting !== undefined && setting.source !== 'unset');
 	const onServer = $derived(setting?.source === 'server');
+	const set = $derived(setting !== undefined && setting.source !== 'unset' && !onServer);
 	// What the form edits: the server's own storage is no bucket to change.
 	const stored = $derived(onServer ? undefined : setting);
 
@@ -119,8 +119,8 @@
 	}
 </script>
 
-<!-- Without a bucket the backup's own line leads here ("Set up storage"): no card says it again,
-     unless there is no backup card. -->
+<!-- Without a bucket the backup's own card leads here ("Set up storage", "Set a bucket"): no card
+     says it again, unless there is no backup card. -->
 {#if alone && storage.isSuccess && !set}
 	<StorageOff what="backups" onsetup={() => (open = true)} />
 {:else if !storage.isSuccess || set}
@@ -128,7 +128,7 @@
 		{#snippet actions()}
 			{#if setting && !fixed}
 				<Button variant="outline" size="sm" onclick={() => (open = true)}>
-					{onServer ? m.storage_set_bucket() : m.storage_change()}
+					{m.storage_change()}
 				</Button>
 			{/if}
 		{/snippet}
@@ -136,10 +136,6 @@
 			<div class="px-5"><RowsSkeleton rows={2} columns={2} /></div>
 		{:else if storage.isError}
 			<div class="p-5"><QueryError error={storage.error} retry={() => storage.refetch()} /></div>
-		{:else if onServer}
-			<p class="px-5 py-4 text-sm" data-testid="storage-on-server">
-				{m.storage_on_server({ days: Number(setting?.values.pitr_days) })}
-			</p>
 		{:else}
 			<ul class="rows" data-testid="storage">
 				<li class="row gap-3">

@@ -10,14 +10,18 @@
 
 	/**
 	 * The installation's backup in a word: the last good one, or what is wrong. `off` leads to the
-	 * storage form.
+	 * storage form. A server that keeps its backups itself says for how long and offers a bucket:
+	 * somebody chose that at the install, so no colour of trouble.
 	 */
 	let {
 		backups,
+		days,
 		onstorage
 	}: {
 		backups: InstanceBackups;
-		/** `off`: no bucket. Leads to the storage settings. */
+		/** The backups are on the server's own disk, for this many days. */
+		days?: number;
+		/** Leads to the storage form. */
 		onstorage?: () => void;
 	} = $props();
 
@@ -55,6 +59,14 @@
 				</span>
 			{/if}
 		</li>
+		{#if days !== undefined}
+			<li class="row flex-wrap gap-x-3 gap-y-2 py-2.5">
+				<span class="min-w-0 flex-1 basis-60 text-[13px]" data-testid="storage-on-server">
+					{m.storage_on_server({ days })}
+				</span>
+				<Button size="sm" variant="outline" onclick={onstorage}>{m.storage_set_bucket()}</Button>
+			</li>
+		{/if}
 		{#if backups.recovered}
 			<li class="row py-2.5 text-[13px] text-gray-11">
 				{m.backup_recovered({ time: dateTime(backups.recovered.backup_at) })}
