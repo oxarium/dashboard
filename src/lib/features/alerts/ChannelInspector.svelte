@@ -13,11 +13,13 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
 		RULES,
 		alertKeys,
 		removeChannel,
+		rulesQuery,
 		testChannel,
 		updateChannel,
 		type AlertChannel,
@@ -41,6 +43,12 @@
 		projects: Project[];
 		onclose: () => void;
 	} = $props();
+
+	/** Those this server has: it refuses a name it does not know. */
+	const known = createQuery(() => rulesQuery(workspaceId));
+	const rules = $derived(
+		RULES.filter((name) => known.data?.some((rule) => rule.rule === name) ?? true)
+	);
 
 	/** Links come from the API: only Telegram's own are shown as links. */
 	const link = $derived(channel.link_url?.startsWith('https://t.me/') ? channel.link_url : null);
@@ -147,13 +155,13 @@
 
 		<fieldset class="grid gap-2.5" disabled={busy}>
 			<legend class="mb-2.5 font-medium">{m.alert_tab_rules()}</legend>
-			{#each RULES as rule (rule)}
+			{#each rules as rule (rule)}
 				<label class="flex cursor-pointer items-center gap-2.5">
 					<Checkbox
 						checked={channel.rules === null || channel.rules.includes(rule)}
 						onCheckedChange={(next) =>
 							change({
-								rules: toggled<AlertRuleName>(RULES, channel.rules, rule, next === true)
+								rules: toggled<AlertRuleName>(rules, channel.rules, rule, next === true)
 							})}
 					/>
 					{RULE[rule]()}
