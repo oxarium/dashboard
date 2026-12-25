@@ -181,6 +181,12 @@ test('the installation page says whose end users cannot sign in, and what to do'
 		hasText: 'Sign-in'
 	});
 	await expect(signIn).toContainText('18 min');
+	// What it says takes no room from its days alone: those of every part stand under each other.
+	const days = await page
+		.getByTestId('status-components')
+		.getByRole('img')
+		.evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().width)));
+	expect(new Set(days).size).toBe(1);
 
 	// A server from before this has no such answer: its page stands as it did.
 	await open(page, 'light', 'en', 'installed');

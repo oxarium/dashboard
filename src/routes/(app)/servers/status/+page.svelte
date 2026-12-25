@@ -87,10 +87,14 @@
 		{/if}
 
 		<Card title={m.status_components()} flush>
-			<ul class="rows" data-testid="status-components">
+			<!-- One grid: the days of every part stand under each other, whatever is said beside them. -->
+			<ul
+				class="rows sm:grid sm:grid-cols-[15.25rem_minmax(0,1fr)_auto] sm:gap-x-4"
+				data-testid="status-components"
+			>
 				{#each status.data.components as component (component.name + (component.region ?? ''))}
-					<li class="row flex-wrap gap-y-1.5 py-2.5">
-						<span class="min-w-0 truncate font-medium sm:w-56">
+					<li class="row flex-wrap gap-y-1.5 py-2.5 sm:col-span-3 sm:grid sm:grid-cols-subgrid">
+						<span class="min-w-0 truncate font-medium">
 							{COMPONENT[component.name]()}
 							{#if component.region}
 								<span class="ml-1 font-normal text-gray-11">{component.region}</span>
@@ -99,20 +103,21 @@
 						<span
 							role="img"
 							aria-label={told(component.history)}
-							class="order-last flex h-4 w-full min-w-0 gap-px sm:order-none sm:w-auto sm:flex-1"
+							class="order-last flex h-4 w-full min-w-0 gap-px sm:order-none"
 						>
 							{#each component.history as day (day.day)}
 								<span class={['min-w-0 flex-1 rounded-[1px]', DAY[day.status]]}></span>
 							{/each}
 						</span>
-						{#if component.since}
-							<RelativeTime iso={component.since} class="ml-auto text-gray-11" />
-						{/if}
-						<StatusBadge
-							view={statusView(component.status)}
-							compact={component.status === 'operational'}
-							class={component.since ? '' : 'ml-auto'}
-						/>
+						<span class="ml-auto flex items-center gap-4">
+							{#if component.since}
+								<RelativeTime iso={component.since} class="text-gray-11" />
+							{/if}
+							<StatusBadge
+								view={statusView(component.status)}
+								compact={component.status === 'operational'}
+							/>
+						</span>
 					</li>
 				{/each}
 			</ul>
