@@ -36,7 +36,13 @@
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
-	import { backupNeed, backupsQuery, type BackupNeed } from '#lib/features/instance/backups.js';
+	import {
+		backupNeed,
+		backupsQuery,
+		keyUnconfirmed,
+		type BackupNeed
+	} from '#lib/features/instance/backups.js';
+	import { storageQuery } from '#lib/features/instance/settings.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import {
@@ -107,7 +113,12 @@
 		refetchInterval: false as const,
 		enabled: installation
 	}));
-	const backup = $derived(installation ? backupNeed(platform.data) : null);
+	// Only a key nobody confirmed makes it matter where the backups are.
+	const keyOpen = $derived(
+		installation && platform.data !== undefined && keyUnconfirmed(platform.data)
+	);
+	const storage = createQuery(() => ({ ...storageQuery(), enabled: keyOpen }));
+	const backup = $derived(installation ? backupNeed(platform.data, storage.data?.source) : null);
 	const BACKUP: Record<BackupNeed, { text: () => string; broken: boolean }> = {
 		superseded: { text: m.today_backup_superseded, broken: true },
 		late: { text: m.today_backup_late, broken: true },
@@ -134,6 +145,7 @@
 		!env ||
 			(!summary.isPending &&
 				!(installation && platform.isPending) &&
+				!(keyOpen && storage.isPending) &&
 				!(admin && shell.has('approvals') && approvals.isPending) &&
 				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
 	);

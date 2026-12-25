@@ -3,8 +3,9 @@
 //
 // `sessionStorage['oxarium-mock-backup']` picks what the server went through, for tests and the
 // review pictures: `key` (a new key nobody confirmed), `late`, `none`, `off`, `server` (backups on
-// the server's own disk), `superseded` or `recovered`. Without it the backup runs and the key was
-// confirmed days ago: nothing to ask.
+// the server's own disk, whose key nobody confirmed), `superseded` or `recovered`. Without it the
+// backup runs and the key was confirmed days ago: nothing to ask; a server that was just installed
+// (`?mock=installed`) is `server`.
 import type { InstanceBackup } from '#lib/features/instance/backups.js';
 import { isCloud } from './cloud';
 import {
@@ -50,7 +51,7 @@ const NEW_KEY = 'c41e9b07d2a6f385';
 const scenarioNow = () => {
 	const flag =
 		typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem('oxarium-mock-backup');
-	return SCENARIOS.find((s) => s === flag) ?? 'ok';
+	return SCENARIOS.find((s) => s === flag);
 };
 
 const STORAGE: MockStorage = {
@@ -64,11 +65,10 @@ const STORAGE: MockStorage = {
 
 /** The installation's state, made on first use; a new scenario starts it again. */
 export function instanceOf(db: MockDb): MockInstallation {
-	// A server installed with only Enter has no bucket.
-	const scenario = db.installed ? 'off' : scenarioNow();
+	const scenario = scenarioNow() ?? (db.installed ? 'server' : 'ok');
 	const current = db.installation;
 	if (current && current.scenario === scenario) return current;
-	const quiet = scenario === 'ok' || scenario === 'server';
+	const quiet = scenario === 'ok';
 	const bucket = scenario !== 'off' && scenario !== 'server';
 	const fresh: MockInstallation = {
 		scenario,
@@ -140,8 +140,9 @@ export function backupsView(db: MockDb) {
 	const first = firstBackupDone(inst);
 	let data: InstanceBackup[] = [];
 	if (['ok', 'key', 'server', 'recovered'].includes(scenario))
-		// One failure among the newest shows how an error reads.
-		data = attempts(4 * MIN, 50, (i) => (i === 6 ? UNREACHABLE : null));
+		// One failure among the newest shows how an error reads; right after the install there was one
+		// attempt.
+		data = attempts(4 * MIN, db.installed ? 1 : 50, (i) => (i === 6 ? UNREACHABLE : null));
 	else if (scenario === 'late')
 		// Nothing good for 26 hours: every attempt since then failed.
 		data = attempts(6 * MIN, 50, () => UPLOAD);

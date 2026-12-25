@@ -64,7 +64,7 @@ import {
 } from './fleet';
 import { randomSecret, verifyTotp } from './totp';
 import { applyDatabaseApproval, databaseRoutes } from './database-routes';
-import { databaseInstanceViews, dropDatabases, tickDatabases } from './databases';
+import { backedUp, databaseInstanceViews, dropDatabases, tickDatabases } from './databases';
 import {
 	computeRoutes,
 	dropCompute,
@@ -114,7 +114,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 					? ['password', 'github', 'google', 'email_link']
 					: ['password'],
 				features: db.installed
-					? [...INSTALLED_FEATURES]
+					? INSTALLED_FEATURES.filter((feature) => feature !== 'logs' || backedUp(db))
 					: [
 							'projects',
 							'environments',
