@@ -312,7 +312,7 @@
 			</Card>
 
 			{#if managed.length > 0}
-				<Card title={m.db_managed_variables()} count={formatNumber(managed.length)} flush>
+				<Card title={m.variables_managed()} count={formatNumber(managed.length)} flush>
 					{#snippet actions()}
 						{#if env && shell.has('databases')}
 							<a
