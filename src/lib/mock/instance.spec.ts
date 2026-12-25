@@ -119,6 +119,27 @@ describe('mock installation backup', () => {
 		}
 	});
 
+	it('keeps the backups on the server until a bucket is stored', async () => {
+		scenario('server');
+		const db = demoDb();
+		const path = '/v1/instance/settings/storage';
+		const before = (await call(db, 'GET', path)).body;
+		expect(before.source).toBe('server');
+		expect(before.values).toMatchObject({ pitr_days: 3 });
+		expect((await backups(db)).state).toBe('ok');
+		const values = {
+			endpoint: 'https://s3.example.com',
+			region: 'auto',
+			bucket: 'oxarium-backups',
+			access_key_id: 'oxarium-backups-key'
+		};
+		// The server's own key is nobody's: the bucket needs one.
+		expect((await call(db, 'PUT', path, values)).status).toBe(422);
+		const saved = await call(db, 'PUT', path, { ...values, secret_access_key: 'secret' });
+		expect(saved.body.source).toBe('api');
+		expect((await backups(db)).state).toBe('ok');
+	});
+
 	it('is not there on the hosted edition', async () => {
 		scenario(null);
 		const db = { ...demoDb(), hosted: true as const };

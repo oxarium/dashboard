@@ -19,7 +19,8 @@
 
 	/**
 	 * The bucket the installation's backups go to (the `storage` settings group). Set in the
-	 * server's environment it is read-only here.
+	 * server's environment it is read-only here. A server that keeps them itself says for how long
+	 * and offers a bucket: somebody chose that at the install, so no colour of trouble.
 	 */
 	let {
 		open = $bindable(false),
@@ -34,6 +35,9 @@
 	const setting = $derived(storage.data);
 	const fixed = $derived(setting?.source === 'environment');
 	const set = $derived(setting !== undefined && setting.source !== 'unset');
+	const onServer = $derived(setting?.source === 'server');
+	// What the form edits: the server's own storage is no bucket to change.
+	const stored = $derived(onServer ? undefined : setting);
 
 	let values = $state<StorageInput>({
 		endpoint: '',
@@ -52,12 +56,12 @@
 	$effect(() => {
 		if (open && !wasOpen) {
 			values = {
-				endpoint: text(setting, 'endpoint'),
-				region: text(setting, 'region'),
-				bucket: text(setting, 'bucket'),
-				prefix: text(setting, 'prefix'),
-				force_path_style: setting?.values.force_path_style === true,
-				access_key_id: text(setting, 'access_key_id'),
+				endpoint: text(stored, 'endpoint'),
+				region: text(stored, 'region'),
+				bucket: text(stored, 'bucket'),
+				prefix: text(stored, 'prefix'),
+				force_path_style: stored?.values.force_path_style === true,
+				access_key_id: text(stored, 'access_key_id'),
 				secret_access_key: ''
 			};
 			form.fields = {};
@@ -81,7 +85,7 @@
 			errors.endpoint = m.storage_endpoint_invalid();
 		for (const key of ['region', 'bucket', 'access_key_id'] as const)
 			if (!values[key].trim()) errors[key] = m.field_required();
-		if (!values.secret_access_key && setting?.secrets.secret_access_key !== 'set')
+		if (!values.secret_access_key && stored?.secrets.secret_access_key !== 'set')
 			errors.secret_access_key = m.field_required();
 		if (!form.setFields(errors)) return;
 		const { secret_access_key, ...rest } = values;
@@ -124,7 +128,7 @@
 		{#snippet actions()}
 			{#if setting && !fixed}
 				<Button variant="outline" size="sm" onclick={() => (open = true)}>
-					{m.storage_change()}
+					{onServer ? m.storage_set_bucket() : m.storage_change()}
 				</Button>
 			{/if}
 		{/snippet}
@@ -132,6 +136,10 @@
 			<div class="px-5"><RowsSkeleton rows={2} columns={2} /></div>
 		{:else if storage.isError}
 			<div class="p-5"><QueryError error={storage.error} retry={() => storage.refetch()} /></div>
+		{:else if onServer}
+			<p class="px-5 py-4 text-sm" data-testid="storage-on-server">
+				{m.storage_on_server({ days: Number(setting?.values.pitr_days) })}
+			</p>
 		{:else}
 			<ul class="rows" data-testid="storage">
 				<li class="row gap-3">
@@ -184,7 +192,7 @@
 						{...props}
 						type="password"
 						bind:value={values.secret_access_key}
-						placeholder={setting?.secrets.secret_access_key === 'set' ? m.wsauth_secret_kept() : ''}
+						placeholder={stored?.secrets.secret_access_key === 'set' ? m.wsauth_secret_kept() : ''}
 						maxlength={256}
 						autocomplete="new-password"
 						class="font-mono text-[13px]"

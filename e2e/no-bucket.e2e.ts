@@ -20,6 +20,41 @@ test('a self-hosted operator reaches the server from the account menu', async ({
 	await expect(page.locator('main h1').first()).toBeVisible();
 });
 
+test('backups on the server itself: for how long, and a bucket in their place', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-backup', 'server'));
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('storage-on-server')).toHaveText(
+		'Backups stay on this server for 3 days and are lost together with it.'
+	);
+	await expect(page.getByTestId('storage')).toHaveCount(0);
+
+	// The form is empty: the server's own storage is no bucket to change.
+	await page.getByRole('button', { name: 'Set a bucket' }).click();
+	const form = page.getByRole('dialog');
+	await expect(form.getByLabel('Endpoint')).toHaveValue('');
+	await expect(form.getByLabel('Bucket')).toHaveValue('');
+	await form.getByLabel('Endpoint').fill('https://s3.example.com');
+	await form.getByLabel('Region').fill('auto');
+	await form.getByLabel('Bucket').fill('oxarium-elsewhere');
+	await form.getByLabel('Access key ID').fill('key-id');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form.getByLabel('Secret access key')).toBeFocused();
+	await form.getByLabel('Secret access key').fill('secret');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+	await expect(page.getByTestId('storage')).toContainText('oxarium-elsewhere');
+	await expect(page.getByTestId('storage-on-server')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
+});
+
 test('a bucket set later: backups start, and the recovery key is asked about', async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.addInitScript(() => {

@@ -84,7 +84,7 @@ for (const locale of ['en', 'id'] as const)
 				await expect(page).toHaveURL(/\/w\/acme$/);
 
 				// 1. Each state of the backup.
-				for (const name of ['late', 'none', 'off', 'superseded', 'recovered'] as const) {
+				for (const name of ['late', 'none', 'off', 'server', 'superseded', 'recovered'] as const) {
 					await scenario(page, name);
 					await settle(page, '/servers/installation');
 					await expect(page.getByTestId('backup-state')).toBeVisible();

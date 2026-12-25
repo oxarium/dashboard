@@ -2697,6 +2697,8 @@
 	"storage_access_key": "Access key ID",
 	"storage_bucket": "Bucket",
 	"storage_change": "Ubah",
+	"storage_set_bucket": "Atur bucket",
+	"storage_on_server": "Backup tersimpan di server ini selama {days} hari dan ikut hilang kalau server ini hilang.",
 	"storage_check_failed": "Bucket tidak bisa ditulisi. Periksa endpoint, bucket, dan kuncinya.",
 	"storage_endpoint": "Endpoint",
 	"storage_endpoint_invalid": "Masukkan alamat yang diawali https://",
