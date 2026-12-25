@@ -397,12 +397,10 @@ for (const theme of ['light', 'dark'] as const) {
 
 	test(`the pages before the app are one card on the paper (${theme})`, async ({ page }) => {
 		test.setTimeout(120_000);
-		const sizes = [
-			{ width: 1440, height: 900 },
-			{ width: 390, height: 844 }
-		];
+		const desktop = { width: 1440, height: 900 };
+		const phone = { width: 390, height: 844 };
 		const look = async (name: string) => {
-			for (const size of sizes) {
+			for (const size of [desktop, phone]) {
 				await page.setViewportSize(size);
 				expect(await page.locator('main [data-card]').count()).toBe(1);
 				expect(await cardOnPaper(page), name).toBeGreaterThan(1.15);
@@ -413,9 +411,9 @@ for (const theme of ['light', 'dark'] as const) {
 				expect(wider, `${name} at ${size.width}`).toBeLessThanOrEqual(0);
 				await shot(page, `${name}-${size.width}-${theme}`);
 			}
-			await page.setViewportSize(sizes[0]!);
+			await page.setViewportSize(desktop);
 		};
-		await page.setViewportSize(sizes[0]!);
+		await page.setViewportSize(desktop);
 		await open(page, theme, 'id', 'installed');
 
 		// Signed out: the sign-in page.
@@ -436,7 +434,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(key).toBeVisible();
 		await shot(page, `second-step-1440-${theme}`);
 		expect(await blankHalf(page)).toEqual([]);
-		await page.setViewportSize(sizes[1]!);
+		await page.setViewportSize(phone);
 		// On a phone the key stands under the picture, on two lines at most.
 		const picture = (await page.locator('main form svg').first().boundingBox())!;
 		const text = (await key.boundingBox())!;
