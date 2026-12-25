@@ -5,14 +5,33 @@
  * level security, a view `security_invoker`, a function an `EXECUTE` grant of its own).
  */
 import type { components } from '#lib/api/schema-draft.js';
-import { fail, json, projectById, requireRole, type Ctx, type Handler } from './context';
-import type { MockDatabase, MockDb } from './db';
+import type { Actor, ApprovalAction, MetricsRange } from '#lib/api/types.js';
+import {
+	actorOf,
+	approvalView,
+	audit,
+	changeReason,
+	DAY,
+	fail,
+	json,
+	now,
+	projectById,
+	requireRole,
+	requireScope,
+	validate,
+	type Ctx,
+	type Handler
+} from './context';
+import { trafficOf } from './data-api-metrics';
+import { METRICS_STEP } from './database-metrics';
+import { uuid, type MockApproval, type MockDatabase, type MockDb, type MockProject } from './db';
 import { catalogFor, type ColumnType, type SampleSchema } from './catalog';
 import { hosts } from './hosts';
 import { projectRef } from './ref';
 
 type S = components['schemas'];
 type Policy = S['DataApiPolicy'];
+export type DataApiSetting = S['DataApiSetting'];
 
 export type MockDataApi = {
 	enabled: boolean;
@@ -24,6 +43,10 @@ export type MockDataApi = {
 	server_bypasses_rls: boolean | null;
 	max_rows: number;
 	anon_exact_count: boolean;
+	/** How long one request may take; a project that nobody has changed them for has none here. */
+	anon_timeout_ms?: number;
+	user_timeout_ms?: number;
+	server_timeout_ms?: number;
 };
 
 /** What the database says about one of its tables beyond the sample catalog. */
@@ -113,6 +136,22 @@ export function dataApiOf(db: MockDb, projectId: string): MockDataApi {
 		anon_exact_count: true
 	});
 }
+
+const LIMITS = ['anon_timeout_ms', 'user_timeout_ms', 'server_timeout_ms'] as const;
+
+/** Every setting by its name, as a change is compared and an agent's request is held. */
+const settingOf = (api: MockDataApi): DataApiSetting => ({
+	enabled: api.enabled,
+	schemas: api.schemas,
+	auto_rls: api.auto_rls,
+	// State saved before the setting existed has none: undecided.
+	server_bypasses_rls: api.server_bypasses_rls ?? null,
+	max_rows: api.max_rows,
+	anon_exact_count: api.anon_exact_count,
+	anon_timeout_ms: api.anon_timeout_ms ?? 3000,
+	user_timeout_ms: api.user_timeout_ms ?? 8000,
+	server_timeout_ms: api.server_timeout_ms ?? 8000
+});
 
 /**
  * A project with many tables, for the pictures: sessionStorage['oxarium-mock-many-tables'] = '1'
@@ -225,11 +264,14 @@ function apiHost(db: MockDb, projectId: string): string {
 function view(db: MockDb, projectId: string): S['DataApi'] {
 	const api = dataApiOf(db, projectId);
 	const preparing = api.enabled_at ? Date.now() - Date.parse(api.enabled_at) < 3000 : false;
+	const setting = settingOf(api);
+	// The released server has no time limits yet, and says nothing about them.
+	if (db.installed) for (const field of LIMITS) delete (setting as Partial<DataApiSetting>)[field];
 	return {
 		project_id: projectId,
-		...api,
-		// State saved before the setting existed has none: undecided.
-		server_bypasses_rls: api.server_bypasses_rls ?? null,
+		...setting,
+		enabled_at: api.enabled_at,
+		enabled_by: api.enabled_by,
 		publishable_key: refOf(db, projectId),
 		environments: db.environments
 			.filter((env) => env.project_id === projectId)
@@ -549,6 +591,168 @@ const tooOld = () =>
 	typeof sessionStorage !== 'undefined' &&
 	sessionStorage.getItem('oxarium-mock-data-api-old') === '1';
 
+/** The platform's own schemas and Postgres': never exposed. */
+const REFUSED = [
+	'auth',
+	'auth_private',
+	'billing',
+	'ledger',
+	'extensions',
+	'information_schema',
+	'_platform'
+];
+
+/** The setting with what a request changes of it, checked. */
+function changed(ctx: Ctx, projectId: string, was: DataApiSetting): DataApiSetting {
+	const next: DataApiSetting = {
+		...was,
+		...Object.fromEntries(Object.entries(ctx.body).filter(([name]) => name in was))
+	};
+	validate([
+		[
+			'schemas',
+			next.schemas.length > 0 &&
+				!next.schemas.some((name) => REFUSED.includes(name) || name.startsWith('pg_')),
+			'invalid_format'
+		],
+		[
+			'max_rows',
+			Number.isInteger(next.max_rows) && next.max_rows >= 1 && next.max_rows <= 10_000,
+			'invalid_format'
+		],
+		...LIMITS.map((field): [string, boolean, string] => [
+			field,
+			Number.isInteger(next[field]) && next[field] >= 1000 && next[field] <= 60_000,
+			'out_of_range'
+		])
+	]);
+	if (next.enabled && !was.enabled) {
+		if (tooOld()) fail(409, 'data_api_not_ready');
+		// Never switched on silently over tables that may keep customers apart with RLS; an agent
+		// always says it, because production may hold other tables by the time somebody approves.
+		if (next.server_bypasses_rls === null) {
+			const production = productionDatabase(ctx.db, projectId);
+			if (ctx.principal?.kind === 'token' || (production && rlsTables(production) > 0))
+				fail(422, 'validation_failed', [{ field: 'server_bypasses_rls', code: 'required' }]);
+			next.server_bypasses_rls = true;
+		}
+	}
+	return next;
+}
+
+function put(db: MockDb, projectId: string, next: DataApiSetting, by: Actor): void {
+	const api = dataApiOf(db, projectId);
+	if (next.enabled && !api.enabled) {
+		api.enabled_at = now();
+		api.enabled_by = by;
+	} else if (!next.enabled) {
+		api.enabled_at = null;
+		api.enabled_by = null;
+	}
+	Object.assign(api, next);
+}
+
+/** What a request does, in one sentence for the approver. */
+function detailOf(
+	db: MockDb,
+	projectId: string,
+	was: DataApiSetting,
+	next: DataApiSetting
+): string {
+	const turningOn = next.enabled && !was.enabled;
+	const parts = [
+		next.enabled === was.enabled
+			? 'change the Data API'
+			: `switch the Data API ${next.enabled ? 'on' : 'off'}`
+	];
+	const opened = next.schemas.filter(
+		(name) => next.enabled && (turningOn || !was.schemas.includes(name))
+	);
+	const production = productionDatabase(db, projectId);
+	if (production && opened.length > 0) {
+		const tables = objectsOf(production, opened, false).filter((o) => o.kind === 'table');
+		const count = (state: S['DataApiObject']['state']) =>
+			tables.filter((o) => o.state === state).length;
+		parts.push(
+			`in production ${count('open')} tables open, ${count('no_policy')} without a policy, ${count('closed')} stay closed`
+		);
+	}
+	if (turningOn || next.server_bypasses_rls !== was.server_bypasses_rls)
+		parts.push(`the app's server ${next.server_bypasses_rls ? 'skips' : 'obeys'} RLS`);
+	const who = {
+		anon_timeout_ms: 'visitors',
+		user_timeout_ms: 'users',
+		server_timeout_ms: 'the server'
+	};
+	const limits = LIMITS.filter((field) => next[field] !== was[field]).map(
+		(field) => `${next[field] / 1000} s for ${who[field]}`
+	);
+	if (limits.length > 0) parts.push(`statements may take ${limits.join(', ')}`);
+	if (opened.length > 0) parts.push(`schemas ${next.schemas.join(', ')}`);
+	return parts.join('; ');
+}
+
+/** 202: an agent's request, checked as a person's is; nothing changes before an admin approves it. */
+function hold(ctx: Ctx, project: MockProject, was: DataApiSetting, next: DataApiSetting): Response {
+	const production = ctx.db.environments.find(
+		(env) => env.project_id === project.id && env.kind === 'production'
+	);
+	if (!production) return fail(404, 'not_found');
+	const approval: MockApproval = {
+		id: uuid(),
+		workspace_id: project.workspace_id,
+		status: 'pending',
+		action: 'data_api.update' as ApprovalAction,
+		resource: {
+			project_id: project.id,
+			project_name: project.name,
+			environment_id: production.id,
+			environment_name: production.name,
+			environment_kind: production.kind,
+			key: null,
+			detail: detailOf(ctx.db, project.id, was, next),
+			data_api: next
+		},
+		requested_by: actorOf(ctx.principal!),
+		requested_at: now(),
+		expires_at: new Date(Date.now() + 7 * DAY).toISOString(),
+		decided_by: null,
+		decided_at: null,
+		note: null,
+		value: JSON.stringify(was),
+		reason: changeReason(ctx)
+	};
+	ctx.db.approvals.unshift(approval);
+	audit(
+		ctx,
+		project.workspace_id,
+		'approval.requested',
+		{ type: 'approval', id: approval.id, name: approval.action },
+		{ project_id: project.id, metadata: { environment: production.name } }
+	);
+	return json(202, approvalView(approval));
+}
+
+/** Makes an approved change; refused when the setting is no longer what it was asked over. */
+export function applyDataApiApproval(ctx: Ctx, approval: MockApproval): void {
+	const { project_id: projectId, data_api: next } = approval.resource;
+	if (!next || JSON.stringify(settingOf(dataApiOf(ctx.db, projectId))) !== approval.value)
+		return fail(409, 'data_api_changed');
+	put(ctx.db, projectId, next, approval.requested_by);
+}
+
+/**
+ * The objects of one environment's database: of the exposed schemas, or of those that the caller
+ * names, where one that is not served says what opening it would give.
+ */
+function objectsAsked(ctx: Ctx, projectId: string, database: MockDatabase): S['DataApiObject'][] {
+	const api = dataApiOf(ctx.db, projectId);
+	const asked = ctx.url.searchParams.get('schemas')?.split(',') ?? api.schemas;
+	return asked.flatMap((name) =>
+		objectsOf(database, [name], api.enabled && api.schemas.includes(name))
+	);
+}
+
 export const dataApiRoutes: [method: string, pattern: string, handler: Handler][] = [
 	[
 		'GET',
@@ -563,57 +767,30 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/projects/:project/data-api',
 		(ctx) => {
 			const project = projectById(ctx, ctx.params.project ?? '');
-			requireRole(ctx, project.workspace_id, 'admin');
-			// No API token or agent switches it: a person in the console does.
-			if (ctx.principal?.kind !== 'account') fail(403, 'forbidden');
-			const api = dataApiOf(ctx.db, project.id);
-			const body = ctx.body;
-			if (body.enabled === true && !api.enabled) {
-				if (tooOld()) fail(409, 'data_api_not_ready');
-				// Never switched on silently over tables that may keep customers apart with RLS.
-				if (
-					typeof body.server_bypasses_rls !== 'boolean' &&
-					typeof api.server_bypasses_rls !== 'boolean'
-				) {
-					const production = productionDatabase(ctx.db, project.id);
-					if (production && rlsTables(production) > 0)
-						fail(422, 'validation_failed', [{ field: 'server_bypasses_rls', code: 'required' }]);
-					api.server_bypasses_rls = true;
-				}
-				const account = (ctx.principal as { account: { id: string; name: string | null } }).account;
-				api.enabled = true;
-				api.enabled_at = new Date().toISOString();
-				api.enabled_by = { type: 'account', id: account.id, name: account.name ?? '' };
-			} else if (body.enabled === false) {
-				api.enabled = false;
-				api.enabled_at = null;
-				api.enabled_by = null;
-			}
-			if (Array.isArray(body.schemas)) {
-				const refused = [
-					'auth',
-					'auth_private',
-					'billing',
-					'ledger',
-					'extensions',
-					'information_schema',
-					'_platform'
-				];
-				const schemas = (body.schemas as unknown[]).map(String);
-				if (schemas.length === 0 || schemas.some((s) => refused.includes(s) || s.startsWith('pg_')))
-					fail(422, 'validation_failed', [{ field: 'schemas', code: 'invalid_format' }]);
-				api.schemas = schemas;
-			}
-			if (typeof body.auto_rls === 'boolean') api.auto_rls = body.auto_rls;
-			if (typeof body.server_bypasses_rls === 'boolean')
-				api.server_bypasses_rls = body.server_bypasses_rls;
-			if (typeof body.anon_exact_count === 'boolean') api.anon_exact_count = body.anon_exact_count;
-			if (typeof body.max_rows === 'number') {
-				if (!Number.isInteger(body.max_rows) || body.max_rows < 1 || body.max_rows > 10_000)
-					fail(422, 'validation_failed', [{ field: 'max_rows', code: 'invalid_format' }]);
-				api.max_rows = body.max_rows;
-			}
+			const token = ctx.principal?.kind === 'token';
+			requireRole(ctx, project.workspace_id, token ? 'developer' : 'admin');
+			requireScope(ctx, 'databases:write', project.id);
+			const was = settingOf(dataApiOf(ctx.db, project.id));
+			const next = changed(ctx, project.id, was);
+			if (token && JSON.stringify(next) !== JSON.stringify(was))
+				return hold(ctx, project, was, next);
+			put(ctx.db, project.id, next, actorOf(ctx.principal!));
 			return json(200, view(ctx.db, project.id));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/data-api/metrics',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			const environment = ctx.db.environments.find(
+				(env) =>
+					env.id === ctx.url.searchParams.get('environment_id') && env.project_id === project.id
+			);
+			if (!environment) return fail(404, 'not_found');
+			const range = ctx.url.searchParams.get('range') ?? '24h';
+			validate([['range', range in METRICS_STEP, 'invalid_format']]);
+			return json(200, trafficOf(environment, range as MetricsRange));
 		}
 	],
 	[
@@ -627,11 +804,7 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 				ctx.url.searchParams.get('environment_id') ?? ''
 			);
 			return json(200, {
-				data: objectsOf(
-					database,
-					dataApiOf(ctx.db, project.id).schemas,
-					dataApiOf(ctx.db, project.id).enabled
-				),
+				data: objectsAsked(ctx, project.id, database),
 				truncated: false,
 				rls_tables: rlsTables(database)
 			});
@@ -650,11 +823,7 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			return json(200, {
 				data: adviceOf(
 					database,
-					objectsOf(
-						database,
-						dataApiOf(ctx.db, project.id).schemas,
-						dataApiOf(ctx.db, project.id).enabled
-					),
+					objectsAsked(ctx, project.id, database),
 					dataApiOf(ctx.db, project.id).server_bypasses_rls
 				)
 			});

@@ -87,7 +87,7 @@ import {
 } from './cloud';
 import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
-import { dataApiRoutes } from './data-api';
+import { applyDataApiApproval, dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
@@ -1282,6 +1282,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			if (!approval) fail(404, 'not_found');
 			requireRole(ctx, approval!.workspace_id, 'admin');
 			if (approvalView(approval!).status !== 'pending') fail(409, 'approval_not_pending');
+			// Refused while it is still pending when the setting has changed since.
+			if (isDataApiRequest(approval!)) applyDataApiApproval(ctx, approval!);
 			const actor: Actor = { type: 'account', id: account.id, name: account.name };
 			const { environment_id: envId, key, project_id: projectId } = approval!.resource;
 			const env = ctx.db.environments.find((e) => e.id === envId);
@@ -1873,7 +1875,18 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 	['PUT', /^\/v1\/instance\/settings\/[^/]+$/]
 ];
 
-function needsRecentSignIn(method: string, path: string, body: Record<string, unknown>): boolean {
+const isDataApiRequest = (approval: MockApproval) =>
+	(approval.action as string) === 'data_api.update';
+
+function needsRecentSignIn(
+	db: MockDb,
+	method: string,
+	path: string,
+	body: Record<string, unknown>
+): boolean {
+	// Approving an agent's request for the Data API is the switch itself.
+	const approved = /^\/v1\/approvals\/([^/]+)\/approve$/.exec(path)?.[1];
+	if (approved) return db.approvals.some((a) => a.id === approved && isDataApiRequest(a));
 	return RECENT_SIGN_IN.some(
 		([m, pattern, when]) => m === method && pattern.test(path) && (!when || when(body))
 	);
@@ -1937,7 +1950,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	) {
 		return problemResponse(new Problem(403, 'mfa_setup_required'));
 	}
-	if (principal?.kind === 'account' && needsRecentSignIn(req.method, path, body)) {
+	if (principal?.kind === 'account' && needsRecentSignIn(db, req.method, path, body)) {
 		const session = db.sessions.find((x) => x.id === principal.sessionId);
 		// Tests make the session old: sessionStorage['oxarium-mock-stale-sign-in'] = '1'.
 		if (

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { askDataApi } from './agent';
 
 // Screenshots of the Data API screens, for design review. Run on demand:
 // SHOTS=<dir> npx playwright test data-api-shots
@@ -32,16 +33,20 @@ for (const theme of ['light', 'dark'] as const) {
 		const project = new URL(page.url()).pathname;
 		const settings = `${project}/env/production/database/settings`;
 		// A page grows the window to its own height; a dialog is shot in the window as it is.
-		const shot = async (name: string, whole = true) => {
+		const shot = async (name: string, whole = true, width: 1440 | 390 = 1440) => {
+			const size = { width, height: width === 390 ? 844 : 900 };
+			await page.setViewportSize(size);
 			if (whole) {
+				await page.waitForTimeout(300);
 				const height = await page.evaluate(() => {
 					const main = document.querySelector('main');
 					return main ? main.scrollHeight + main.getBoundingClientRect().top + 16 : innerHeight;
 				});
-				await page.setViewportSize({ width: 1440, height: Math.max(900, Math.ceil(height)) });
+				await page.setViewportSize({ width, height: Math.max(size.height, Math.ceil(height)) });
 			}
 			await page.waitForTimeout(300);
-			await page.screenshot({ path: `${DIR}/data-api-${name}-${theme}.png` });
+			const at = width === 390 ? '-390' : '';
+			await page.screenshot({ path: `${DIR}/data-api-${name}-${theme}${at}.png` });
 			await page.setViewportSize({ width: 1440, height: 900 });
 		};
 
@@ -79,6 +84,40 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 		await settle(page, settings);
 		await shot('3-on-advice');
+		await shot('3-on-advice', true, 390);
+		// Its traffic: the crosshair on a bar, then the response times of a week.
+		const traffic = page.getByRole('region', { name: 'Trafik Data API' });
+		const crosshair = async (share: number) => {
+			const chart = traffic.getByRole('slider');
+			await chart.scrollIntoViewIfNeeded();
+			const box = (await chart.boundingBox())!;
+			await page.mouse.move(box.x + box.width * share, box.y + box.height / 2);
+		};
+		for (const width of [1440, 390] as const) {
+			const at = width === 390 ? '-390' : '';
+			await page.setViewportSize({ width, height: 900 });
+			await page.waitForTimeout(300);
+			await traffic.getByText('24 jam').click();
+			await traffic.getByText('Permintaan', { exact: true }).click();
+			await crosshair(0.97);
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: `${DIR}/data-api-9-traffic-day-${theme}${at}.png` });
+			await traffic.getByText('7 hari').click();
+			await traffic.getByText('Waktu jawab (p95)').click();
+			await crosshair(0.6);
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: `${DIR}/data-api-9-traffic-week-${theme}${at}.png` });
+		}
+		await page.setViewportSize({ width: 1440, height: 900 });
+		// How long a request may take, with a value that is out of its range.
+		await page.getByTestId('data-api-limits').getByRole('button').click();
+		const limits = page.getByRole('dialog', { name: 'Batas waktu per permintaan' });
+		await shot('10-limits', false);
+		await limits.getByLabel('Belum masuk').fill('90');
+		await limits.getByRole('button', { name: 'Simpan' }).click();
+		await expect(limits.getByText('Antara 1 dan 60 detik.')).toBeVisible();
+		await shot('10-limits-wrong', false, 390);
+		await limits.getByRole('button', { name: 'Batal' }).click();
 		// On, with the last change not applied yet: one quiet line in production's row.
 		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-data-api-pending', '1'));
 		await settle(page, settings);
@@ -171,5 +210,67 @@ for (const [theme, width] of [
 		await page.getByTestId('data-api-server').scrollIntoViewIfNeeded();
 		await expect(page.getByTestId('data-api-confirm')).toBeInViewport();
 		await shot('all');
+	});
+}
+
+// An agent asked for it: the request in the list, and what the approver sees before approving. The
+// first one switches the Data API on, the second changes it while it is on.
+for (const theme of ['light', 'dark'] as const) {
+	test(`data API requests of an agent, ${theme}`, async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.addInitScript((theme) => {
+			localStorage.setItem('theme', theme);
+			localStorage.setItem('locale', 'id');
+			sessionStorage.setItem('oxarium-mock-latency', '0');
+		}, theme);
+		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+		await page.goto('/?mock=demo');
+		await expect(page).toHaveURL(/\/w\/acme$/);
+		await page.goto('/w/acme/projects');
+		await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+		await expect(page).toHaveURL(/\/p\/[^/]+$/);
+		const project = new URL(page.url()).pathname;
+		const both = async (name: string) => {
+			for (const width of [1440, 390]) {
+				await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+				await page.waitForTimeout(300);
+				const at = width === 390 ? '-390' : '';
+				await page.screenshot({ path: `${DIR}/data-api-11-${name}-${theme}${at}.png` });
+			}
+			await page.setViewportSize({ width: 1440, height: 900 });
+		};
+		const row = page.getByRole('listitem').filter({ hasText: 'Ubah Data API' });
+		const approve = () => row.getByRole('button', { name: 'Setujui' }).click();
+
+		await askDataApi(page, project, {
+			enabled: true,
+			server_bypasses_rls: true,
+			anon_timeout_ms: 10_000
+		});
+		await settle(page, '/w/acme/approvals');
+		await both('request');
+		await approve();
+		await expect(page.getByTestId('data-api-preview')).toBeVisible();
+		await both('approve-on');
+		await page.getByTestId('data-api-approve').click();
+		await expect(row).toHaveCount(0);
+
+		await askDataApi(page, project, {
+			max_rows: 5000,
+			anon_timeout_ms: 60_000,
+			server_bypasses_rls: false
+		});
+		await settle(page, '/w/acme/approvals');
+		await approve();
+		await expect(page.getByTestId('data-api-changes')).toBeVisible();
+		await both('approve-change');
+		await page.getByRole('dialog').getByRole('button', { name: 'Batal' }).click();
+
+		await askDataApi(page, project, { enabled: false });
+		await settle(page, '/w/acme/approvals');
+		await row.first().getByRole('button', { name: 'Setujui' }).click();
+		await expect(page.getByTestId('data-api-approve')).toBeEnabled();
+		await both('approve-off');
 	});
 }

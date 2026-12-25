@@ -1,4 +1,5 @@
 import type { Approval, ApprovalAction } from '#lib/api/types.js';
+import type { DataApiSetting } from '#lib/features/data-api/api.js';
 import { m } from '#lib/paraglide/messages.js';
 
 export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
@@ -23,7 +24,8 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 const DRAFT_ACTION_LABEL: Record<string, () => string> = {
 	'user.ban': m.approvals_action_user_ban,
 	'user.unban': m.approvals_action_user_unban,
-	'migration.cutover': m.approvals_action_migration_cutover
+	'migration.cutover': m.approvals_action_migration_cutover,
+	'data_api.update': m.approvals_action_data_api_update
 };
 
 /** Label for an action; one newer than this dashboard shows its code. */
@@ -32,6 +34,10 @@ export function approvalActionLabel(action: string): string {
 		APPROVAL_ACTION_LABEL[action as ApprovalAction]?.() ?? DRAFT_ACTION_LABEL[action]?.() ?? action
 	);
 }
+
+/** The setting that a `data_api.update` request asks for (contract draft); null for any other. */
+export const askedDataApi = (approval: Pick<Approval, 'resource'>): DataApiSetting | null =>
+	(approval.resource as { data_api?: DataApiSetting | null }).data_api ?? null;
 
 /**
  * Approving these runs nothing: the requester retries once with `X-Approval-Id` within an hour.
