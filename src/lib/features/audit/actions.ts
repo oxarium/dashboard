@@ -244,6 +244,7 @@ const LABELS: Record<string, () => string> = {
 	'migration.cutover_started': m.audit_migration_cutover_started,
 	'migration.cutover_completed': m.audit_migration_cutover_completed,
 	'migration.cutover_failed': m.audit_migration_cutover_failed,
+	'migration.source_erased': m.audit_migration_source_erased,
 	'node.requested': m.audit_node_requested,
 	'node.request_failed': m.audit_node_request_failed,
 	'node.released': m.audit_node_released,

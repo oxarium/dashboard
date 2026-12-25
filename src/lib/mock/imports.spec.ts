@@ -91,6 +91,8 @@ describe('imports mock', () => {
 
 		expect((await call(db, 'POST', `/v1/approvals/${held.body.id}/approve`)).status).toBe(200);
 		expect((await call(db, 'GET', `/v1/imports/${id}`)).body.state).toBe('cutover_queued');
+		// The connection to the source is not one to end while the import is open.
+		expect((await call(db, 'DELETE', `/v1/imports/${id}/source`)).status).toBe(409);
 		later(5);
 		const done = await call(db, 'GET', `/v1/imports/${id}`);
 		expect(done.body.state).toBe('completed');
@@ -99,6 +101,48 @@ describe('imports mock', () => {
 		expect(
 			db.variables.some((v) => v.environment_id === prod!.id && v.key === 'RESEND_API_KEY')
 		).toBe(true);
+	});
+
+	it('brings the sessions unless it is told not to, and erases the source on request', async () => {
+		const cutOver = async (body?: unknown) => {
+			const { body: created } = await call(db, 'POST', `/v1/projects/${project}/imports`, {
+				supabase: { database_url: url() }
+			});
+			later(6);
+			const held = await call(db, 'POST', `/v1/imports/${created.id}/cutover`, body);
+			const detail = (held.body.resource as { detail?: string }).detail;
+			await call(db, 'POST', `/v1/approvals/${held.body.id}/approve`);
+			later(5);
+			return { id: created.id!, detail };
+		};
+		const sessions = async (id: string) =>
+			(await call(db, 'GET', `/v1/imports/${id}`)).body.report?.cutover?.sessions as Body;
+
+		const all = await cutOver();
+		expect(all.detail).toContain('with 140 sessions');
+		expect(await sessions(all.id)).toMatchObject({
+			wanted: true,
+			written: 140,
+			looks: { source_kept_until: expect.any(String), source_erased_at: null }
+		});
+		expect((await call(db, 'DELETE', `/v1/imports/${all.id}/source`)).status).toBe(204);
+		const ended = {
+			looks: {
+				source_kept_until: null,
+				source_erased_at: expect.any(String),
+				ended_by: 'admin'
+			}
+		};
+		expect(await sessions(all.id)).toMatchObject(ended);
+		// A second time changes nothing.
+		later(60);
+		const before = await sessions(all.id);
+		expect((await call(db, 'DELETE', `/v1/imports/${all.id}/source`)).status).toBe(204);
+		expect(await sessions(all.id)).toEqual(before);
+
+		const none = await cutOver({ sessions: false });
+		expect(none.detail).toContain('without their sessions');
+		expect(await sessions(none.id)).toEqual({ wanted: false, users: 0, written: 0, left: {} });
 	});
 
 	it('goes back to ready when the cutover is rejected, and expires after its time', async () => {

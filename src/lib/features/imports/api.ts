@@ -4,7 +4,7 @@ import type { components } from '#lib/api/schema-draft.js';
 import type { Approval } from '#lib/api/types.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
 import { queryOptions } from '@tanstack/svelte-query';
-import { nextLook, pollInterval } from './status';
+import { nextLook, pollInterval, sourceKept } from './status';
 
 type S = components['schemas'];
 export type Import = S['Import'];
@@ -12,6 +12,10 @@ export type ImportState = S['ImportState'];
 export type ImportReport = S['ImportReport'];
 export type ImportRequest = S['ImportRequest'];
 export type ImportErrorCode = NonNullable<Import['error']>['code'];
+/** How the looks at the source stand, after a cutover that brought sessions. */
+export type SourceLooks = NonNullable<
+	NonNullable<NonNullable<ImportReport['cutover']>['sessions']>['looks']
+>;
 
 /**
  * Query keys of imports, under the project's (invalidating a project refreshes its imports).
@@ -53,7 +57,9 @@ export const importQuery = (importId: string) =>
 		refetchInterval: (query) => {
 			const data = query.state.data;
 			if (!data || !documentVisible()) return false;
-			return nextLook(pollInterval(data.state), data.expires_at, Date.now());
+			// The server looks at the source once a minute.
+			const every = pollInterval(data.state) || (sourceKept(data.report) && 60_000);
+			return nextLook(every, data.expires_at, Date.now());
 		}
 	});
 
@@ -90,11 +96,24 @@ export function cancelImport(importId: string): Promise<Import> {
 	);
 }
 
-/** Always answers an approval (`migration.cutover`): nothing is written before it is approved. */
-export function requestCutover(importId: string): Promise<Approval> {
+/**
+ * Always answers an approval (`migration.cutover`): nothing is written before it is approved. With
+ * `sessions` the source's users stay signed in, which is what the server does when nothing is said.
+ */
+export function requestCutover(importId: string, sessions: boolean): Promise<Approval> {
 	return unwrap(
 		draftApi.POST('/v1/imports/{import_id}/cutover', {
-			params: { path: { import_id: importId } }
+			params: { path: { import_id: importId } },
+			...(sessions ? {} : { body: { sessions } })
 		})
 	) as Promise<Approval>;
+}
+
+/** Ends the looks at the source of a completed import, and erases the connection to it. */
+export async function eraseSource(importId: string): Promise<void> {
+	await unwrap(
+		draftApi.DELETE('/v1/imports/{import_id}/source', {
+			params: { path: { import_id: importId } }
+		})
+	);
 }

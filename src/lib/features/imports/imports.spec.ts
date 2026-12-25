@@ -4,8 +4,11 @@ import type { ImportReport, ImportState } from './api';
 import { checkStart, databaseUrlProblem, startBody, type StartInput } from './form';
 import {
 	canCancel,
+	checkDetail,
 	closedToServer,
 	closedToVisitors,
+	comesAlong,
+	comesWithLess,
 	countEntries,
 	cutoverPlan,
 	cutoverSteps,
@@ -16,11 +19,15 @@ import {
 	nextLook,
 	policyGroups,
 	pollInterval,
+	sessionsBehind,
+	sourceEnded,
+	sourceKept,
+	staysBehind,
 	STEPS,
 	stepIndex,
+	storageKey,
 	tableTotals,
 	unmetWhy,
-	withoutPassword,
 	type Rls
 } from './status';
 
@@ -84,6 +91,8 @@ describe('errors', () => {
 		expect(errorText('data_api_changed', true)).toContain('Start a new import');
 		expect(errorText('auth_disabled', true)).toContain('Sign-in settings');
 		expect(errorText('target_too_small', false)).toContain('Nothing was written');
+		expect(errorText('source_invalid', true)).toContain('ask again without them');
+		expect(errorText('source_invalid', false)).not.toContain('sessions');
 		expect(errorText('internal', false)).toContain('instance operator');
 		expect(errorText('something_new', false)).toContain('something_new');
 	});
@@ -111,7 +120,7 @@ describe('report', () => {
 				{ name: 'vector', status: 'pending' }
 			]
 		},
-		auth: { users: 10, importable: 8, with_password: 5, skipped: { anonymous: 2, deleted: 0 } },
+		auth: { users: 10, importable: 8, with_password: 5, skipped: { duplicate_email: 2 } },
 		vercel: {
 			variables: [
 				{ key: 'A', status: ['preview', 'staged'] },
@@ -137,12 +146,11 @@ describe('report', () => {
 		expect(groups.missing.map((e) => e.name)).toEqual(['uuid-ossp']);
 	});
 
-	it('leaves out zero counts and counts users without a password', () => {
-		expect(countEntries({ anonymous: 2, deleted: 0, no_email: 3 })).toEqual([
-			['no_email', 3],
-			['anonymous', 2]
+	it('leaves out zero counts, the largest first', () => {
+		expect(countEntries({ duplicate_email: 2, deleted: 0, invalid_email: 3 })).toEqual([
+			['invalid_email', 3],
+			['duplicate_email', 2]
 		]);
-		expect(withoutPassword(report.auth!)).toBe(3);
 	});
 
 	it('says what the cutover will write and reads what it wrote', () => {
@@ -159,17 +167,113 @@ describe('report', () => {
 				cutover: {
 					database: { tables: 3, rows: 14, failed: 0 },
 					users: { inserted: 7, existing: 1 },
-					domains: { added: ['x.example.com', 4] }
+					domains: { added: ['x.example.com', 4] },
+					sessions: { wanted: true, users: 3, written: 5, left: {} }
 				} as never
 			})
 		).toEqual({
 			database: { tables: 3, rows: 14, failed: 0 },
 			users: { inserted: 7, existing: 1 },
-			domains: { added: ['x.example.com'] }
+			domains: { added: ['x.example.com'] },
+			sessions: { wanted: true, written: 5 }
 		});
 		expect(
 			cutoverSteps({ cutover: { taken_back: { accounts: 6, still_here: 1 } } as never })
 		).toEqual({ taken_back: { accounts: 6, still_here: 1 } });
+	});
+});
+
+describe('users and their sessions', () => {
+	beforeEach(() => overwriteGetLocale(() => 'en'));
+
+	const auth: NonNullable<ImportReport['auth']> = {
+		users: 124,
+		importable: 120,
+		with_password: 108,
+		logins: { google: 9, 'custom:okta': 2 },
+		with_second_step: 14,
+		second_step_left: 1,
+		app_metadata_left: 2,
+		phone_left: 0,
+		unsupported_providers: { figma: 4 },
+		skipped: { duplicate_phone: 1, newer_reason: 2 },
+		address_taken: 3,
+		sessions: { users: 96, importable: 140, left: { older: 2, too_many: 0 }, unread: false }
+	};
+	const lines = (rows: { count: number; text: string }[]) =>
+		rows.map((row) => `${row.count} ${row.text}`);
+
+	it('says who comes and with what, who comes with less, and who does not', () => {
+		expect(lines(comesAlong(auth))).toEqual([
+			'120 users',
+			'108 with their password',
+			'9 logins with Google',
+			'2 logins with custom:okta',
+			'13 with their second step',
+			'140 sessions'
+		]);
+		const less = lines(comesWithLess(auth));
+		expect(less).toHaveLength(3);
+		expect(less[0]).toContain('2 closed until you open them');
+		expect(less[1]).toContain('1 without password and logins');
+		expect(less[2]).toBe('4 without their login with figma');
+		// A reason newer than this dashboard is shown as it came.
+		expect(lines(staysBehind(auth))).toEqual([
+			'3 an account here has their address',
+			'2 newer_reason',
+			'1 same phone number as another user'
+		]);
+		expect(lines(sessionsBehind(auth))).toEqual(['2 not used since August 2022']);
+		expect(comesWithLess({}).concat(staysBehind({}), sessionsBehind({}))).toEqual([]);
+	});
+
+	it('gives the app its line only where the browser would look under another name', () => {
+		const host = (state: 'free' | 'set' | 'taken' | 'in_use') => ({
+			...auth,
+			api_host: { label: 'abcd', url: 'https://abcd.api.example.com', state }
+		});
+		expect(storageKey(host('free'))).toBeNull();
+		expect(storageKey(host('set'))).toBeNull();
+		expect(storageKey(host('taken'))).toBe("auth: { storageKey: 'sb-abcd-auth-token' }");
+		expect(storageKey(host('in_use'))).toBe("auth: { storageKey: 'sb-abcd-auth-token' }");
+		expect(storageKey(auth)).toContain("'sb-<ref>-auth-token'");
+	});
+
+	it('knows until when the source is read, and why that ended', () => {
+		const looks = (kept: string | null) => ({
+			cutover: {
+				sessions: {
+					wanted: true,
+					users: 1,
+					written: 1,
+					left: {},
+					looks: {
+						source_kept_until: kept,
+						source_erased_at: kept ? null : '2026-12-14T10:00:00Z',
+						ended_by: kept ? null : ('admin' as const),
+						silent_since: null,
+						renewed: 0,
+						ended: 0
+					}
+				}
+			}
+		});
+		expect(sourceKept(looks('2026-12-14T10:00:00Z'))).toBe(true);
+		expect(sourceKept(looks(null))).toBe(false);
+		expect(sourceKept({})).toBe(false);
+		expect(sourceEnded('source')).toContain('ten minutes');
+		expect(sourceEnded('something_new')).toBe('something_new');
+		expect(sourceEnded(null)).toBe('');
+	});
+
+	it('shows a long check by its first sentence', () => {
+		const rest = `3 do not come: rows that name them belong to nobody (auth.uid()). ${'x'.repeat(120)}.`;
+		expect(checkDetail(`120 of 124 users, 108 with a password. ${rest}`)).toEqual([
+			'120 of 124 users, 108 with a password.',
+			rest
+		]);
+		expect(checkDetail('5 tables match. 0 differ.')).toEqual(['5 tables match. 0 differ.', '']);
+		expect(checkDetail()).toEqual(['', '']);
 	});
 });
 

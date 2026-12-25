@@ -31,6 +31,21 @@ export function pollInterval(state: ImportState): number | false {
 	}
 }
 
+const SOURCE_ENDED: Record<string, () => string> = {
+	done: m.import_source_ended_done,
+	time: m.import_source_ended_time,
+	source: m.import_source_ended_source,
+	admin: m.import_source_ended_admin,
+	recovery: m.import_source_ended_recovery
+};
+
+/** Why the connection to the source was erased. */
+export const sourceEnded = (by: string | null) => (by ? (SOURCE_ENDED[by]?.() ?? by) : '');
+
+/** The looks at the source after a cutover, while its connection is kept. */
+export const sourceKept = (report: ImportReport | undefined) =>
+	Boolean(report?.cutover?.sessions?.looks?.source_kept_until);
+
 /**
  * When to look again: the state's interval, or the moment the import expires when that comes
  * first (within the hour), so a page left open shows the expiry without a reload.
@@ -116,7 +131,7 @@ export function errorText(code: string, cutover: boolean): string {
 		case 'source_auth_failed':
 			return m.import_error_source_auth_failed();
 		case 'source_invalid':
-			return m.import_error_source_invalid();
+			return cutover ? m.import_error_source_invalid_cutover() : m.import_error_source_invalid();
 		case 'vercel_unauthorized':
 			return m.import_error_vercel_unauthorized();
 		case 'vercel_not_found':
@@ -282,19 +297,109 @@ export function countEntries(counts: Record<string, number> | undefined): [strin
 export const total = (counts: Record<string, number> | undefined) =>
 	countEntries(counts).reduce((sum, [, n]) => sum + n, 0);
 
-const SKIP_REASON: Record<string, () => string> = {
-	no_email: m.import_users_skip_no_email,
-	invalid_email: m.import_users_skip_invalid_email,
-	duplicate_email: m.import_users_skip_duplicate_email,
-	deleted: m.import_users_skip_deleted,
-	anonymous: m.import_users_skip_anonymous
+/** One line of the report about users: how many, and what of them. */
+export type Counted = { count: number; text: string };
+
+const PROVIDER: Record<string, string> = {
+	google: 'Google',
+	github: 'GitHub',
+	gitlab: 'GitLab',
+	apple: 'Apple',
+	azure: 'Microsoft',
+	facebook: 'Facebook',
+	twitter: 'X (Twitter)',
+	discord: 'Discord',
+	bitbucket: 'Bitbucket',
+	slack_oidc: 'Slack',
+	linkedin: 'LinkedIn',
+	linkedin_oidc: 'LinkedIn'
 };
 
-export const skipReason = (reason: string) => SKIP_REASON[reason]?.() ?? reason;
+/** A provider newer than this dashboard, or one of the source's own (`custom:okta`), keeps its id. */
+export const providerName = (id: string) => PROVIDER[id] ?? id;
 
-/** Users who arrive without a usable password, for any reason. */
-export const withoutPassword = (auth: Auth) =>
-	Math.max(0, (auth.importable ?? 0) - (auth.with_password ?? 0));
+const some = (rows: Counted[]) => rows.filter((row) => row.count > 0);
+
+/** What comes along with the users, and with them. */
+export function comesAlong(auth: Auth): Counted[] {
+	return some([
+		{ count: auth.importable ?? 0, text: m.import_users_come_users() },
+		{ count: auth.with_password ?? 0, text: m.import_users_come_password() },
+		...countEntries(auth.logins).map(([provider, count]) => ({
+			count,
+			text: m.import_users_come_login({ provider: providerName(provider) })
+		})),
+		{
+			count: (auth.with_second_step ?? 0) - (auth.second_step_left ?? 0),
+			text: m.import_users_come_second_step()
+		},
+		{ count: auth.sessions?.importable ?? 0, text: m.import_users_come_sessions() }
+	]);
+}
+
+/** Who comes with less than they had, the heaviest first. */
+export function comesWithLess(auth: Auth): Counted[] {
+	return some([
+		{ count: auth.app_metadata_left ?? 0, text: m.import_users_less_closed() },
+		{ count: auth.second_step_left ?? 0, text: m.import_users_less_second_step() },
+		{ count: auth.unconfirmed ?? 0, text: m.import_users_less_unconfirmed() },
+		{ count: auth.sso ?? 0, text: m.import_users_less_sso() },
+		{ count: auth.unsupported_hash ?? 0, text: m.import_users_less_hash() },
+		{ count: auth.only_phone ?? 0, text: m.import_users_less_only_phone() },
+		{ count: auth.with_passkey ?? 0, text: m.import_users_less_passkey() },
+		{ count: auth.factors_left ?? 0, text: m.import_users_less_factors() },
+		{ count: auth.phone_left ?? 0, text: m.import_users_less_phone() },
+		{ count: auth.user_metadata_left ?? 0, text: m.import_users_less_metadata() },
+		{ count: auth.login_taken ?? 0, text: m.import_users_less_login_taken() },
+		...countEntries(auth.unsupported_providers).map(([provider, count]) => ({
+			count,
+			text: m.import_users_less_login({ provider: providerName(provider) })
+		}))
+	]);
+}
+
+const SKIP_REASON: Record<string, () => string> = {
+	invalid_email: m.import_users_skip_invalid_email,
+	duplicate_email: m.import_users_skip_duplicate_email,
+	duplicate_phone: m.import_users_skip_duplicate_phone,
+	deleted: m.import_users_skip_deleted
+};
+
+/** Who does not come, by reason. */
+export function staysBehind(auth: Auth): Counted[] {
+	return some([
+		{ count: auth.address_taken ?? 0, text: m.import_users_skip_address_taken() },
+		...countEntries(auth.skipped).map(([reason, count]) => ({
+			count,
+			text: SKIP_REASON[reason]?.() ?? reason
+		}))
+	]);
+}
+
+const SESSION_LEFT: Record<string, () => string> = {
+	too_many: m.import_sessions_left_too_many,
+	second_step: m.import_sessions_left_second_step,
+	encrypted: m.import_sessions_left_encrypted,
+	other_apps: m.import_sessions_left_other_apps,
+	older: m.import_sessions_left_older
+};
+
+/** Sessions that stay behind, by reason: their users sign in again. */
+export const sessionsBehind = (auth: Auth): Counted[] =>
+	countEntries(auth.sessions?.left).map(([reason, count]) => ({
+		count,
+		text: SESSION_LEFT[reason]?.() ?? reason
+	}));
+
+/**
+ * The option that the app's client needs so that browsers find the session that they have. None when
+ * the project's API host takes the source's name: supabase-js looks under the same one then.
+ */
+export function storageKey(auth: Auth): string | null {
+	const host = auth.api_host;
+	if (host?.state === 'free' || host?.state === 'set') return null;
+	return `auth: { storageKey: 'sb-${host?.label ?? '<ref>'}-auth-token' }`;
+}
 
 const VARIABLE_STATUS: Record<string, () => string> = {
 	preview: m.import_var_preview,
@@ -339,11 +444,20 @@ const CHECK_NAME: Record<string, () => string> = {
 	extensions: m.import_check_extensions,
 	rls: m.import_check_rls,
 	users: m.import_check_users,
+	app_metadata: m.import_check_app_metadata,
+	sessions: m.import_check_sessions,
 	variables: m.import_check_variables,
 	domains: m.import_check_domains
 };
 
 export const checkName = (name: string | undefined) => (name && CHECK_NAME[name]?.()) ?? name ?? '';
+
+/** A check in the server's words: its first sentence, and the rest where that is long. */
+export function checkDetail(detail = ''): [first: string, rest: string] {
+	const end = detail.search(/\. (?=[\p{Lu}\d])/u);
+	if (end === -1 || detail.length - end < 160) return [detail, ''];
+	return [detail.slice(0, end + 1), detail.slice(end + 2)];
+}
 
 export function checkView(status: string | undefined): StatusView {
 	if (status === 'passed') return { label: m.import_check_passed(), tone: 'success' };
@@ -357,6 +471,8 @@ export type CutoverSteps = {
 	users?: { inserted: number; existing: number };
 	variables?: { written: string[]; managed: string[] };
 	domains?: { added: string[] };
+	/** `wanted: false`: they were left behind, and everybody signs in again. */
+	sessions?: { wanted: boolean; written: number };
 	/** After an attempt that ended without its database: the accounts it took back, and those that stay. */
 	taken_back?: { accounts: number; still_here: number };
 };
@@ -380,6 +496,8 @@ export function cutoverSteps(report: ImportReport | undefined): CutoverSteps {
 	if (cut.variables)
 		out.variables = { written: list(cut.variables.written), managed: list(cut.variables.managed) };
 	if (cut.domains) out.domains = { added: list(cut.domains.added) };
+	if (cut.sessions)
+		out.sessions = { wanted: cut.sessions.wanted !== false, written: num(cut.sessions.written) };
 	if (cut.taken_back)
 		out.taken_back = {
 			accounts: num(cut.taken_back.accounts),

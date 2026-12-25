@@ -148,9 +148,25 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	);
 	await expect(page.getByText('3 of 4 policies came along.')).toBeVisible();
 	await expect(page.getByText('schema "storage" does not exist')).toBeVisible();
+	// The users: who comes and with what, who does not, and what has to be ready for them.
+	const providers = page.getByRole('region', { name: 'Sign-in providers to switch on' });
+	await expect(providers).toContainText('GitHub');
 	await expect(
-		page.getByRole('list', { name: 'Sign-in providers not supported here' })
-	).toContainText('signed in with GitHub');
+		providers.getByRole('button', { name: 'Copy the callback URL for GitHub' })
+	).toBeVisible();
+	const users = page.getByRole('region', { name: /^Users/ });
+	await expect(users.getByRole('list', { name: 'Come along' })).toContainText(/140\s*sessions/);
+	await expect(users.getByRole('list', { name: 'Come with less' })).toContainText(
+		'their second step cannot come'
+	);
+	await expect(users.getByRole('list', { name: 'Do not come' })).toContainText(
+		'same email as another user'
+	);
+	await expect(users).toContainText('rani@example.com');
+	// The project answers at the source's name, so the app needs no storage key.
+	const app = page.getByRole('region', { name: 'In your app' });
+	await expect(app).toContainText('supabase.auth.refreshSession()');
+	await expect(app).not.toContainText('storageKey');
 	await expect(page.getByRole('list', { name: 'Set these by hand' })).toContainText(
 		'SENTRY_AUTH_TOKEN'
 	);
@@ -170,6 +186,7 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await page.setViewportSize(desktop);
 
 	// The cutover is held for approval: nothing reaches production yet.
+	await expect(page.getByRole('checkbox', { name: 'Users stay signed in' })).toBeChecked();
 	await page.getByRole('button', { name: 'Ask for cutover' }).click();
 	await expect(
 		page.getByText('Held for approval. Nothing has been written to production.')
@@ -196,8 +213,44 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	const wrote = page.getByRole('list', { name: 'What the cutover wrote' });
 	await expect(wrote).toContainText('5 tables and 30,719 rows restored into production');
 	await expect(wrote).toContainText('RESEND_API_KEY');
+	await expect(wrote).toContainText('Sessions that came along: 140.');
 	await expect(page.getByText('Completed').first()).toBeVisible();
+
+	// The connection to the source is kept for the sessions, and ends here when somebody says so.
+	const source = page.getByRole('region', { name: 'Connection to Supabase' });
+	await expect(source).toContainText('Kept until');
+	expect(await axe(page)).toEqual([]);
+	await source.getByRole('button', { name: 'Erase connection' }).click();
+	const confirm = page.getByRole('alertdialog');
+	await expect(confirm).toContainText('may have to sign in again');
+	await confirm.getByRole('button', { name: 'Erase connection' }).click();
+	await expect(source).toContainText('by hand');
+	await expect(source).not.toContainText('Kept until');
+	await expect(source.getByRole('button', { name: 'Erase connection' })).toHaveCount(0);
 	await expectNoSecret(page);
+	expect(problems).toEqual([]);
+});
+
+test('imports: a project that cannot answer at the old name, and a cutover without the sessions', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const problems = watch(page);
+	await openImports(page);
+	await startSupabase(page, databaseUrl('host_taken'));
+	await ready(page);
+	await expect(page.getByRole('region', { name: 'In your app' })).toContainText(
+		"auth: { storageKey: 'sb-abcdefghijklmnopqrst-auth-token' }"
+	);
+	await page.getByRole('checkbox', { name: 'Users stay signed in' }).click();
+	await page.getByRole('button', { name: 'Ask for cutover' }).click();
+	await expect(page.getByText(/without their sessions/)).toBeVisible();
+	await page.getByRole('button', { name: 'Approve cutover' }).click();
+	await expect(page.getByRole('list', { name: 'What the cutover wrote' })).toContainText(
+		'everybody signs in again',
+		{ timeout: 15_000 }
+	);
+	await expect(page.getByRole('region', { name: 'Connection to Supabase' })).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
 

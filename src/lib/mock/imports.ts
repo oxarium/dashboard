@@ -11,6 +11,7 @@
  * - database `rows_mismatch` → ready, but the verification failed (a row count differs);
  * - database `interrupted` → the first cutover attempt comes back `ready` with `interrupted`;
  * - database `api_off` → the project's Data API is off, so no rule comes along;
+ * - database `host_taken` → another project has the source's name, so the app needs its line;
  * - database `too_many_tables` → `target_too_small`;
  * - Vercel token starting with `refused` → answered `201` already `failed`
  *   (`vercel_unauthorized`), project `missing` → `vercel_not_found`.
@@ -26,6 +27,7 @@ import {
 	approvalView,
 	audit,
 	changeReason,
+	empty,
 	fail,
 	json,
 	now,
@@ -42,6 +44,7 @@ type Scenario = {
 	mismatch?: boolean;
 	interrupt?: boolean;
 	apiOff?: boolean;
+	hostTaken?: boolean;
 };
 
 type MockImport = Import & {
@@ -52,6 +55,8 @@ type MockImport = Import & {
 		ready_at?: number;
 		cutover_at?: number;
 		attempts: number;
+		/** The users' sessions come along: what the last cutover was asked with. */
+		sessions: boolean;
 		scenario: Scenario;
 		/** Staged production values from Vercel (keys only: the mock has no real values). */
 		staged: string[];
@@ -277,14 +282,33 @@ function databaseReport(scenario: Scenario): NonNullable<ImportReport['database'
 	};
 }
 
-const authReport = (): NonNullable<ImportReport['auth']> => ({
+const authReport = (hostTaken: boolean): NonNullable<ImportReport['auth']> => ({
 	users: 124,
 	importable: 120,
 	with_password: 108,
-	providers: { email: 108, google: 9, github: 5, apple: 2 },
-	unsupported_providers: { github: 5, apple: 2 },
-	skipped: { anonymous: 3, no_email: 1 },
-	unsupported_hash: 0
+	providers: { email: 108, google: 9, github: 5, 'custom:okta': 2 },
+	logins: { google: 9, github: 5 },
+	unsupported_providers: { 'custom:okta': 2 },
+	skipped: { deleted: 1, duplicate_email: 2 },
+	not_imported: 3,
+	existing: 0,
+	address_taken: 1,
+	taken_addresses: ['rani@example.com'],
+	unsupported_hash: 2,
+	unconfirmed: 4,
+	with_second_step: 14,
+	second_step_left: 1,
+	factors_left: 2,
+	with_passkey: 3,
+	api_host: {
+		label: 'abcdefghijklmnopqrst',
+		url: 'https://abcdefghijklmnopqrst.api.example.com',
+		state: hostTaken ? 'taken' : 'free'
+	},
+	providers_to_set_up: [
+		{ provider: 'github', callback: 'https://acme.auth.example.com/signin/github/callback' }
+	],
+	sessions: { users: 96, importable: 140, left: { older: 2 }, unread: false }
 });
 
 function vercelReport(project: string): NonNullable<ImportReport['vercel']> {
@@ -357,12 +381,21 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 			{ name: 'extensions', status: 'warning', detail: 'uuid-ossp, pg_graphql not allowed' }
 		);
 	}
-	if (report.auth)
-		checks.push({
-			name: 'users',
-			status: 'passed',
-			detail: `${report.auth.importable} users, ${report.auth.with_password} with a password`
-		});
+	if (report.auth) {
+		const { users, importable, with_password, sessions } = report.auth;
+		checks.push(
+			{
+				name: 'users',
+				status: 'warning',
+				detail: `${importable} of ${users} users, ${with_password} with a password. skipped: duplicate_email 2. 3 do not come: rows of the project that name them belong to nobody afterwards (auth.uid()). 3 have passkeys, which are bound to the source's domain and do not come along.`
+			},
+			{
+				name: 'sessions',
+				status: 'warning',
+				detail: `${sessions?.importable} sessions of ${sessions?.users} users come along, and each opens once with the refresh token that the browser has. 2 stay behind that nobody used since the source has sessions (August 2022). Whoever has a second step passes it once more. What the source's dashboard sets for sessions (a time box, an end without use, one session for each user) is not known here and does not go on.`
+			}
+		);
+	}
 	if (report.vercel) {
 		checks.push(
 			{ name: 'variables', status: 'warning', detail: '3 imported, 1 unreadable' },
@@ -402,7 +435,14 @@ function fileApproval(db: MockDb, item: MockImport, ctx: Ctx | null): MockApprov
 			`restore ${(report.database.tables ?? []).length} tables (${rows} rows) into production`
 		);
 	}
-	if (report.auth) parts.push(`import ${report.auth.importable} users`);
+	if (report.auth) {
+		const { importable, sessions } = report.auth;
+		parts.push(
+			`import ${importable} users ${item.sim.sessions ? `with ${sessions?.importable} sessions` : 'without their sessions'}`
+		);
+		if (item.sim.sessions && sessions?.importable)
+			parts.push('keep the sealed connection to the source for up to 24 hours for these sessions');
+	}
 	if (report.vercel)
 		parts.push(
 			`${item.sim.staged.length} variables, ${(report.vercel.domains ?? []).filter((d) => d.status === 'staged').length} domains`
@@ -549,6 +589,22 @@ export function tickImports(db: MockDb): void {
 					existing: 2,
 					with_password: report.auth.with_password
 				};
+			if (report.auth?.sessions && s.sessions)
+				cut.sessions = {
+					wanted: true,
+					users: report.auth.sessions.users,
+					written: report.auth.sessions.importable,
+					left: report.auth.sessions.left,
+					looks: {
+						source_kept_until: new Date(t + DAY).toISOString(),
+						source_erased_at: null,
+						ended_by: null,
+						silent_since: null,
+						renewed: 0,
+						ended: 0
+					}
+				};
+			else if (report.auth) cut.sessions = { wanted: false, users: 0, written: 0, left: {} };
 			if (report.vercel) {
 				writeProduction(db, item);
 				cut.variables = { written: s.staged, managed: [] };
@@ -559,6 +615,8 @@ export function tickImports(db: MockDb): void {
 				};
 				for (const d of report.vercel.domains ?? []) if (d.status === 'staged') d.status = 'added';
 			}
+			// Named only while they may still be deleted before a cutover.
+			if (report.auth) delete report.auth.taken_addresses;
 			report.cutover = cut as never;
 			item.error = null;
 			finish(item, 'completed');
@@ -584,6 +642,7 @@ function scenarioOf(url: string | null, vercel: { token: string; project: string
 		else if (database === 'rows_mismatch') scenario.mismatch = true;
 		else if (database === 'interrupted') scenario.interrupt = true;
 		else if (database === 'api_off') scenario.apiOff = true;
+		else if (database === 'host_taken') scenario.hostTaken = true;
 		else if (database === 'too_many_tables') scenario.fail = 'target_too_small';
 	}
 	return scenario;
@@ -682,6 +741,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 					workspace_id: project.workspace_id,
 					started: Date.now(),
 					attempts: 0,
+					sessions: true,
 					scenario,
 					staged: []
 				}
@@ -708,7 +768,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 			};
 			ctx.db.environments.push(env);
 			item.preview_environment_id = env.id;
-			if (sources.includes('supabase')) item.report.auth = authReport();
+			if (sources.includes('supabase')) item.report.auth = authReport(Boolean(scenario.hostTaken));
 			if (request.vercel) {
 				const report = vercelReport(request.vercel.project);
 				item.report.vercel = report;
@@ -785,6 +845,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 			if (item.state !== 'ready') fail(409, 'import_not_ready');
 			if ((item.report.auth?.importable ?? 0) > 0 && !authEnabled(ctx.db, workspaceId))
 				fail(409, 'auth_disabled');
+			item.sim.sessions = ctx.body.sessions !== false;
 			const approval = fileApproval(ctx.db, item, ctx);
 			if (!approval) return fail(500, 'internal');
 			finish(item, 'awaiting_approval');
@@ -797,6 +858,29 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 				metadata: { approval_id: approval.id }
 			});
 			return json(202, approvalView(approval));
+		}
+	],
+	[
+		'DELETE',
+		'/v1/imports/:id/source',
+		(ctx) => {
+			tickImports(ctx.db);
+			const { item, workspaceId } = importOr404(ctx);
+			requireRole(ctx, workspaceId, 'developer');
+			if (!ENDED.has(item.state)) fail(409, 'conflict');
+			const looks = item.report.cutover?.sessions?.looks;
+			if (looks?.source_kept_until) {
+				Object.assign(looks, {
+					source_kept_until: null,
+					source_erased_at: now(),
+					ended_by: 'admin'
+				});
+				audit(ctx, workspaceId, 'migration.source_erased', resource(item), {
+					project_id: item.project_id,
+					metadata: { ended_by: 'admin', renewed: looks.renewed, ended: looks.ended }
+				});
+			}
+			return empty();
 		}
 	]
 ];
