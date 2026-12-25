@@ -1977,6 +1977,7 @@
 	"import_error_source_tls_failed": "The Supabase database's certificate could not be verified. Start a new import and add Supabase's CA certificate.",
 	"import_error_source_unreachable": "The Supabase database could not be reached. Check the host and port in the connection string; the database must accept connections from the internet.",
 	"import_error_target_not_empty": "Production's database already has tables in a schema this import restores, so nothing was written. Empty those schemas, or import into a new project.",
+	"import_error_target_too_small": "The database here is too small to restore all of it at once. Nothing was written. Delete tables and indexes that the app does not use at Supabase, then start a new import.",
 	"import_error_unknown": "It stopped with an error this dashboard does not know yet ({code}).",
 	"import_error_vercel_not_found": "Vercel has no project with that name or id for this token. Check the project, and the team id if it belongs to a team.",
 	"import_error_vercel_unauthorized": "Vercel refused the token. Create a new token in Vercel with access to the project and start a new import.",

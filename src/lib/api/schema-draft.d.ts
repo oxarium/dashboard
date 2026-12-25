@@ -2549,6 +2549,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/imports/{import_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Erase the connection to the source that a completed import still has for its sessions (migration.md "After the cutover") */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    import_id: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Erased, now or before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/imports/{import_id}/cutover": {
         parameters: {
             query?: never;
@@ -15790,7 +15829,7 @@ export interface components {
             approval_id?: string | null;
             error?: null | {
                 /** @enum {string} */
-                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "target_too_small" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
                 message: string;
             };
             report: components["schemas"]["ImportReport"];
@@ -16110,8 +16149,46 @@ export interface components {
                     detail?: string;
                 }[];
             };
-            /** @description Steps done: api_host (as in `auth`), users (users, inserted, existing, with_password, not_imported, address_taken, login_taken, app_metadata_left), database (database_id, tables, rows, failed; until its commit is sure also committing, the id of the restore's transaction), variables, domains, sessions (wanted, users, written, left); `writing_users` while accounts may be there that `users` does not count yet; `taken_back` (accounts, still_here) after a cutover that ended without its database (migration.md "The way back"); with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
-            cutover?: Record<string, never>;
+            /** @description Steps done: api_host (as in `auth`), users (users, inserted, existing, with_password, not_imported, address_taken, login_taken, app_metadata_left), database (database_id, tables, rows, failed; until its commit is sure also committing, the id of the restore's transaction), variables, domains, sessions; `writing_users` while accounts may be there that `users` does not count yet; `taken_back` (accounts, still_here) after a cutover that ended without its database (migration.md "The way back"); with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
+            cutover?: {
+                /** @description The last step (migration.md "Sessions") */
+                sessions?: {
+                    /** @description false: the cutover was asked to leave them behind */
+                    wanted?: boolean;
+                    /** @description Whose sessions are here */
+                    users?: number;
+                    /** @description The sessions that are here, also those that an earlier run of the step brought */
+                    written?: number;
+                    /** @description Sessions that stay behind, by reason, as in `auth` */
+                    left?: {
+                        [key: string]: number;
+                    };
+                    /** @description The looks at the source after the cutover, for the sessions that nobody has used here yet (migration.md "After the cutover"). Missing when no session came along */
+                    looks?: {
+                        /**
+                         * Format: date-time
+                         * @description The sealed connection to the source is kept until then at the latest; null once it is erased
+                         */
+                        source_kept_until: string | null;
+                        /** Format: date-time */
+                        source_erased_at: string | null;
+                        /**
+                         * @description done: no session waits any more. time: the 24 hours are over. source: it has not answered for ten minutes. admin: `DELETE /v1/imports/{import_id}/source`. recovery: this server came back from a backup, which does not hold the connection
+                         * @enum {string|null}
+                         */
+                        ended_by: "done" | "time" | "source" | "admin" | "recovery" | null;
+                        /**
+                         * Format: date-time
+                         * @description The source has not answered since
+                         */
+                        silent_since: string | null;
+                        /** @description Sessions that got a newer token */
+                        renewed: number;
+                        /** @description Sessions that ended because they had ended at the source */
+                        ended: number;
+                    };
+                };
+            };
             /** @description MG-01, counted at import time (migration.md "MG-01 Biome") */
             biome?: {
                 app?: {
@@ -16177,7 +16254,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;

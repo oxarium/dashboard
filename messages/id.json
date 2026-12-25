@@ -1977,6 +1977,7 @@
 	"import_error_source_tls_failed": "Sertifikat database Supabase tidak bisa diverifikasi. Mulai impor baru dan tambahkan sertifikat CA Supabase.",
 	"import_error_source_unreachable": "Database Supabase tidak bisa dihubungi. Periksa host dan port di connection string; database harus menerima koneksi dari internet.",
 	"import_error_target_not_empty": "Database production sudah punya tabel di schema yang dipulihkan impor ini, jadi tidak ada yang ditulis. Kosongkan schema itu, atau impor ke project baru.",
+	"import_error_target_too_small": "Database di sini terlalu kecil untuk memulihkan semuanya sekaligus. Tidak ada yang ditulis. Hapus tabel dan indeks yang tidak dipakai aplikasi di Supabase, lalu mulai impor baru.",
 	"import_error_unknown": "Berhenti dengan kesalahan yang belum dikenal dashboard ini ({code}).",
 	"import_error_vercel_not_found": "Vercel tidak punya project dengan nama atau id itu untuk token ini. Periksa project-nya, dan team id kalau project itu milik tim.",
 	"import_error_vercel_unauthorized": "Vercel menolak token-nya. Buat token baru di Vercel yang punya akses ke project itu, lalu mulai impor baru.",

@@ -11,6 +11,7 @@
  * - database `rows_mismatch` → ready, but the verification failed (a row count differs);
  * - database `interrupted` → the first cutover attempt comes back `ready` with `interrupted`;
  * - database `api_off` → the project's Data API is off, so no rule comes along;
+ * - database `too_many_tables` → `target_too_small`;
  * - Vercel token starting with `refused` → answered `201` already `failed`
  *   (`vercel_unauthorized`), project `missing` → `vercel_not_found`.
  *
@@ -473,6 +474,8 @@ export function tickImports(db: MockDb): void {
 				const messages: Partial<Record<ImportErrorCode, string>> = {
 					source_unreachable: 'No connection to the source within 10 s.',
 					source_auth_failed: 'The source refused the password for user "postgres".',
+					target_too_small:
+						'A restore is one transaction, and with 1520 tables and what belongs to them this one needs 9120 locks: more than the target database has room for. Delete at the source what the app does not use, then import again.',
 					internal: 'An internal error stopped the import.'
 				};
 				failImport(item, s.scenario.fail, messages[s.scenario.fail] ?? '', s.started + 2 * SEC);
@@ -581,6 +584,7 @@ function scenarioOf(url: string | null, vercel: { token: string; project: string
 		else if (database === 'rows_mismatch') scenario.mismatch = true;
 		else if (database === 'interrupted') scenario.interrupt = true;
 		else if (database === 'api_off') scenario.apiOff = true;
+		else if (database === 'too_many_tables') scenario.fail = 'target_too_small';
 	}
 	return scenario;
 }

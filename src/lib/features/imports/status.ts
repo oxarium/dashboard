@@ -127,6 +127,8 @@ export function errorText(code: string, cutover: boolean): string {
 			return m.import_error_database_not_ready();
 		case 'target_not_empty':
 			return m.import_error_target_not_empty();
+		case 'target_too_small':
+			return m.import_error_target_too_small();
 		case 'data_api_changed':
 			return m.import_error_data_api_changed();
 		case 'auth_disabled':

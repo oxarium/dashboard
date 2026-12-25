@@ -83,6 +83,7 @@ describe('errors', () => {
 		expect(errorText('interrupted', true)).toContain('does what is still missing');
 		expect(errorText('data_api_changed', true)).toContain('Start a new import');
 		expect(errorText('auth_disabled', true)).toContain('Sign-in settings');
+		expect(errorText('target_too_small', false)).toContain('Nothing was written');
 		expect(errorText('internal', false)).toContain('instance operator');
 		expect(errorText('something_new', false)).toContain('something_new');
 	});
