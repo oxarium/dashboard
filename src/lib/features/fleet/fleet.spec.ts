@@ -130,9 +130,9 @@ describe('status', () => {
 });
 
 describe('unschedulable reasons', () => {
-	/** Codes enumerated by the contract (read from the generated schema). */
+	/** Codes enumerated by the contract (read from the types of its draft). */
 	function contractReasons(): string[] {
-		const schema = readFileSync(new URL('../../api/schema.d.ts', import.meta.url), 'utf8');
+		const schema = readFileSync(new URL('../../api/schema-draft.d.ts', import.meta.url), 'utf8');
 		const union = schema.match(/unschedulable_reason: null \| \(([^)]+)\)/)?.[1] ?? '';
 		return [...union.matchAll(/"([a-z_]+)"/g)].map((match) => match[1]);
 	}
@@ -143,7 +143,8 @@ describe('unschedulable reasons', () => {
 			'no_ready_nodes',
 			'insufficient_memory',
 			'insufficient_cpu',
-			'not_enough_nodes_to_spread'
+			'not_enough_nodes_to_spread',
+			'agent_too_old'
 		]);
 	});
 

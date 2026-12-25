@@ -2756,6 +2756,7 @@
 	"tokens_scopes": "Permissions",
 	"tokens_scopes_required": "Choose at least one permission.",
 	"tokens_secret_label": "Token",
+	"unschedulable_agent_too_old": "The servers in pool {pool} run an older agent. Update them to run this workload.",
 	"unschedulable_insufficient_cpu": "Not enough CPU in pool {pool}. Add a server or lower the CPU request.",
 	"unschedulable_insufficient_memory": "Not enough memory in pool {pool}. Add a server or lower the memory request.",
 	"unschedulable_no_nodes_in_pool": "No servers in pool {pool}. Add one to run this workload.",

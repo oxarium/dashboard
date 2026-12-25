@@ -2756,6 +2756,7 @@
 	"tokens_scopes": "Izin",
 	"tokens_scopes_required": "Pilih minimal satu izin.",
 	"tokens_secret_label": "Token",
+	"unschedulable_agent_too_old": "Agent di server pool {pool} masih versi lama. Perbarui servernya untuk menjalankan workload ini.",
 	"unschedulable_insufficient_cpu": "CPU di pool {pool} tidak cukup. Tambahkan server atau kurangi permintaan CPU.",
 	"unschedulable_insufficient_memory": "Memori di pool {pool} tidak cukup. Tambahkan server atau kurangi permintaan memori.",
 	"unschedulable_no_nodes_in_pool": "Belum ada server di pool {pool}. Tambahkan satu untuk menjalankan workload ini.",

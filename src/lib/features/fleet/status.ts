@@ -50,17 +50,20 @@ export const instanceView = (state: InstanceState): StatusView =>
 /** Pool names are product vocabulary ("db-free"); shown as-is, in monospace. */
 export const poolLabel = (pool: Pool): string => pool;
 
-const UNSCHEDULABLE: Record<UnschedulableReason, (input: { pool: string }) => string> = {
+/** `agent_too_old` is in the contract's draft, newer than the generated types. */
+type Reason = UnschedulableReason | 'agent_too_old';
+const UNSCHEDULABLE: Record<Reason, (input: { pool: string }) => string> = {
 	no_nodes_in_pool: m.unschedulable_no_nodes_in_pool,
 	no_ready_nodes: m.unschedulable_no_ready_nodes,
 	insufficient_memory: m.unschedulable_insufficient_memory,
 	insufficient_cpu: m.unschedulable_insufficient_cpu,
-	not_enough_nodes_to_spread: m.unschedulable_not_enough_nodes_to_spread
+	not_enough_nodes_to_spread: m.unschedulable_not_enough_nodes_to_spread,
+	agent_too_old: m.unschedulable_agent_too_old
 };
 
 /** One actionable sentence for why a workload can't be placed (codes from the scheduler). */
 export function unschedulableText(reason: string, pool: Pool): string {
-	const text = UNSCHEDULABLE[reason as UnschedulableReason];
+	const text = UNSCHEDULABLE[reason as Reason];
 	// A code newer than this dashboard still gets an honest, if generic, line.
 	return text ? text({ pool: poolLabel(pool) }) : m.workload_unschedulable();
 }
