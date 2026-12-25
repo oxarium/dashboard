@@ -2033,7 +2033,7 @@
 	"import_request_cutover": "Ask for the cutover by itself when the verification passes",
 	"import_request_cutover_hint": "An owner or admin still has to approve it. Production is not touched before that.",
 	"import_rls": "Row level security",
-	"import_rls_api_off": "{policies} policies on {tables} tables did not come along, because the project's Data API is off. Nothing limits which rows your app's server sees. Turn the Data API on and import again, or check in your server who may see what.",
+	"import_rls_api_off": "{policies} policies on {tables} tables did not come along. Nothing limits which rows your app's server sees. Turn the Data API on and import again, or check in your server who may see what.",
 	"import_rls_came": "{created} of {total} policies came along.",
 	"import_rls_none": "The source had no row level security policies.",
 	"import_rls_not_needed": "not needed here",

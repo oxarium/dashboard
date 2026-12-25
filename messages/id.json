@@ -2033,7 +2033,7 @@
 	"import_request_cutover": "Minta cutover otomatis kalau verifikasi lolos",
 	"import_request_cutover_hint": "Owner atau admin tetap harus menyetujuinya. Production tidak disentuh sebelum itu.",
 	"import_rls": "Row level security",
-	"import_rls_api_off": "{policies} policy di {tables} tabel tidak dibawa, karena Data API project ini mati. Tidak ada yang membatasi baris mana yang dilihat server aplikasi Anda. Nyalakan Data API lalu impor lagi, atau periksa di server Anda siapa boleh melihat apa.",
+	"import_rls_api_off": "{policies} policy di {tables} tabel tidak dibawa. Tidak ada yang membatasi baris mana yang dilihat server aplikasi Anda. Nyalakan Data API lalu impor lagi, atau periksa di server Anda siapa boleh melihat apa.",
 	"import_rls_came": "{created} dari {total} policy dibawa.",
 	"import_rls_none": "Sumbernya tidak punya policy row level security.",
 	"import_rls_not_needed": "tidak diperlukan di sini",
