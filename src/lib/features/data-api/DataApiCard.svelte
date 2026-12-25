@@ -16,12 +16,15 @@
 	import {
 		dataApiKeys,
 		dataApiQuery,
+		hasLimits,
 		updateDataApi,
 		type DataApi,
 		type DataApiUpdate
 	} from './api';
 	import EnableDialog from './EnableDialog.svelte';
 	import { ENV_STATE } from './labels';
+	import { LIMITS, limitText } from './limits';
+	import LimitsDialog from './LimitsDialog.svelte';
 
 	/**
 	 * One switch for the project's Data API, every environment at once. Off: what switching on would
@@ -34,6 +37,7 @@
 	let enableOpen = $state(false);
 	let offOpen = $state(false);
 	let obeyOpen = $state(false);
+	let limitsOpen = $state(false);
 	let saving = $state<keyof DataApiUpdate>();
 
 	function settled(next: DataApi) {
@@ -157,6 +161,26 @@
 					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
 					<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
 				</div>
+				{#if hasLimits(data)}
+					<div class="row gap-3" data-testid="data-api-limits">
+						<dt class="w-44 shrink-0 text-gray-11">{m.data_api_limit()}</dt>
+						<dd class="flex min-w-0 flex-1 flex-wrap gap-x-4 tabular-nums">
+							{#each LIMITS as { field, label } (field)}
+								<span>
+									<span class="text-gray-11">{label()}</span>
+									{limitText(data[field])}
+								</span>
+							{/each}
+						</dd>
+						{#if admin}
+							<dd>
+								<Button variant="outline" size="sm" onclick={() => (limitsOpen = true)}>
+									{m.action_edit()}<span class="sr-only"> {m.data_api_limit()}</span>
+								</Button>
+							</dd>
+						{/if}
+					</div>
+				{/if}
 				<div class="row gap-3">
 					<dt id="data-api-auto-rls" class="flex-1 text-gray-11">{m.data_api_auto_rls()}</dt>
 					<dd>
@@ -213,6 +237,9 @@
 
 {#if api.data && !api.data.enabled}
 	<EnableDialog bind:open={enableOpen} {projectId} api={api.data} onenabled={settled} />
+{/if}
+{#if api.data && hasLimits(api.data)}
+	<LimitsDialog bind:open={limitsOpen} {projectId} api={api.data} onsaved={settled} />
 {/if}
 <ConfirmDialog
 	bind:open={offOpen}

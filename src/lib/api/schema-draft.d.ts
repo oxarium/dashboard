@@ -9536,12 +9536,19 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Switch the Data API on or off, or change its settings (admin; human-only)
+         * Switch the Data API on or off, or change its settings (admin; a token's request waits for approval)
          * @description One switch for the project: production's database and every preview's. It answers at once; each environment
          *     reports in `environments[].state` when its database has it.
          *
          *     Switching on, exposing another schema and `server_bypasses_rls: true` need a recent sign-in, because they open
          *     data. Everything that closes something does not: switching off has to be quick in an emergency.
+         *
+         *     A token with `databases:write` may ask for the same (its creator needs the developer role, as for production's
+         *     database): its request is checked as a person's is and then always held (`202`, action `data_api.update`), also when
+         *     it only closes something. Nothing is decided for it: the first time it switches the API on it has to send
+         *     `server_bypasses_rls` (`422` `required`), whatever production holds. A request that changes nothing answers `200`.
+         *     Nothing changes before an admin with a recent sign-in has approved it. If the setting is no longer what it was when
+         *     the token asked, approving answers `409 data_api_changed`, changes nothing, and the approval stays to be rejected.
          */
         patch: {
             parameters: {
@@ -9567,6 +9574,15 @@ export interface paths {
                         "application/json": components["schemas"]["DataApi"];
                     };
                 };
+                /** @description Waiting for approval (a token's request) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
@@ -9574,10 +9590,57 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/projects/{project_id}/data-api/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Requests, errors and latency of the Data API in one environment (insights.md "Metrics"; viewer+) */
+        get: {
+            parameters: {
+                query: {
+                    environment_id: string;
+                    range?: components["schemas"]["MetricsRange"];
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApiMetrics"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/data-api/objects": {
         parameters: {
             query: {
                 environment_id: string;
+                /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                schemas?: components["parameters"]["DataApiSchemas"];
             };
             header?: never;
             path: {
@@ -9587,13 +9650,16 @@ export interface paths {
         };
         /**
          * What the Data API opens in one environment, what stays closed, and why (viewer+)
-         * @description Read from the database's catalogue, by the rules of docs/data-api.md section 2. While the Data API is off it
-         *     answers what switching it on would open, so the dialog shows that before anything changes.
+         * @description Read from the database's catalogue, by the rules of docs/data-api.md section 2. For a schema that the Data API does
+         *     not serve (it is off, or the schema is not exposed) it answers what opening it would give, so the dialog and an
+         *     approver see that before anything changes.
          */
         get: {
             parameters: {
                 query: {
                     environment_id: string;
+                    /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                    schemas?: components["parameters"]["DataApiSchemas"];
                 };
                 header?: never;
                 path: {
@@ -9629,6 +9695,8 @@ export interface paths {
         parameters: {
             query: {
                 environment_id: string;
+                /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                schemas?: components["parameters"]["DataApiSchemas"];
             };
             header?: never;
             path: {
@@ -9641,6 +9709,8 @@ export interface paths {
             parameters: {
                 query: {
                     environment_id: string;
+                    /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                    schemas?: components["parameters"]["DataApiSchemas"];
                 };
                 header?: never;
                 path: {
@@ -15733,7 +15803,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "data_api.update";
             /** @description A workspace-level `ledger.adjust` or `billing.connection` has no project: its project and environment fields are null. Every other approval names both (billing actions of a project: its production environment). */
             resource: {
                 /** Format: uuid */
@@ -15759,7 +15829,9 @@ export interface components {
                  * @description service.* only
                  */
                 service_id?: string | null;
-                /** @description database.*, deployment.*, service.*, billing.* and ledger.adjust: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", the first 300 characters of a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials". Never a credential. */
+                /** @description data_api.update only: every setting as it was asked for, so the approver sees more than `detail` has room for */
+                data_api?: components["schemas"]["DataApiSetting"] | null;
+                /** @description database.*, deployment.*, service.*, billing.*, ledger.adjust and data_api.update: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", the first 300 characters of a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials". Never a credential. */
                 detail?: string | null;
             };
             requested_by: components["schemas"]["Actor"];
@@ -18201,6 +18273,12 @@ export interface components {
             max_rows: number;
             /** @description Whether callers who are not signed in may ask for `count=exact` */
             anon_exact_count: boolean;
+            /** @description How long a statement of a visitor who is not signed in may run (docs/data-api.md section 4) */
+            anon_timeout_ms: number;
+            /** @description The same for a signed-in user */
+            user_timeout_ms: number;
+            /** @description The same for a request with the secret key */
+            server_timeout_ms: number;
             environments: {
                 /** Format: uuid */
                 environment_id: string;
@@ -18215,13 +18293,26 @@ export interface components {
                  */
                 url: string | null;
                 /**
-                 * @description `preparing` until the database has the roles, functions and triggers and a server runs the Data API's service; until then the address answers `503`
+                 * @description `preparing` until the database has the roles, functions and triggers and a running instance of the Data API's service has the database; until then the address answers `503` or `404`. `preparing` again while no instance runs, or a new one has not started to serve yet
                  * @enum {string}
                  */
                 state: "off" | "preparing" | "on" | "failed" | "no_database";
-                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps, or why no server runs the Data API's service (its agent is older than 0.5.0: what to run; no room). Also `failed` while the API is on and cannot serve the database as it is: a platform function is missing or not granted (its requests answer `503` until the agent puts it back), or the exposed schemas are larger than the service can keep in memory, about 2,000 tables of 30 columns (`503` until fewer are exposed) */
+                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps, that the Data API's service does not serve it yet, or why no server runs the service (its agent is older than 0.5.0: what to run; no room). Also `failed` while the API is on and cannot serve the database as it is: a platform function is missing or not granted (its requests answer `503` until the agent puts it back), or the exposed schemas are larger than the service can keep in memory, about 2,000 tables of 30 columns (`503` until fewer are exposed) */
                 state_reason: string | null;
             }[];
+        };
+        /** @description Every setting of the project's Data API as a token asked for it (`Approval.resource.data_api`); what each means: DataApiUpdate */
+        DataApiSetting: {
+            enabled: boolean;
+            schemas: string[];
+            auto_rls: boolean;
+            /** @description null while nobody has said it */
+            server_bypasses_rls: boolean | null;
+            max_rows: number;
+            anon_exact_count: boolean;
+            anon_timeout_ms: number;
+            user_timeout_ms: number;
+            server_timeout_ms: number;
         };
         DataApiUpdate: {
             enabled?: boolean;
@@ -18239,6 +18330,47 @@ export interface components {
             max_rows: number;
             /** @default true */
             anon_exact_count: boolean;
+            /**
+             * @description A request holds one of the project's few database connections for as long as its statement runs (4 to 32,
+             *     `pool.data`). With a long limit for visitors, a few of them can hold them all, and everybody else gets `503`.
+             * @default 3000
+             */
+            anon_timeout_ms: number;
+            /**
+             * @description As `anon_timeout_ms`: whoever signs up is a user
+             * @default 8000
+             */
+            user_timeout_ms: number;
+            /** @default 8000 */
+            server_timeout_ms: number;
+        };
+        /**
+         * @description Counted by the service that answers: every request to the environment's address, also one with a wrong key. A
+         *     browser's preflight does not count, and neither does what the HTTP router refused by itself.
+         */
+        DataApiMetrics: {
+            /** Format: uuid */
+            environment_id: string;
+            range: components["schemas"]["MetricsRange"];
+            /** @enum {integer} */
+            step_s: 60 | 600 | 3600;
+            at: string[];
+            requests: components["schemas"]["MetricSeries"];
+            errors_4xx: components["schemas"]["MetricSeries"];
+            errors_5xx: components["schemas"]["MetricSeries"];
+            latency_p50_ms: components["schemas"]["MetricSeries"];
+            latency_p95_ms: components["schemas"]["MetricSeries"];
+            /** @description The whole range; the latencies are null without a request */
+            totals: {
+                /** Format: int64 */
+                requests: number;
+                /** Format: int64 */
+                errors_4xx: number;
+                /** Format: int64 */
+                errors_5xx: number;
+                latency_p50_ms: number | null;
+                latency_p95_ms: number | null;
+            };
         };
         /** @enum {string} */
         DataApiPrivilege: "select" | "insert" | "update" | "delete" | "execute";
@@ -18272,7 +18404,8 @@ export interface components {
             /**
              * @description Why it is closed. With `state: open` it is the reason it should be closed: a role holds a grant on it all
              *     the same (`open_against_rules` in the advice).
-             *     `revoked`: the project's own SQL took the grants away. `not_switched_on`: nobody granted
+             *     `revoked`: the project's own SQL took the grants away (in a schema that is served; before that the list has such a
+             *     table as opening, because only the database's own record knows). `not_switched_on`: nobody granted
              *     `EXECUTE` on this signature. `search_path_not_fixed`: a `SECURITY DEFINER` function that finds names through
              *     the caller's `search_path`. `kind_not_supported`: materialized views and foreign tables have no row level
              *     security.
@@ -19486,6 +19619,8 @@ export interface components {
         ImportId: string;
         ApprovalId: string;
         SessionId: string;
+        /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+        DataApiSchemas: string[];
         Limit: number;
         Cursor: string;
         NodeId: string;

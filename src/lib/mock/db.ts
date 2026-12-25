@@ -4,7 +4,7 @@ import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
-import type { MockCreatedTable, MockDataApi, MockTableSecurity } from './data-api';
+import type { DataApiSetting, MockCreatedTable, MockDataApi, MockTableSecurity } from './data-api';
 import type { Connection } from '#lib/features/billing/api.js';
 import type { WebhookSigningKey } from '#lib/features/webhooks/api.js';
 import { seedDemoLedgers, type MockLedgers } from './ledger';
@@ -156,6 +156,8 @@ export type MockApproval = {
 		database_id?: string | null;
 		database_ref?: string | null;
 		detail?: string | null;
+		/** data_api.update only: every setting as it was asked for. */
+		data_api?: DataApiSetting;
 	};
 	requested_by: Actor;
 	requested_at: string;
@@ -163,7 +165,7 @@ export type MockApproval = {
 	decided_by: Actor | null;
 	decided_at: string | null;
 	note: string | null;
-	/** Held server-side only; never returned by the API. */
+	/** Held server-side only; never returned by the API (data_api.update: the setting it was asked over). */
 	value: string | null;
 	reason: string | null;
 	/** database.* only, server-side: what approving does. */
