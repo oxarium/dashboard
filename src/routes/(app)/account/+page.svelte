@@ -45,7 +45,7 @@
 
 <PageHeader title={m.nav_profile()} />
 
-<div class="grid max-w-2xl gap-6">
+<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 	<Card title={m.nav_profile()}>
 		<form bind:this={formEl} onsubmit={submit} novalidate>
 			<div class="grid gap-4">
@@ -84,7 +84,7 @@
 	<!-- What cannot be undone: the last group. -->
 	<Card title={m.account_delete_title()} danger>
 		<div class="flex flex-wrap items-center gap-4">
-			<p class="min-w-0 flex-1 text-sm text-gray-11">{m.account_delete_body()}</p>
+			<p class="min-w-0 flex-1 basis-56 text-sm text-gray-11">{m.account_delete_body()}</p>
 			<Button variant="destructive" onclick={() => (deleting = true)}>
 				{m.account_delete_action()}
 			</Button>
