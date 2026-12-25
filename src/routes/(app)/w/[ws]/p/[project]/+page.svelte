@@ -561,8 +561,9 @@
 {/snippet}
 
 {#snippet domainsCard()}
-	<!-- Only where this server serves domains: elsewhere the list is not there to ask (501). -->
-	{#if env && shell.has('compute') && shell.has('domains') && (compute?.services ?? 0) > 0}
+	<!-- Only where this server serves domains: elsewhere the list is not there to ask (501). And
+	     only once an app answers there: until then "Active" would speak of an address with nothing behind it. -->
+	{#if env && shell.has('compute') && shell.has('domains') && compute?.active_deployment}
 		<Domains
 			environmentId={env.id}
 			domains={to.compute(ws.slug, project.id, env.name, 'domains')}
