@@ -166,7 +166,7 @@ test('the installation page says whose end users cannot sign in, and what to do'
 	};
 	await says('database');
 	await expect(notice.getByRole('listitem').first()).toHaveText(
-		/^End users of .+ cannot sign in since .*\d{2}:\d{2}: its database does not answer\.$/
+		/^\s*End users of .+ cannot sign in since .*\d{2}:\d{2}: its database does not answer\.$/
 	);
 	await expect(notice).toContainText('sudo journalctl -u oxarium-node');
 	await says('router');

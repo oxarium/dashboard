@@ -33,14 +33,21 @@
 {#if named.length > 0}
 	<section
 		role="status"
-		class="notice notice-danger mb-6 flex flex-wrap items-center gap-x-8 gap-y-3"
+		class="notice notice-danger mb-6 flex flex-wrap items-center gap-x-8 gap-y-3 pl-5 before:hidden"
 		data-testid="sign-in-unavailable"
 	>
 		<ul class="grid min-w-0 flex-1 basis-80 gap-1 [overflow-wrap:anywhere]">
 			{#each named as { workspace_id, workspace_name, reason, since } (workspace_id)}
-				<li>{LINE[reason]({ workspace: workspace_name, since: sinceTime(since) })}</li>
+				<li class="flex gap-3">
+					<span class="mt-1.5 dot text-red" aria-hidden="true"></span>
+					<span class="min-w-0">
+						{LINE[reason]({ workspace: workspace_name, since: sinceTime(since) })}
+					</span>
+				</li>
 			{/each}
-			{#if others > 0}<li class="text-gray-11">{m.signin_away_others({ count: others })}</li>{/if}
+			{#if others > 0}
+				<li class="pl-5 text-gray-11">{m.signin_away_others({ count: others })}</li>
+			{/if}
 		</ul>
 		<dl class="grid min-w-0 gap-2 text-[13px] max-sm:w-full">
 			{#each reasons as reason (reason)}
