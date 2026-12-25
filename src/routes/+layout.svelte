@@ -57,7 +57,7 @@
 
 <QueryClientProvider client={queryClient}>
 	{#if data.apiError}
-		<AuthFrame title={m.api_unreachable_title()} alive={false}>
+		<AuthFrame title={m.api_unreachable_title()}>
 			<p class="mb-5 text-gray-11">{errorMessage(data.apiError)}</p>
 			<Button onclick={retry} disabled={retrying}>
 				{retrying ? m.state_working() : m.action_retry()}

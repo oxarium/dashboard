@@ -1,45 +1,43 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Logo from '#lib/components/app/Logo.svelte';
+	import PageArt from '#lib/components/app/PageArt.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
-	 * Frame for the pages outside the app: sign-in, first setup, an invitation. On top the name,
-	 * and beside it whether this server answers (these pages only load when it does; the page
-	 * shown when it does not says so in red). Then a title and the form. Nothing else.
+	 * Frame for the pages outside the app: sign-in, first setup, an invitation, a page that could
+	 * not open. The name on top, then one card on the paper with a title and the form, and the
+	 * print every page ends in. Nothing else.
 	 */
-	let {
-		title,
-		alive = true,
-		children,
-		footer
-	}: { title: string; alive?: boolean; children: Snippet; footer?: Snippet } = $props();
+	let { title, children, footer }: { title: string; children: Snippet; footer?: Snippet } =
+		$props();
+
+	// A whole sentence (what went wrong) is set smaller than a page's name.
+	const sentence = $derived(title.length > 32);
 </script>
 
 <svelte:head>
 	<title>{title}</title>
 </svelte:head>
 
-<main class="shell flex min-h-dvh flex-col bg-canvas">
-	<div class="flex h-12 items-center gap-x-5 px-(--edge)">
-		<p class="flex items-center gap-2 font-semibold">
-			<Logo />
-			{m.app_name()}
-		</p>
-		<p class="flex items-center gap-2 text-[13px]" role="status">
-			<span class={['dot', alive ? 'text-moss' : 'text-red']} aria-hidden="true"></span>
-			<span class={alive ? 'text-gray-11' : 'font-medium text-danger-text'}>
-				{alive ? m.vital_alive() : m.login_server_down()}
-			</span>
-		</p>
-	</div>
-	<div class="flex flex-1 items-center justify-center px-(--edge) pt-10 pb-32">
-		<div class="w-full max-w-[22.5rem]">
-			<h1 class="mb-7 text-3xl font-semibold">{title}</h1>
+<!-- `isolate`: the print lies behind the content, not behind the paper. -->
+<main class="shell isolate flex min-h-dvh flex-col paper">
+	<p class="flex h-12 items-center gap-2 px-(--edge) font-semibold"><Logo />{m.app_name()}</p>
+	<div class="flex flex-1 items-center justify-center px-(--edge) pt-6 pb-10">
+		<div data-card class="w-full max-w-[26rem] card px-6 py-7 sm:px-8 sm:py-8">
+			<h1
+				class={[
+					'mb-6 font-display tracking-[-0.02em] text-balance',
+					sentence ? 'text-2xl leading-8' : 'text-[2rem] leading-10'
+				]}
+			>
+				{title}
+			</h1>
 			{@render children()}
 			{#if footer}
 				<div class="mt-5 text-sm text-gray-11">{@render footer()}</div>
 			{/if}
 		</div>
 	</div>
+	<PageArt />
 </main>

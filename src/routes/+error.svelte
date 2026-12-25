@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import AuthFrame from '#lib/components/common/AuthFrame.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -19,18 +20,11 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{nowhere ? m.error_page_not_found_title() : m.error_page_title()}</title>
-</svelte:head>
-
-<main class="grid min-h-[60dvh] place-items-center p-6">
-	<div class="flex max-w-sm flex-col items-center gap-4 text-center">
-		<h1 class="text-xl font-semibold text-balance">{line}</h1>
-		{#if nowhere}
-			{#if !way}<p class="text-muted-foreground">{m.error_page_not_found_body()}</p>{/if}
-			<Button href={to.home()}>{m.action_go_home()}</Button>
-		{:else}
-			<Button onclick={() => window.location.reload()}>{m.action_retry()}</Button>
-		{/if}
-	</div>
-</main>
+<AuthFrame title={line}>
+	{#if nowhere}
+		{#if !way}<p class="mb-6 text-gray-11">{m.error_page_not_found_body()}</p>{/if}
+		<Button href={to.home()}>{m.action_go_home()}</Button>
+	{:else}
+		<Button onclick={() => window.location.reload()}>{m.action_retry()}</Button>
+	{/if}
+</AuthFrame>
