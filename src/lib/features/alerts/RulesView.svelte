@@ -35,6 +35,12 @@
 	const rules = createQuery(() => rulesQuery(workspaceId));
 	const byName = $derived(new Map((rules.data ?? []).map((rule) => [rule.rule, rule])));
 	const shown = $derived(RULES.filter((name) => byName.has(name)));
+	const PAYMENTS: readonly AlertRuleName[] = [
+		'payment_connection_error',
+		'ledger_integrity_failed'
+	];
+	const payments = $derived(shown.filter((name) => PAYMENTS.includes(name)));
+	const others = $derived(shown.filter((name) => !PAYMENTS.includes(name)));
 
 	let busy = $state<AlertRuleName | null>(null);
 	async function save(
@@ -86,91 +92,100 @@
 	}
 </script>
 
+{#snippet list(names: AlertRuleName[])}
+	<ul class="rows text-sm" data-testid="alert-rules">
+		{#each names as name (name)}
+			{@const rule = byName.get(name)!}
+			<li class="row flex-wrap gap-y-1 py-2">
+				<span id="rule-{name}" class="min-w-0 flex-1 basis-44 truncate font-medium">
+					{RULE[name]()}
+				</span>
+				{#if name === 'error_spike'}
+					{#if admin}
+						<form
+							onsubmit={saveSpike}
+							novalidate
+							class="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full"
+						>
+							<Input
+								bind:value={rate}
+								inputmode="decimal"
+								maxlength={5}
+								autocomplete="off"
+								aria-label={m.alert_spike_rate()}
+								aria-invalid={valid || !changed ? undefined : true}
+								class="h-8 w-16 text-right tabular-nums"
+							/>
+							<span class="text-gray-11">{m.alert_spike_rate_unit()}</span>
+							<Input
+								bind:value={least}
+								inputmode="numeric"
+								maxlength={7}
+								autocomplete="off"
+								aria-label={m.alert_spike_least()}
+								aria-invalid={valid || !changed ? undefined : true}
+								class="h-8 w-20 text-right tabular-nums"
+							/>
+							<span class="text-gray-11">{m.alert_spike_least_unit()}</span>
+							{#if changed}
+								<Button
+									type="submit"
+									variant="outline"
+									size="sm"
+									disabled={!valid || busy === name}
+								>
+									{m.action_save()}
+								</Button>
+							{/if}
+						</form>
+					{:else}
+						<span class="text-gray-11 max-sm:order-last max-sm:basis-full">
+							{m.alert_spike_value({
+								rate: percentOf(rule.thresholds.error_rate),
+								count: formatNumber(rule.thresholds.min_errors ?? 20)
+							})}
+						</span>
+					{/if}
+				{/if}
+				{#if rule.locked}
+					<span class="text-[13px] text-gray-11">{m.alert_rule_locked()}</span>
+				{:else}
+					<Switch
+						checked={rule.enabled}
+						disabled={!admin || busy === name}
+						labelledby="rule-{name}"
+						onchange={(next) => save(name, { enabled: next })}
+					/>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 {#if rules.isPending}
 	<RowsSkeleton rows={8} columns={2} />
 {:else if rules.isError}
 	<QueryError error={rules.error} retry={() => rules.refetch()} />
 {:else}
-	<!-- Only admins see where alerts are sent. -->
+	<!-- Those about payments stand beside the others. Only admins see where alerts are sent. -->
 	<div
 		class={[
 			'grid items-start gap-6',
-			admin ? 'xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]' : 'max-w-3xl'
+			admin || payments.length > 0 ? 'xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]' : 'max-w-3xl'
 		]}
 	>
 		<Card title={m.alert_tab_rules()} flush>
-			<ul class="rows text-sm" data-testid="alert-rules">
-				{#each shown as name (name)}
-					{@const rule = byName.get(name)!}
-					<li class="row flex-wrap gap-y-1 py-2">
-						<span id="rule-{name}" class="min-w-0 flex-1 basis-44 truncate font-medium">
-							{RULE[name]()}
-						</span>
-						{#if name === 'error_spike'}
-							{#if admin}
-								<form
-									onsubmit={saveSpike}
-									novalidate
-									class="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full"
-								>
-									<Input
-										bind:value={rate}
-										inputmode="decimal"
-										maxlength={5}
-										autocomplete="off"
-										aria-label={m.alert_spike_rate()}
-										aria-invalid={valid || !changed ? undefined : true}
-										class="h-8 w-16 text-right tabular-nums"
-									/>
-									<span class="text-gray-11">{m.alert_spike_rate_unit()}</span>
-									<Input
-										bind:value={least}
-										inputmode="numeric"
-										maxlength={7}
-										autocomplete="off"
-										aria-label={m.alert_spike_least()}
-										aria-invalid={valid || !changed ? undefined : true}
-										class="h-8 w-20 text-right tabular-nums"
-									/>
-									<span class="text-gray-11">{m.alert_spike_least_unit()}</span>
-									{#if changed}
-										<Button
-											type="submit"
-											variant="outline"
-											size="sm"
-											disabled={!valid || busy === name}
-										>
-											{m.action_save()}
-										</Button>
-									{/if}
-								</form>
-							{:else}
-								<span class="text-gray-11 max-sm:order-last max-sm:basis-full">
-									{m.alert_spike_value({
-										rate: percentOf(rule.thresholds.error_rate),
-										count: formatNumber(rule.thresholds.min_errors ?? 20)
-									})}
-								</span>
-							{/if}
-						{/if}
-						{#if rule.locked}
-							<span class="w-20 text-right text-[13px] text-gray-11">{m.alert_rule_locked()}</span>
-						{:else}
-							<span class="flex w-20 justify-end">
-								<Switch
-									checked={rule.enabled}
-									disabled={!admin || busy === name}
-									labelledby="rule-{name}"
-									onchange={(next) => save(name, { enabled: next })}
-								/>
-							</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+			{@render list(others)}
 		</Card>
-		{#if admin}
-			<SentTo {workspaceId} channels={to.alerts(shell.workspace!.slug, 'channels')} />
-		{/if}
+		<div class="grid min-w-0 gap-6">
+			{#if payments.length > 0}
+				<Card title={m.nav_payments()} flush>
+					{@render list(payments)}
+				</Card>
+			{/if}
+			{#if admin}
+				<SentTo {workspaceId} channels={to.alerts(shell.workspace!.slug, 'channels')} />
+			{/if}
+		</div>
 	</div>
 {/if}
