@@ -86,9 +86,11 @@
 	{/if}
 
 	<Card title={m.workload_spec()}>
-		<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
+		<dl
+			class="grid grid-cols-[8.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm lg:grid-cols-[8.5rem_1fr_8.5rem_1fr]"
+		>
 			<dt class="text-gray-11">{m.field_replicas()}</dt>
-			<dd class="flex items-center gap-3">
+			<dd class="flex flex-wrap items-center gap-x-3">
 				<ReplicaStepper workload={data} />
 				<span class="text-gray-11 tabular-nums">
 					{m.workload_running_of({

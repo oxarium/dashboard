@@ -28,6 +28,8 @@
 		databases?: ReadonlyMap<string, { id: string; ref: string }>;
 	} = $props();
 
+	const NAME = 'block truncate font-mono text-[13px] font-medium';
+
 	const restarting = new SvelteSet<string>();
 
 	async function restart(instance: Instance) {
@@ -44,66 +46,58 @@
 	}
 </script>
 
+{#snippet state(instance: Instance)}
+	<span class="grid gap-0.5">
+		<StatusBadge view={instanceView(instance.state)} />
+		{#if instance.message}
+			<span class="max-w-64 truncate text-xs text-gray-11" data-tooltip={instance.message}>
+				{instance.message}
+			</span>
+		{/if}
+	</span>
+{/snippet}
+
 <div class="overflow-x-auto">
 	<Table.Root>
 		<Table.Header>
 			<Table.Row class="hover:bg-transparent">
 				<Table.Head>{show === 'workload' ? m.field_workload() : m.field_node()}</Table.Head>
-				<Table.Head>{m.field_state()}</Table.Head>
+				<Table.Head class="hidden sm:table-cell">{m.field_state()}</Table.Head>
 				<Table.Head class="hidden sm:table-cell">{m.field_address()}</Table.Head>
 				<Table.Head class="hidden text-right md:table-cell">{m.field_restarts()}</Table.Head>
 				<Table.Head class="hidden text-right md:table-cell">{m.field_started()}</Table.Head>
-				<Table.Head class="w-28"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+				<Table.Head class="sm:w-28"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
 			{#each instances as instance (instance.id)}
 				<Table.Row>
-					<Table.Cell>
+					<!-- On a phone it takes the room that the action leaves, and the state with it. -->
+					<Table.Cell class="max-sm:w-full max-sm:max-w-0">
 						{@const database =
 							instance.kind === 'postgres'
 								? (databases?.get(instance.id) ??
 									(instance.workload_id ? databases?.get(instance.workload_id) : undefined))
 								: undefined}
 						{#if show === 'workload' && database}
-							<a
-								href={to.adminDatabase(database.id)}
-								class="font-mono text-[13px] font-medium hover:underline"
-							>
+							<a href={to.adminDatabase(database.id)} class="{NAME} hover:underline">
 								{instance.workload_name}
 								<span class="ml-1 font-normal text-gray-11">{database.ref}</span>
 							</a>
 						{:else if show === 'workload' && instance.workload_id}
-							<a
-								href={to.workload(instance.workload_id)}
-								class="font-mono text-[13px] font-medium hover:underline"
-							>
+							<a href={to.workload(instance.workload_id)} class="{NAME} hover:underline">
 								{instance.workload_name}
 							</a>
 						{:else if show === 'workload'}
-							<span class="font-mono text-[13px] font-medium">{instance.workload_name}</span>
+							<span class={NAME}>{instance.workload_name}</span>
 						{:else}
-							<a
-								href={to.node(instance.node_id)}
-								class="font-mono text-[13px] font-medium hover:underline"
-							>
+							<a href={to.node(instance.node_id)} class="{NAME} hover:underline">
 								{instance.node_hostname}
 							</a>
 						{/if}
+						<span class="block pt-0.5 sm:hidden">{@render state(instance)}</span>
 					</Table.Cell>
-					<Table.Cell>
-						<span class="grid gap-0.5">
-							<StatusBadge view={instanceView(instance.state)} />
-							{#if instance.message}
-								<span
-									class="max-w-64 truncate text-xs text-gray-11"
-									data-tooltip={instance.message}
-								>
-									{instance.message}
-								</span>
-							{/if}
-						</span>
-					</Table.Cell>
+					<Table.Cell class="hidden sm:table-cell">{@render state(instance)}</Table.Cell>
 					<Table.Cell class="hidden font-mono text-[12.5px] text-gray-11 sm:table-cell">
 						{instance.address ?? '–'}
 					</Table.Cell>
