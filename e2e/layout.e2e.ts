@@ -115,21 +115,26 @@ async function blankHalf(page: Page, limit = 300): Promise<string[]> {
 
 /**
  * How far the first card stands off the paper beside it, as drawn (fibres and grain included):
- * the contrast of the mean colour of a patch inside the card's padding and of one just left of it.
+ * the contrast of the mean colour of a strip inside the card's padding and of one just left of it.
  */
 async function cardOnPaper(page: Page): Promise<number> {
 	const card = page.locator('main [data-card], main .table-card').first();
 	await expect(card).toBeVisible();
+	// The page is where it stays: its print has faded in, and what is measured by the window
+	// (`dvh`) has followed it.
+	await expect(page.locator('main .page-art')).toHaveClass(/settled/);
+	await frames(page);
 	const box = (await card.boundingBox())!;
-	// The shot is the window only: sample at the card's middle or near the window's foot.
-	const y = Math.min(box.y + box.height / 2, page.viewportSize()!.height - 30);
-	expect(y, 'the card starts inside the window').toBeGreaterThan(box.y + 8);
+	// The shot is the window only: from the card's top corner to its foot or the window's.
+	const top = Math.max(box.y, 0) + 16;
+	const height = Math.min(box.y + box.height, page.viewportSize()!.height) - 16 - top;
+	expect(height, 'the card starts inside the window').toBeGreaterThan(8);
 	const png = (await page.screenshot()).toString('base64');
 	// Read the pixels on a blank page of its own: no policy of the console's applies there.
 	const blank = await page.context().newPage();
 	try {
 		return await blank.evaluate(
-			async ({ png, box, y }) => {
+			async ({ png, x, top, height }) => {
 				const image = new Image();
 				image.src = `data:image/png;base64,${png}`;
 				await image.decode();
@@ -138,8 +143,8 @@ async function cardOnPaper(page: Page): Promise<number> {
 				canvas.height = image.height;
 				const g = canvas.getContext('2d')!;
 				g.drawImage(image, 0, 0);
-				const mean = (x: number, y: number) => {
-					const { data } = g.getImageData(Math.round(x), Math.round(y), 10, 10);
+				const mean = (x: number) => {
+					const { data } = g.getImageData(Math.round(x), Math.round(top), 10, Math.floor(height));
 					const sum = [0, 0, 0];
 					for (let i = 0; i < data.length; i += 4)
 						for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (data[i + c] ?? 0);
@@ -149,12 +154,12 @@ async function cardOnPaper(page: Page): Promise<number> {
 					});
 					return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
 				};
-				const inside = mean(box.x + 3, y);
-				const paper = mean(box.x - 14, y);
+				const inside = mean(x + 3);
+				const paper = mean(x - 14);
 				const [hi, lo] = [inside, paper].sort((p, q) => q - p);
 				return (hi! + 0.05) / (lo! + 0.05);
 			},
-			{ png, box, y }
+			{ png, x: box.x, top, height }
 		);
 	} finally {
 		await blank.close();
@@ -170,6 +175,13 @@ async function firstLink(page: Page, path: string, selector: string): Promise<st
 }
 
 /** The page scrolls inside its panel, so a shot grows the window to the page's height first. */
+/** Two frames: what the page measures by the window (`dvh`) follows it one later. */
+async function frames(page: Page) {
+	await page.evaluate(
+		() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+	);
+}
+
 async function shot(page: Page, name: string) {
 	if (!DIR) return;
 	const size = page.viewportSize()!;
@@ -184,10 +196,7 @@ async function shot(page: Page, name: string) {
 	await page.waitForTimeout(400);
 	await page.screenshot({ path: `${DIR}/${name}.png` });
 	await page.setViewportSize(size);
-	// What the page measures by the window (`dvh`) follows it a frame later.
-	await page.evaluate(
-		() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-	);
+	await frames(page);
 }
 
 const PER_TEST = 8;
@@ -406,14 +415,13 @@ for (const theme of ['light', 'dark'] as const) {
 		const look = async (name: string) => {
 			for (const size of [desktop, phone]) {
 				await page.setViewportSize(size);
+				await shot(page, `${name}-${size.width}-${theme}`);
 				expect(await page.locator('main [data-card]').count()).toBe(1);
-				expect(await cardOnPaper(page), name).toBeGreaterThan(1.15);
-				await expect(page.locator('main .page-art')).toHaveClass(/settled/);
+				expect(await cardOnPaper(page), `${name} at ${size.width}`).toBeGreaterThan(1.15);
 				const wider = await page.evaluate(
 					() => document.documentElement.scrollWidth - window.innerWidth
 				);
 				expect(wider, `${name} at ${size.width}`).toBeLessThanOrEqual(0);
-				await shot(page, `${name}-${size.width}-${theme}`);
 			}
 			await page.setViewportSize(desktop);
 		};

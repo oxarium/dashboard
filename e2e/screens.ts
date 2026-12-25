@@ -50,12 +50,14 @@ export async function open(
 
 /**
  * Table cells whose words stand outside the box they belong to, written over the cell beside it.
- * A box that cuts its text (`truncate`) or scrolls is fine.
+ * A box that cuts its text (`truncate`) or scrolls is fine, and what a button is made of (its
+ * reach goes past its edge) is the button's own.
  */
 export async function spilled(page: Page): Promise<string[]> {
 	return page.evaluate(() =>
 		[...document.querySelectorAll('main td, main td *')]
 			.filter((el) => el.clientWidth > 0 && getComputedStyle(el).overflowX === 'visible')
+			.filter((el) => !el.closest('button'))
 			.filter((el) => el.scrollWidth > el.clientWidth + 1)
 			.map(
 				(el) => `${el.scrollWidth} > ${el.clientWidth} px: ${el.textContent!.trim().slice(0, 40)}`
