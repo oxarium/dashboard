@@ -1718,6 +1718,7 @@
 	"error_connection_check_failed": "The provider refused these keys. Check them and try again.",
 	"error_credit_exhausted": "The workspace's credit has run out, so new builds wait. Top it up first.",
 	"error_csrf_rejected": "The request was blocked for security. Reload the page and try again.",
+	"error_data_api_changed": "The project's Data API has changed since this import. Start a new import.",
 	"error_data_api_not_ready": "Update this server before turning on the Data API.",
 	"error_database_busy": "The database is being restored or moved. Try again when it's ready.",
 	"error_database_exists": "This environment already has a database.",

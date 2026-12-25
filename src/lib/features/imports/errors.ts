@@ -7,6 +7,7 @@ addErrorCopy(
 	{
 		import_in_progress: m.error_import_in_progress,
 		import_not_ready: m.error_import_not_ready,
+		data_api_changed: m.error_data_api_changed,
 		preview_limit: m.error_preview_limit
 	},
 	{

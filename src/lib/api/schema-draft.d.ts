@@ -2570,7 +2570,17 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Whether the users' sessions come along (migration.md "Sessions"). With `false` everybody signs in again. The approval says which of the two it is
+                         * @default true
+                         */
+                        sessions?: boolean;
+                    };
+                };
+            };
             responses: {
                 /** @description Held for approval (action migration.cutover) */
                 202: {
@@ -15173,7 +15183,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
@@ -15780,7 +15790,7 @@ export interface components {
             approval_id?: string | null;
             error?: null | {
                 /** @enum {string} */
-                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
                 message: string;
             };
             report: components["schemas"]["ImportReport"];
@@ -15826,8 +15836,31 @@ export interface components {
                     supabase?: boolean;
                 }[];
                 rls?: {
+                    /** @description What visitors could reach at the source and cannot reach here. Clients show it as the first line of the report */
+                    lost?: {
+                        /** @description The entries of `closed` and `waiting`, views included, before the lists were cut. One that is in both counts once */
+                        tables: number;
+                        /** @description Functions that are `off` here */
+                        functions: number;
+                        /** @description The entries of `server`: no visitor loses these */
+                        server: number;
+                    };
+                    /** @description Row level security, policies and grants came over (migration.md, "Rules for visitors"). `false` while the project's Data API is off: then they are only listed */
+                    carried?: boolean;
+                    /** @description The schemas that the project's Data API exposed when this was restored; while it is off, those that it would expose */
+                    exposed?: string[];
                     /** @description schema.table with row level security enabled at the source */
                     tables?: string[];
+                    /** @description schema.table with `FORCE ROW LEVEL SECURITY` at the source, which does not come */
+                    forced?: string[];
+                    /** @description All of them, however many `policies` holds */
+                    policy_counts?: {
+                        /** @description At the source */
+                        total: number;
+                        created: number;
+                        failed: number;
+                        not_needed: number;
+                    };
                     policies?: {
                         schema?: string;
                         table?: string;
@@ -15837,13 +15870,98 @@ export interface components {
                         roles?: string[];
                         using?: string | null;
                         with_check?: string | null;
+                        /**
+                         * @description Only when `carried`. `not_needed`: it speaks of nobody who exists here
+                         * @enum {string}
+                         */
+                        status?: "created" | "failed" | "not_needed";
+                        /** @description `failed`: the server's message */
+                        error?: string | null;
+                    }[];
+                    /** @description Tables without row level security first */
+                    closed?: {
+                        schema: string;
+                        name: string;
+                        /** @enum {string} */
+                        kind: "table" | "view" | "materialized_view";
+                        /**
+                         * @description `not_restored`: it is not here at all, see `skipped` and `failed`. `narrower_wins`: open, but only the columns that were granted by themselves; the source had granted the whole table as well. `api_off`: it would open with the Data API on
+                         * @enum {string}
+                         */
+                        reason: "rls_off" | "policy_failed" | "not_security_invoker" | "kind_not_supported" | "not_restored" | "narrower_wins" | "api_off";
+                        /** @description What it could do at the source, on the whole or on a column */
+                        anon: components["schemas"]["DataApiPrivilege"][];
+                        authenticated: components["schemas"]["DataApiPrivilege"][];
+                        /** @description The SQL that opens it with what it had at the source. For `rls_off` it switches row level security on: without a policy nobody sees a row then */
+                        open_with?: string | null;
+                    }[];
+                    /** @description Tables that opened and answer every request with an error until what they need is open */
+                    waiting?: {
+                        schema: string;
+                        name: string;
+                        /** @description `schema.table`, or a function with its argument types */
+                        needs: string[];
+                    }[];
+                    /** @description Those that visitors could call at the source, and those that a table or view needs. The ones that are off first */
+                    functions?: {
+                        schema: string;
+                        name: string;
+                        /**
+                         * @description The types of its arguments, those of an extension without a schema
+                         * @example uuid, citext, public.mood
+                         */
+                        signature: string;
+                        /** @enum {string} */
+                        state: "on" | "off";
+                        /** @enum {string|null} */
+                        reason?: "not_switched_on" | "search_path_not_fixed" | "not_restored" | null;
+                        /** @description It runs with the rights of its owner: read it before it is switched on */
+                        security_definer?: boolean;
+                        /** @description The tables and views that call it */
+                        used_by: string[];
+                        /** @description The `GRANT` that switches it on for whom it was on at the source */
+                        open_with?: string | null;
+                    }[];
+                    /** @description Schemas where visitors hold something and that this project's Data API does not expose */
+                    schemas_closed?: string[];
+                    /** @description What came and is closed to the app's own server (`service_role`), in whole or in part */
+                    server?: {
+                        /** @description `schema.name`, a function with the types of its arguments */
+                        name: string;
+                        /** @enum {string} */
+                        kind: "table" | "view" | "materialized_view" | "function";
+                        /** @enum {string} */
+                        reason: "kind_not_supported" | "narrower_wins" | "search_path_not_fixed" | "grant_failed";
+                        /** @description What it could do at the source and cannot here */
+                        privileges: components["schemas"]["DataApiPrivilege"][];
                     }[];
                 };
                 roles?: {
                     source?: string;
                     /** @enum {string} */
-                    mapped_to?: "migration" | "app" | "readonly";
+                    mapped_to?: "migration" | "app" | "readonly" | "anon" | "authenticated" | "service_role";
                     grants?: number;
+                }[];
+                /** @description What does not work here without a change although no statement failed (migration.md) */
+                unmet?: {
+                    /**
+                     * @description `auth_trigger`: a trigger on `auth.users`, which does not come
+                     * @enum {string}
+                     */
+                    kind: "auth_trigger" | "function";
+                    /** @description The trigger, or `schema.function(argument types)` */
+                    name: string;
+                    /** @description `auth_trigger`: the function that nothing calls here */
+                    calls?: string | null;
+                    /**
+                     * @description As the source had them. The last one is of an extension, which is in another schema here or not at all
+                     * @example [
+                     *       "auth.users",
+                     *       "storage.objects",
+                     *       "public.similarity"
+                     *     ]
+                     */
+                    names: string[];
                 }[];
                 skipped?: {
                     kind?: string;
@@ -15864,26 +15982,106 @@ export interface components {
             auth?: {
                 /** @description Users at the source */
                 users?: number;
+                /** @description Who comes as an account of the project */
                 importable?: number;
                 with_password?: number;
-                /** @description Users per provider at the source */
+                /** @description Users per provider at the source, by its name there */
                 providers?: {
                     [key: string]: number;
                 };
+                /** @description Logins of providers that come along */
+                logins?: {
+                    [key: string]: number;
+                };
+                /** @description Users with a login that does not come along */
                 unsupported_providers?: {
                     [key: string]: number;
                 };
-                /** @description no_email, invalid_email, duplicate_email, deleted, anonymous */
+                /** @description The API host that the project has after the cutover, named as at the source, so that browsers find their session (auth.md "The label of a project moved from Supabase"). Missing when the source has no name of its own */
+                api_host?: {
+                    /** @description The source's ref */
+                    label: string;
+                    /** Format: uri */
+                    url: string;
+                    /**
+                     * @description free: comes with the cutover. set: the project has it. taken: another project of this server has it. in_use: the project has accounts already, so it keeps its own
+                     * @enum {string}
+                     */
+                    state: "free" | "set" | "taken" | "in_use";
+                };
+                /** @description Providers of `logins` that the workspace has not switched on. Missing when there are none */
+                providers_to_set_up?: {
+                    provider: string;
+                    /**
+                     * Format: uri
+                     * @description The callback address to add at the provider
+                     */
+                    callback?: string;
+                }[];
+                /** @description Who does not come, by reason: deleted, invalid_email, duplicate_email, duplicate_phone */
                 skipped?: {
                     [key: string]: number;
                 };
+                /** @description All who do not come but the deleted ones: rows that name them belong to nobody afterwards */
+                not_imported?: number;
+                /** @description Have an account in the project already (the same id), which stays as it is */
+                existing?: number;
+                /** @description Do not come: an account of the project has their address or number */
+                address_taken?: number;
+                /** @description Some of these, until the import ends and only for callers who may read the project's users (`auth:read`) */
+                taken_addresses?: string[];
+                /** @description Logins that belong to an account of the project already */
+                login_taken?: number;
+                /** @description Come without their password */
                 unsupported_hash?: number;
-                /** @description Imported without password or identity: the source has no mail or provider on record that proved the address. They sign in with a mailed code or set a password by mail */
+                /** @description Come without password and logins: they never confirmed their address (or their number) at the source. They sign in with a mailed code or set a password by mail */
                 unconfirmed?: number;
-                /** @description Imported without password or identity: a second step guards them at the source, and it does not come along. They sign in with a mailed code or set a password by mail */
+                /** @description Of these the invited who have not answered */
+                open_invitations?: number;
+                /** @description Come with password and logins, which end when somebody proves the address here: the source dates it and has no mail or provider on record that proved it */
+                confirmed_without_proof?: number;
+                /** @description Have a second step at the source, which comes along as the account's. The next two count what does not */
                 with_second_step?: number;
-                /** @description Users whose second step comes along, with their unused recovery codes. 0 until the importer makes accounts (migration.md) */
-                second_steps?: number;
+                /** @description Come without password and logins: nothing of their second step can come (a phone number, a security key, a secret that the source encrypted). They sign in with a mailed code or set a password by mail */
+                second_step_left?: number;
+                /** @description Second steps that stay behind, of users whose authenticator app comes along */
+                factors_left?: number;
+                /** @description Have a passkey at the source, which does not come along */
+                with_passkey?: number;
+                /** @description Present (true) when the source's role may not read who has one */
+                passkeys_unread?: boolean;
+                /** @description Come without password and logins: they signed in with a SAML provider of the source */
+                sso?: number;
+                anonymous?: number;
+                /** @description Come with a phone number */
+                phones?: number;
+                /** @description Of these who have no address */
+                only_phone?: number;
+                /** @description Come without their number (not 6 to 15 digits) */
+                phone_left?: number;
+                /** @description Come without their `user_metadata` (over 256 KiB) */
+                user_metadata_left?: number;
+                /** @description Come with more `user_metadata` than a user may write (16 KiB) */
+                user_metadata_long?: number;
+                /** @description Come closed, without their `app_metadata` (over 1 KiB); see migration.md "Auth users" */
+                app_metadata_left?: number;
+                /** @description Some of these */
+                closed_users?: string[];
+                /** @description The sessions of those who come (migration.md "Sessions") */
+                sessions?: {
+                    /** @description Have a session that comes along */
+                    users: number;
+                    /** @description The sessions that come along */
+                    importable: number;
+                    /** @description Sessions that stay behind, by reason: too_many, second_step, encrypted, other_apps, older */
+                    left: {
+                        [key: string]: number;
+                    };
+                    /** @description None comes: the source's role may not read them, or the source has none */
+                    unread: boolean;
+                };
+                /** @description Present (true) when the project's own users could not be looked at */
+                not_compared?: boolean;
             };
             vercel?: {
                 /** @description id, name, framework, build_command, output_directory, root_directory, install_command */
@@ -15906,13 +16104,13 @@ export interface components {
                 passed?: boolean;
                 checks?: {
                     /** @enum {string} */
-                    name?: "rows" | "objects" | "extensions" | "rls" | "users" | "variables" | "domains" | "balances" | "history" | "app";
+                    name?: "rls" | "rows" | "objects" | "extensions" | "users" | "app_metadata" | "sessions" | "variables" | "domains" | "balances" | "history" | "app";
                     /** @enum {string} */
                     status?: "passed" | "warning" | "failed";
                     detail?: string;
                 }[];
             };
-            /** @description Steps done: database, users (inserted, existing), variables, domains; with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
+            /** @description Steps done: api_host (as in `auth`), users (users, inserted, existing, with_password, not_imported, address_taken, login_taken, app_metadata_left), database (database_id, tables, rows, failed; until its commit is sure also committing, the id of the restore's transaction), variables, domains, sessions (wanted, users, written, left); `writing_users` while accounts may be there that `users` does not count yet; `taken_back` (accounts, still_here) after a cutover that ended without its database (migration.md "The way back"); with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
             cutover?: Record<string, never>;
             /** @description MG-01, counted at import time (migration.md "MG-01 Biome") */
             biome?: {
@@ -18193,7 +18391,7 @@ export interface components {
             way?: string;
         };
         /**
-         * @description The first that fits - banned, anonymous (no address), unconfirmed (an address nobody proved), active.
+         * @description The first that fits - banned, anonymous (a guest without an address), unconfirmed (an address nobody proved, or without one a number), active.
          * @enum {string}
          */
         EndUserAccountStatus: "active" | "unconfirmed" | "anonymous" | "banned";
@@ -18206,7 +18404,7 @@ export interface components {
             id: string;
             /**
              * Format: email
-             * @description null for an anonymous account
+             * @description null for an account without an address: an anonymous one, or some that an import made
              */
             email: string | null;
             /** Format: date-time */

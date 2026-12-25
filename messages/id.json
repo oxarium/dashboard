@@ -1718,6 +1718,7 @@
 	"error_connection_check_failed": "Penyedia menolak kunci ini. Periksa lalu coba lagi.",
 	"error_credit_exhausted": "Kredit workspace sudah habis, jadi build baru ditahan. Isi ulang dulu.",
 	"error_csrf_rejected": "Permintaan ditolak demi keamanan. Muat ulang halaman lalu coba lagi.",
+	"error_data_api_changed": "Data API project ini sudah berubah sejak impor ini. Mulai impor baru.",
 	"error_data_api_not_ready": "Perbarui server ini dulu sebelum mengaktifkan Data API.",
 	"error_database_busy": "Database sedang dipulihkan atau dipindahkan. Coba lagi setelah siap.",
 	"error_database_exists": "Environment ini sudah punya database.",
