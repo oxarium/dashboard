@@ -1,4 +1,18 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { askDataApi } from './agent';
+
+/** WCAG 2.2 AA violations of what is on screen now, one line per element. */
+async function axe(page: Page): Promise<string[]> {
+	const result = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	return result.violations.flatMap((violation) =>
+		violation.nodes.map(
+			(node) => `${violation.id}: ${node.target.join(' ')} ${node.failureSummary?.slice(0, 260)}`
+		)
+	);
+}
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -33,6 +47,16 @@ async function storefront(page: Page): Promise<string> {
 const card = (page: Page) => page.getByRole('region', { name: 'Data API', exact: true });
 const enableDialog = (page: Page) => page.getByRole('dialog', { name: 'Turn on the Data API?' });
 const recent = (page: Page) => page.getByRole('dialog', { name: "Confirm it's you" });
+const limits = (page: Page) => card(page).getByTestId('data-api-limits');
+
+/** Switches it on in production's settings; the app's own server skips RLS. */
+async function switchOn(page: Page, project: string): Promise<void> {
+	await page.goto(`${project}/env/production/database/settings`);
+	await card(page).getByRole('button', { name: 'Turn on' }).click();
+	await enableDialog(page).getByText('No, my server sees every row').click();
+	await enableDialog(page).getByRole('button', { name: 'Turn on' }).click();
+	await expect(enableDialog(page)).toHaveCount(0);
+}
 
 test('data API: the switch shows what it opens, asks for a recent sign-in, turns off', async ({
 	page
@@ -214,5 +238,123 @@ test('data API: tables say what callers may do, a new table is closed until it h
 	await expect(form).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'public.notes' })).toBeVisible();
 	await expect(page.getByTestId('table-api-state')).toHaveText('Data API: Open');
+	expect(problems).toEqual([]);
+});
+
+test('data API: the figures of its traffic choose the chart, and a request has a time limit', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await switchOn(page, await storefront(page));
+
+	const traffic = page.getByRole('region', { name: 'Data API traffic', exact: true });
+	const chart = traffic.getByTestId('data-api-chart');
+	await expect(traffic.getByRole('radio', { name: /^Requests \d/ })).toBeChecked();
+	await expect(chart).toContainText('Per 30 minutes');
+	await traffic.getByText('7 days').click();
+	await expect(chart).toContainText('Per 3 hours');
+	await traffic.getByText('Response time (p95)').click();
+	await expect(
+		traffic.getByRole('radio', { name: /^Response time \(p95\) \d+ ms$/ })
+	).toBeChecked();
+	await expect(chart).toContainText('Per hour');
+	// The arrow keys move the choice, as in any group of radios.
+	await page.keyboard.press('ArrowLeft');
+	await expect(traffic.getByRole('radio', { name: /^Failed \(5xx\)/ })).toBeChecked();
+	await expect(chart).toContainText('Per 3 hours');
+
+	// Seconds in the form, one sentence about what a long limit costs.
+	await expect(limits(page)).toContainText('Not signed in 3 s');
+	await limits(page).getByRole('button', { name: 'Edit Time limit per request' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Time limit per request' });
+	await expect(dialog).toContainText("can hold all of the project's database connections");
+	await dialog.getByLabel('Not signed in').fill('61');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByText('Between 1 and 60 seconds.')).toBeVisible();
+	await expect(dialog.getByLabel('Not signed in')).toBeFocused();
+	expect(await axe(page)).toEqual([]);
+	await dialog.getByLabel('Not signed in').fill('2.5');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	// Nothing that opens data: no sign-in is asked for.
+	await expect(recent(page)).toHaveCount(0);
+	await expect(limits(page)).toContainText('Not signed in 2.5 s');
+	await expect(limits(page)).toContainText('Signed in 8 s');
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test("data API: an agent's request says what it opens before it is approved", async ({ page }) => {
+	const problems = watch(page);
+	const project = await storefront(page);
+	const asked = { enabled: true, server_bypasses_rls: true, anon_timeout_ms: 10_000 };
+	expect(await askDataApi(page, project, asked)).toBe(202);
+
+	await page.goto('/w/acme/approvals');
+	const row = page.getByRole('listitem').filter({ hasText: 'Change the Data API' });
+	await expect(row).toContainText('switch the Data API on; in production 2 tables open');
+	await expect(row).toContainText('The mobile app reads products without our server.');
+	await row.getByRole('button', { name: 'Approve' }).click();
+
+	// The dialog of the switch itself, with production's list as it is now.
+	const dialog = enableDialog(page);
+	const changes = dialog.getByTestId('data-api-changes');
+	await expect(changes).toContainText('Time limit per request: Not signed in');
+	await expect(changes).toContainText('3 s → 10 s');
+	await expect(changes).toContainText(
+		'If your server keeps customers apart with RLS, their rows will mix.'
+	);
+	const preview = dialog.getByTestId('data-api-preview');
+	await expect(preview.getByRole('region', { name: /^Open/ })).toContainText('public.products');
+	await expect(preview.getByRole('region', { name: /^No policy/ })).toContainText('public.orders');
+	expect(await axe(page)).toEqual([]);
+
+	// Approving switches it on, so it needs a recent sign-in like the switch.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await dialog.getByRole('button', { name: 'Approve' }).click();
+	await recent(page).getByLabel('Authenticator code or recovery code').fill('demo-rec1-0001');
+	await recent(page).getByRole('button', { name: 'Confirm' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Approved and applied.')).toBeVisible();
+	await expect(row).toHaveCount(0);
+
+	await page.goto(`${project}/env/production/database/settings`);
+	await expect(card(page).getByRole('row', { name: /^production On / })).toBeVisible();
+	await expect(limits(page)).toContainText('Not signed in 10 s');
+	expect(problems).toEqual([]);
+});
+
+test('data API: a request over a setting that has changed since cannot be approved', async ({
+	page
+}) => {
+	const problems = watch(page);
+	const project = await storefront(page);
+	await switchOn(page, project);
+	expect(await askDataApi(page, project, { anon_timeout_ms: 60_000 })).toBe(202);
+	await page.reload();
+	await limits(page).getByRole('button', { name: /^Edit/ }).click();
+	const form = page.getByRole('dialog', { name: 'Time limit per request' });
+	await form.getByLabel('Signed in', { exact: true }).fill('20');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(limits(page)).toContainText('Signed in 20 s');
+
+	// Approved from the project's own page: the same dialog, which opens nothing here.
+	await page.goto(project);
+	const row = page
+		.getByTestId('today-needs')
+		.getByRole('listitem')
+		.filter({ hasText: 'Change the Data API' });
+	await row.getByRole('button', { name: 'Approve' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Change the Data API?' });
+	await expect(dialog.getByTestId('data-api-changes')).toContainText('3 s → 60 s');
+	await expect(dialog.getByTestId('data-api-preview')).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Approve' }).click();
+	await expect(dialog.getByRole('alert')).toContainText('Reject this request');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+	// It is still there, to be rejected.
+	await row.getByRole('button', { name: 'Reject' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click();
+	await expect(row).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
