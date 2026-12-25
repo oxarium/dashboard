@@ -1528,6 +1528,7 @@
 	"enduser_sign_out_title": "Keluarkan {email} dari semua perangkat?",
 	"enduser_signed_out_toast": "{email} telah dikeluarkan",
 	"enduser_signin_page": "Halaman login",
+	"enduser_signin_url": "URL login",
 	"enduser_stat_active": "Aktif minggu ini",
 	"enduser_stat_banned": "Diblokir",
 	"enduser_stat_new": "Baru minggu ini",

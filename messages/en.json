@@ -1528,6 +1528,7 @@
 	"enduser_sign_out_title": "Sign {email} out everywhere?",
 	"enduser_signed_out_toast": "{email} was signed out",
 	"enduser_signin_page": "Sign-in page",
+	"enduser_signin_url": "Sign-in URL",
 	"enduser_stat_active": "Active this week",
 	"enduser_stat_banned": "Banned",
 	"enduser_stat_new": "New this week",

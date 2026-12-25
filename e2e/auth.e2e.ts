@@ -300,6 +300,11 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 	await expect(save).toBeDisabled();
 
+	// What an app outside sets as OXARIUM_SIGN_IN_URL: the page's address without its path.
+	const signInUrl = page.locator('dl > div').filter({ hasText: 'Sign-in URL' });
+	await expect(signInUrl.locator('dd')).toHaveText(/^\s*https:\/\/acme\.auth\.[^/]+$/);
+	await expect(signInUrl.getByRole('button', { name: 'Copy: Sign-in URL' })).toBeVisible();
+
 	// Redirect URLs: the project's own hostnames are there already; others are typed in.
 	await expect(
 		page.getByRole('list', { name: 'Redirect URLs' }).getByText('Automatic').first()
