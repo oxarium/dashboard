@@ -1295,7 +1295,7 @@ function accountDetailView(
 		attributes: valuesOf(db, project, state, user),
 		user_metadata: user.name ? { full_name: user.name } : {},
 		app_metadata: { provider: user.methods[0] ?? 'anonymous', providers: user.methods },
-		person: person ? { id: person.id, accounts: person.accounts.length } : null
+		person: person ? { id: person.id, accounts: person.accounts.length, second_step: false } : null
 	};
 }
 

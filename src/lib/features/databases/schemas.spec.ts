@@ -18,6 +18,7 @@ describe('ownFirst', () => {
 			'_platform',
 			'auth'
 		]);
-		expect(server[0]!.name).toBe('_platform');
+		// The server's own order is left as it came.
+		expect(server.map((schema) => schema.name).indexOf('_platform')).toBe(0);
 	});
 });
