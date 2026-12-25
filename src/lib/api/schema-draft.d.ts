@@ -4917,6 +4917,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/files/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description From a link; it is the whole permission */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The file of a link (a backup's dump, a file of an export) on a server whose storage people do not reach
+         * @description No session is needed or read. A link that was changed or is over answers 404. HEAD answers with the same headers. There are no ranges.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description From a link; it is the whole permission */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file, as an attachment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/databases/{database_id}/restore": {
         parameters: {
             query?: never;
@@ -10010,6 +10055,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/users/{user_id}/second-step/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset the second step of the account (admin; human-only)
+         * @description Removes every factor that was set in this project, the recovery codes and, unless `keep_password` is true, the account's own password; ends every session of the account in this project; tells its address. Whoever knows the password and talks support into a reset then still needs the mailbox. A second step of the person is reset on the workspace. `409 conflict`: the account has none.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndUserSecondStepReset"];
+                };
+            };
+            responses: {
+                /** @description Reset */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/users/{user_id}/attributes": {
         parameters: {
             query?: never;
@@ -10396,6 +10492,57 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/users/{user_id}/second-step/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+                user_id: components["parameters"]["EndUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset the person's second step (admin; human-only)
+         * @description Removes the factors and recovery codes that the person set on the workspace's sign-in pages and, unless `keep_password` is true, their password there; signs them out everywhere; tells their address. The second step of one project's account is reset in that project. `409 conflict`: the person has none.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                    user_id: components["parameters"]["EndUserId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndUserSecondStepReset"];
+                };
+            };
+            responses: {
+                /** @description Reset */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -14339,6 +14486,8 @@ export interface components {
     schemas: {
         /**
          * @description `source`: `environment` (set in backend.env / compose; read-only here), `api` (stored by this API),
+         *     `server` (`storage` only: backups are on the server's own disk, as it was set up; `values` holds `endpoint`,
+         *     `bucket` and `pitr_days`, the days back a database can be restored to; a bucket stored here takes over),
          *     `unset`. `values` holds the non-secret fields; `secrets` says per secret field whether it is set.
          *     `applied` is false between a change and the restart that applies it.
          */
@@ -14346,7 +14495,7 @@ export interface components {
             /** @enum {string} */
             group: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
             /** @enum {string} */
-            source: "environment" | "api" | "unset";
+            source: "environment" | "api" | "server" | "unset";
             applied: boolean;
             /** @description Only on a PUT */
             restart?: boolean;
@@ -14365,6 +14514,8 @@ export interface components {
          * @description `state`: `ok`; `late` (a bucket is set, and there was no good backup for 24 hours or the last three attempts failed);
          *     `none` (a bucket is set, no backup was made yet); `off` (no bucket: only `oxarium-install backup --to <file>`);
          *     `superseded` (this installation was restored on another server: this one makes no backups any more, nor do its databases).
+         *     The storage on the server itself (`InstanceSetting.source: server`) counts as a bucket here; what it holds is lost with
+         *     the server.
          */
         InstanceBackups: {
             /** @enum {string} */
@@ -15058,6 +15209,11 @@ export interface components {
             setup_required: boolean;
             /** @description Host of the instance's image registry (`REGISTRY_HOST`), null without the `registries` feature. `oxa deploy --build local` and the GitHub Action push there. */
             registry_host: string | null;
+            /**
+             * Format: uri
+             * @description Where the console is (`PUBLIC_DASHBOARD_URL`, no slash at the end), for a program that sends a person to one of its pages: `oxa` names `<console_url>/w/<workspace>/approvals` for a held deployment. A server older than 0.1.0-rc.4 does not say it.
+             */
+            console_url?: string;
             /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
             features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain")[];
         };
@@ -15724,6 +15880,10 @@ export interface components {
                 unsupported_hash?: number;
                 /** @description Imported without password or identity: the source has no mail or provider on record that proved the address. They sign in with a mailed code or set a password by mail */
                 unconfirmed?: number;
+                /** @description Imported without password or identity: a second step guards them at the source, and it does not come along. They sign in with a mailed code or set a password by mail */
+                with_second_step?: number;
+                /** @description Users whose second step comes along, with their unused recovery codes. 0 until the importer makes accounts (migration.md) */
+                second_steps?: number;
             };
             vercel?: {
                 /** @description id, name, framework, build_command, output_directory, root_directory, install_command */
@@ -16041,7 +16201,7 @@ export interface components {
                 placed: number;
                 running: number;
                 /** @description Why not all replicas could be placed (null when they all were) */
-                unschedulable_reason: null | ("no_nodes_in_pool" | "no_ready_nodes" | "insufficient_memory" | "insufficient_cpu" | "not_enough_nodes_to_spread");
+                unschedulable_reason: null | ("no_nodes_in_pool" | "no_ready_nodes" | "insufficient_memory" | "insufficient_cpu" | "not_enough_nodes_to_spread" | "agent_too_old");
             };
             /** Format: date-time */
             created_at: string;
@@ -17461,7 +17621,7 @@ export interface components {
             slug: string;
             /**
              * Format: uri
-             * @description null while auth is not enabled
+             * @description The origin of the sign-in host; null while auth is not enabled
              */
             issuer: string | null;
             /** Format: uri */
@@ -17780,11 +17940,11 @@ export interface components {
                  */
                 url: string | null;
                 /**
-                 * @description `preparing` until the database has the roles, functions and triggers; until then the address answers `503`
+                 * @description `preparing` until the database has the roles, functions and triggers and a server runs the Data API's service; until then the address answers `503`
                  * @enum {string}
                  */
                 state: "off" | "preparing" | "on" | "failed" | "no_database";
-                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps */
+                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps, or why no server runs the Data API's service (its agent is older than 0.5.0: what to run; no room). Also `failed` while the API is on and cannot serve the database as it is set up (a platform function missing or not granted): its requests answer `503` until the agent puts it back */
                 state_reason: string | null;
             }[];
         };
@@ -17976,6 +18136,35 @@ export interface components {
              */
             last_used_at: string | null;
         };
+        /** @description A second step that is set up (docs/auth-parity.md, rule 9). Its secret and the recovery codes are in no answer. */
+        EndUserFactor: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `totp`: an authenticator app. `recovery_code`: the set of recovery codes
+             * @enum {string}
+             */
+            kind: "totp" | "recovery_code";
+            /** @description As the user called it */
+            name: string | null;
+            /** @enum {string} */
+            set_by: "user" | "import";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            /** @description Recovery codes that are not used yet; null for the others */
+            codes_left: number | null;
+            /** @description Older than the proof of the address, and not used since: somebody else may have set it up (docs/auth-parity.md, rule 3). Say so beside "Reset the second step" */
+            before_proof: boolean;
+        };
+        EndUserSecondStepReset: {
+            /**
+             * @description By default the password goes too, and is set again by mail
+             * @default false
+             */
+            keep_password: boolean;
+        };
         EndUserSession: {
             /** Format: uuid */
             id: string;
@@ -18000,7 +18189,7 @@ export interface components {
             at: string;
             /** @enum {string} */
             by?: "user" | "admin" | "key" | "import";
-            /** @description `way_added`, `way_removed`: the `kind` of the way in; `password_ended`: how the address was proved */
+            /** @description `way_added`, `way_removed`: the `kind` of the way in or of the second step (`totp`, `recovery_code`); `password_ended`: how the address was proved */
             way?: string;
         };
         /**
@@ -18050,6 +18239,8 @@ export interface components {
         };
         EndUserAccountDetail: components["schemas"]["EndUserAccount"] & {
             ways_in: components["schemas"]["EndUserWayIn"][];
+            /** @description The second step set in this project, the verified ones; empty = none */
+            factors: components["schemas"]["EndUserFactor"][];
             /** @description Open ones, the last active first; at most 100 */
             sessions: components["schemas"]["EndUserSession"][];
             /** @description Newest first */
@@ -18120,6 +18311,8 @@ export interface components {
             })[];
             /** @description Set on the workspace's sign-in pages; they open every account of the person */
             ways_in: components["schemas"]["EndUserWayIn"][];
+            /** @description The second step of those pages, the verified ones; empty = none. An account's own is on its page of the project */
+            factors: components["schemas"]["EndUserFactor"][];
             /** @description Single sign-on sessions, the last active first; at most 100 */
             sessions: components["schemas"]["EndUserSession"][];
             /** @description The shared attributes, by name; one without a stored value holds its default */
