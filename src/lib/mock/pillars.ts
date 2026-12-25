@@ -1289,6 +1289,7 @@ function accountDetailView(
 	return {
 		...accountView(db, project, user),
 		ways_in: ways,
+		factors: [],
 		sessions,
 		events,
 		attributes: valuesOf(db, project, state, user),
@@ -1343,6 +1344,7 @@ function personDetailView(db: MockDb, workspaceId: string, person: MockPerson): 
 				...accountView(db, project, user),
 				project: { id: project.id, name: project.name }
 			})),
+		factors: [],
 		ways_in: view.methods.map((kind): WayIn => ({
 			id: `${person.id}-${kind}`,
 			kind,
