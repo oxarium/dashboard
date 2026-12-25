@@ -182,9 +182,17 @@ test('the installation page says whose end users cannot sign in, and what to do'
 	});
 	await expect(signIn).toContainText('18 min');
 
-	// A server from before this has no such answer: its page stands as it did.
+	// A server from before this has no such answer: its page stands as it did. It is asked again when
+	// the window comes back, and what somebody is typing there stays.
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
 	await open(page, 'light', 'en', 'installed');
 	await settle(page, '/servers/installation');
 	await expect(page.getByTestId('backup-state')).toBeVisible();
 	await expect(notice).toHaveCount(0);
+	await page.getByRole('button', { name: 'Set up storage' }).first().click();
+	const endpoint = page.getByRole('dialog').getByLabel('Endpoint');
+	await endpoint.fill('https://s3.example.com');
+	await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+	await page.waitForTimeout(500);
+	await expect(endpoint).toHaveValue('https://s3.example.com');
 });

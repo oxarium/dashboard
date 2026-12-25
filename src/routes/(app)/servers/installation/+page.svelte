@@ -16,10 +16,9 @@
 
 	/**
 	 * The installation's own settings: its backup, the recovery key and the bucket; above them,
-	 * whose end users cannot sign in now. A server
-	 * without the backups (`instance_backups`) still keeps its bucket here. The key comes with the
-	 * bucket: one that keeps the backups itself has it on the same disk, so its page has the state
-	 * and the attempts, each across the page.
+	 * whose end users cannot sign in now. A server without the backups (`instance_backups`) still
+	 * keeps its bucket here. The key comes with the bucket: one that keeps the backups itself has it
+	 * on the same disk, so its page has the state and the attempts, each across the page.
 	 */
 	const shell = useShell();
 	const backed = $derived(shell.has('instance_backups'));
@@ -29,6 +28,13 @@
 	}));
 	const storage = createQuery(() => storageQuery());
 	const signIn = createQuery(() => ({ ...signInQuery(), enabled: shell.has('auth') }));
+	// All three are read each time: a query tells the page only of what the page has read of it.
+	const waiting = $derived([backups.isPending, storage.isPending, signIn.isLoading].includes(true));
+	// Once shown it stays: a question that got no answer counts as loading when it is asked again.
+	let shown = $state(false);
+	$effect.pre(() => {
+		if (!waiting) shown = true;
+	});
 	let storageOpen = $state(false);
 	const onServer = $derived(storage.data?.source === 'server');
 	// With attempts the state runs across the page and the key and the bucket stand beside the
@@ -41,7 +47,7 @@
 {#if signIn.data}<SignInNotice signIn={signIn.data} />{/if}
 {#if !backed}
 	<StorageCard bind:open={storageOpen} alone />
-{:else if backups.isPending || storage.isPending || signIn.isLoading}
+{:else if !shown}
 	<!-- These answers decide what stands where: nothing moves once it is there. -->
 	<div class="rounded-lg border border-line bg-sheet p-5">
 		<RowsSkeleton rows={6} columns={4} />
