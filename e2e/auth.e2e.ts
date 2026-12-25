@@ -387,6 +387,13 @@ test('auth: the sign-in pages say whether they serve, and why not yet', async ({
 	await expect(page.getByTestId('sign-in-state')).toHaveText('Failed');
 	await expect(details).toContainText('The sign-in tables could not be added.');
 
+	// The pages are ready, but nobody can sign in: why, and since when.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-signin-state', 'away:database'));
+	await page.goto('/w/acme/sign-in?open=sign-in-state');
+	await expect(page.getByTestId('sign-in-state')).toHaveText('Not working');
+	await expect(details).toContainText('The workspace database does not answer.');
+	await expect(details).toContainText(/Since.*\d{2}:\d{2}/);
+
 	expect(problems).toEqual([]);
 });
 
