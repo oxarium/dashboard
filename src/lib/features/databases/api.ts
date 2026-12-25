@@ -29,6 +29,7 @@ import type {
 import { queryClient } from '#lib/api/query-client.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
+import { ownFirst } from './schemas';
 import { isTransitional } from './status';
 
 // What only a database can answer with.
@@ -146,7 +147,9 @@ export const schemaQuery = (databaseId: string) =>
 	queryOptions({
 		queryKey: dbKeys.schema(databaseId),
 		queryFn: async () =>
-			(await unwrap(api.GET('/v1/databases/{database_id}/schema', dbPath(databaseId)))).schemas,
+			ownFirst(
+				(await unwrap(api.GET('/v1/databases/{database_id}/schema', dbPath(databaseId)))).schemas
+			),
 		staleTime: 60_000
 	});
 

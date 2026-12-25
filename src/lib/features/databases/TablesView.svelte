@@ -75,9 +75,8 @@
 			const table = schema?.tables.find((t) => t.name === wanted.table);
 			if (schema && table) return { schema: schema.name, table };
 		}
-		// Default: the first table of the first schema people own.
-		const first =
-			all.find((s) => !s.locked && s.tables.length > 0) ?? all.find((s) => s.tables.length > 0);
+		// Default: the first table people own. The platform's open by a click only.
+		const first = all.find((s) => !s.locked && s.tables.length > 0);
 		return first ? { schema: first.name, table: first.tables[0] } : null;
 	});
 
@@ -88,6 +87,18 @@
 		});
 	}
 </script>
+
+{#snippet noTables()}
+	<div class="grid flex-1 place-items-center p-8">
+		<EmptyState icon="database" title={m.db_tables_empty()}>
+			{#snippet action()}
+				{#if writeGate.allowed}
+					<Button size="sm" onclick={() => (createOpen = true)}>{m.db_table_new()}</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
+	</div>
+{/snippet}
 
 <div class="fill lg:flex-row">
 	{#if !readGate.allowed}
@@ -104,9 +115,7 @@
 			<QueryError error={schemas.error} retry={() => schemas.refetch()} />
 		</div>
 	{:else if (schemas.data ?? []).every((s) => s.tables.length === 0)}
-		<div class="grid flex-1 place-items-center p-8">
-			<EmptyState icon="database" title={m.db_tables_empty()} />
-		</div>
+		{@render noTables()}
 	{:else}
 		<!-- A phone picks the table from a list of its own; the column needs the room it has not. -->
 		<div class="border-b py-2 pr-3 pl-(--edge) lg:hidden">
@@ -119,6 +128,9 @@
 					if (schema && table) choose(schema, table);
 				}}
 			>
+				{#if !selected}
+					<option value="" disabled>{m.db_tables_empty()}</option>
+				{/if}
 				{#each schemas.data ?? [] as schema (schema.name)}
 					{#if schema.tables.length > 0}
 						<optgroup label={schema.name}>
@@ -217,9 +229,7 @@
 				/>
 			{/key}
 		{:else}
-			<div class="grid flex-1 place-items-center p-8">
-				<EmptyState icon="database" title={m.db_table_pick()} />
-			</div>
+			{@render noTables()}
 		{/if}
 	{/if}
 </div>

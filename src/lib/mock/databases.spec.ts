@@ -610,10 +610,10 @@ describe('mock databases: API', () => {
 		const schema = await call(db, 'GET', `/v1/databases/${database.id}/schema`);
 		const schemas = schema.body.schemas as { name: string; locked: boolean }[];
 		expect(schemas.filter((s) => s.locked).map((s) => s.name)).toEqual([
+			'_platform',
 			'auth',
 			'billing',
-			'ledger',
-			'_platform'
+			'ledger'
 		]);
 		const project = db.projects.find((p) => p.name === 'Search')!;
 		const grant = await call(db, 'PUT', `/v1/workspaces/${ws}/database/access/${project.id}`, {

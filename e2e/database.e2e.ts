@@ -63,8 +63,20 @@ test('database: create, tables, SQL error then results, one-time login, managed 
 		page.getByRole('listitem').filter({ hasText: 'DATABASE_URL' }).first()
 	).toBeVisible();
 
+	// Nothing of its own yet: the page offers the first table and opens none of the platform's.
+	await tabs(page).getByRole('link', { name: 'Tables' }).click();
+	const schemas = page.getByRole('navigation', { name: 'Schemas' });
+	await expect(schemas.getByRole('button', { name: /^migrations(\s|$)/ })).toBeVisible();
+	await expect(page.getByText('No tables yet.')).toBeVisible();
+	await expect(page.getByRole('grid')).toHaveCount(0);
+	await page.getByText('New table', { exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'New table' })).toBeVisible();
+	await page.keyboard.press('Escape');
+
 	// 2. Tables: pick one, read rows a page at a time; wide tables open values in the inspector.
 	await page.goto(`${project}/env/production/database/tables`);
+	// People's own schemas stand before the platform's.
+	await expect(schemas.locator('p').first()).toHaveText('public');
 	await page.getByRole('button', { name: /^orders(\s|$)/ }).click();
 	const orders = page.getByRole('grid', { name: 'public.orders' });
 	await expect(orders).toBeVisible();

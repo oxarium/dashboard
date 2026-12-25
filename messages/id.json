@@ -1430,7 +1430,6 @@
 	"db_table_create": "Buat tabel",
 	"db_table_created": "Tabel {name} dibuat.",
 	"db_table_new": "Tabel baru",
-	"db_table_pick": "Pilih tabel.",
 	"db_tables_empty": "Belum ada tabel.",
 	"db_tables_filter": "Saring tabel",
 	"db_tables_no_match": "Tidak ada tabel yang cocok.",

@@ -868,23 +868,25 @@ export function migrationsView(database: MockDatabase) {
 
 export function schemaView(database: MockDatabase) {
 	return {
-		// With the tables made in the console's form (see ./data-api).
-		schemas: catalogWith(database).map((schema) => ({
-			name: schema.name,
-			locked: schema.locked,
-			tables: schema.tables.map((table) => ({
-				name: table.name,
-				kind: table.kind,
-				rows_estimate: table.kind === 'view' ? null : table.rows,
-				size_bytes: table.size_bytes,
-				columns: table.columns.map((c) => ({
-					name: c.name,
-					type: c.type,
-					nullable: c.nullable,
-					primary_key: c.primary_key,
-					default: c.default
+		// With the tables made in the console's form (see ./data-api), and by name, as the server does.
+		schemas: [...catalogWith(database)]
+			.sort((a, b) => (a.name < b.name ? -1 : 1))
+			.map((schema) => ({
+				name: schema.name,
+				locked: schema.locked,
+				tables: schema.tables.map((table) => ({
+					name: table.name,
+					kind: table.kind,
+					rows_estimate: table.kind === 'view' ? null : table.rows,
+					size_bytes: table.size_bytes,
+					columns: table.columns.map((c) => ({
+						name: c.name,
+						type: c.type,
+						nullable: c.nullable,
+						primary_key: c.primary_key,
+						default: c.default
+					}))
 				}))
 			}))
-		}))
 	};
 }

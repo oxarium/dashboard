@@ -1430,7 +1430,6 @@
 	"db_table_create": "Create table",
 	"db_table_created": "Table {name} created.",
 	"db_table_new": "New table",
-	"db_table_pick": "Pick a table.",
 	"db_tables_empty": "No tables yet.",
 	"db_tables_filter": "Filter tables",
 	"db_tables_no_match": "No matching tables.",
