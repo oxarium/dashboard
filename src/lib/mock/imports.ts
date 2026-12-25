@@ -10,6 +10,7 @@
  *   `source_auth_failed`; database `broken` → `internal`;
  * - database `rows_mismatch` → ready, but the verification failed (a row count differs);
  * - database `interrupted` → the first cutover attempt comes back `ready` with `interrupted`;
+ * - database `api_off` → the project's Data API is off, so no rule comes along;
  * - Vercel token starting with `refused` → answered `201` already `failed`
  *   (`vercel_unauthorized`), project `missing` → `vercel_not_found`.
  *
@@ -39,6 +40,7 @@ type Scenario = {
 	fail?: ImportErrorCode;
 	mismatch?: boolean;
 	interrupt?: boolean;
+	apiOff?: boolean;
 };
 
 type MockImport = Import & {
@@ -78,7 +80,132 @@ function expiryMs(): number {
 
 // ------------------------------------------------------------------ report fixtures
 
-function databaseReport(mismatch: boolean): NonNullable<ImportReport['database']> {
+type Rls = NonNullable<NonNullable<ImportReport['database']>['rls']>;
+
+/** What visitors reach and what not: with the Data API off nothing came, so all of it is closed. */
+function rulesReport(apiOff: boolean): Rls {
+	const policy = (
+		table: string,
+		name: string,
+		command: string,
+		using: string,
+		status: 'created' | 'failed',
+		error?: string
+	): NonNullable<Rls['policies']>[number] => ({
+		schema: 'public',
+		table,
+		name,
+		command,
+		permissive: true,
+		roles: ['authenticated'],
+		using,
+		with_check: command === 'UPDATE' ? using : null,
+		...(apiOff ? {} : { status, ...(error ? { error } : {}) })
+	});
+	const policies = [
+		policy(
+			'profiles',
+			'Profiles are visible to their owner',
+			'SELECT',
+			'(auth.uid() = id)',
+			'created'
+		),
+		policy('profiles', 'Owners update their profile', 'UPDATE', '(auth.uid() = id)', 'created'),
+		policy(
+			'orders',
+			'Customers read their orders',
+			'SELECT',
+			'(auth.uid() = customer_id)',
+			'created'
+		),
+		policy(
+			'coupons',
+			'Members read coupons',
+			'SELECT',
+			"storage.is_member(auth.uid(), 'coupons')",
+			'failed',
+			'schema "storage" does not exist'
+		)
+	];
+	const both = { anon: ['select' as const], authenticated: ['select' as const] };
+	const only = { anon: [], authenticated: ['select' as const] };
+	const table = { schema: 'public', kind: 'table' as const };
+	const rlsOff = 'ALTER TABLE public.products ENABLE ROW LEVEL SECURITY';
+	const common = {
+		exposed: ['public'],
+		tables: ['public.profiles', 'public.orders', 'public.coupons'],
+		forced: [],
+		policies,
+		schemas_closed: ['reports']
+	};
+	const search = {
+		schema: 'public',
+		name: 'search_products',
+		signature: 'text',
+		state: 'off' as const,
+		reason: 'not_switched_on' as const,
+		security_definer: false,
+		used_by: [],
+		open_with: apiOff
+			? null
+			: 'GRANT EXECUTE ON FUNCTION public.search_products(text) TO anon, authenticated'
+	};
+	if (apiOff)
+		return {
+			...common,
+			lost: { tables: 4, functions: 1, server: 0 },
+			carried: false,
+			policy_counts: { total: 4, created: 0, failed: 0, not_needed: 0 },
+			closed: [
+				{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: rlsOff },
+				...['coupons', 'orders', 'profiles'].map((name) => ({
+					...table,
+					...only,
+					name,
+					reason: 'api_off' as const,
+					open_with: null
+				}))
+			],
+			waiting: [],
+			functions: [search],
+			server: []
+		};
+	return {
+		...common,
+		lost: { tables: 3, functions: 2, server: 1 },
+		carried: true,
+		policy_counts: { total: 4, created: 3, failed: 1, not_needed: 0 },
+		closed: [
+			{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: rlsOff },
+			{ ...table, ...only, name: 'coupons', reason: 'policy_failed', open_with: null }
+		],
+		waiting: [{ schema: 'public', name: 'orders', needs: ['public.is_staff(uuid)'] }],
+		functions: [
+			{
+				schema: 'public',
+				name: 'is_staff',
+				signature: 'uuid',
+				state: 'off',
+				reason: 'search_path_not_fixed',
+				security_definer: true,
+				used_by: ['public.orders'],
+				open_with: null
+			},
+			search
+		],
+		server: [
+			{
+				name: 'public.sales_by_month',
+				kind: 'materialized_view',
+				reason: 'kind_not_supported',
+				privileges: ['select']
+			}
+		]
+	};
+}
+
+function databaseReport(scenario: Scenario): NonNullable<ImportReport['database']> {
+	const { mismatch, apiOff } = scenario;
 	const tables = [
 		['profiles', 118],
 		['products', 1_240],
@@ -113,45 +240,20 @@ function databaseReport(mismatch: boolean): NonNullable<ImportReport['database']
 			{ name: 'pg_graphql', version: '1.5.7', status: 'not_allowed', supabase: true },
 			{ name: 'pg_stat_statements', version: '1.10', status: 'installed', supabase: false }
 		],
-		rls: {
-			tables: ['public.profiles', 'public.orders'],
-			policies: [
-				{
-					schema: 'public',
-					table: 'profiles',
-					name: 'Profiles are visible to their owner',
-					command: 'SELECT',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = id)',
-					with_check: null
-				},
-				{
-					schema: 'public',
-					table: 'profiles',
-					name: 'Owners update their profile',
-					command: 'UPDATE',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = id)',
-					with_check: '(auth.uid() = id)'
-				},
-				{
-					schema: 'public',
-					table: 'orders',
-					name: 'Customers read their orders',
-					command: 'SELECT',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = customer_id)',
-					with_check: null
-				}
-			]
-		},
+		rls: rulesReport(Boolean(apiOff)),
 		roles: [
-			{ source: 'authenticated', mapped_to: 'app', grants: 12 },
-			{ source: 'anon', mapped_to: 'app', grants: 4 },
-			{ source: 'service_role', mapped_to: 'app', grants: 18 }
+			{ source: 'authenticated', mapped_to: apiOff ? 'app' : 'authenticated', grants: 12 },
+			{ source: 'anon', mapped_to: apiOff ? 'app' : 'anon', grants: 4 },
+			{ source: 'service_role', mapped_to: apiOff ? 'app' : 'service_role', grants: 18 }
+		],
+		unmet: [
+			{
+				kind: 'auth_trigger',
+				name: 'on_auth_user_created',
+				calls: 'public.handle_new_user()',
+				names: ['auth.users']
+			},
+			{ kind: 'function', name: 'public.my_avatar()', names: ['storage.objects'] }
 		],
 		skipped: [
 			{ kind: 'storage', name: 'avatars', reason: '214 objects: there is no object storage here' },
@@ -227,7 +329,18 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 		const tables = db.tables ?? [];
 		const off = tables.filter((t) => t.rows_read !== t.rows_written);
 		const rows = tables.reduce((sum, t) => sum + (t.rows_written ?? 0), 0);
+		// The server's order: what visitors lose comes first.
+		const lost = db.rls?.lost;
+		const counts = db.rls?.policy_counts;
+		const closed = `${lost?.tables} tables and ${lost?.functions} functions that visitors reached at the source are closed here`;
 		checks.push(
+			{
+				name: 'rls',
+				status: 'warning',
+				detail: db.rls?.carried
+					? `${closed}; closed to the app's own server: ${lost?.server}; ${counts?.created} of ${counts?.total} policies`
+					: `${closed}. The project's Data API is off, so ${counts?.total} policies and row level security did not come: switch it on, then import again`
+			},
 			off.length
 				? {
 						name: 'rows',
@@ -240,12 +353,7 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 				status: db.failed?.length ? 'warning' : 'passed',
 				detail: `${db.failed?.length ?? 0} statements failed`
 			},
-			{ name: 'extensions', status: 'warning', detail: 'uuid-ossp, pg_graphql not allowed' },
-			{
-				name: 'rls',
-				status: 'warning',
-				detail: `${db.rls?.policies?.length ?? 0} policies not carried over`
-			}
+			{ name: 'extensions', status: 'warning', detail: 'uuid-ossp, pg_graphql not allowed' }
 		);
 	}
 	if (report.auth)
@@ -371,7 +479,7 @@ export function tickImports(db: MockDb): void {
 				continue;
 			}
 			if (item.sources.includes('supabase') && !item.report.database && age >= 1.5 * SEC)
-				item.report.database = databaseReport(Boolean(s.scenario.mismatch));
+				item.report.database = databaseReport(s.scenario);
 			if (age >= 3.5 * SEC) {
 				if (item.report.database) item.report.database.restored = true;
 				finish(item, 'verifying', s.started + 3.5 * SEC);
@@ -472,6 +580,7 @@ function scenarioOf(url: string | null, vercel: { token: string; project: string
 		else if (database === 'broken') scenario.fail = 'internal';
 		else if (database === 'rows_mismatch') scenario.mismatch = true;
 		else if (database === 'interrupted') scenario.interrupt = true;
+		else if (database === 'api_off') scenario.apiOff = true;
 	}
 	return scenario;
 }

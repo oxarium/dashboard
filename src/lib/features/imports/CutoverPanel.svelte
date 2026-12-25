@@ -36,6 +36,11 @@
 	const steps = $derived(cutoverSteps(item.report));
 	const verificationFailed = $derived(item.report.verification?.passed === false);
 	const lastError = $derived(isCutoverError(item) ? item.error : null);
+	/** What visitors reached at the source and do not reach here. */
+	const closed = $derived(
+		(item.report.database?.rls?.lost?.tables ?? 0) +
+			(item.report.database?.rls?.lost?.functions ?? 0)
+	);
 
 	// Owners and admins read the approval (nobody else may); it is also who approved, afterwards.
 	const approval = createQuery(() => ({
@@ -128,6 +133,14 @@
 					<p>{errorText(lastError.code, true)}</p>
 					{#if lastError.message}
 						<p class="font-mono text-[12.5px] break-words text-gray-11">{lastError.message}</p>
+					{/if}
+					{#if steps.taken_back}
+						<p>
+							{m.import_cutover_taken_back({
+								count: formatNumber(steps.taken_back.accounts),
+								stay: formatNumber(steps.taken_back.still_here)
+							})}
+						</p>
 					{/if}
 				</div>
 			{/if}
@@ -294,7 +307,11 @@
 						<li>{m.import_next_dns()}</li>
 					{/if}
 					{#if item.sources.includes('supabase')}
-						<li>{m.import_next_rls()}</li>
+						{#if !item.report.database?.rls?.carried}
+							<li>{m.import_next_rls()}</li>
+						{:else if closed > 0}
+							<li>{m.import_next_closed({ count: formatNumber(closed) })}</li>
+						{/if}
 						<li>{m.import_next_connection()}</li>
 					{/if}
 				</ul>

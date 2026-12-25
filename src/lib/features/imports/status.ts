@@ -7,6 +7,8 @@ import type { Import, ImportReport, ImportState } from './api';
 type Database = NonNullable<ImportReport['database']>;
 type Auth = NonNullable<ImportReport['auth']>;
 type Vercel = NonNullable<ImportReport['vercel']>;
+export type Rls = NonNullable<Database['rls']>;
+export type Unmet = NonNullable<Database['unmet']>[number];
 export type Extension = NonNullable<Database['extensions']>[number];
 export type Variable = NonNullable<Vercel['variables']>[number];
 export type Domain = NonNullable<Vercel['domains']>[number];
@@ -125,6 +127,8 @@ export function errorText(code: string, cutover: boolean): string {
 			return m.import_error_database_not_ready();
 		case 'target_not_empty':
 			return m.import_error_target_not_empty();
+		case 'data_api_changed':
+			return m.import_error_data_api_changed();
 		case 'auth_disabled':
 			return m.import_error_auth_disabled();
 		case 'restore_failed':
@@ -182,6 +186,89 @@ export function extensionNote(e: Extension): string {
 	if (e.name === 'uuid-ossp') return m.import_ext_uuid_ossp();
 	return e.supabase ? m.import_ext_supabase() : m.import_ext_not_allowed();
 }
+
+/** One thing that came and that somebody reached at the source and does not reach here. */
+export type ClosedRow = {
+	name: string;
+	/** Who could do what there: `anon: select`. */
+	could?: string;
+	why: string;
+	/** The statement that opens it, where one does. */
+	sql?: string;
+};
+
+const CLOSED_WHY: Record<string, () => string> = {
+	rls_off: m.data_api_reason_rls_off,
+	not_security_invoker: m.data_api_reason_not_security_invoker,
+	kind_not_supported: m.data_api_reason_kind_not_supported,
+	not_switched_on: m.data_api_reason_not_switched_on,
+	search_path_not_fixed: m.data_api_reason_search_path_not_fixed,
+	policy_failed: m.import_closed_policy_failed,
+	not_restored: m.import_closed_not_restored,
+	narrower_wins: m.import_closed_narrower_wins,
+	api_off: m.import_closed_api_off,
+	grant_failed: m.import_closed_grant_failed
+};
+const closedWhy = (reason: string | null | undefined) =>
+	reason ? (CLOSED_WHY[reason]?.() ?? reason) : '';
+
+const could = (roles: [string, string[] | undefined][]) =>
+	roles
+		.filter(([, what]) => what && what.length > 0)
+		.map(([role, what]) => `${role}: ${what!.join(', ')}`)
+		.join(' · ');
+
+/**
+ * What visitors of the app reached at the source and do not reach here, in the server's order: tables
+ * and views, those that answer with an error until something else is open, then functions.
+ */
+export function closedToVisitors(rls: Rls): ClosedRow[] {
+	return [
+		...(rls.closed ?? []).map((c) => ({
+			name: `${c.schema}.${c.name}`,
+			could: could([
+				['anon', c.anon],
+				['authenticated', c.authenticated]
+			]),
+			why: closedWhy(c.reason),
+			sql: c.open_with ?? undefined
+		})),
+		...(rls.waiting ?? []).map((w) => ({
+			name: `${w.schema}.${w.name}`,
+			why: m.import_closed_needs({ names: w.needs.join(', ') })
+		})),
+		...(rls.functions ?? [])
+			.filter((f) => f.state === 'off')
+			.map((f) => ({
+				name: `${f.schema}.${f.name}(${f.signature})`,
+				why: closedWhy(f.reason),
+				sql: f.open_with ?? undefined
+			}))
+	];
+}
+
+/** What came and the app's own server may use less than at the source. */
+export const closedToServer = (rls: Rls): ClosedRow[] =>
+	(rls.server ?? []).map((s) => ({
+		name: s.name,
+		could: s.privileges.join(', '),
+		why: closedWhy(s.reason)
+	}));
+
+/** Policies: those that failed stand first, whoever reads the list has to look at them. */
+export function policyGroups(rls: Rls | undefined) {
+	const all = rls?.policies ?? [];
+	return {
+		failed: all.filter((p) => p.status === 'failed'),
+		rest: all.filter((p) => p.status !== 'failed')
+	};
+}
+
+/** Why something that came does not work here without a change. */
+export const unmetWhy = (u: Unmet) =>
+	u.kind === 'auth_trigger'
+		? m.import_unmet_auth_trigger()
+		: m.import_unmet_names({ names: (u.names ?? []).join(', ') });
 
 /** `{a: 2, b: 1}` as entries, largest first; zero counts left out. */
 export function countEntries(counts: Record<string, number> | undefined): [string, number][] {
@@ -268,6 +355,8 @@ export type CutoverSteps = {
 	users?: { inserted: number; existing: number };
 	variables?: { written: string[]; managed: string[] };
 	domains?: { added: string[] };
+	/** After an attempt that ended without its database: the accounts it took back, and those that stay. */
+	taken_back?: { accounts: number; still_here: number };
 };
 
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
@@ -289,6 +378,11 @@ export function cutoverSteps(report: ImportReport | undefined): CutoverSteps {
 	if (cut.variables)
 		out.variables = { written: list(cut.variables.written), managed: list(cut.variables.managed) };
 	if (cut.domains) out.domains = { added: list(cut.domains.added) };
+	if (cut.taken_back)
+		out.taken_back = {
+			accounts: num(cut.taken_back.accounts),
+			still_here: num(cut.taken_back.still_here)
+		};
 	return out;
 }
 

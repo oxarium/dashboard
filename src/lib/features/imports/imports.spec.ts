@@ -4,6 +4,8 @@ import type { ImportReport, ImportState } from './api';
 import { checkStart, databaseUrlProblem, startBody, type StartInput } from './form';
 import {
 	canCancel,
+	closedToServer,
+	closedToVisitors,
 	countEntries,
 	cutoverPlan,
 	cutoverSteps,
@@ -12,11 +14,14 @@ import {
 	isCutoverError,
 	isOpen,
 	nextLook,
+	policyGroups,
 	pollInterval,
 	STEPS,
 	stepIndex,
 	tableTotals,
-	withoutPassword
+	unmetWhy,
+	withoutPassword,
+	type Rls
 } from './status';
 
 const SECRET = 'S3cr3t-pa55word';
@@ -75,7 +80,8 @@ describe('errors', () => {
 
 	it('says what to do, worded for an import or a cutover attempt', () => {
 		expect(errorText('interrupted', false)).toContain('Start a new import');
-		expect(errorText('interrupted', true)).toContain('continue where it stopped');
+		expect(errorText('interrupted', true)).toContain('does what is still missing');
+		expect(errorText('data_api_changed', true)).toContain('Start a new import');
 		expect(errorText('auth_disabled', true)).toContain('Sign-in settings');
 		expect(errorText('internal', false)).toContain('instance operator');
 		expect(errorText('something_new', false)).toContain('something_new');
@@ -160,6 +166,83 @@ describe('report', () => {
 			users: { inserted: 7, existing: 1 },
 			domains: { added: ['x.example.com'] }
 		});
+		expect(
+			cutoverSteps({ cutover: { taken_back: { accounts: 6, still_here: 1 } } as never })
+		).toEqual({ taken_back: { accounts: 6, still_here: 1 } });
+	});
+});
+
+describe('what is closed here', () => {
+	beforeEach(() => overwriteGetLocale(() => 'en'));
+
+	const rls: Rls = {
+		lost: { tables: 2, functions: 1, server: 1 },
+		closed: [
+			{
+				schema: 'public',
+				name: 'notes',
+				kind: 'table',
+				reason: 'rls_off',
+				anon: ['select'],
+				authenticated: ['select', 'insert'],
+				open_with: 'ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY'
+			}
+		],
+		waiting: [{ schema: 'public', name: 'orders', needs: ['public.is_staff(uuid)'] }],
+		functions: [
+			{ schema: 'public', name: 'is_staff', signature: 'uuid', state: 'off', used_by: [] },
+			{ schema: 'public', name: 'total', signature: '', state: 'on', used_by: ['public.orders'] }
+		],
+		server: [
+			{
+				name: 'public.sums',
+				kind: 'materialized_view',
+				reason: 'kind_not_supported',
+				privileges: ['select']
+			}
+		],
+		policies: [
+			{ schema: 'public', table: 'notes', name: 'a', status: 'created' },
+			{ schema: 'public', table: 'notes', name: 'b', status: 'failed', error: 'x' },
+			{ schema: 'public', table: 'notes', name: 'c', status: 'not_needed' }
+		]
+	};
+
+	it('lists what visitors lost, who could do what there, and the statement that opens it', () => {
+		const rows = closedToVisitors(rls);
+		expect(rows.map((row) => row.name)).toEqual([
+			'public.notes',
+			'public.orders',
+			'public.is_staff(uuid)'
+		]);
+		expect(rows[0]).toMatchObject({
+			could: 'anon: select · authenticated: select, insert',
+			sql: 'ALTER TABLE public.notes ENABLE ROW LEVEL SECURITY'
+		});
+		expect(rows[1].why).toContain('public.is_staff(uuid)');
+		expect(rows[1].sql).toBeUndefined();
+		// A reason newer than this dashboard is shown as it came.
+		const newer = { ...rls, closed: [{ ...rls.closed![0], reason: 'something_new' as never }] };
+		expect(closedToVisitors(newer)[0].why).toBe('something_new');
+		expect(closedToVisitors({})).toEqual([]);
+	});
+
+	it('lists what the app’s own server lost apart from it, and failed policies first', () => {
+		expect(closedToServer(rls)).toEqual([
+			{ name: 'public.sums', could: 'select', why: 'Not supported' }
+		]);
+		const groups = policyGroups(rls);
+		expect(groups.failed.map((p) => p.name)).toEqual(['b']);
+		expect(groups.rest.map((p) => p.name)).toEqual(['a', 'c']);
+	});
+
+	it('says why something that came does not work', () => {
+		expect(unmetWhy({ kind: 'auth_trigger', name: 't', names: ['auth.users'] })).toContain(
+			'user.created'
+		);
+		expect(unmetWhy({ kind: 'function', name: 'f()', names: ['vault.a', 'net.b'] })).toContain(
+			'vault.a, net.b'
+		);
 	});
 });
 

@@ -50,6 +50,9 @@
 				: to.variables(ws.slug, project.id, preview.name)
 			: undefined
 	);
+	const production = $derived(
+		shell.environments.find((e) => e.kind === 'production')?.name ?? 'production'
+	);
 	const running = $derived(
 		item?.state === 'queued' || item?.state === 'importing' || item?.state === 'verifying'
 	);
@@ -201,7 +204,10 @@
 			<VerificationCard verification={item.report.verification} />
 		{/if}
 		{#if item.report.database}
-			<DatabaseReport database={item.report.database} />
+			<DatabaseReport
+				database={item.report.database}
+				dataApi={to.database(ws.slug, project.id, production, 'settings')}
+			/>
 		{/if}
 		{#if item.report.auth}
 			<UsersReport auth={item.report.auth} completed={item.state === 'completed'} />

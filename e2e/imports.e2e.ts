@@ -119,15 +119,34 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await ready(page);
 	await expect(page.getByText('Ready to check').first()).toBeVisible();
 
-	// The report: rows, extensions, RLS, users, variables, domains, verification.
+	// The report: what visitors lose first, then rows, extensions, RLS, users, variables, domains.
 	const verification = page.getByRole('region', { name: 'Verification' });
 	await expect(verification).toContainText('Passed');
-	await expect(page.getByRole('row', { name: /public\.orders/ })).toContainText('Counts match');
+	await expect(verification.getByRole('listitem').first()).toContainText(
+		'3 tables and 2 functions that visitors reached at the source are closed here'
+	);
+	const closed = page.getByRole('region', { name: 'Closed to visitors' });
+	await expect(closed.getByRole('row', { name: /public\.products/ })).toContainText('RLS off');
+	await expect(
+		closed.getByRole('button', { name: 'Copy the SQL that opens public.products' })
+	).toBeVisible();
+	await expect(closed.getByRole('row', { name: /public\.orders/ })).toContainText(
+		'Needs public.is_staff(uuid)'
+	);
+	await expect(page.getByRole('region', { name: "Closed to your app's server" })).toContainText(
+		'public.sales_by_month'
+	);
+	await expect(page.getByRole('region', { name: 'Needs a change' })).toContainText(
+		'Use the webhook user.created.'
+	);
+	await expect(
+		page.getByRole('region', { name: 'Tables' }).getByRole('row', { name: /public\.orders/ })
+	).toContainText('Counts match');
 	await expect(page.getByRole('list', { name: 'Not available here' })).toContainText(
 		'use gen_random_uuid() instead'
 	);
-	await expect(page.getByText('3 policies on 2 tables were not carried over.')).toBeVisible();
-	await expect(page.getByText('Move each rule below into your backend')).toBeVisible();
+	await expect(page.getByText('3 of 4 policies came along.')).toBeVisible();
+	await expect(page.getByText('schema "storage" does not exist')).toBeVisible();
 	await expect(
 		page.getByRole('list', { name: 'Sign-in providers not supported here' })
 	).toContainText('signed in with GitHub');
@@ -197,7 +216,7 @@ test('imports: a failed import, a cutover that stops, and an import that expires
 	await expect(page.getByText('Cutover approved. It is writing production now.')).toBeVisible();
 	const stopped = page.getByRole('alert').filter({ hasText: 'The last cutover attempt stopped' });
 	await expect(stopped).toBeVisible({ timeout: 15_000 });
-	await expect(stopped).toContainText('continue where it stopped');
+	await expect(stopped).toContainText('does what is still missing');
 	await expect(page.getByRole('button', { name: 'Ask for cutover again' })).toBeVisible();
 
 	// Canceled, then a fresh one that nobody cuts over expires.
@@ -211,6 +230,29 @@ test('imports: a failed import, a cutover that stops, and an import that expires
 	// Nobody reloads: the page looks again when the import is due to expire.
 	await expect(page.getByText('This import expired.')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByRole('button', { name: 'Ask for cutover' })).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test('imports: with the Data API off no rule comes, and the report says so first', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openImports(page);
+	await startSupabase(page, databaseUrl('api_off'));
+	await ready(page);
+	await expect(
+		page.getByRole('region', { name: 'Verification' }).getByRole('listitem').first()
+	).toContainText('4 policies and row level security did not come');
+	await expect(
+		page.getByRole('region', { name: 'Closed to visitors' }).getByRole('row', { name: /profiles/ })
+	).toContainText('Data API off');
+	const rules = page.getByRole('region', { name: 'Row level security' });
+	await expect(rules).toContainText("Nothing limits which rows your app's server sees.");
+	await expect(rules.getByRole('link', { name: "Open the Data API's settings" })).toHaveAttribute(
+		'href',
+		/\/database\/settings$/
+	);
 	expect(await axe(page)).toEqual([]);
 	expect(problems).toEqual([]);
 });

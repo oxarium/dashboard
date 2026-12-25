@@ -4,11 +4,27 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import AccessReport from './AccessReport.svelte';
 	import type { ImportReport } from './api';
-	import { countEntries, extensionGroups, extensionNote, rowsDiffer, tableTotals } from './status';
+	import {
+		countEntries,
+		extensionGroups,
+		extensionNote,
+		policyGroups,
+		rowsDiffer,
+		tableTotals,
+		unmetWhy
+	} from './status';
 
 	/** What was read from the Supabase database and what the preview got. */
-	let { database }: { database: NonNullable<ImportReport['database']> } = $props();
+	let {
+		database,
+		dataApi
+	}: {
+		database: NonNullable<ImportReport['database']>;
+		/** Where the project's Data API is switched on: without it no rule comes along. */
+		dataApi: string;
+	} = $props();
 
 	const SHOWN = 50;
 	let showAll = $state(false);
@@ -19,12 +35,19 @@
 		...(database.tables ?? []).filter((t) => !totals.problems.includes(t))
 	]);
 	const extensions = $derived(extensionGroups(database.extensions));
-	const policies = $derived(database.rls?.policies ?? []);
+	const policies = $derived(policyGroups(database.rls));
+	const counts = $derived(database.rls?.policy_counts);
 	const rlsTables = $derived(database.rls?.tables ?? []);
+	const unmet = $derived(database.unmet ?? []);
 	const objects = $derived(countEntries(database.objects));
 	const failed = $derived(database.failed ?? []);
 	const skipped = $derived(database.skipped ?? []);
 </script>
+
+<!-- An import from before the report counted this says nothing about it. -->
+{#if database.rls?.lost}
+	<AccessReport rls={database.rls} />
+{/if}
 
 <Card
 	title={m.import_tables()}
@@ -199,25 +222,87 @@
 	</Card>
 {/if}
 
-<Card title={m.import_rls()}>
+{#if unmet.length > 0}
+	<Card title={m.import_unmet()} count={formatNumber(unmet.length)} flush>
+		<ul class="rows" aria-label={m.import_unmet()}>
+			{#each unmet as item, i (i)}
+				<li class="grid gap-0.5 px-5 py-3 text-sm">
+					<code class="font-mono text-[13px] break-words">{item.name}</code>
+					<span class="text-[13px] text-gray-11">{unmetWhy(item)}</span>
+				</li>
+			{/each}
+		</ul>
+	</Card>
+{/if}
+
+{#snippet policyList(list: typeof policies.rest)}
+	<ul class="rows" aria-label={m.import_rls_policies()}>
+		{#each list as policy, i (i)}
+			<li class="grid gap-1 py-2.5 text-sm">
+				<p class="flex flex-wrap items-baseline gap-x-2">
+					<span class="font-medium">{policy.name}</span>
+					<code class="font-mono text-[12.5px] text-gray-11">
+						{policy.schema}.{policy.table}
+					</code>
+					<span class="text-[13px] text-gray-11">
+						{m.import_rls_policy_meta({
+							command: policy.command ?? '',
+							roles: (policy.roles ?? []).join(', ')
+						})}
+					</span>
+					{#if policy.status === 'not_needed'}
+						<span class="text-[13px] text-gray-11">{m.import_rls_not_needed()}</span>
+					{/if}
+				</p>
+				{#if policy.error}
+					<p class="font-mono text-[12.5px] break-words text-danger-text">{policy.error}</p>
+				{/if}
+				{#if policy.using}
+					<p class="font-mono text-[12.5px] break-words">
+						<span class="text-gray-11">using</span>
+						{policy.using}
+					</p>
+				{/if}
+				{#if policy.with_check}
+					<p class="font-mono text-[12.5px] break-words">
+						<span class="text-gray-11">with check</span>
+						{policy.with_check}
+					</p>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+<Card
+	title={m.import_rls()}
+	note={database.rls?.carried && counts && counts.total > 0
+		? m.import_rls_came({
+				created: formatNumber(counts.created),
+				total: formatNumber(counts.total - counts.not_needed)
+			})
+		: undefined}
+>
 	<div class="grid gap-3">
-		{#if policies.length === 0 && rlsTables.length === 0}
+		{#if policies.failed.length + policies.rest.length === 0 && rlsTables.length === 0}
 			<p class="text-sm text-gray-11">{m.import_rls_none()}</p>
 		{:else}
-			<div class="notice grid gap-2 text-sm">
-				<p class="font-medium">
-					{m.import_rls_not_carried({
-						policies: formatNumber(policies.length),
-						tables: formatNumber(rlsTables.length)
-					})}
-				</p>
-				<p>{m.import_rls_why()}</p>
-				<p class="font-medium">{m.import_rls_todo_title()}</p>
-				<ul class="grid gap-1">
-					<li>{m.import_rls_todo_backend()}</li>
-					<li>{m.import_rls_todo_review()}</li>
-				</ul>
-			</div>
+			{#if !database.rls?.carried}
+				<div class="notice grid gap-2 text-sm">
+					<p>
+						{m.import_rls_api_off({
+							policies: formatNumber(counts?.total ?? policies.rest.length),
+							tables: formatNumber(rlsTables.length)
+						})}
+					</p>
+					<div>
+						<Button href={dataApi} size="sm" variant="outline">{m.import_rls_open_api()}</Button>
+					</div>
+				</div>
+			{/if}
+			{#if policies.failed.length > 0}
+				{@render policyList(policies.failed)}
+			{/if}
 			{#if rlsTables.length > 0}
 				<p class="text-sm">
 					<span class="text-gray-11">{m.import_rls_tables()}</span>
@@ -226,43 +311,19 @@
 					{/each}
 				</p>
 			{/if}
-			{#if policies.length > 0}
-				<ul class="rows" aria-label={m.import_rls_policies()}>
-					{#each policies as policy, i (i)}
-						<li class="grid gap-1 py-2.5 text-sm">
-							<p class="flex flex-wrap items-baseline gap-x-2">
-								<span class="font-medium">{policy.name}</span>
-								<code class="font-mono text-[12.5px] text-gray-11">
-									{policy.schema}.{policy.table}
-								</code>
-								<span class="text-[13px] text-gray-11">
-									{m.import_rls_policy_meta({
-										command: policy.command ?? '',
-										roles: (policy.roles ?? []).join(', ')
-									})}
-								</span>
-							</p>
-							{#if policy.using}
-								<p class="font-mono text-[12.5px] break-words">
-									<span class="text-gray-11">using</span>
-									{policy.using}
-								</p>
-							{/if}
-							{#if policy.with_check}
-								<p class="font-mono text-[12.5px] break-words">
-									<span class="text-gray-11">with check</span>
-									{policy.with_check}
-								</p>
-							{/if}
-						</li>
-					{/each}
-				</ul>
+			{#if policies.rest.length > 0}
+				<details class="text-sm">
+					<summary class="cursor-pointer py-2 font-medium select-none">
+						{m.import_rls_policies()}
+						<span class="text-gray-11 tabular-nums">({policies.rest.length})</span>
+					</summary>
+					{@render policyList(policies.rest)}
+				</details>
 			{/if}
 		{/if}
 		{#if (database.roles ?? []).length > 0}
 			<details class="text-sm">
 				<summary class="cursor-pointer py-2 font-medium select-none">{m.import_roles()}</summary>
-				<p class="border-t border-line py-2 text-[13px] text-gray-11">{m.import_roles_note()}</p>
 				<ul class="rows">
 					{#each database.roles ?? [] as role (role.source)}
 						<li class="flex flex-wrap items-baseline gap-x-2 py-2">
