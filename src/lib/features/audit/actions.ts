@@ -291,15 +291,24 @@ export const ACTION_FILTERS = [
 	{ value: 'project.', label: m.nav_projects },
 	{ value: 'environment.', label: m.nav_environments },
 	{ value: 'variable.', label: m.nav_variables },
-	{ value: 'member.', label: m.nav_members },
-	{ value: 'token.', label: m.nav_tokens },
-	{ value: 'approval.', label: m.nav_approvals },
+	{ value: 'deployment.', label: m.compute_tab_deployments },
+	{ value: 'service.', label: m.compute_tab_services },
+	{ value: 'domain.', label: m.compute_tab_domains },
 	{ value: 'database.', label: m.nav_databases },
 	{ value: 'workspace_database.', label: m.wsdb_title },
+	{ value: 'data_api.', label: m.data_api },
+	{ value: 'auth.', label: m.nav_auth },
+	{ value: 'user.', label: m.nav_people },
 	{ value: 'billing.', label: m.nav_billing },
 	{ value: 'ledger.', label: m.nav_ledgers },
 	{ value: 'webhook.', label: m.webhook_tab },
 	{ value: 'analytics.', label: m.nav_analytics },
+	{ value: 'migration.', label: m.nav_imports },
+	// `alert.`, `alert_channel.` and `alert_rules.`
+	{ value: 'alert', label: m.nav_alerts },
+	{ value: 'approval.', label: m.nav_approvals },
+	{ value: 'member.', label: m.nav_members },
+	{ value: 'token.', label: m.nav_tokens },
 	{ value: 'workspace.', label: m.audit_filter_workspace },
 	{ value: 'account.', label: m.nav_account }
 ] as const;
@@ -310,7 +319,8 @@ export const FLEET_ACTION_FILTERS = [
 	{ value: 'workload.', label: m.nav_workloads },
 	{ value: 'instance.', label: m.audit_filter_instances },
 	{ value: 'database.', label: m.nav_databases },
-	{ value: 'operator.', label: m.nav_operators }
+	{ value: 'operator.', label: m.nav_operators },
+	{ value: 'platform.', label: m.nav_installation }
 ] as const;
 
 const text = (value: unknown): string | null =>
