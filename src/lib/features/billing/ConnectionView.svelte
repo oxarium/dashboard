@@ -44,6 +44,8 @@
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
+	// What is connected, beside the form that connects; only an admin has the form.
+	const frame = $derived(admin ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'max-w-2xl');
 	const connections = createQuery(() => connectionsQuery(owner));
 	// A workspace default reaches every project that has none of its own.
 	const refresh = () =>
@@ -153,7 +155,7 @@
 </script>
 
 {#if connections.isPending}
-	<div class="grid max-w-2xl gap-4" aria-busy="true">
+	<div class={['grid items-start gap-6', frame]} aria-busy="true">
 		<Skeleton class="h-24" />
 		<Skeleton class="h-72" />
 	</div>
@@ -161,130 +163,132 @@
 	<QueryError error={connections.error} retry={() => connections.refetch()} />
 {:else}
 	{@const own = connections.data.data}
-	<div class="grid max-w-2xl gap-6">
-		{#if project}
-			<Card title={m.billing_in_effect({ mode: modeLabel(current) })} flush>
-				{#snippet actions()}
-					{#if inherited}
-						<span class="text-[13px] text-gray-11">{m.billing_from_workspace()}</span>
+	<div class={['grid items-start gap-6', frame]}>
+		<div class="grid min-w-0 gap-6">
+			{#if project}
+				<Card title={m.billing_in_effect({ mode: modeLabel(current) })} flush>
+					{#snippet actions()}
+						{#if inherited}
+							<span class="text-[13px] text-gray-11">{m.billing_from_workspace()}</span>
+						{/if}
+					{/snippet}
+					{#if routes.length === 0}
+						<p class="flex min-h-11 items-center px-5 py-2 text-sm">
+							{m.billing_no_connection_mode({ mode: modeLabel(current) })}
+						</p>
+					{:else}
+						<ul class="rows" aria-label={m.billing_in_effect({ mode: modeLabel(current) })}>
+							{#each routes as route (route.method)}
+								<li class="row text-sm">
+									<span class="flex-1">{METHOD[route.method]()}</span>
+									<span class="font-medium">{PROVIDER[route.provider]()}</span>
+								</li>
+							{/each}
+						</ul>
 					{/if}
-				{/snippet}
-				{#if routes.length === 0}
-					<p class="flex min-h-11 items-center px-5 py-2 text-sm">
-						{m.billing_no_connection_mode({ mode: modeLabel(current) })}
-					</p>
-				{:else}
-					<ul class="rows" aria-label={m.billing_in_effect({ mode: modeLabel(current) })}>
-						{#each routes as route (route.method)}
-							<li class="row text-sm">
-								<span class="flex-1">{METHOD[route.method]()}</span>
-								<span class="font-medium">{PROVIDER[route.provider]()}</span>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if !admin && own.length === 0}
-					<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
-						{m.billing_connection_admin()}
-					</p>
-				{/if}
-			</Card>
-		{/if}
+					{#if !admin && own.length === 0}
+						<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
+							{m.billing_connection_admin()}
+						</p>
+					{/if}
+				</Card>
+			{/if}
 
-		{#if own.length > 0 || !project}
-			<Card
-				title={project ? m.billing_own_connections() : m.billing_ws_providers()}
-				count={own.length > 0 ? String(own.length) : undefined}
-				flush
-			>
-				{#if own.length === 0}
-					<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">
-						{m.billing_no_connection()}
-					</p>
-				{:else}
-					<ul
-						class="rows"
-						aria-label={project ? m.billing_own_connections() : m.billing_ws_connections()}
-					>
-						{#each own as connection (connection.id)}
-							<li class="row grid gap-2 py-3">
-								<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-									<ConnectionLine {connection} />
-									{#if admin}
-										<div class="flex items-center gap-1">
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label={m.billing_connection_edit_named({
-													provider: PROVIDER[connection.provider](),
-													mode: modeLabel(connection.mode)
-												})}
-												onclick={() => edit(connection)}
-											>
-												<PencilIcon aria-hidden="true" />
-											</Button>
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												aria-label={m.billing_connection_remove_named({
-													provider: PROVIDER[connection.provider](),
-													mode: modeLabel(connection.mode)
-												})}
-												onclick={() => {
-													removing = connection;
-													removeOpen = true;
-												}}
-											>
-												<Trash2Icon aria-hidden="true" />
-											</Button>
+			{#if own.length > 0 || !project}
+				<Card
+					title={project ? m.billing_own_connections() : m.billing_ws_providers()}
+					count={own.length > 0 ? String(own.length) : undefined}
+					flush
+				>
+					{#if own.length === 0}
+						<p class="flex min-h-11 items-center px-5 py-2 text-sm text-gray-11">
+							{m.billing_no_connection()}
+						</p>
+					{:else}
+						<ul
+							class="rows"
+							aria-label={project ? m.billing_own_connections() : m.billing_ws_connections()}
+						>
+							{#each own as connection (connection.id)}
+								<li class="row grid gap-2 py-3">
+									<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+										<ConnectionLine {connection} />
+										{#if admin}
+											<div class="flex items-center gap-1">
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label={m.billing_connection_edit_named({
+														provider: PROVIDER[connection.provider](),
+														mode: modeLabel(connection.mode)
+													})}
+													onclick={() => edit(connection)}
+												>
+													<PencilIcon aria-hidden="true" />
+												</Button>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label={m.billing_connection_remove_named({
+														provider: PROVIDER[connection.provider](),
+														mode: modeLabel(connection.mode)
+													})}
+													onclick={() => {
+														removing = connection;
+														removeOpen = true;
+													}}
+												>
+													<Trash2Icon aria-hidden="true" />
+												</Button>
+											</div>
+										{/if}
+									</div>
+									{#if connection.status === 'error' && connection.status_message}
+										<p class="text-[13px] text-danger-text">{connection.status_message}</p>
+									{/if}
+									{#if connection.bank}
+										<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-[13px]">
+											<dt class="text-gray-11">{m.billing_bank_name()}</dt>
+											<dd>{connection.bank.name}</dd>
+											<dt class="text-gray-11">{m.billing_bank_account()}</dt>
+											<dd class="font-mono">{connection.bank.account_number}</dd>
+											<dt class="text-gray-11">{m.billing_bank_holder()}</dt>
+											<dd>{connection.bank.account_holder}</dd>
+										</dl>
+									{/if}
+									{#if connection.notification_url}
+										<div class="grid gap-1">
+											<span class="text-[13px] text-gray-11">
+												{m.billing_notification_url({ provider: PROVIDER[connection.provider]() })}
+											</span>
+											<div class="flex items-center gap-2">
+												<span class="min-w-0 truncate font-mono text-[13px]">
+													{connection.notification_url}
+												</span>
+												<CopyButton
+													value={connection.notification_url}
+													variant="ghost"
+													size="icon-sm"
+												/>
+											</div>
 										</div>
 									{/if}
-								</div>
-								{#if connection.status === 'error' && connection.status_message}
-									<p class="text-[13px] text-danger-text">{connection.status_message}</p>
-								{/if}
-								{#if connection.bank}
-									<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-[13px]">
-										<dt class="text-gray-11">{m.billing_bank_name()}</dt>
-										<dd>{connection.bank.name}</dd>
-										<dt class="text-gray-11">{m.billing_bank_account()}</dt>
-										<dd class="font-mono">{connection.bank.account_number}</dd>
-										<dt class="text-gray-11">{m.billing_bank_holder()}</dt>
-										<dd>{connection.bank.account_holder}</dd>
-									</dl>
-								{/if}
-								{#if connection.notification_url}
-									<div class="grid gap-1">
-										<span class="text-[13px] text-gray-11">
-											{m.billing_notification_url({ provider: PROVIDER[connection.provider]() })}
-										</span>
-										<div class="flex items-center gap-2">
-											<span class="min-w-0 truncate font-mono text-[13px]">
-												{connection.notification_url}
-											</span>
-											<CopyButton
-												value={connection.notification_url}
-												variant="ghost"
-												size="icon-sm"
-											/>
-										</div>
-									</div>
-								{/if}
-								<p class="text-[13px] text-gray-11">
-									{m.billing_connection_updated()}
-									<RelativeTime iso={connection.updated_at} />
-								</p>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if !admin}
-					<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
-						{m.billing_connection_admin()}
-					</p>
-				{/if}
-			</Card>
-		{/if}
+									<p class="text-[13px] text-gray-11">
+										{m.billing_connection_updated()}
+										<RelativeTime iso={connection.updated_at} />
+									</p>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					{#if !admin}
+						<p class="border-t border-line px-5 py-3 text-[13px] text-gray-11">
+							{m.billing_connection_admin()}
+						</p>
+					{/if}
+				</Card>
+			{/if}
+		</div>
 
 		{#if admin}
 			<Card title={existing ? m.billing_connection_change() : m.billing_connect()}>
