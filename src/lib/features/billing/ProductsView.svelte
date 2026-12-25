@@ -134,7 +134,9 @@
 									{product.name}
 								</span>
 								<span class="truncate font-mono text-[12.5px] text-gray-11">{product.key}</span>
-								<span class="pt-0.5 text-sm sm:hidden">{priceLabel(product)}</span>
+								<span class="pt-0.5 text-sm whitespace-normal sm:hidden">
+									{priceLabel(product).replace(' / ', ' /\u00a0')}
+								</span>
 							</div>
 						</Table.Cell>
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
