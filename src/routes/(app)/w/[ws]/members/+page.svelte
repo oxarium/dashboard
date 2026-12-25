@@ -173,7 +173,7 @@
 									<Monogram
 										name={member.name}
 										seed={member.account_id}
-										class="size-8 text-[13px]"
+										class="size-8 text-[13px] max-[22.5rem]:hidden"
 									/>
 									<div class="grid min-w-0 leading-tight">
 										<span class="truncate font-medium">

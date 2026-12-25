@@ -18,7 +18,7 @@
 </script>
 
 <span class="grid gap-0.5">
-	<StatusBadge {view} />
+	<StatusBadge {view} class="max-sm:whitespace-normal" />
 	{#if workload.status.unschedulable_reason}
 		{@const reason = unschedulableText(workload.status.unschedulable_reason, workload.pool)}
 		<span

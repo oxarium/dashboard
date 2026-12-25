@@ -131,9 +131,9 @@
 				{#each tokens.data ?? [] as token (token.id)}
 					<Table.Row>
 						<Table.Cell>
-							<div class="grid leading-tight">
-								<span class="font-medium">{token.name}</span>
-								<span class="flex items-center gap-3 text-sm text-gray-11">
+							<div class="grid min-w-28 leading-tight">
+								<span class="font-medium wrap-anywhere whitespace-normal">{token.name}</span>
+								<span class="flex flex-wrap items-center gap-x-3 text-sm text-gray-11">
 									<span class="font-mono text-[13px]">{token.prefix}…</span>
 									<ActorLabel actor={token.created_by} />
 									{#if !token.expires_at}

@@ -156,7 +156,8 @@
 					{#each list as payment (payment.id)}
 						<Table.Row>
 							<Table.Cell>
-								<div class="grid leading-tight">
+								<!-- As wide as a reference at least: the table scrolls before one is covered. -->
+								<div class="grid min-w-26 leading-tight">
 									<a
 										href={withQuery(here, { open: payment.id })}
 										data-row

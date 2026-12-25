@@ -109,7 +109,9 @@
 				<Table.Row class="hover:bg-transparent">
 					<Table.Head>{m.field_name()}</Table.Head>
 					<Table.Head class="hidden sm:table-cell">{m.field_type()}</Table.Head>
-					<Table.Head class="text-right">{m.billing_product_price()}</Table.Head>
+					<Table.Head class="hidden text-right sm:table-cell">
+						{m.billing_product_price()}
+					</Table.Head>
 					<Table.Head class="hidden md:table-cell">{m.billing_product_entitlement()}</Table.Head>
 					<Table.Head class="w-20 text-right">{m.billing_product_on_sale()}</Table.Head>
 					{#if mayEdit}
@@ -120,18 +122,27 @@
 			<Table.Body>
 				{#each products.data as product (product.id)}
 					<Table.Row>
-						<Table.Cell>
-							<div class="grid leading-tight">
-								<span class={cn('font-medium', !product.active && 'text-gray-11')}>
+						<!-- On a phone it takes the room that the switch leaves, and the price with it. -->
+						<Table.Cell class="max-sm:w-full max-sm:max-w-0">
+							<div class="grid leading-tight sm:w-max">
+								<span
+									class={cn(
+										'font-medium max-sm:whitespace-normal',
+										!product.active && 'text-gray-11'
+									)}
+								>
 									{product.name}
 								</span>
-								<span class="font-mono text-[12.5px] text-gray-11">{product.key}</span>
+								<span class="truncate font-mono text-[12.5px] text-gray-11">{product.key}</span>
+								<span class="pt-0.5 text-sm sm:hidden">{priceLabel(product)}</span>
 							</div>
 						</Table.Cell>
 						<Table.Cell class="hidden text-gray-11 sm:table-cell">
 							{KIND[product.kind]()}
 						</Table.Cell>
-						<Table.Cell class="text-right tabular-nums">{priceLabel(product)}</Table.Cell>
+						<Table.Cell class="hidden text-right tabular-nums sm:table-cell">
+							{priceLabel(product)}
+						</Table.Cell>
 						<Table.Cell class="hidden font-mono text-[13px] text-gray-11 md:table-cell">
 							{product.entitlement ?? ''}
 						</Table.Cell>

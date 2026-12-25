@@ -84,22 +84,25 @@
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head>{m.field_name()}</Table.Head>
 						<Table.Head class="hidden sm:table-cell">{m.field_pool()}</Table.Head>
-						<Table.Head>{m.field_replicas()}</Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_replicas()}</Table.Head>
 						<Table.Head class="hidden text-right md:table-cell">
 							{m.workload_col_running()}
 						</Table.Head>
-						<Table.Head>{m.field_status()}</Table.Head>
-						<Table.Head class="w-36"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_status()}</Table.Head>
+						<Table.Head class="sm:w-36">
+							<span class="sr-only">{m.field_actions()}</span>
+						</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#each list as workload (workload.id)}
 						<Table.Row>
-							<Table.Cell>
-								<div class="grid leading-tight">
+							<!-- On a phone it takes the room that the actions leave, and state and replicas with it. -->
+							<Table.Cell class="max-sm:w-full max-sm:max-w-0">
+								<div class="grid leading-tight sm:min-w-36">
 									<a
 										href={to.workload(workload.id)}
-										class="font-mono text-[13px] font-medium hover:underline"
+										class="truncate font-mono text-[13px] font-medium hover:underline"
 									>
 										{workload.name}
 									</a>
@@ -109,17 +112,21 @@
 									>
 										{workload.spec.image}
 									</span>
+									<span class="grid justify-items-start gap-1 pt-1.5 sm:hidden">
+										<WorkloadStatus {workload} />
+										<ReplicaStepper {workload} />
+									</span>
 								</div>
 							</Table.Cell>
 							<Table.Cell class="hidden font-mono text-[13px] sm:table-cell">
 								{workload.pool}
 							</Table.Cell>
-							<Table.Cell><ReplicaStepper {workload} /></Table.Cell>
+							<Table.Cell class="hidden sm:table-cell"><ReplicaStepper {workload} /></Table.Cell>
 							<Table.Cell class="hidden text-right tabular-nums md:table-cell">
 								{formatNumber(workload.status.running)}/{formatNumber(workload.replicas)}
 							</Table.Cell>
-							<Table.Cell><WorkloadStatus {workload} /></Table.Cell>
-							<Table.Cell class="text-right whitespace-nowrap">
+							<Table.Cell class="hidden sm:table-cell"><WorkloadStatus {workload} /></Table.Cell>
+							<Table.Cell class="text-right max-sm:*:ml-auto max-sm:*:flex">
 								<Button
 									variant="ghost"
 									size="sm"
