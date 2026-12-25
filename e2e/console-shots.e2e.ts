@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Screenshots of the password change, the project delete, the previews' webhook key and what a
 // self-hosted server offers instead of plans (scaling, a database's memory and sleep, a full
-// disk), for design review. Run on demand: SHOTS=<dir> npx playwright test console-shots
+// disk), and the restart an app needs for its new database, for design review. Run on demand:
+// SHOTS=<dir> npx playwright test console-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
 test.use({ timezoneId: 'Asia/Jakarta' });
@@ -14,7 +15,8 @@ const TEXT = {
 		confirm: 'Rotate',
 		del: 'Delete project',
 		actions: 'Actions',
-		scale: 'Scale'
+		scale: 'Scale',
+		create: 'Create database'
 	},
 	id: {
 		rotate: 'Ganti kata sandi app',
@@ -22,7 +24,8 @@ const TEXT = {
 		confirm: 'Ganti',
 		del: 'Hapus project',
 		actions: 'Aksi',
-		scale: 'Skala'
+		scale: 'Skala',
+		create: 'Buat database'
 	}
 } as const;
 
@@ -150,5 +153,22 @@ for (const locale of ['en', 'id'] as const)
 				await expect(page.locator('main .notice[role="status"]')).toBeVisible();
 				await shot('8-disk-full');
 				await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-disk-full'));
+
+				// 9. An app that ran before its database: the restart that passes the address on.
+				await page.goto('/w/acme/projects');
+				await page.getByRole('link', { name: 'Search', exact: true }).first().click();
+				await expect(page).toHaveURL(/\/p\/[^/]+$/);
+				const search = new URL(page.url()).pathname;
+				await settle(page, `${search}/env/production/database`);
+				await page.getByRole('button', { name: t.create }).click();
+				const stale = page.getByTestId('stale-services');
+				await expect(stale).toBeVisible({ timeout: 20_000 });
+				await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+				await shot('9a-database-restart');
+				await settle(page, search);
+				await expect(stale).toBeVisible();
+				await stale.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+				await page.waitForTimeout(200);
+				await shot('9b-project-restart');
 			});
 		}
