@@ -107,6 +107,9 @@ for (const locale of ['en', 'id'] as const)
 				await shot('1-sign-in-card', false);
 				await settle(page, '/servers/status');
 				await shot('1-sign-in-status');
+				// The rule that tells of it, among the others.
+				await settle(page, '/w/acme/alerts/rules');
+				await shot('1-sign-in-rules');
 				await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-signin-state'));
 				// `off` leads to the storage form.
 				await scenario(page, 'off');
