@@ -542,7 +542,12 @@
 
 {#snippet servicesCard()}
 	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0}
-		<Services environmentId={env.id} compute={to.compute(ws.slug, project.id, env.name)} />
+		<Services
+			environmentId={env.id}
+			environmentName={env.name}
+			release={summary.data && (compute?.active_deployment?.id ?? null)}
+			compute={to.compute(ws.slug, project.id, env.name)}
+		/>
 	{/if}
 {/snippet}
 

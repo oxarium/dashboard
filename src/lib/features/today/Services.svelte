@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { queryClient } from '#lib/api/query-client.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
-	import { servicesQuery, type ServiceRuntime } from '#lib/features/compute/api.js';
+	import { computeKeys, servicesQuery, type ServiceRuntime } from '#lib/features/compute/api.js';
 	import { KIND, memoryUsed, serviceStatusView } from '#lib/features/compute/status.js';
+	import StaleServices from '#lib/features/compute/StaleServices.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, cores, percent } from '#lib/features/fleet/units.js';
 	import { formatNumber } from '#lib/i18n/format.js';
@@ -16,10 +18,15 @@
 	 */
 	let {
 		environmentId,
+		environmentName,
+		release,
 		compute,
 		more
 	}: {
 		environmentId: string;
+		environmentName: string;
+		/** The deployment that serves (`null`: none yet, absent: not known): a new one asks again. */
+		release?: string | null;
 		/** Where a row leads. */
 		compute: ResolvedPathname;
 		/** A link in the title row, to the full list. */
@@ -29,6 +36,16 @@
 		'rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
 	const services = createQuery(() => servicesQuery(environmentId));
+
+	// A service that never ran is not asked about by itself: the project's summary, which is while a
+	// deployment is on its way, says when it is live.
+	let known: { environmentId: string; release: string | null } | undefined;
+	$effect(() => {
+		if (release === undefined) return;
+		if (known?.environmentId === environmentId && known.release !== release)
+			void queryClient.invalidateQueries({ queryKey: computeKeys.services(environmentId) });
+		known = { environmentId, release };
+	});
 
 	function cpuUsed(service: ServiceRuntime): number | null {
 		const reported = service.instances.filter((one) => one.cpu_millis != null);
@@ -46,6 +63,7 @@
 		{#snippet actions()}
 			{#if more}<a href={compute} class={LINK}>{more}</a>{/if}
 		{/snippet}
+		<StaleServices {environmentId} {environmentName} services={services.data} />
 		<ul class="rows" aria-label={m.compute_tab_services()} data-testid="today-services-list">
 			{#each services.data as service (service.service_id)}
 				{@const memory = memoryUsed(service)}

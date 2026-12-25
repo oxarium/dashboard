@@ -32,6 +32,7 @@
 		type ServiceRuntime
 	} from './api';
 	import ScaleDialog from './ScaleDialog.svelte';
+	import StaleServices from './StaleServices.svelte';
 	import {
 		imageLost,
 		KIND,
@@ -53,7 +54,6 @@
 	const developer = $derived(shell.can('developer'));
 	/** Changing what production runs is for admins (compute.md, permissions). */
 	const mayScale = $derived(shell.can(production ? 'admin' : 'developer'));
-	const stale = $derived((services.data ?? []).some((s) => s.config_stale));
 
 	let scaling = $state<ServiceRuntime | null>(null);
 	let scaleOpen = $state(false);
@@ -75,10 +75,10 @@
 		deploying = true;
 	}
 
-	async function restartServices(serviceIds?: string[]) {
-		busy = serviceIds?.[0] ?? 'all';
+	async function restartService(serviceId: string) {
+		busy = serviceId;
 		try {
-			await restart(environmentId, serviceIds);
+			await restart(environmentId, [serviceId]);
 			toast.success(m.compute_restarting({ env: environmentName }));
 			await refresh();
 		} catch (error) {
@@ -165,26 +165,12 @@
 		</div>
 	{:else}
 		<!-- A change waits for a restart: said at the top of the list it is about. -->
-		{#if stale}
-			<div
-				class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-warning-subtle px-5 py-2 text-sm"
-				role="status"
-			>
-				<p class="flex min-w-0 items-center gap-2">
-					<span class="dot text-amber" aria-hidden="true"></span>{m.compute_stale()}
-				</p>
-				{#if developer}
-					<Button
-						size="sm"
-						variant="outline"
-						disabled={busy !== null}
-						onclick={() => restartServices()}
-					>
-						{m.compute_restart_all()}
-					</Button>
-				{/if}
-			</div>
-		{/if}
+		<StaleServices
+			{environmentId}
+			{environmentName}
+			services={services.data}
+			disabled={busy !== null}
+		/>
 		<ul class="rows" aria-label={m.compute_tab_services()}>
 			{#each services.data as service (service.service_id)}
 				{@const problem = serviceProblem(service.status_message, shell.cloud)}
@@ -383,7 +369,7 @@
 										{m.compute_run_now()}
 									</DropdownMenu.Item>
 								{:else}
-									<DropdownMenu.Item onSelect={() => restartServices([service.service_id])}>
+									<DropdownMenu.Item onSelect={() => restartService(service.service_id)}>
 										{m.compute_restart()}
 									</DropdownMenu.Item>
 								{/if}

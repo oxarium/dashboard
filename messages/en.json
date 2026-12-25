@@ -1078,6 +1078,7 @@
 	"data_api_turn_on_title": "Turn on the Data API?",
 	"data_api_turned_off": "Data API turned off.",
 	"data_api_turned_on": "Data API turned on.",
+	"db_app_restart": "The app started before its variables changed. A restart passes them on, DATABASE_URL included.",
 	"db_backup_mode_daily": "Daily",
 	"db_backup_mode_pitr": "Point in time",
 	"db_backup_mode_off": "Off",

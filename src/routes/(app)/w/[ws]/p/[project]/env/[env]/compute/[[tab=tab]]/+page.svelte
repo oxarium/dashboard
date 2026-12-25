@@ -129,6 +129,8 @@
 					{#if services.data && services.data.length > 0}
 						<Services
 							environmentId={env.id}
+							environmentName={env.name}
+							release={summary.data && (summary.data.compute?.active_deployment?.id ?? null)}
 							compute={to.compute(ws.slug, project.id, env.name, 'services')}
 							more={m.compute_all_services()}
 						/>

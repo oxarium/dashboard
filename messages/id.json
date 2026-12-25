@@ -1078,6 +1078,7 @@
 	"data_api_turn_on_title": "Aktifkan Data API?",
 	"data_api_turned_off": "Data API dimatikan.",
 	"data_api_turned_on": "Data API diaktifkan.",
+	"db_app_restart": "Aplikasi dimulai sebelum variabelnya berubah. Restart untuk meneruskannya, termasuk DATABASE_URL.",
 	"db_backup_mode_daily": "Harian",
 	"db_backup_mode_pitr": "Titik waktu",
 	"db_backup_mode_off": "Mati",

@@ -28,15 +28,16 @@ test.beforeEach(async ({ page }) => {
 const PROD_REF = 'k3x9p2m7q4r8tz';
 const CHECKOUT_REF = 'c8v3n6b2x5z1ka';
 
-/** Signs in to the demo (Rani: owner and operator) and returns the Storefront project path. */
-async function storefront(page: Page): Promise<string> {
+/** Signs in to the demo (Rani: owner and operator) and returns the path of a project. */
+async function project(page: Page, name: string): Promise<string> {
 	await page.goto('/?mock=demo');
 	await expect(page).toHaveURL(/\/w\/acme$/);
 	await page.goto('/w/acme/projects');
-	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await page.getByRole('link', { name, exact: true }).first().click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);
 	return new URL(page.url()).pathname;
 }
+const storefront = (page: Page) => project(page, 'Storefront');
 
 // The page's own header: a card on the page has a header too.
 const header = (page: Page) => page.locator('main header').first();
@@ -369,6 +370,34 @@ test('database: paused and resumed from its settings', async ({ page }) => {
 		timeout: 30_000
 	});
 	await expect(header(page)).not.toContainText('Restoring');
+});
+
+test('database: an app that ran before its database is restarted from its page', async ({
+	page
+}) => {
+	const problems = watch(page);
+	const search = await project(page, 'Search');
+	const stale = page.getByTestId('stale-services');
+
+	await page.goto(`${search}/env/production/database`);
+	await page.getByRole('button', { name: 'Create database' }).click();
+	await expect(header(page).getByText('Ready')).toBeVisible({ timeout: 15_000 });
+	await expect(stale).toContainText('DATABASE_URL included');
+
+	// The project's own page says it at its services, and offers the same.
+	await page
+		.getByRole('navigation', { name: 'Project navigation' })
+		.getByRole('link', { name: 'Today' })
+		.click();
+	await expect(stale).toContainText('Variables changed since these services started');
+	await stale.getByRole('button', { name: 'Restart to apply' }).click();
+	await expect(page.getByText('Restarting production.')).toBeVisible();
+	await expect(stale).toHaveCount(0);
+
+	await page.goBack();
+	await expect(header(page).getByText('Ready')).toBeVisible();
+	await expect(stale).toHaveCount(0);
+	expect(problems).toEqual([]);
 });
 
 test('database: a new password keeps the old one until the restart, unless it leaked', async ({

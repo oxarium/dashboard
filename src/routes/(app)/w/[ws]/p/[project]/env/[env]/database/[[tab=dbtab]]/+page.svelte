@@ -5,6 +5,8 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
+	import { computeKeys, servicesQuery } from '#lib/features/compute/api.js';
+	import StaleServices from '#lib/features/compute/StaleServices.svelte';
 	import DatabaseFrame from '#lib/features/databases/DatabaseFrame.svelte';
 	import DatabaseTab from '#lib/features/databases/DatabaseTab.svelte';
 	import GatedButton from '#lib/features/databases/GatedButton.svelte';
@@ -34,6 +36,11 @@
 	const production = $derived(environment?.kind === 'production');
 	const envName = $derived(environment?.name ?? '');
 	const variablesHref = $derived(to.variables(shell.workspace!.slug, data.projectId, envName));
+	// An app that was running before its database knows the address from its next start on.
+	const services = createQuery(() => ({
+		...servicesQuery(data.environmentId),
+		enabled: shell.has('compute') && db?.status === 'ready' && !page.params.tab
+	}));
 
 	let creating = $state(false);
 	async function create() {
@@ -48,6 +55,7 @@
 			toast.success(m.db_creating_toast({ env: envName }));
 			void queryClient.invalidateQueries({ queryKey: keys.variables(data.environmentId) });
 			void queryClient.invalidateQueries({ queryKey: keys.environments(data.projectId) });
+			void queryClient.invalidateQueries({ queryKey: computeKeys.services(data.environmentId) });
 		} catch (error) {
 			toastFailure(error);
 			void list.refetch();
@@ -88,6 +96,15 @@
 				{/snippet}
 			</EmptyState>
 		{/snippet}
+		{#if db?.status === 'ready' && !page.params.tab && services.data}
+			<StaleServices
+				environmentId={data.environmentId}
+				environmentName={envName}
+				services={services.data}
+				text={m.db_app_restart()}
+				apart
+			/>
+		{/if}
 		<DatabaseTab tab={page.params.tab} />
 	</DatabaseFrame>
 {/if}

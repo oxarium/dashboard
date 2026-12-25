@@ -24,7 +24,7 @@ import {
 } from '#lib/features/databases/constants.js';
 import { catalogFor } from './catalog';
 import { catalogWith, recordStatement } from './data-api';
-import { freeActiveLimit } from './compute';
+import { freeActiveLimit, markConfigStale } from './compute';
 import { metricsOf } from './database-metrics';
 import {
 	DAY,
@@ -407,6 +407,8 @@ function doCreate(ctx: Ctx, env: MockEnvironment, project: MockProject): MockDat
 		catalog: 'starter'
 	});
 	auditDatabase(ctx, database, 'database.created', { tier: database.tier });
+	// Its address is a new variable, which what already runs does not have.
+	markConfigStale(ctx.db, project.id, env.id);
 	return database;
 }
 
