@@ -56,10 +56,23 @@ addErrorCopy(copy, {
 		field.includes('password') ? m.field_password_too_short() : m.field_too_short(),
 	too_long: () => m.field_too_long(),
 	invalid_format: (field) =>
-		field.includes('email') ? m.field_email_invalid() : m.field_invalid_format(),
+		field.includes('email')
+			? m.field_email_invalid()
+			: field.startsWith('writers')
+				? m.field_writers_invalid()
+				: m.field_invalid_format(),
 	taken: () => m.field_taken(),
 	invalid_value: () => m.field_invalid_value(),
-	too_many: () => m.field_too_many(),
+	too_many: (field) => (field === 'writers' ? m.field_writers_too_many() : m.field_too_many()),
+	// A shared attribute's writers (auth.md, user attributes).
+	unknown_project: (field) =>
+		field === 'writers' ? m.field_writers_unknown() : m.field_invalid_format(),
+	duplicate: (field) =>
+		field === 'writers' ? m.field_writers_duplicate() : m.field_invalid_format(),
+	invalid_type: (field) =>
+		field.startsWith('writers') ? m.field_writers_invalid() : m.field_invalid_format(),
+	not_allowed: (field) =>
+		field === 'writers' ? m.field_writers_not_allowed() : m.field_invalid_format(),
 	out_of_range: () => m.field_out_of_range(),
 	not_found: () => m.field_not_found(),
 	private_address: () => m.field_private_address(),

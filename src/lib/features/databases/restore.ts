@@ -81,3 +81,12 @@ export function windowPosition(iso: string, window: RestoreWindow): number {
 	if (!(span > 0)) return 100;
 	return Math.min(100, Math.max(0, ((Date.parse(iso) - start) / span) * 100));
 }
+
+/**
+ * The size of a database's backups, once it is known. The control plane counts it once a day:
+ * until the first count after the first backup it says 0 (or null), and "0 B of backups" would
+ * be wrong, so nothing is shown.
+ */
+export function knownBackupSize(storageBytes: number | null | undefined): number | null {
+	return typeof storageBytes === 'number' && storageBytes > 0 ? storageBytes : null;
+}

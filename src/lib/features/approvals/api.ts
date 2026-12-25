@@ -28,10 +28,15 @@ export const approvalsQuery = (workspaceId: string, status?: ApprovalStatus, pro
 		staleTime: 10_000
 	});
 
+/**
+ * A decision goes on when the page is left right after the click (a reload, another address, the
+ * tab closed): the browser keeps the request alive instead of cancelling it with the page.
+ */
 export function approve(approvalId: string): Promise<Approval> {
 	return unwrap(
 		api.POST('/v1/approvals/{approval_id}/approve', {
-			params: { path: { approval_id: approvalId } }
+			params: { path: { approval_id: approvalId } },
+			keepalive: true
 		})
 	);
 }
@@ -41,7 +46,8 @@ export function reject(approvalId: string, note: string): Promise<Approval> {
 	return unwrap(
 		api.POST('/v1/approvals/{approval_id}/reject', {
 			params: { path: { approval_id: approvalId } },
-			body: trimmed ? { note: trimmed } : {}
+			body: trimmed ? { note: trimmed } : {},
+			keepalive: true
 		})
 	);
 }

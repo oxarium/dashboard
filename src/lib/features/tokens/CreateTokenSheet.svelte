@@ -24,11 +24,13 @@
 		DEFAULT_EXPIRY,
 		DEPLOY_SCOPES,
 		EXPIRY_OPTIONS,
+		SCOPE_AREAS,
 		SCOPE_LABEL,
 		SCOPE_SETS,
 		scopeAllowed,
 		scopeBlocker,
 		scopeSet,
+		toggleScope,
 		type Expiry
 	} from './scopes';
 
@@ -82,7 +84,7 @@
 	);
 
 	function toggle(scope: TokenScope, checked: boolean) {
-		scopes = checked ? [...new Set([...scopes, scope])] : scopes.filter((s) => s !== scope);
+		scopes = toggleScope(scopes, scope, checked);
 		form.clear('scopes');
 	}
 
@@ -185,28 +187,45 @@
 								</label>
 							{/each}
 						</div>
-						{#each TOKEN_SCOPES as scope (scope)}
-							{@const blocker = scopeBlocker(role, scope)}
-							<label
-								class="flex items-start gap-2.5 rounded-lg px-1 py-1 hover:bg-gray-2"
-								data-tooltip={blocker ?? undefined}
+						<!-- One row per area: a box to read it, one to change it. The row owns its line, so
+						     the line runs straight over the whole width whatever a cell holds. -->
+						<div class="grid text-sm" data-testid="token-scope-grid">
+							<div
+								class="grid h-8 grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center"
+								aria-hidden="true"
 							>
-								<Checkbox
-									checked={!blocker && scopes.includes(scope)}
-									disabled={blocker !== null}
-									onCheckedChange={(checked) => toggle(scope, checked)}
-									aria-describedby={blocker ? `scope-${scope.replace(':', '-')}-why` : undefined}
-									class="mt-0.5"
-								/>
-								<span class="grid gap-0.5 leading-tight {blocker ? 'opacity-60' : ''}">
-									<span class="font-mono text-[12.5px]">{scope}</span>
-									<span class="text-sm text-gray-11">{SCOPE_LABEL[scope]()}</span>
-									{#if blocker}
-										<span id="scope-{scope.replace(':', '-')}-why" class="sr-only">{blocker}</span>
-									{/if}
-								</span>
-							</label>
-						{/each}
+								<span></span>
+								<span class="text-center text-[13px] text-gray-11">{m.tokens_read()}</span>
+								<span class="text-center text-[13px] text-gray-11">{m.tokens_change()}</span>
+							</div>
+							{#each SCOPE_AREAS as area (area.id)}
+								<div
+									class="grid h-10 grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center border-t border-line"
+									data-testid="token-scope-row"
+								>
+									<span class="truncate">{area.label()}</span>
+									{#each [area.read, area.change] as scope, i (i)}
+										<span class="flex justify-center">
+											{#if scope}
+												{@const blocker = scopeBlocker(role, scope)}
+												<span class="flex" data-tooltip={blocker ?? SCOPE_LABEL[scope]()}>
+													<Checkbox
+														checked={!blocker && scopes.includes(scope)}
+														disabled={blocker !== null}
+														onCheckedChange={(checked) => toggle(scope, checked)}
+														aria-label={m.tokens_scope_box({
+															area: area.label(),
+															what: i === 0 ? m.tokens_read() : m.tokens_change()
+														})}
+														data-scope={scope}
+													/>
+												</span>
+											{/if}
+										</span>
+									{/each}
+								</div>
+							{/each}
+						</div>
 						<FieldError id="token-scopes-error" message={form.fields.scopes} />
 					</fieldset>
 					<div class="grid gap-1.5">

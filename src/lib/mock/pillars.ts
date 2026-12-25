@@ -502,6 +502,7 @@ function attribute(name: string, extra: Partial<Attribute> = {}): Attribute {
 		scope: 'project',
 		project_id: null,
 		writable_by: 'backend',
+		writers: extra.scope === 'workspace' ? [] : null,
 		include_in_session: false,
 		default: null,
 		validation: {},
@@ -538,13 +539,20 @@ export function seedDemoPillars(db: MockDb): void {
 		auth.providers = {
 			github: { enabled: false, client_id: 'Iv23liQ4mZ8wXk2pT9aB', has_client_secret: true }
 		};
+		// `plan` is written by every project's backend; `locale` only by people in the console.
 		auth.attributes = [
 			attribute('plan', {
 				type: 'enum',
 				include_in_session: true,
 				scope: 'workspace',
 				default: 'free',
-				validation: { options: ['free', 'pro', 'team'] }
+				validation: { options: ['free', 'pro', 'team'] },
+				writers: workspaceProjects(db, storefront.workspace_id).map((p) => p.id)
+			}),
+			attribute('locale', {
+				scope: 'workspace',
+				default: 'id',
+				validation: { max_length: 5 }
 			})
 		];
 		state.auth.redirect_uris = ['https://toko.example.com/auth/callback'];
@@ -1441,7 +1449,8 @@ function attributeRules(type: Attribute['type'], sent: unknown): AttributeRules 
 function newAttribute(
 	ctx: Ctx,
 	taken: Attribute[],
-	owner: Pick<Attribute, 'scope' | 'project_id'>
+	owner: Pick<Attribute, 'scope' | 'project_id'>,
+	workspaceId: string
 ): Attribute {
 	const name = str(ctx.body, 'name').trim();
 	const type = str(ctx.body, 'type') as Attribute['type'];
@@ -1460,17 +1469,55 @@ function newAttribute(
 	]);
 	if (taken.some((a) => a.name === name))
 		fail(409, 'name_taken', [{ field: 'name', code: 'taken' }]);
+	const writers = writersOf(ctx, owner.scope, workspaceId, owner.scope === 'workspace' ? [] : null);
 	return {
 		id: uuid(),
 		name,
 		type,
 		...owner,
+		writers,
 		writable_by: ctx.body.writable_by === 'user' ? 'user' : 'backend',
 		include_in_session: ctx.body.include_in_session === true,
 		default: initial,
 		validation: validation ?? {},
 		created_at: now()
 	};
+}
+
+/** The API's limit on a shared attribute's writers. */
+const WRITERS_MAX = 500;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A shared attribute's `writers` as the API checks them (auth.md, user attributes): a list of
+ * distinct ids of the workspace's projects, at most 500; a project's own attribute has none.
+ * `fallback` when the body leaves it out.
+ */
+function writersOf(
+	ctx: Ctx,
+	scope: Attribute['scope'],
+	workspaceId: string | null,
+	fallback: string[] | null
+): string[] | null {
+	const raw = ctx.body.writers;
+	if (raw === undefined) return fallback;
+	if (scope === 'project')
+		return fail(422, 'validation_failed', [{ field: 'writers', code: 'not_allowed' }]);
+	if (!Array.isArray(raw))
+		return fail(422, 'validation_failed', [{ field: 'writers', code: 'invalid_type' }]);
+	validate([
+		['writers', raw.length <= WRITERS_MAX, 'too_many'],
+		...raw.map((id, i): [string, boolean, string] => [
+			`writers[${i}]`,
+			typeof id === 'string' && UUID.test(id),
+			'invalid_format'
+		])
+	]);
+	const ids = raw as string[];
+	validate([['writers', new Set(ids).size === ids.length, 'duplicate']]);
+	const known = new Set(workspaceProjects(ctx.db, workspaceId ?? '').map((p) => p.id));
+	validate([['writers', ids.every((id) => known.has(id)), 'unknown_project']]);
+	return [...ids].sort();
 }
 
 /** A definition by id, wherever it lives, with the project states that hold values of it. */
@@ -1482,6 +1529,7 @@ function attributeById(ctx: Ctx, min: 'developer' | 'admin') {
 		requireRole(ctx, workspaceId, 'admin');
 		return {
 			item,
+			workspaceId,
 			remove: () => (auth.attributes = auth.attributes.filter((a) => a.id !== id)),
 			states: workspaceProjects(ctx.db, workspaceId).map((p) => pillarsOf(ctx.db, p))
 		};
@@ -1489,6 +1537,7 @@ function attributeById(ctx: Ctx, min: 'developer' | 'admin') {
 	const { item, state } = owning(ctx, (s) => s.attributes, id, min);
 	return {
 		item,
+		workspaceId: null,
 		remove: () => (state.attributes = state.attributes.filter((a) => a.id !== id)),
 		states: [state]
 	};
@@ -2184,7 +2233,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				...auth.attributes,
 				...workspaceProjects(ctx.db, ws.id).flatMap((p) => ctx.db.pillars?.[p.id]?.attributes ?? [])
 			];
-			const created = newAttribute(ctx, taken, { scope: 'workspace', project_id: null });
+			const created = newAttribute(ctx, taken, { scope: 'workspace', project_id: null }, ws.id);
 			auth.attributes.push(created);
 			return json(201, created);
 		}
@@ -2202,10 +2251,12 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		'/v1/projects/:project/attributes',
 		(ctx) => {
 			const { project, state } = projectState(ctx, 'developer');
-			const created = newAttribute(ctx, attributesOf(ctx.db, project, state), {
-				scope: 'project',
-				project_id: project.id
-			});
+			const created = newAttribute(
+				ctx,
+				attributesOf(ctx.db, project, state),
+				{ scope: 'project', project_id: project.id },
+				project.workspace_id
+			);
 			state.attributes.push(created);
 			return json(201, created);
 		}
@@ -2214,8 +2265,9 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		'PATCH',
 		'/v1/attributes/:attribute',
 		(ctx) => {
-			const { item } = attributeById(ctx, 'developer');
+			const { item, workspaceId } = attributeById(ctx, 'developer');
 			const body = ctx.body;
+			const writers = writersOf(ctx, item.scope, workspaceId, item.writers ?? null);
 			const validation =
 				body.validation === undefined
 					? item.validation
@@ -2235,6 +2287,7 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				item.include_in_session = body.include_in_session;
 			item.default = initial;
 			item.validation = validation ?? {};
+			item.writers = writers;
 			return json(200, item);
 		}
 	],

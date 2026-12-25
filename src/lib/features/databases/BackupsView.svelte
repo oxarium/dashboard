@@ -18,7 +18,7 @@
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import RestoreDialog from './RestoreDialog.svelte';
-	import { windowPosition } from './restore';
+	import { knownBackupSize, windowPosition } from './restore';
 	import StorageOff from '#lib/features/instance/StorageOff.svelte';
 	import { backupModeLabel, backupsOff } from './status';
 
@@ -87,8 +87,8 @@
 				<p class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
 					<span>{backupModeLabel(db.backup.mode)}</span>
 					<span>{m.db_window_retention({ days: db.backup.retention_days })}</span>
-					{#if db.backup.storage_bytes != null}
-						<span>{m.db_backup_storage({ size: bytes(db.backup.storage_bytes) })}</span>
+					{#if knownBackupSize(db.backup.storage_bytes) !== null}
+						<span>{m.db_backup_storage({ size: bytes(db.backup.storage_bytes ?? 0) })}</span>
 					{/if}
 				</p>
 

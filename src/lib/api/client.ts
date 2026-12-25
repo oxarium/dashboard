@@ -74,6 +74,8 @@ type Init = {
 	body?: unknown;
 	/** `no-store` for an answer the server lets the browser keep but this screen must see fresh. */
 	cache?: RequestCache;
+	/** The request goes on when the page is left right after it (a decision someone just made). */
+	keepalive?: boolean;
 };
 
 /**
@@ -108,7 +110,8 @@ async function request(method: string, path: string, init: Init = {}): Promise<R
 				...init.params?.header
 			},
 			...(json ? { body: JSON.stringify(init.body) } : {}),
-			...(init.cache ? { cache: init.cache } : {})
+			...(init.cache ? { cache: init.cache } : {}),
+			...(init.keepalive ? { keepalive: true } : {})
 		});
 	let response = await send();
 	await notify(response);

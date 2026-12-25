@@ -3,8 +3,8 @@ import { open } from './screens';
 
 // Screenshots of a server installed with only Enter, which has no bucket (`?mock=installed`):
 // the database's backups, overview and settings, Today, the logs, the deploy dialog, the operators'
-// database page, the installation page, empty states with an action and the workspace's pages,
-// for design review.
+// database page, the installation page, empty states with an action, the workspace's pages and
+// the token form from the first deploy's card, for design review.
 // Run on demand: SHOTS=<dir> npx playwright test no-bucket-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
@@ -92,6 +92,33 @@ for (const theme of ['light', 'dark'] as const)
 			await settle(page, `${workspace}/tokens`);
 			await expect(page.getByTestId('api-login')).toContainText('oxa login --api-url ');
 			await shot('15-tokens');
+			// The first deploy's card opens the form ready for deploying; then the token and its line.
+			await settle(page, `${workspace}/tokens?deploy=1`);
+			const sheet = page.getByRole('dialog');
+			await expect(sheet.getByLabel('Name')).toHaveValue('oxa');
+			await expect(sheet.getByRole('checkbox', { name: 'Deployments: Change' })).toBeChecked();
+			// Each row draws its own line, over the grid's whole width.
+			const grid = await sheet.getByTestId('token-scope-grid').boundingBox();
+			for (const row of await sheet.getByTestId('token-scope-row').all()) {
+				const box = await row.boundingBox();
+				expect(Math.abs((box?.width ?? 0) - (grid?.width ?? 0))).toBeLessThan(1);
+			}
+			// Scripts find a box by its scope, whatever the layout.
+			await expect(sheet.locator('[data-scope="deployments:write"]')).toBeChecked();
+			await page.waitForTimeout(300);
+			await shot('16-token-form-deploy', false);
+			// The set for an AI agent: it reads and deploys.
+			await sheet.getByText('AI agent', { exact: true }).click();
+			await expect(sheet.getByRole('checkbox', { name: 'Databases: Read' })).toBeChecked();
+			await expect(sheet.getByRole('checkbox', { name: 'Databases: Change' })).not.toBeChecked();
+			await page.waitForTimeout(300);
+			await shot('16b-token-form-agent', false);
+			await sheet.getByText('Deploy', { exact: true }).click();
+			await sheet.getByRole('button', { name: 'Create token' }).click();
+			await expect(page.getByTestId('token-login')).toBeVisible();
+			await page.waitForTimeout(300);
+			await shot('17-token-made', false);
+			await page.keyboard.press('Escape');
 
 			await settle(page, '/servers/installation');
 			await expect(

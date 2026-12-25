@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
 	checkRestoreTime,
 	inputBounds,
+	knownBackupSize,
 	parseLocalInput,
 	toLocalInput,
 	utcOffset,
@@ -99,5 +100,15 @@ describe('labels and timeline', () => {
 		expect(windowPosition('2026-11-01T00:00:00Z', span)).toBe(0);
 		expect(windowPosition('2027-01-01T00:00:00Z', span)).toBe(100);
 		expect(windowPosition('2026-12-06T00:00:00Z', { earliest: null, latest: null })).toBe(0);
+	});
+});
+
+describe('knownBackupSize', () => {
+	it('shows the size only once it has been counted', () => {
+		expect(knownBackupSize(null)).toBeNull();
+		expect(knownBackupSize(undefined)).toBeNull();
+		// Right after the first backup the daily count has not run yet.
+		expect(knownBackupSize(0)).toBeNull();
+		expect(knownBackupSize(48_000_000)).toBe(48_000_000);
 	});
 });
