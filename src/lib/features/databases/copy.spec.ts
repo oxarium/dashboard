@@ -18,6 +18,8 @@ vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' })
 
 // Everything the contract enumerates for iteration 3 must have words in every language.
 const schema = readFileSync(new URL('../../api/schema.d.ts', import.meta.url), 'utf8');
+// The audit log shows what the newest server writes.
+const newest = readFileSync(new URL('../../api/schema-draft.d.ts', import.meta.url), 'utf8');
 const enumOf = (pattern: RegExp) =>
 	[...(schema.match(pattern)?.[1] ?? '').matchAll(/"([a-z_.:]+)"/g)].map((m) => m[1]);
 
@@ -25,10 +27,12 @@ const approvalActions = enumOf(/action: ("variable\.set"[^;]+);/);
 const databaseStatuses = enumOf(/DatabaseStatus: ([^;]+);/);
 const statusMessages = enumOf(/status_message: null \| \(([^)]+)\)/);
 const instanceStates = enumOf(/InstanceState: ([^;]+);/);
-const auditActions = (schema.match(/Dotted verb, e\.g\. ([^*]+)\*\//)?.[1] ?? '')
-	.split(',')
-	.map((s) => s.trim())
-	.filter(Boolean);
+const actionsIn = (types: string) =>
+	(types.match(/Dotted verb, e\.g\. ([^*]+)\*\//)?.[1] ?? '')
+		.split(',')
+		.map((s) => s.trim())
+		.filter(Boolean);
+const auditActions = [...new Set([...actionsIn(schema), ...actionsIn(newest)])];
 
 function eachLocale(check: () => void) {
 	for (const locale of locales) withLocale(locale, check);
@@ -41,6 +45,7 @@ describe('iteration 3 copy', () => {
 		expect(statusMessages).toContain('archive_failing');
 		expect(instanceStates).toContain('sleeping');
 		expect(auditActions).toContain('workspace_database.access_updated');
+		expect(auditActions).toContain('data_api.enabled');
 	});
 
 	it('labels every audit action in the contract', () => {
