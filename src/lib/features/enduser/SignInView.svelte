@@ -73,6 +73,9 @@
 		}
 	};
 
+	/** The pages' address as OXARIUM_SIGN_IN_URL has it: `login_url` without its path. */
+	const originOf = (url: string | null) => url?.match(/^https?:\/\/[^/?#]+/)?.[0];
+
 	async function saveBranding(event: SubmitEvent) {
 		event.preventDefault();
 		const name = draft.app_name.trim();
@@ -246,7 +249,7 @@
 			<Card title={m.enduser_app()} flush>
 				<dl class="rows">
 					<!-- What an app pastes into its client first: the API host and the public key. -->
-					{#each [{ label: m.enduser_api_url(), value: data.api?.url }, { label: m.enduser_publishable_key(), value: data.api?.publishable_key }, { label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
+					{#each [{ label: m.enduser_api_url(), value: data.api?.url }, { label: m.enduser_publishable_key(), value: data.api?.publishable_key }, { label: m.enduser_signin_url(), value: originOf(data.login_url) }, { label: m.enduser_issuer(), value: data.oidc.issuer }, { label: m.enduser_client_id(), value: data.oidc.client_id }] as row (row.label)}
 						{#if row.value}
 							<div class="row gap-3">
 								<dt class="w-24 shrink-0 text-[13px] text-gray-11">{row.label}</dt>

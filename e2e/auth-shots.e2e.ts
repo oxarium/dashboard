@@ -83,6 +83,38 @@ for (const theme of ['light', 'dark'] as const) {
 	});
 }
 
+// The sign-in settings with what an app outside needs, in both languages and at both widths.
+for (const locale of ['en', 'id'] as const)
+	for (const theme of ['light', 'dark'] as const)
+		for (const width of [1440, 390] as const) {
+			test(`auth sign-in, ${locale}, ${theme}, ${width}`, async ({ page }) => {
+				test.setTimeout(120_000);
+				await page.setViewportSize({ width, height: 900 });
+				await page.addInitScript(
+					([theme, locale]) => {
+						localStorage.setItem('theme', theme);
+						localStorage.setItem('locale', locale);
+						sessionStorage.setItem('oxarium-mock-latency', '0');
+					},
+					[theme, locale]
+				);
+				await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+				await page.goto('/?mock=demo');
+				await expect(page).toHaveURL(/\/w\/acme$/);
+				await page.goto('/w/acme/projects');
+				await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+				await expect(page).toHaveURL(/\/p\/[^/]+$/);
+				await settle(page, `${new URL(page.url()).pathname}/auth/sign-in`);
+				const height = await page.evaluate(() => {
+					const main = document.querySelector('main');
+					return main ? main.scrollHeight + main.getBoundingClientRect().top + 16 : innerHeight;
+				});
+				await page.setViewportSize({ width, height: Math.max(900, Math.ceil(height)) });
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: `${DIR}/auth-sign-in-${locale}-${theme}-${width}.png` });
+			});
+		}
+
 // Adding a user: the dialog in both choices, an address the project has, the list with an invited
 // account; at 1440 and 390.
 for (const theme of ['light', 'dark'] as const) {
