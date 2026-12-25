@@ -1,167 +1,35 @@
-# Every push and pull request: svelte-check, Prettier + ESLint, the unit tests, an audit of the
-# shipped dependencies, the production build, and browser tests on the mock build: the layout and
-# flows (e2e) and every screen (screens), three shards each. The build writes THIRD-PARTY-NOTICES.txt
-# from the bundle's own modules and fails on a licence outside third-party.config.js's allowlist.
-# Actions are pinned by commit SHA; only GITHUB_TOKEN is used, read-only.
+# A side branch: the browser tests of an import and pictures of its report.
 name: ci
-
 on:
   push:
-    branches: [main, 'ci/**']
-  pull_request:
-  workflow_dispatch:
-
+    branches: ['ci/import-rules-look*']
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  NODE_VERSION: '24'
-
 jobs:
-  check:
+  look:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - name: svelte-check
-        # Type-checking every route and component needs more than Node's default heap.
-        run: npm run check
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-
-  lint:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      # ESLint's type information reads the tsconfig that SvelteKit generates.
-      - run: npx svelte-kit sync
-      - name: Prettier, ESLint, class names
-        run: npm run lint
-        env:
-          # 1200 MB is the default for small machines; the runner has room, and ESLint's type
-          # information is near that edge.
-          ESLINT_HEAP_MB: '4096'
-
-  test:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - name: Unit tests
-        run: npm test
-
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - name: Audit of the shipped dependencies
-        run: npm audit --omit=dev --audit-level=high
-      - name: Production build, third-party notices and licence check
-        run: npm run build
-      - name: Notices are in the build
-        run: test -s build/THIRD-PARTY-NOTICES.txt
-
-  e2e:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Mock build
-        run: npm run build:mock
-      - name: Layout, database and smoke tests in the browser, shard ${{ matrix.shard }} of 3
+      - run: npm run build:mock
+      - name: The import, in the browser
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project imports console-shots installation-shots no-bucket no-bucket-shots --shard=${{ matrix.shard }}/3
+          npx playwright test imports
         env:
           SHOTS: ${{ runner.temp }}/shots
-      # The pictures of the public README (docs/images of the oxarium repository), on their branch only.
-      - name: The README pictures
-        if: ${{ !cancelled() && matrix.shard == 1 && github.ref == 'refs/heads/ci/readme-shots' }}
-        run: npx playwright test readme-shots
-        env:
-          README_SHOTS: ${{ runner.temp }}/readme
-      - name: Keep the README pictures
-        if: ${{ !cancelled() && matrix.shard == 1 && github.ref == 'refs/heads/ci/readme-shots' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: readme-shots-${{ github.sha }}
-          path: ${{ runner.temp }}/readme/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Keep the screenshots and traces
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-${{ matrix.shard }}-${{ github.sha }}
+          name: look
           path: |
             ${{ runner.temp }}/shots/
             test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  # Every screen, on the demo and on a server as the released backend answers right after its
-  # install: nothing read on the paper, no text against a card's edge, no dot outside it, rows that
-  # keep their content, WCAG 2.2 AA. Three shards beside e2e, so a push takes no longer.
-  screens:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Mock build
-        run: npm run build:mock
-      - name: Surface, overflow and a11y, shard ${{ matrix.shard }} of 3
-        run: npx playwright test surface overflow a11y --shard=${{ matrix.shard }}/3
-      - name: Keep the traces
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: screens-${{ matrix.shard }}-${{ github.sha }}
-          path: test-results/
           if-no-files-found: ignore
           retention-days: 7
