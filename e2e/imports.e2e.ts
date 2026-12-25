@@ -129,7 +129,7 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	const closed = page.getByRole('region', { name: 'Closed to visitors' });
 	await expect(closed.getByRole('row', { name: /public\.products/ })).toContainText('RLS off');
 	await expect(
-		closed.getByRole('button', { name: 'Copy the SQL that opens public.products' })
+		closed.getByRole('button', { name: 'Copy SQL that opens public.products' })
 	).toBeVisible();
 	await expect(closed.getByRole('row', { name: /public\.orders/ })).toContainText(
 		'Needs public.is_staff(uuid)'
@@ -152,7 +152,7 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	const providers = page.getByRole('region', { name: 'Sign-in providers to switch on' });
 	await expect(providers).toContainText('GitHub');
 	await expect(
-		providers.getByRole('button', { name: 'Copy the callback URL for GitHub' })
+		providers.getByRole('button', { name: 'Copy callback URL for GitHub' })
 	).toBeVisible();
 	const users = page.getByRole('region', { name: /^Users/ });
 	await expect(users.getByRole('list', { name: 'Come along' })).toContainText(/140\s*sessions/);
@@ -313,7 +313,7 @@ test('imports: with the Data API off no rule comes, and the report says so first
 	const closed = page.getByRole('region', { name: 'Closed to visitors' });
 	await expect(closed.getByRole('row', { name: /profiles/ })).toContainText('Data API off');
 	// No statement opens anything while nobody serves it.
-	await expect(closed.getByRole('button', { name: /^Copy the SQL/ })).toHaveCount(0);
+	await expect(closed.getByRole('button', { name: /^Copy SQL/ })).toHaveCount(0);
 	const rules = page.getByRole('region', { name: 'Row level security' });
 	await expect(rules).toContainText("Nothing limits which rows your app's server sees.");
 	await expect(rules.getByRole('link', { name: "Open the Data API's settings" })).toHaveAttribute(
