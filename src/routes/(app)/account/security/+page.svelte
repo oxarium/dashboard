@@ -139,7 +139,9 @@
 	<DisableTotpDialog bind:open={disabling} />
 {/snippet}
 
-<div class="grid max-w-2xl gap-6">
+<div
+	class={['grid items-start gap-6', shell.has('mfa') || required ? 'xl:grid-cols-2' : 'max-w-2xl']}
+>
 	{#if required}
 		{@render mfaSection()}
 		{@render passwordSection()}

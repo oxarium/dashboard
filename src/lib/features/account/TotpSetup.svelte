@@ -107,13 +107,14 @@
 {:else if enrollment}
 	<form bind:this={formEl} class="grid gap-5" onsubmit={confirm} novalidate>
 		<FormError message={form.error} calm={form.calm} />
-		<div class="flex flex-wrap items-start gap-6">
+		<div class="flex flex-col items-start gap-x-6 gap-y-4 sm:flex-row">
 			<QrCode value={enrollment.otpauth_uri} label={m.mfa_qr_label()} />
 			<div class="grid min-w-0 flex-1 gap-2">
 				<p class="text-sm">{m.mfa_scan()}</p>
 				<span class="text-sm font-medium">{m.mfa_manual_key()}</span>
 				<div class="flex items-center gap-2">
-					<code class="rounded-md bg-gray-3 px-2 py-1 font-mono text-[13px] break-all select-all">
+					<!-- Groups of four: a line ends between two of them. -->
+					<code class="rounded-md bg-gray-3 px-2 py-1 font-mono text-[13px] select-all">
 						{grouped}
 					</code>
 					<CopyButton value={enrollment.secret} size="icon-sm" variant="ghost" />
