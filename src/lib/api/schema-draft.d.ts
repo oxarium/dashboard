@@ -17725,10 +17725,14 @@ export interface components {
             disabled_methods: components["schemas"]["DisabledMethod"][];
             branding: components["schemas"]["AuthBranding"];
             oidc: {
-                /** Format: uri */
+                /**
+                 * Format: uri
+                 * @description Production's issuer. An OIDC library finds the other addresses below it (discovery). Null while auth is not enabled
+                 * @example https://p4k9x2m7qa.apps.example.com/auth/v1
+                 */
                 issuer: string | null;
                 client_id: string;
-                /** @description Registered by hand (exact match) */
+                /** @description Registered by hand (exact match). One on a hostname of the project belongs to the environment that answers there, any other to production */
                 redirect_uris: string[];
                 /** @description `/auth/callback` on the project's own hostnames */
                 automatic_redirect_uris: string[];

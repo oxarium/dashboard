@@ -762,6 +762,7 @@ function projectAuthView(
 	const ws = workspaceAuthView(db, project.workspace_id);
 	const off = new Set(state.auth.disabled_methods);
 	const clientId = `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`;
+	const api = ws.enabled ? `https://${projectRef(project)}.${hosts.api}` : null;
 	return {
 		project_id: project.id,
 		enabled: ws.enabled,
@@ -774,7 +775,7 @@ function projectAuthView(
 			? {}
 			: {
 					api: {
-						url: ws.enabled ? `https://${projectRef(project)}.${hosts.api}` : null,
+						url: api,
 						// The server answers the project's ref (10 characters).
 						publishable_key: projectRef(project)
 					}
@@ -789,7 +790,8 @@ function projectAuthView(
 		...(db.installed ? {} : { signup: { ...state.auth.signup } }),
 		branding: state.auth.branding,
 		oidc: {
-			issuer: ws.issuer,
+			// Production's, below the project's API host. The released server has the workspace's.
+			issuer: api && !db.installed ? `${api}/auth/v1` : ws.issuer,
 			client_id: clientId,
 			redirect_uris: state.auth.redirect_uris,
 			automatic_redirect_uris: [`https://${project.slug}.${hosts.apps}/auth/callback`],
