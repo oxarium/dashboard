@@ -96,6 +96,10 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	const rules = page.getByTestId('alert-rules').getByRole('listitem');
 	await expect(rules).toHaveCount(8);
 	await expect(rules.filter({ hasText: 'Ledger does not add up' })).toContainText('Always on');
+	// Beside them, where they are sent; a row there opens the channel.
+	const sentTo = page.getByTestId('alert-sent-to').getByRole('listitem');
+	await expect(sentTo).toHaveCount(2);
+	await expect(sentTo.filter({ hasText: 'On call' })).toContainText('Active');
 	const crash = page.getByRole('switch', { name: 'Crash loop' });
 	await expect(crash).toBeChecked();
 	await crash.click();
