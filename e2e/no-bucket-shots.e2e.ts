@@ -95,9 +95,7 @@ for (const theme of ['light', 'dark'] as const)
 			await shot('15-tokens');
 
 			await settle(page, '/servers/installation');
-			await expect(
-				page.getByText('Backups are off. This server has no storage for them yet.')
-			).toBeVisible();
+			await expect(page.getByTestId('backup-state')).toContainText('Off');
 			await shot('7-installation');
 			await page.getByRole('button', { name: 'Set up storage' }).click();
 			await expect(page.getByRole('dialog')).toBeVisible();
