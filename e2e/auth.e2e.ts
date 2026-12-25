@@ -244,6 +244,20 @@ test('auth: the workspace lists its people with the projects they use', async ({
 	expect(problems).toEqual([]);
 });
 
+test('auth: a server without the list of people links to no page of theirs', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-people', '0'));
+	await openAuth(page);
+	await page.getByRole('row').nth(1).getByRole('link').first().click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	await expect(page.getByTestId('account-state')).toBeVisible();
+	await expect(page.getByText(/ in the workspace$/)).toBeVisible();
+	await expect(page.getByRole('link', { name: / in the workspace$/ })).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
 test('auth: sign-in methods, branding with preview, redirect URLs, secret key', async ({
 	page
 }) => {

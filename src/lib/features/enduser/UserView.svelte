@@ -239,15 +239,21 @@
 				</p>
 			{/if}
 			{#if data.person}
-				<a
-					href={to.workspacePerson(ws, data.person.id)}
-					class="inline-flex w-fit items-center gap-0.5 rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{data.person.accounts === 1
+				{@const accounts =
+					data.person.accounts === 1
 						? m.acct_person_accounts_one()
 						: m.acct_person_accounts({ count: data.person.accounts })}
-					<ChevronRightIcon class="size-4" aria-hidden="true" />
-				</a>
+				{#if shell.has('people')}
+					<a
+						href={to.workspacePerson(ws, data.person.id)}
+						class="inline-flex w-fit items-center gap-0.5 rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{accounts}
+						<ChevronRightIcon class="size-4" aria-hidden="true" />
+					</a>
+				{:else}
+					<p class="text-sm text-gray-11">{accounts}</p>
+				{/if}
 			{/if}
 		</div>
 		{#if admin}
