@@ -4,6 +4,7 @@
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { DatabaseTier } from '#lib/api/types.js';
 	import { DATABASE_TIERS } from '#lib/features/databases/constants.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -100,7 +101,7 @@
 
 {#if query.isPending}
 	<div class="mb-5 flex items-center gap-3"><Skeleton class="h-7 w-56" /></div>
-	<div class="grid gap-6 md:grid-cols-2">
+	<div class="grid items-start gap-6 md:grid-cols-2">
 		<Skeleton class="h-56 rounded-xl" />
 		<Skeleton class="h-56 rounded-xl" />
 	</div>
@@ -135,9 +136,8 @@
 
 	<PlannedMaintenance {db} operator class="mb-6" />
 
-	<div class="grid gap-6 md:grid-cols-2">
-		<section aria-labelledby="placement">
-			<h2 id="placement" class="mb-3 text-sm font-medium">{m.node_details()}</h2>
+	<div class="grid items-start gap-6 md:grid-cols-2">
+		<Card title={m.node_details()}>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_node()}</dt>
 				<dd class="flex flex-wrap items-center gap-2">
@@ -176,10 +176,9 @@
 				<dt class="text-gray-11">{m.db_window()}</dt>
 				<dd>{windowLabel(db.maintenance_window)}</dd>
 			</dl>
-		</section>
+		</Card>
 
-		<section aria-labelledby="usage">
-			<h2 id="usage" class="mb-3 text-sm font-medium">{m.field_workspace()}</h2>
+		<Card title={m.field_workspace()}>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_workspace()}</dt>
 				<dd class="break-words">{db.workspace_name}</dd>
@@ -221,7 +220,7 @@
 					{/if}
 				</dd>
 			</dl>
-		</section>
+		</Card>
 	</div>
 
 	<MoveDialog bind:open={moveOpen} {db} nodes={nodes.data ?? []} {currentDown} />

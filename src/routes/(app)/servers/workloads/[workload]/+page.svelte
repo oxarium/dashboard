@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -84,8 +85,7 @@
 		</p>
 	{/if}
 
-	<section aria-labelledby="spec-heading">
-		<h2 id="spec-heading" class="sr-only">{m.workload_spec()}</h2>
+	<Card title={m.workload_spec()}>
 		<dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
 			<dt class="text-gray-11">{m.field_replicas()}</dt>
 			<dd class="flex items-center gap-3">
@@ -141,21 +141,20 @@
 			<dt class="text-gray-11">{m.field_updated()}</dt>
 			<dd><RelativeTime iso={data.updated_at} /></dd>
 		</dl>
-	</section>
+	</Card>
 
-	<section aria-labelledby="instances-heading" class="mt-8">
-		<h2 id="instances-heading" class="mb-3 text-sm font-medium">
-			{m.servers_col_instances()}
-			<span class="ml-1 font-normal text-gray-11 tabular-nums">
-				{formatNumber(data.instances.length)}
-			</span>
-		</h2>
+	<Card
+		title={m.servers_col_instances()}
+		count={formatNumber(data.instances.length)}
+		flush={data.instances.length > 0}
+		class="mt-6"
+	>
 		{#if data.instances.length === 0}
 			<EmptyState title={m.workload_no_instances()} />
 		{:else}
 			<InstancesTable instances={data.instances} show="node" />
 		{/if}
-	</section>
+	</Card>
 
 	{#if sheetWanted}
 		{#await loadSheet() then { default: WorkloadSheet }}

@@ -3,6 +3,7 @@
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { NodeDetail } from '#lib/api/types.js';
+	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
@@ -179,8 +180,8 @@
 			{m.node_drained()}
 		</p>
 	{:else if data.status === 'draining'}
-		<div class="mb-6 grid gap-2" role="status">
-			<p class="text-sm">
+		<div class="notice mb-6 grid gap-2" role="status">
+			<p>
 				{m.node_drain_progress({ count: remaining })}
 			</p>
 			<div
@@ -199,9 +200,8 @@
 		</div>
 	{/if}
 
-	<div class="grid gap-6 md:grid-cols-2">
-		<section aria-labelledby="resources-heading">
-			<h2 id="resources-heading" class="mb-3 text-sm font-medium">{m.node_resources()}</h2>
+	<div class="grid items-start gap-6 md:grid-cols-2">
+		<Card title={m.node_resources()}>
 			<dl class="grid gap-3 text-sm">
 				<div class="grid grid-cols-[6rem_1fr] items-start gap-3">
 					<dt class="text-gray-11">{m.servers_col_cpu()}</dt>
@@ -258,10 +258,9 @@
 					</dd>
 				</div>
 			</dl>
-		</section>
+		</Card>
 
-		<section aria-labelledby="details-heading">
-			<h2 id="details-heading" class="mb-3 text-sm font-medium">{m.node_details()}</h2>
+		<Card title={m.node_details()}>
 			<dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-sm">
 				<dt class="text-gray-11">{m.field_pool()}</dt>
 				<dd class="font-mono text-[13px]">{data.pool}</dd>
@@ -298,31 +297,29 @@
 					{/each}
 				</ul>
 			{/if}
-		</section>
+		</Card>
 	</div>
 
-	<section aria-labelledby="instances-heading" class="mt-8">
-		<h2 id="instances-heading" class="mb-3 text-sm font-medium">
-			{m.servers_col_instances()}
-			<span class="ml-1 font-normal text-gray-11 tabular-nums">
-				{formatNumber(data.instances.length)}
-			</span>
-		</h2>
+	<Card
+		title={m.servers_col_instances()}
+		count={formatNumber(data.instances.length)}
+		flush={data.instances.length > 0}
+		class="mt-6"
+	>
 		{#if data.instances.length === 0}
 			<EmptyState title={m.node_no_instances()} />
 		{:else}
 			<InstancesTable instances={data.instances} show="workload" databases={databaseLookup} />
 		{/if}
-	</section>
+	</Card>
 
 	{#if shell.has('databases') && isDbNode}
-		<section aria-labelledby="databases-heading" class="mt-8">
-			<h2 id="databases-heading" class="mb-3 text-sm font-medium">
-				{m.nav_databases()}
-				<span class="ml-1 font-normal text-gray-11 tabular-nums">
-					{formatNumber(databaseList.length)}
-				</span>
-			</h2>
+		<Card
+			title={m.nav_databases()}
+			count={formatNumber(databaseList.length)}
+			flush={databaseList.length > 0}
+			class="mt-6"
+		>
 			{#if databases.isPending}
 				<Skeleton class="h-24 rounded-xl" />
 			{:else if databases.isError}
@@ -332,7 +329,7 @@
 			{:else}
 				<ul class="rows" data-testid="node-databases">
 					{#each databaseList as db (db.id)}
-						<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
+						<li class="row flex-wrap gap-y-1 py-2 text-sm">
 							<a
 								href={to.adminDatabase(db.id)}
 								class="font-mono text-[13px] font-medium hover:underline"
@@ -348,30 +345,25 @@
 					{/each}
 				</ul>
 			{/if}
-		</section>
+		</Card>
 	{/if}
 
 	{#if data.status !== 'removed' && shell.cloud}
-		<section
-			aria-labelledby="remove-heading"
-			class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3"
-		>
-			<div class="grid gap-0.5">
-				<h2 id="remove-heading" class="text-sm font-medium">{m.node_remove()}</h2>
+		<Card title={m.node_remove()} danger class="mt-6">
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
 				<p class="text-sm text-gray-11" id="remove-reason">
 					{blocker ?? m.node_remove_ready()}
 				</p>
+				<Button
+					variant="destructive"
+					disabled={blocker !== null}
+					aria-describedby="remove-reason"
+					onclick={() => (removing = true)}
+				>
+					{m.node_remove()}
+				</Button>
 			</div>
-			<Button
-				variant="destructive"
-				class="ml-auto"
-				disabled={blocker !== null}
-				aria-describedby="remove-reason"
-				onclick={() => (removing = true)}
-			>
-				{m.node_remove()}
-			</Button>
-		</section>
+		</Card>
 		<TypeToConfirm
 			bind:open={removing}
 			title={m.node_remove_title({ hostname: data.hostname })}
