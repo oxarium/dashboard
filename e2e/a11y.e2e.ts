@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, INSTALLED_AREAS, open, PROJECT, SERVERS, WORKSPACE } from './screens';
+import { AREAS, INSTALLED_AREAS, open, PROJECT, SERVERS, spilled, WORKSPACE } from './screens';
 
 // WCAG 2.2 AA, checked by axe on every screen in both themes and both languages' worth of
 // labels (the rules are about names, roles, contrast and structure, not about wording).
@@ -92,7 +92,7 @@ test('a11y: sign-in, and dialogs that open over a page', async ({ page }) => {
 });
 
 // WCAG 1.4.10 Reflow: at 320 CSS px (1280 px at 400 % zoom) the page itself never scrolls
-// sideways; tables and code scroll inside their own region.
+// sideways; tables and code scroll inside their own region, and no cell writes over the next.
 test('a11y: every screen reflows at 320 px', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { workspace, project } = await open(page, 'light', 'id');
@@ -110,6 +110,7 @@ test('a11y: every screen reflows at 320 px', async ({ page }) => {
 			);
 		});
 		if (overflow > 1) wide.push(`${path}: ${overflow}px wider than the screen`);
+		for (const cell of await spilled(page)) wide.push(`${path}: a cell too narrow, ${cell}`);
 	}
 	expect(wide).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AREAS, open } from './screens';
+import { AREAS, open, spilled, type Server } from './screens';
 
 /**
  * The shell's layout holds on every screen: the page scrolls inside its panel and the document
@@ -364,16 +364,19 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 	}
 
-	for (const [name, path] of [
+	for (const [name, path, server] of [
 		['workspace settings', (at) => `${at.workspace}/settings`],
 		['payments', (at) => `${at.workspace}/billing`],
 		['provider', (at) => `${at.project}/billing/provider`],
 		['alert rules', (at) => `${at.workspace}/alerts/rules`],
-		['profile', () => '/account']
-	] as [string, (at: { workspace: string; project: string }) => string][]) {
+		['profile', () => '/account'],
+		['security', () => '/account/security'],
+		// Nothing waits for anybody and there are no plans: no empty column is kept for them.
+		['first page', (at) => at.workspace, 'installed']
+	] as [string, (at: { workspace: string; project: string }) => string, Server?][]) {
 		test(`${name} uses the width of the page (${theme})`, async ({ page }) => {
 			await page.setViewportSize({ width: 1440, height: 900 });
-			const at = await open(page, theme, 'id');
+			const at = await open(page, theme, 'id', server);
 			await settle(page, path(at));
 			await shot(page, `width-${name.replaceAll(' ', '-')}-${theme}`);
 			expect(await blankHalf(page)).toEqual([]);
@@ -391,6 +394,62 @@ for (const theme of ['light', 'dark'] as const) {
 			expect(clipped).toEqual([]);
 		});
 	}
+
+	test(`the pages before the app are one card on the paper (${theme})`, async ({ page }) => {
+		test.setTimeout(120_000);
+		const sizes = [
+			{ width: 1440, height: 900 },
+			{ width: 390, height: 844 }
+		];
+		const look = async (name: string) => {
+			for (const size of sizes) {
+				await page.setViewportSize(size);
+				expect(await page.locator('main [data-card]').count()).toBe(1);
+				expect(await cardOnPaper(page), name).toBeGreaterThan(1.15);
+				await expect(page.locator('main .page-art')).toHaveClass(/settled/);
+				const wider = await page.evaluate(
+					() => document.documentElement.scrollWidth - window.innerWidth
+				);
+				expect(wider, `${name} at ${size.width}`).toBeLessThanOrEqual(0);
+				await shot(page, `${name}-${size.width}-${theme}`);
+			}
+			await page.setViewportSize(sizes[0]!);
+		};
+		await page.setViewportSize(sizes[0]!);
+		await open(page, theme, 'id', 'installed');
+
+		// Signed out: the sign-in page.
+		await page.evaluate(() => fetch('/v1/auth/logout', { method: 'POST' }));
+		await settle(page, '/login');
+		await look('login');
+
+		// A server nobody has set up yet: its owner, then their second step.
+		await settle(page, '/setup?mock=reset');
+		await look('setup');
+		await page.locator('#setup_token').fill('mock-setup-token');
+		await page.locator('#name').fill('Rani Wijaya');
+		await page.locator('#email').fill('rani@example.com');
+		await page.locator('#password').fill('correct horse battery');
+		await page.locator('#workspace_name').fill('Acme');
+		await page.locator('main button[type="submit"]').click();
+		const key = page.locator('main code').first();
+		await expect(key).toBeVisible();
+		await shot(page, `second-step-1440-${theme}`);
+		expect(await blankHalf(page)).toEqual([]);
+		await page.setViewportSize(sizes[1]!);
+		// On a phone the key stands under the picture, on two lines at most.
+		const picture = (await page.locator('main form svg').first().boundingBox())!;
+		const text = (await key.boundingBox())!;
+		expect(text.y).toBeGreaterThan(picture.y + picture.height);
+		expect(text.height).toBeLessThan(60);
+		await shot(page, `second-step-390-${theme}`);
+
+		// The team on a phone: name and address, and the role under them.
+		const { workspace } = await open(page, theme, 'id');
+		await settle(page, `${workspace}/members`);
+		expect(await spilled(page)).toEqual([]);
+		await shot(page, `team-390-${theme}`);
+	});
 
 	test(`the workspace database page fits its window (${theme})`, async ({ page }) => {
 		test.setTimeout(120_000);
