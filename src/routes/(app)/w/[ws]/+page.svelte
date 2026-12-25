@@ -156,11 +156,13 @@
 	const suspended = $derived(summary.data?.status === 'suspended');
 	// Nothing new starts in a suspended workspace or one pending deletion (its banner says why).
 	const halted = $derived(suspended || summary.data?.status === 'pending_deletion');
-	// Beside the projects: the plan and its use, then what waits for an admin.
+	// Beside the projects: what waits for an admin, then the plan and its use. With neither, the
+	// projects have the whole width: most self-hosted servers, most of the time.
 	// Plans are the hosted cloud's: a self-hosted install has none.
 	const plan = createQuery(() => ({ ...planQuery(ws.id), enabled: shell.cloud }));
 	const planned = $derived(plan.data !== undefined && plan.data.plan.plan !== 'self_host');
-	const aside = $derived(planned || (admin && shell.has('approvals')));
+	const asked = $derived(admin && shell.has('approvals') && (waiting ?? []).length > 0);
+	const aside = $derived(planned || asked);
 
 	// Everything under the greeting arrives at once, after its data, so nothing already on
 	// screen moves when an answer lands (the cards share these queries through the cache).
@@ -442,7 +444,7 @@
 						<EmptyState icon="folders" title={m.projects_empty()} />
 					{:else}
 						<ul
-							class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3"
+							class={cn('grid gap-3 sm:grid-cols-2 2xl:grid-cols-3', !aside && 'xl:grid-cols-3')}
 							aria-labelledby="overview-projects"
 						>
 							{#each shown as project (project.id)}
@@ -478,12 +480,8 @@
 		{#if aside}
 			<div class="grid min-w-0 gap-6">
 				<!-- What waits for this person comes before the plan; nothing shows when nothing waits. -->
-				{#if admin && shell.has('approvals') && (approvals.isPending || (waiting ?? []).length > 0)}
-					<WaitingList
-						approvals={approvals.isPending ? undefined : (waiting ?? [])}
-						href={to.approvals(ws.slug)}
-						project
-					/>
+				{#if asked}
+					<WaitingList approvals={waiting ?? []} href={to.approvals(ws.slug)} project />
 				{/if}
 				{#if planned}
 					<PlanUsagePanel
