@@ -126,6 +126,9 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await expect(verification.getByRole('listitem').first()).toContainText(
 		'3 tables and 2 functions that visitors reached at the source are closed here'
 	);
+	await expect(verification.getByRole('listitem').nth(1)).toContainText(
+		'anon 15 s (here 3 s), public.sales_report() 120 s (here 60 s)'
+	);
 	const closed = page.getByRole('region', { name: 'Closed to visitors' });
 	await expect(closed.getByRole('row', { name: /public\.products/ })).toContainText('RLS off');
 	await expect(

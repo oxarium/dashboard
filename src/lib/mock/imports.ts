@@ -247,6 +247,14 @@ function databaseReport(scenario: Scenario): NonNullable<ImportReport['database'
 			{ name: 'pg_stat_statements', version: '1.10', status: 'installed', supabase: false }
 		],
 		rls: rulesReport(Boolean(apiOff)),
+		...(apiOff
+			? {}
+			: {
+					time_limits: [
+						{ kind: 'role', name: 'anon', source_ms: 15_000, here_ms: 3_000 },
+						{ kind: 'function', name: 'public.sales_report()', source_ms: 120_000, here_ms: 60_000 }
+					]
+				}),
 		roles: [
 			{ source: 'authenticated', mapped_to: apiOff ? 'app' : 'authenticated', grants: 12 },
 			{ source: 'anon', mapped_to: apiOff ? 'app' : 'anon', grants: 4 },
@@ -347,6 +355,14 @@ function vercelReport(project: string): NonNullable<ImportReport['vercel']> {
 	};
 }
 
+function longer(limits: NonNullable<NonNullable<ImportReport['database']>['time_limits']>): string {
+	const each = limits.map(
+		(l) =>
+			`${l.name} ${l.source_ms ? `${l.source_ms / 1000} s` : 'no limit'} (here ${l.here_ms / 1000} s)`
+	);
+	return `a request may take longer at the source: ${each.join(', ')}`;
+}
+
 function verification(report: ImportReport): NonNullable<ImportReport['verification']> {
 	const checks: NonNullable<NonNullable<ImportReport['verification']>['checks']> = [];
 	const db = report.database;
@@ -366,6 +382,15 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 					? `${closed}; closed to the app's own server: ${lost?.server}; ${counts?.created} of ${counts?.total} policies`
 					: `${closed}. The project's Data API is off, so ${counts?.total} policies and row level security did not come: switch it on, then import again`
 			},
+			...(db.time_limits?.length
+				? [
+						{
+							name: 'time_limits' as const,
+							status: 'warning' as const,
+							detail: longer(db.time_limits)
+						}
+					]
+				: []),
 			off.length
 				? {
 						name: 'rows',

@@ -16047,6 +16047,19 @@ export interface components {
                         privileges: components["schemas"]["DataApiPrivilege"][];
                     }[];
                 };
+                /** @description Where a request over the Data API may take longer at the source. Missing when there is nothing, or the Data API is off */
+                time_limits?: {
+                    /**
+                     * @description `function`: one with a `statement_timeout` of its own
+                     * @enum {string}
+                     */
+                    kind: "role" | "function";
+                    /** @description The role, or `schema.function(argument types)` */
+                    name: string;
+                    /** @description `null`: as long as it likes */
+                    source_ms: number | null;
+                    here_ms: number;
+                }[];
                 roles?: {
                     source?: string;
                     /** @enum {string} */
@@ -16215,7 +16228,7 @@ export interface components {
                 passed?: boolean;
                 checks?: {
                     /** @enum {string} */
-                    name?: "rls" | "rows" | "objects" | "extensions" | "users" | "app_metadata" | "sessions" | "variables" | "domains" | "balances" | "history" | "app";
+                    name?: "rls" | "time_limits" | "rows" | "objects" | "extensions" | "users" | "app_metadata" | "sessions" | "variables" | "domains" | "balances" | "history" | "app";
                     /** @enum {string} */
                     status?: "passed" | "warning" | "failed";
                     detail?: string;

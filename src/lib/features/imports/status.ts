@@ -443,6 +443,7 @@ const CHECK_NAME: Record<string, () => string> = {
 	objects: m.import_check_objects,
 	extensions: m.import_check_extensions,
 	rls: m.import_check_rls,
+	time_limits: m.import_check_time_limits,
 	users: m.import_check_users,
 	app_metadata: m.import_check_app_metadata,
 	sessions: m.import_check_sessions,

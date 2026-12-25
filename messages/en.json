@@ -1921,6 +1921,7 @@
 	"import_check_rls": "Row level security",
 	"import_check_rows": "Rows",
 	"import_check_sessions": "Sessions",
+	"import_check_time_limits": "Time limits",
 	"import_check_users": "Users",
 	"import_check_variables": "Variables",
 	"import_check_warning": "Warning",

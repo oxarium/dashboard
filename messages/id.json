@@ -1921,6 +1921,7 @@
 	"import_check_rls": "Row level security",
 	"import_check_rows": "Baris",
 	"import_check_sessions": "Sesi",
+	"import_check_time_limits": "Batas waktu",
 	"import_check_users": "Pengguna",
 	"import_check_variables": "Variabel",
 	"import_check_warning": "Perhatian",
