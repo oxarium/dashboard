@@ -9,7 +9,7 @@
 	import { withQuery } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { channelsQuery } from './api';
-	import { channelStatusView } from './labels';
+	import { channelStatusView, channelTarget } from './labels';
 
 	/** Beside the rules: where what they find is sent. A row opens the channel on its own tab. */
 	let { workspaceId, channels: tab }: { workspaceId: string; channels: ResolvedPathname } =
@@ -34,14 +34,17 @@
 	{:else}
 		<ul class="rows text-sm" data-testid="alert-sent-to">
 			{#each list as channel (channel.id)}
-				<li class="row flex-wrap gap-x-4 gap-y-0.5 py-2">
-					<a
-						href={withQuery(tab, { open: channel.id })}
-						data-row
-						class="min-w-0 flex-1 truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
-					>
-						{channel.name}
-					</a>
+				<li class="row gap-x-4 py-2">
+					<div class="min-w-0 flex-1">
+						<a
+							href={withQuery(tab, { open: channel.id })}
+							data-row
+							class="block truncate rounded-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
+						>
+							{channel.name}
+						</a>
+						<span class="block truncate text-[13px] text-gray-11">{channelTarget(channel)}</span>
+					</div>
 					<StatusBadge view={channelStatusView(channel)} />
 				</li>
 			{/each}
