@@ -12,6 +12,7 @@ import {
 	accountView,
 	actorOf,
 	approvalView,
+	approvalWhole,
 	audit,
 	changeReason,
 	empty,
@@ -1274,7 +1275,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const approval = ctx.db.approvals.find((a) => a.id === ctx.params.id);
 			if (!approval) fail(404, 'not_found');
 			workspaceById(ctx, approval!.workspace_id);
-			return json(200, approvalView(approval!));
+			return json(200, approvalWhole(approval!));
 		}
 	],
 	[

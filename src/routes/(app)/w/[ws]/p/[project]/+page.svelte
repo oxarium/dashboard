@@ -17,9 +17,11 @@
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import ApprovalDetail from '#lib/features/approvals/ApprovalDetail.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
 	import {
 		approvalActionLabel,
+		hasMore,
 		decisionToast,
 		isRetryApproval
 	} from '#lib/features/approvals/actions.js';
@@ -394,7 +396,19 @@
 									<RelativeTime iso={approval.requested_at} />
 								</span>
 							</a>
-							<span class="flex shrink-0 items-center gap-1">{@render decide(approval)}</span>
+							{#if hasMore(approval.action)}
+								<Button
+									size="sm"
+									variant="outline"
+									href={place(need)}
+									data-sveltekit-reset="false"
+									tabindex={-1}
+								>
+									{m.overview_review()}
+								</Button>
+							{:else}
+								<span class="flex shrink-0 items-center gap-1">{@render decide(approval)}</span>
+							{/if}
 						{:else}
 							{@const line = title(need)}
 							<a
@@ -651,11 +665,9 @@
 				<dd class="break-words">{approval.reason}</dd>
 			{/if}
 		</dl>
-		{#if r.detail}
-			<!-- What will happen, from the server (a time, a login, the start of a query): plain text. -->
-			<pre
-				class="mt-4 max-h-64 overflow-auto rounded-md border border-line bg-sheet p-3 font-mono text-[13px] leading-5 break-words whitespace-pre-wrap">{r.detail}</pre>
-		{/if}
+		<div class="mt-4 empty:hidden">
+			<ApprovalDetail {approval} class="border border-line bg-sheet p-3 text-[13px] leading-5" />
+		</div>
 		{#if isRetryApproval(approval.action)}
 			<p class="mt-4 text-[13px] text-gray-11">{m.approvals_retry_note()}</p>
 		{/if}

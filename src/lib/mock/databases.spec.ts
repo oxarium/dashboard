@@ -1,6 +1,6 @@
 import type { Database, DatabaseMetrics } from '#lib/api/types.js';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { demoDb, uuid, type MockDatabase, type MockDb } from './db';
+import { demoDb, told, uuid, type MockDatabase, type MockDb } from './db';
 import {
 	TIMING,
 	changeExtension,
@@ -122,7 +122,7 @@ describe('mock databases: demo data', () => {
 		);
 		expect(pending.map((a) => a.action).sort()).toEqual(['database.query', 'database.restore']);
 		expect(pending.find((a) => a.action === 'database.query')!.resource.detail).toBe(
-			DEMO_PENDING_UPDATE.slice(0, 300)
+			told(DEMO_PENDING_UPDATE)
 		);
 		const vars = db.variables.filter(
 			(v) => v.environment_id === env(db, 'Storefront', 'production').id

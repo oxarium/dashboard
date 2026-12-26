@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { approvalActionLabel, isRetryApproval } from './actions';
+	import ApprovalDetail from './ApprovalDetail.svelte';
 	import { approvalPlace } from './place';
 
 	/** Who wants what, where. */
@@ -27,15 +28,9 @@
 			</span>
 		{/if}
 	</p>
-	{#if r.detail}
-		<!-- What will happen, from the server: plain text, and all of it, for this is what is approved. -->
-		<p
-			class="max-w-prose rounded-md bg-gray-2 px-2 py-1 font-mono text-[12.5px] break-words whitespace-pre-wrap"
-			data-testid="approval-detail"
-		>
-			{r.detail}
-		</p>
-	{/if}
+	<div class="max-w-prose empty:hidden">
+		<ApprovalDetail {approval} class="bg-gray-2 px-2 py-1 text-[12.5px]" />
+	</div>
 	<p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-11">
 		<ActorLabel actor={approval.requested_by} />
 		{#if href}

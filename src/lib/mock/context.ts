@@ -320,6 +320,16 @@ export function approvalView(a: MockApproval) {
 	return rest;
 }
 
+/** The answer for one approval has what a list has only the beginning of. */
+export function approvalWhole(a: MockApproval) {
+	const view = approvalView(a);
+	const held = a.payload?.kind === 'retry' ? a.payload : null;
+	return {
+		...view,
+		resource: { ...view.resource, sql: held?.sql ?? null, exec: held?.exec ?? null }
+	};
+}
+
 export function paginate<T>(ctx: Ctx, items: T[]) {
 	const limit = Math.min(Math.max(Number(ctx.url.searchParams.get('limit') ?? 50) || 50, 1), 100);
 	const cursor = ctx.url.searchParams.get('cursor');

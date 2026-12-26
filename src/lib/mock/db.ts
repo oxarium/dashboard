@@ -132,6 +132,14 @@ export type MockToken = {
 	creator_id: string;
 	created_at: string;
 };
+/** `resource.detail`: of a longer text the beginning, and that is the first thing it says. */
+export function told(text: string): string {
+	const all = [...text];
+	return all.length <= 300
+		? text
+		: `[the first 240 of ${all.length} characters] ${all.slice(0, 240).join('')}`;
+}
+
 /** What a database approval does once approved (held server-side, never returned). */
 export type DatabaseApprovalPayload =
 	| { kind: 'create'; environment_id: string }
@@ -139,14 +147,21 @@ export type DatabaseApprovalPayload =
 	| { kind: 'restore'; target: RestoreTarget }
 	| { kind: 'rotate'; role: 'app' | 'migration'; immediately?: boolean }
 	| { kind: 'extension'; name: ExtensionName; install: boolean }
-	/** database.session / database.query: nothing runs; the requester retries with X-Approval-Id. */
-	| { kind: 'retry' };
+	/**
+	 * database.session / database.query / service.exec: nothing runs; the requester retries with
+	 * X-Approval-Id. `sql` and `exec` are in the answer for this one approval, not in lists.
+	 */
+	| {
+			kind: 'retry';
+			sql?: string;
+			exec?: { command: string[]; env: string[]; stdin_bytes: number | null; timeout_s: number };
+	  };
 
 export type MockApproval = {
 	id: string;
 	workspace_id: string;
 	status: ApprovalStatus;
-	action: ApprovalAction;
+	action: ApprovalAction | 'service.exec';
 	resource: {
 		project_id: string;
 		project_name: string;

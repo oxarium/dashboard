@@ -67,6 +67,37 @@ test('approvals: each says what will happen, not only for databases', async ({ p
 	).toContainText('web in production: replicas 3');
 });
 
+test('approvals: a statement and a command stand there in full before the decision', async ({
+	page
+}) => {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/approvals');
+	const items = page.getByRole('listitem');
+	const query = items.filter({ hasText: 'Run SQL' }).getByTestId('approval-detail');
+	await expect(query).toContainText(/^UPDATE orders SET .* RETURNING id, customer_id, total;$/);
+	const command = items.filter({ hasText: 'Run a command in a container' });
+	await expect(command.getByTestId('approval-detail')).toHaveText(
+		"sh -c 'node scripts/receipts.js --resend --since 2026-12-24 < /dev/stdin'"
+	);
+	await expect(command).toContainText('RECEIPT_KEY');
+	await expect(command).toContainText('only the requester has seen it');
+	await expect(command).toContainText('Runs once, by the requester, within an hour.');
+
+	// On Today there is no way to approve what has not been read: "Review" opens it.
+	await command.getByRole('link', { name: 'Checkout', exact: true }).click();
+	const need = page
+		.getByTestId('today-needs')
+		.getByRole('listitem')
+		.filter({ hasText: 'Run a command in a container' });
+	await expect(need.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+	await need.getByText('Review', { exact: true }).click();
+	const panel = page.getByRole('complementary').filter({ hasText: 'RECEIPT_KEY' });
+	await expect(panel.getByTestId('approval-detail')).toContainText("sh -c 'node scripts");
+	await panel.getByRole('button', { name: 'Approve' }).click();
+	await expect(page.getByText('Approved. The requester can now run it once.')).toBeVisible();
+});
+
 test('project: a decision made in the inspector closes it and says what it did', async ({
 	page
 }) => {

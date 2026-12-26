@@ -1,7 +1,7 @@
-import { api, unwrap } from '#lib/api/client.js';
+import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { Approval, ApprovalStatus } from '#lib/api/types.js';
-import { infiniteQueryOptions } from '@tanstack/svelte-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 
 /**
  * `projectId` narrows to what waits in one project (iteration 4 draft). A server that does not
@@ -26,6 +26,19 @@ export const approvalsQuery = (workspaceId: string, status?: ApprovalStatus, pro
 		initialPageParam: '',
 		getNextPageParam: (last) => last.next_cursor ?? undefined,
 		staleTime: 10_000
+	});
+
+/** One approval, with the whole command or statement that a list has only the beginning of. */
+export const approvalQuery = (approvalId: string) =>
+	queryOptions({
+		queryKey: keys.approval(approvalId),
+		queryFn: () =>
+			unwrap(
+				draftApi.GET('/v1/approvals/{approval_id}', {
+					params: { path: { approval_id: approvalId } }
+				})
+			),
+		staleTime: 60_000
 	});
 
 /**

@@ -28,6 +28,7 @@ export const keys = {
 			? (['workspace', workspaceId, 'approvals', status ?? 'all', projectId] as const)
 			: (['workspace', workspaceId, 'approvals', status ?? 'all'] as const),
 	approvalsAll: (workspaceId: string) => ['workspace', workspaceId, 'approvals'] as const,
+	approval: (approvalId: string) => ['approval', approvalId, 'whole'] as const,
 	audit: (workspaceId: string, filters: AuditFilters) =>
 		['workspace', workspaceId, 'audit', filters] as const,
 	project: (projectId: string) => ['project', projectId] as const,

@@ -46,6 +46,11 @@ export function isRetryApproval(action: string): boolean {
 	return action === 'database.session' || action === 'database.query' || action === 'service.exec';
 }
 
+/** A list may have only the beginning of what these run: it is read in full before a decision. */
+export function hasMore(action: string): boolean {
+	return action === 'database.query' || action === 'service.exec';
+}
+
 /** The toast after a decision, worded for what the action is. */
 export function decisionToast(approval: Pick<Approval, 'action' | 'resource'>, approved: boolean) {
 	const key = approval.resource.key;

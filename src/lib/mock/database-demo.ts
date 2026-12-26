@@ -6,7 +6,14 @@
 //   Checkout/preview       r2t5y8u1i4o7pe  free, failed (unschedulable), no instance
 //   Storefront/feat-onboarding, Search, Billing API and the Workspace DB: none.
 import type { Actor } from '#lib/api/types.js';
-import { uuid, type MockApproval, type MockAudit, type MockDatabase, type MockDb } from './db';
+import {
+	told,
+	uuid,
+	type MockApproval,
+	type MockAudit,
+	type MockDatabase,
+	type MockDb
+} from './db';
 import { SYSTEM_ACTOR, TIERS, addBackup, createDatabase, newInstance } from './databases';
 
 const MIB = 1024 * 1024;
@@ -15,13 +22,20 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const iso = (ms: number) => new Date(ms).toISOString();
 
-/** The UPDATE waiting for approval in the demo (its first 300 characters are the detail). */
+/** The UPDATE waiting for approval in the demo: longer than what a list shows of it. */
 export const DEMO_PENDING_UPDATE =
 	"UPDATE orders SET status = 'refunded', notes = 'Refunded after the payment provider reversed " +
 	"the charge (incident 2026-12-10, ticket #4821).' WHERE status = 'paid' AND placed_at BETWEEN " +
 	"'2026-12-10 09:40:00+00' AND '2026-12-10 10:05:00+00' AND customer_id IN (SELECT customer_id " +
 	"FROM refunds_pending WHERE provider = 'midtrans' AND reversed_at IS NOT NULL) RETURNING id, " +
 	'customer_id, total;';
+
+/** The command waiting for approval in the demo. */
+const DEMO_COMMAND = [
+	'sh',
+	'-c',
+	'node scripts/receipts.js --resend --since 2026-12-24 < /dev/stdin'
+];
 
 export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 	const now = Date.now();
@@ -187,7 +201,7 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 			workspace_id: ws.id,
 			status: 'pending',
 			action: 'database.query',
-			resource: resource(storefront, DEMO_PENDING_UPDATE.slice(0, 300)),
+			resource: resource(storefront, told(DEMO_PENDING_UPDATE)),
 			requested_by: agentActor,
 			requested_at: iso(now - 21 * MIN),
 			expires_at: iso(now - 21 * MIN + 7 * DAY),
@@ -196,7 +210,7 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 			note: null,
 			value: null,
 			reason: 'Mark the orders whose payments were reversed as refunded.',
-			payload: { kind: 'retry' },
+			payload: { kind: 'retry', sql: DEMO_PENDING_UPDATE },
 			retry_used: false
 		},
 		{
@@ -236,6 +250,36 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 			value: null,
 			reason: 'More room for the sale that starts on Friday.',
 			payload: null,
+			retry_used: false
+		},
+		{
+			id: uuid(now - 41 * MIN),
+			workspace_id: ws.id,
+			status: 'pending',
+			action: 'service.exec',
+			resource: {
+				...resource(checkout, `web in production: ${DEMO_COMMAND.join(' ')}`),
+				project_name: project('Checkout').name,
+				database_id: null,
+				database_ref: null
+			},
+			requested_by: agentActor,
+			requested_at: iso(now - 41 * MIN),
+			expires_at: iso(now - 41 * MIN + 7 * DAY),
+			decided_by: null,
+			decided_at: null,
+			note: null,
+			value: null,
+			reason: 'Send the receipts that failed while the mail provider was down.',
+			payload: {
+				kind: 'retry',
+				exec: {
+					command: DEMO_COMMAND,
+					env: ['RECEIPT_KEY'],
+					stdin_bytes: 2_318,
+					timeout_s: 120
+				}
+			},
 			retry_used: false
 		}
 	];
@@ -336,7 +380,7 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 		event(ago(21 * MIN), agentActor, 'approval.requested', storefront, {
 			action: 'database.query',
 			environment: 'production',
-			detail: DEMO_PENDING_UPDATE.slice(0, 300)
+			detail: told(DEMO_PENDING_UPDATE)
 		}),
 		event(ago(20 * MIN), owner, 'database.session_created', storefront, {
 			environment: 'production',

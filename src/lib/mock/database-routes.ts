@@ -53,6 +53,7 @@ import {
 } from './context';
 import { fitsOn, freeMemoryOn } from './fleet';
 import {
+	told,
 	uuid,
 	type DatabaseApprovalPayload,
 	type MockApproval,
@@ -1109,8 +1110,8 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 					ctx,
 					approvalTarget(ctx, database),
 					'database.query',
-					statement.slice(0, 300),
-					{ kind: 'retry' }
+					told(statement),
+					{ kind: 'retry', sql: statement }
 				);
 			}
 			const { woke } = touch(database);
