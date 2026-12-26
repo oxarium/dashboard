@@ -3633,6 +3633,7 @@
 	"apps_creates": "What it creates",
 	"apps_becomes": "What runs afterwards",
 	"apps_blocked": "Cannot be installed yet",
+	"apps_fix_first": "Fix first",
 	"apps_differs": "Done differently",
 	"apps_change_first": "Change before installing",
 	"apps_database": "Database",

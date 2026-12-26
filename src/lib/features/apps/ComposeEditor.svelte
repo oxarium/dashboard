@@ -90,7 +90,7 @@
 
 <div
 	bind:this={scroller}
-	class="grid max-h-[36rem] grid-cols-[auto_minmax(0,1fr)] overflow-y-auto font-mono text-[13px] leading-5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset"
+	class="grid max-h-[36rem] grid-cols-[auto_minmax(0,1fr)] overflow-y-auto font-mono text-[13px] leading-5 focus-within:outline-3 focus-within:-outline-offset-3 focus-within:outline-ring/50"
 >
 	<div
 		aria-hidden="true"

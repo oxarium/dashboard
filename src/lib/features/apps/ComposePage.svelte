@@ -310,23 +310,22 @@
 					<div class="border-t border-line px-5 py-4">
 						<QueryError error={check.error} retry={() => check.refetch()} />
 					</div>
-				{:else if errors.length > 0 || notes.length > 0}
-					<div class="border-t border-line px-5" id="{uid}-errors">
-						{#if errors.length > 0}
-							<Findings findings={errors} tone="error" online={go} />
-						{/if}
-						{#if notes.length > 0}
-							<div class={errors.length > 0 ? 'border-t border-line' : ''}>
-								<Findings findings={notes} tone="note" online={go} />
-							</div>
-						{/if}
-					</div>
 				{/if}
 			</div>
 		</Card>
 	</div>
 
 	<div class="grid min-w-0 gap-6">
+		<!-- Beside the file, not under it: the file can be long, and this is what to do next. -->
+		<div aria-live="polite" class="contents">
+			{#if errors.length > 0}
+				<Card title={m.apps_fix_first()} flush>
+					<div class="px-5" id="{uid}-errors">
+						<Findings findings={errors} tone="error" online={go} />
+					</div>
+				</Card>
+			{/if}
+		</div>
 		<form id="app-install" bind:this={formEl} onsubmit={submit} novalidate class="contents">
 			{#if !project || asks}
 				<Card title={m.nav_settings()}>
@@ -372,6 +371,11 @@
 		{#if answer && !check.isError && answer.services.length + answer.databases.length > 0}
 			<Card title={project ? m.apps_becomes() : m.apps_creates()}>
 				<AppPlan check={answer} pending={check.isFetching || !settled} />
+			</Card>
+		{/if}
+		{#if notes.length > 0}
+			<Card title={m.apps_differs()} flush>
+				<div class="px-5"><Findings findings={notes} tone="note" online={go} /></div>
 			</Card>
 		{/if}
 	</div>
