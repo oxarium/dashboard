@@ -508,7 +508,9 @@ export function seedDemoCompute(db: MockDb): void {
 									suggestion:
 										'CREATE INDEX CONCURRENTLY orders_customer_idx ON orders (customer_id), in a file of its own (it cannot run in a transaction)'
 								}
-							]
+							],
+							findings_count: 0,
+							warnings_count: 1
 						},
 						{
 							name: '0014_drop_orders_legacy_total.sql',
@@ -518,7 +520,9 @@ export function seedDemoCompute(db: MockDb): void {
 							findings: [
 								{ line: 1, kind: 'drop', statement: 'ALTER TABLE orders DROP COLUMN legacy_total' }
 							],
-							warnings: []
+							warnings: [],
+							findings_count: 1,
+							warnings_count: 0
 						}
 					],
 					after_switch: ['0014_drop_orders_legacy_total.sql'],
@@ -748,7 +752,7 @@ export function deployApp(
 				build(state, definition, rand, {
 					state: 'pending',
 					builder: null,
-					image: `${services[i]!.image}@sha256:${hex(rand, 64)}`,
+					image: `${services[i].image}@sha256:${hex(rand, 64)}`,
 					duration_ms: null,
 					strategy: null
 				})

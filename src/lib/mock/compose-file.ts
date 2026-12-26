@@ -27,13 +27,12 @@ const KEY = /^("(?:[^"\\]|\\.)*"|'[^']*'|[^\s"'[{#&*!|>%@`-][^:]*?|-[^\s:][^:]*?
 function uncommented(text: string): string {
 	let quote = '';
 	for (let i = 0; i < text.length; i += 1) {
-		const char = text[i]!;
+		const char = text[i];
 		if (quote) {
 			if (char === quote) quote = '';
-		} else if ((char === '"' || char === "'") && (i === 0 || /[\s[{,:]/.test(text[i - 1]!)))
+		} else if ((char === '"' || char === "'") && (i === 0 || /[\s[{,:]/.test(text[i - 1])))
 			quote = char;
-		else if (char === '#' && (i === 0 || /\s/.test(text[i - 1]!)))
-			return text.slice(0, i).trimEnd();
+		else if (char === '#' && (i === 0 || /\s/.test(text[i - 1]))) return text.slice(0, i).trimEnd();
 	}
 	return text.trimEnd();
 }
@@ -98,7 +97,7 @@ export function readYaml(source: string): YamlMap {
 				const pair = KEY.exec(part);
 				if (!pair) throw new ComposeError(line.no, line.indent + 1, 'expected "key: value"');
 				return {
-					key: unquoted(pair[1]!, line),
+					key: unquoted(pair[1], line),
 					line: line.no,
 					value: flow(pair[2] ?? '', line)
 				};
@@ -113,7 +112,7 @@ export function readYaml(source: string): YamlMap {
 		const anchor = /^&([\w-]+)(?:\s+(.*))?$/.exec(uncommented(text));
 		if (anchor) {
 			const node = value(anchor[2] ?? '', indent, line);
-			anchors.set(anchor[1]!, node);
+			anchors.set(anchor[1], node);
 			return node;
 		}
 		const rest = uncommented(text);
@@ -124,15 +123,15 @@ export function readYaml(source: string): YamlMap {
 		}
 		if (/^[|>][+-]?\d*$/.test(rest)) {
 			const kept: string[] = [];
-			while (at < lines.length && lines[at]!.indent > indent) kept.push(lines[at++]!.text);
+			while (at < lines.length && lines[at].indent > indent) kept.push(lines[at++].text);
 			return { kind: 'scalar', value: kept.join(rest[0] === '|' ? '\n' : ' '), line: line.no };
 		}
 		if (rest !== '') {
 			let whole = rest;
 			// A list or a sentence may go on over the next lines; `key: value` under a value may not.
 			const open = /^[[{]/.test(rest);
-			while (at < lines.length && lines[at]!.indent > indent) {
-				const next = lines[at]!;
+			while (at < lines.length && lines[at].indent > indent) {
+				const next = lines[at];
 				if (!open && (KEY.test(next.text) || isItem(next)))
 					throw new ComposeError(
 						next.no,
@@ -142,8 +141,8 @@ export function readYaml(source: string): YamlMap {
 				whole += ` ${uncommented(next.text)}`;
 				at += 1;
 			}
-			if (open && lines[at]?.indent === indent && /^[\]}]$/.test(lines[at]!.text))
-				whole += lines[at++]!.text;
+			if (open && lines[at]?.indent === indent && /^[\]}]$/.test(lines[at].text))
+				whole += lines[at++].text;
 			return flow(whole, line);
 		}
 		const next = lines[at];
@@ -154,9 +153,9 @@ export function readYaml(source: string): YamlMap {
 	}
 
 	function list(indent: number): YamlList {
-		const node: YamlList = { kind: 'list', items: [], line: lines[at]!.no };
-		while (at < lines.length && lines[at]!.indent === indent && isItem(lines[at]!)) {
-			const line = lines[at]!;
+		const node: YamlList = { kind: 'list', items: [], line: lines[at].no };
+		while (at < lines.length && lines[at].indent === indent && isItem(lines[at])) {
+			const line = lines[at];
 			const rest = line.text.slice(1).trimStart();
 			const inner = indent + line.text.length - rest.length;
 			if (KEY.test(rest) && !/^["'].*["']$/.test(rest)) {
@@ -171,12 +170,12 @@ export function readYaml(source: string): YamlMap {
 	}
 
 	function map(indent: number): YamlMap {
-		const node: YamlMap = { kind: 'map', entries: [], line: lines[at]!.no };
-		while (at < lines.length && lines[at]!.indent === indent && !isItem(lines[at]!)) {
-			const line = lines[at]!;
+		const node: YamlMap = { kind: 'map', entries: [], line: lines[at].no };
+		while (at < lines.length && lines[at].indent === indent && !isItem(lines[at])) {
+			const line = lines[at];
 			const pair = KEY.exec(line.text);
 			if (!pair) throw new ComposeError(line.no, indent + 1, 'expected "key: value"');
-			const key = unquoted(pair[1]!, line);
+			const key = unquoted(pair[1], line);
 			if (node.entries.some((entry) => entry.key === key))
 				throw new ComposeError(line.no, indent + 1, `"${key}" stands here twice`);
 			at += 1;
@@ -194,11 +193,11 @@ export function readYaml(source: string): YamlMap {
 	}
 
 	function block(indent: number): YamlNode {
-		return isItem(lines[at]!) ? list(indent) : map(indent);
+		return isItem(lines[at]) ? list(indent) : map(indent);
 	}
 
 	if (lines.length === 0) throw new ComposeError(1, 1, 'the file is empty');
-	const root = block(lines[0]!.indent);
+	const root = block(lines[0].indent);
 	const left = lines[at];
 	if (left) throw new ComposeError(left.no, left.indent + 1, 'this line fits no level above it');
 	if (root.kind !== 'map') throw new ComposeError(1, 1, 'expected "services:"');
@@ -232,7 +231,7 @@ export function placeholders(source: string): { name: string; default: string | 
 	for (const [, name, usual, short] of text.matchAll(
 		/\$\{([A-Za-z_]\w*)(?::?-((?:[^{}]|\{[^}]*\})*)|[^}]*)\}|\$([A-Za-z_]\w*)/g
 	)) {
-		const key = name ?? short!;
+		const key = name ?? short;
 		if ((found.get(key) ?? null) === null) found.set(key, usual ?? null);
 	}
 	return [...found].map(([name, usual]) => ({ name, default: usual }));

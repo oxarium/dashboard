@@ -10,7 +10,6 @@
 	import { projectNamesQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { tick } from 'svelte';
@@ -55,6 +54,10 @@
 		{ value: 'compose', label: 'docker-compose.yml' },
 		{ value: 'settings', label: 'oxarium.json' }
 	];
+	const EXAMPLE: Record<File_, string> = {
+		compose: 'services:\n  web:\n    image: nginx:1.29\n    ports:\n      - "80:80"',
+		settings: '{\n  "web": [{ "service": "web", "port": 80 }]\n}'
+	};
 	let shown = $state<File_>('compose');
 	// Filled in once, when the page opens; from then on they belong to whoever types.
 	// svelte-ignore state_referenced_locally
@@ -282,14 +285,14 @@
 					label="docker-compose.yml"
 					describedby={errors.length > 0 ? `${uid}-errors` : undefined}
 					marked={errors.flatMap((one) => (one.line ? [one.line] : []))}
-					placeholder={'services:\n  web:\n    image: nginx:1.29\n    ports:\n      - "80:80"'}
+					placeholder={EXAMPLE.compose}
 				/>
 			{:else}
 				<ComposeEditor
 					bind:value={settingsText}
 					label="oxarium.json"
 					marked={!settings.ok && settings.line ? [settings.line] : []}
-					placeholder={'{\n  "web": [{ "service": "web", "port": 80 }]\n}'}
+					placeholder={EXAMPLE.settings}
 				/>
 			{/if}
 			<div aria-live="polite">

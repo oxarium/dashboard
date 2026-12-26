@@ -152,7 +152,7 @@ function detail(one: Listed): App {
 		source: one.settings.source ?? null,
 		updated_at: one.updated_at,
 		compose: one.compose,
-		settings: one.settings as unknown as AppSettings,
+		settings: one.settings,
 		download_bytes: downloadOf(one.images, Object.keys(one.images)) ?? 0,
 		questions: Object.entries(one.settings.values ?? {})
 			.filter(([, value]) => value.ask)
@@ -609,7 +609,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				revision: source.revision,
 				installed_at: now(),
 				compose: source.compose,
-				settings: source.slug ? null : (source.settings as AppSettings),
+				settings: source.slug ? null : source.settings,
 				values,
 				managed: source.managed,
 				volumes: disks(result),
@@ -697,6 +697,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const app = appOf(ctx.db, project);
 			const volume = app.volumes.find((one) => one.id === ctx.params.volume);
 			if (!volume) return fail(404, 'not_found');
+			if (str(ctx.body, 'confirm_name') !== volume.name) return fail(422, 'confirmation_mismatch');
 			if (volume.in_use) return fail(409, 'volume_in_use');
 			app.volumes = app.volumes.filter((one) => one !== volume);
 			return empty();
