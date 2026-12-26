@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AppCheck, AppInstalled, AppSummary, ProjectApp } from '#lib/features/apps/api.js';
+import type {
+	AppCheck,
+	AppInstalled,
+	AppsDatabase,
+	AppSummary,
+	ProjectApp
+} from '#lib/features/apps/api.js';
 import { CATEGORIES } from '#lib/features/apps/words.js';
 import type { ServiceRuntime } from '#lib/features/compute/api.js';
 import catalogue from './apps-catalog.json';
@@ -107,6 +113,22 @@ describe('the app store in the mock', () => {
 		expect(
 			(await call<ProjectApp>(db, 'GET', `/v1/projects/${project.id}/app`)).body.login
 		).toBeNull();
+	});
+
+	it('keeps one Postgres for all apps, made with the first that needs it', async () => {
+		const { db, ws } = demo();
+		const ask = () => call<AppsDatabase>(db, 'GET', `${ws}/database`);
+		const install = (slug: string) => call<AppInstalled>(db, 'POST', ws, { slug, name: slug });
+		await install('memos');
+		expect((await ask()).status).toBe(404);
+		await install('umami');
+		const { id } = (await ask()).body.database;
+		await install('miniflux');
+		const { database, apps } = (await ask()).body;
+		expect(database.id).toBe(id);
+		expect(apps.map((one) => one.project_name)).toEqual(['umami', 'miniflux']);
+		// It belongs to no project, and no project is told about it.
+		expect(database).toMatchObject({ kind: 'apps', project_id: null, connection: { users: {} } });
 	});
 
 	it('starts the Postgres of the file when asked to', async () => {

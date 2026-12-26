@@ -256,7 +256,8 @@ export type SampleCatalogName = 'storefront' | 'checkout' | 'starter' | 'workspa
 export type MockDatabase = {
 	id: string;
 	ref: string;
-	kind: DatabaseKind;
+	/** `apps`: the Postgres that the workspace's apps share (contract apps.md). */
+	kind: DatabaseKind | 'apps';
 	workspace_id: string;
 	project_id: string | null;
 	environment_id: string | null;

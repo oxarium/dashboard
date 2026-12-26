@@ -38,6 +38,7 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
+import { createDatabase, databaseView } from './databases';
 import { randomToken, uuid, type MockDb, type MockProject } from './db';
 
 type Settings = {
@@ -432,6 +433,10 @@ function allowed(source: Source): AppCheck {
 const appOf = (db: MockDb, project: MockProject): MockApp =>
 	db.apps?.[project.id] ?? fail(404, 'not_found');
 
+/** The one Postgres of the workspace's apps. The first app that needs it brings it. */
+const sharedPostgres = (db: MockDb, workspaceId: string) =>
+	db.databases.find((one) => one.kind === 'apps' && one.workspace_id === workspaceId);
+
 const services = (result: AppCheck) =>
 	// What others wait for comes first, as the release does it.
 	[...result.services]
@@ -618,6 +623,15 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 					bytes_used: database.shared ? 8_912_896 : null
 				}))
 			};
+			if (result.databases.some((one) => one.shared) && !sharedPostgres(ctx.db, ws.id))
+				createDatabase(ctx.db, {
+					kind: 'apps',
+					workspace_id: ws.id,
+					project_id: null,
+					environment_id: null,
+					catalog: 'starter',
+					tier: 'paid'
+				});
 			const actor = actorOf(ctx.principal!);
 			for (const [key, value] of Object.entries(values))
 				ctx.db.variables.push({
@@ -634,6 +648,28 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const about = { type: 'project', id: project.id, name: project.name };
 			audit(ctx, ws.id, 'project.created', about, { project_id: project.id });
 			return json(201, { project, deployment_id: deployment.id });
+		}
+	],
+	[
+		'GET',
+		'/v1/workspaces/:ws/apps/database',
+		(ctx) => {
+			const ws = workspaceById(ctx, ctx.params.ws ?? '');
+			const database = sharedPostgres(ctx.db, ws.id);
+			if (!database) return fail(404, 'not_found');
+			const apps = ctx.db.projects
+				.filter((project) => project.workspace_id === ws.id)
+				.flatMap((project) =>
+					(ctx.db.apps?.[project.id]?.databases ?? [])
+						.filter((one) => one.shared)
+						.map((one) => ({
+							project_id: project.id,
+							project_name: project.name,
+							service: one.service,
+							bytes_used: one.bytes_used ?? null
+						}))
+				);
+			return json(200, { database: databaseView(ctx.db, database), apps });
 		}
 	],
 	[

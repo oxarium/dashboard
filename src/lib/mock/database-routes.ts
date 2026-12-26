@@ -224,9 +224,9 @@ function authorize(
 		if (need === 'admin') fail(403, 'forbidden');
 		requireScope(ctx, need === 'write' ? 'databases:write' : 'databases:read');
 		if (need !== 'write' || !production) return 'ok';
-		// An approval names a project and an environment; the Workspace DB has neither, so its
-		// changes are for people only.
-		if (database.kind === 'workspace') fail(403, 'forbidden');
+		// An approval names a project and an environment; the Workspace DB and the apps' Postgres
+		// have neither, so their changes are for people only.
+		if (database.kind !== 'project') fail(403, 'forbidden');
 		return 'approval';
 	}
 	const role = roleIn(ctx, database.workspace_id);

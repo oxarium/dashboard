@@ -150,7 +150,7 @@ export function projectOf(db: MockDb, database: MockDatabase) {
 
 /** Production rules apply to production environments and to the Workspace DB. */
 export function isProduction(db: MockDb, database: MockDatabase): boolean {
-	return database.kind === 'workspace' || environmentOf(db, database)?.kind === 'production';
+	return database.kind !== 'project' || environmentOf(db, database)?.kind === 'production';
 }
 
 /** Whether the server under the database's instance is gone or silent. */
@@ -232,6 +232,8 @@ function setManaged(db: MockDb, environmentId: string, key: string, value: strin
 }
 
 export function managedKeys(database: MockDatabase): string[] {
+	// An app is given its database under the names of its own compose file.
+	if (database.kind === 'apps') return [];
 	return database.kind === 'workspace'
 		? ['WORKSPACE_DATABASE_URL']
 		: ['DATABASE_URL', 'DATABASE_MIGRATION_URL'];
@@ -240,6 +242,7 @@ export function managedKeys(database: MockDatabase): string[] {
 /** Environments whose variables a database writes. */
 function managedEnvironments(db: MockDb, database: MockDatabase): string[] {
 	if (database.kind === 'project') return database.environment_id ? [database.environment_id] : [];
+	if (database.kind === 'apps') return [];
 	const projects = new Set(
 		db.projects.filter((p) => p.workspace_id === database.workspace_id).map((p) => p.id)
 	);
@@ -726,7 +729,7 @@ export function databaseView(db: MockDb, database: MockDatabase, now = Date.now(
 	const userProjects: Record<string, { project_id: string; project_name: string }> = {};
 	if (database.kind === 'project') {
 		for (const role of ['app', 'migration', 'readonly']) users[role] = `${role}.${database.ref}`;
-	} else {
+	} else if (database.kind === 'workspace') {
 		for (const role of ['migration', 'readonly']) users[role] = `${role}.${database.ref}`;
 		for (const project of db.projects.filter((p) => p.workspace_id === database.workspace_id)) {
 			const role = projectRole(project);
