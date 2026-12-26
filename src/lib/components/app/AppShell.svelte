@@ -253,10 +253,11 @@
 		<TooltipLayer />
 	{/await}
 	{#await loadToaster() then { default: Toaster }}
-		<!-- Above the phone's bottom bar, never on it (`--toast-bottom`, layout.css). -->
+		<!-- Above the phone's bottom bar, beside the panel, never on them (`--toast-bottom`,
+		     `--toast-right`, layout.css). -->
 		<Toaster
 			position="bottom-right"
-			offset={{ bottom: 'var(--toast-bottom, 24px)' }}
+			offset={{ bottom: 'var(--toast-bottom, 24px)', right: 'var(--toast-right, 24px)' }}
 			mobileOffset={{ bottom: 'var(--toast-bottom, 16px)' }}
 		/>
 	{/await}

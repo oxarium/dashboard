@@ -146,8 +146,19 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	expect(await axe(page, '.inspector')).toEqual([]);
 
 	// A chat that has not confirmed gets nothing; fewer rules apply at once.
-	await details(page).getByRole('button', { name: 'Send test' }).click();
-	await expect(page.getByText('The test message was not delivered.')).toBeVisible();
+	const sendTest = details(page).getByRole('button', { name: 'Send test' });
+	const said = page.getByText('The test message was not delivered.');
+	await sendTest.click();
+	await expect(said).toBeVisible();
+	// The pointer is still there: what the console says does not lie on the button.
+	for (const viewport of [
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 720 }
+	]) {
+		await page.setViewportSize(viewport);
+		await sendTest.click({ trial: true });
+		await expect(said).toBeVisible();
+	}
 	const certificate = details(page).getByRole('checkbox', { name: 'Certificate expiring' });
 	await expect(certificate).toBeChecked();
 	await certificate.click();
