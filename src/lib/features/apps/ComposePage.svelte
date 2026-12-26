@@ -48,13 +48,16 @@
 		initial = { compose: '', settings: null },
 		title,
 		back,
-		project
+		project,
+		withoutBackup = false
 	}: {
 		initial?: { compose: string; settings: AppSettings | null; name?: string };
 		title: string;
 		back: { href: ResolvedPathname; label: string };
 		/** The project whose file this is. */
 		project?: { id: string; name: string };
+		/** Its disks could not be backed up, and somebody goes on without. */
+		withoutBackup?: boolean;
 	} = $props();
 
 	const shell = useShell();
@@ -212,7 +215,10 @@
 		await form.run(
 			async () => {
 				if (project) {
-					await updateApp(project.id, sent);
+					await updateApp(project.id, {
+						...sent,
+						...(withoutBackup ? { without_backup: true } : {})
+					});
 					await openUpdated(ws, project.id);
 				} else {
 					await openInstalled(

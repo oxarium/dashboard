@@ -54,6 +54,7 @@
 			back={{ href: to.project(ws.slug, projectId), label: project.data.name }}
 			initial={source.data}
 			project={project.data}
+			withoutBackup={page.url.searchParams.has('without_backup')}
 		/>
 	{/key}
 {:else if from && app.data}

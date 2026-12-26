@@ -5,11 +5,13 @@
 	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
+	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
+		canCancel,
 		cancelDeployment,
 		computeKeys,
 		deploymentQuery,
@@ -35,14 +37,26 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import Findings from './Findings.svelte';
-	import { deleteAppVolume, projectAppQuery, updateApp, type ProjectApp } from './api';
+	import LostDisks from './LostDisks.svelte';
+	import RestoreRow from './RestoreRow.svelte';
+	import { deleteAppVolume, projectAppQuery, refreshApp, updateApp, type ProjectApp } from './api';
+	import {
+		appBackupsQuery,
+		backupTrouble,
+		disksLost,
+		lastGood,
+		problemText,
+		restoreUnderWay,
+		underWay,
+		wayText
+	} from './backups';
 	import { textsIn } from './model';
 	import { databaseText } from './words';
 
 	/**
 	 * What a project that is an app has beyond any other: while it is installed its services as
 	 * they come up, one after the other; afterwards how to sign in to it, whose Postgres it uses,
-	 * its disks, and the newer version when there is one.
+	 * its disks and when they were last backed up, and the newer version when there is one.
 	 */
 	let {
 		project,
@@ -69,12 +83,13 @@
 	type Failure = Parameters<typeof deploymentFailure>[0];
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
+	const name = $derived(project.app?.name ?? project.name);
 	const developer = $derived(shell.can('developer'));
+	const admin = $derived(shell.can('admin'));
 	const query = createQuery(() => projectAppQuery(project.id));
 	const app = $derived(query.data);
 	const services = createQuery(() => ({
 		...servicesQuery(environmentId),
-		enabled: !live,
 		// Until everything answers the list moves by itself.
 		refetchInterval: !live && latest && IN_FLIGHT.has(latest.status) ? 1_500 : false
 	}));
@@ -96,28 +111,45 @@
 	);
 	const awaited = $derived(coming ? (next.data?.awaited_images ?? null) : null);
 
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: ['project', project.id] }),
-			queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
-		]);
-	// An install or an update is over: the disks, the addresses and the services are asked for
-	// once more.
+	const stored = createQuery(() => ({ ...appBackupsQuery(project.id), enabled: live }));
+	const backups = $derived(live ? (stored.data ?? null) : null);
+	const list = $derived(to.projectBackups(ws.slug, project.id));
+	const restoring = $derived(backups ? restoreUnderWay(backups) : null);
+	const lost = $derived(live && !restoring && !coming && disksLost(services.data));
+	// A restore is a deployment too, and says so itself.
+	const newer = $derived(
+		coming !== null && !stored.isPending && coming !== backups?.restore?.deployment_id
+	);
+	// Before anything of an update is touched the disks are backed up.
+	const saving = $derived(
+		newer ? backups?.data.find((one) => one.why === 'update' && underWay(one)) : undefined
+	);
+	const unsaved = $derived(
+		live && !coming && latest?.status === 'failed' && latest.status_message === 'backup_failed'
+	);
+	const lastTry = $derived(backups?.data.find((one) => one.why === 'update' && !underWay(one)));
+	const good = $derived(backups ? lastGood(backups) : undefined);
+	const trouble = $derived(backups && !unsaved ? backupTrouble(backups) : null);
+
+	const refresh = () => refreshApp(project.id, environmentId);
+	// An install, an update or a restore is over: the disks, the addresses and the services are
+	// asked for once more.
 	let moving: boolean | undefined;
 	$effect(() => {
-		const now = !live || coming !== null;
+		const now = !live || coming !== null || restoring !== null;
 		if (moving && !now) void refresh();
 		moving = now;
 	});
 
 	let shown = $state(false);
 	let updating = $state(false);
+	let unprotected = $state(false);
 	let retrying = $state(false);
 	let dropping = $state<ProjectApp['volumes'][number] | null>(null);
 	let dropOpen = $state(false);
 
-	async function update() {
-		started = await updateApp(project.id);
+	async function update(change: { without_backup?: true } = {}) {
+		started = await updateApp(project.id, change);
 		await refresh();
 	}
 	/** The same install once more, with the variables as they are now. */
@@ -232,9 +264,9 @@
 {/if}
 
 {#if live || app?.login}
-	<Card title={project.app?.name ?? project.name} flush>
+	<Card title={name} flush>
 		{#snippet actions()}
-			{#if live && developer && app && !coming}
+			{#if live && developer && app && !coming && !lost && !restoring}
 				{#if app.update}
 					<Button size="sm" variant="outline" onclick={() => (updating = true)}>
 						{m.apps_update()}
@@ -256,26 +288,76 @@
 			<div class="px-5"><RowsSkeleton rows={3} columns={1} /></div>
 		{:else}
 			<div class="divide-y divide-line" data-testid="app-card">
-				{#if coming}
+				{#if newer}
 					<div
 						class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm"
 						data-testid="app-updating"
 						aria-live="polite"
 					>
 						<StatusBadge view={{ label: m.apps_updating(), tone: 'progress' }} />
-						{#if awaited}
+						{#if saving}
+							<span class="text-gray-11 tabular-nums">
+								{m.app_backup_first()} · {wayText(saving)}
+							</span>
+						{:else if awaited}
 							<span class="text-gray-11 tabular-nums">{imagesText(awaited)}</span>
-							{#if developer}
-								<Button
-									size="sm"
-									variant="outline"
-									class="ml-auto"
-									disabled={canceling}
-									onclick={cancel}
-								>
-									{m.apps_update_cancel()}
-								</Button>
+						{/if}
+						{#if developer && next.data && canCancel(next.data)}
+							<Button
+								size="sm"
+								variant="outline"
+								class="ml-auto"
+								disabled={canceling}
+								onclick={cancel}
+							>
+								{m.apps_update_cancel()}
+							</Button>
+						{/if}
+					</div>
+				{/if}
+				{#if lost}
+					<LostDisks
+						projectId={project.id}
+						{name}
+						backups={good && admin ? list : undefined}
+						may={developer}
+						onstarted={(id) => {
+							started = id;
+							return refresh();
+						}}
+					/>
+				{/if}
+				{#if backups}
+					<RestoreRow projectId={project.id} {name} {backups} may={admin} onchange={refresh} />
+				{/if}
+				{#if unsaved}
+					<div
+						class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5 text-sm"
+						data-testid="app-update-unsaved"
+					>
+						<p class="min-w-0 flex-1 basis-56">
+							<span class="font-medium text-danger-text">{m.app_update_no_backup()}</span>
+							{#if lastTry?.state === 'failed'}
+								<span class="text-gray-11" data-tooltip={lastTry.problem_detail ?? undefined}>
+									{problemText(lastTry)}
+								</span>
 							{/if}
+						</p>
+						{#if developer && app.slug === null}
+							<Button
+								size="sm"
+								variant="outline"
+								href={withQuery(to.appsCompose(ws.slug), {
+									project: project.id,
+									without_backup: '1'
+								})}
+							>
+								{m.app_update_without()}
+							</Button>
+						{:else if developer}
+							<Button size="sm" variant="outline" onclick={() => (unprotected = true)}>
+								{m.app_update_without()}
+							</Button>
 						{/if}
 					</div>
 				{/if}
@@ -324,7 +406,7 @@
 								{/if}
 								{#if !volume.in_use}
 									<span class="text-warning-text">{m.apps_disk_unused()}</span>
-									{#if shell.can('admin')}
+									{#if admin}
 										<Button
 											size="sm"
 											variant="ghost"
@@ -339,9 +421,24 @@
 								{/if}
 							</dd>
 						{/each}
+						{#if backups && app.volumes.length > 0}
+							<dt class={TERM}>{m.nav_backups()}</dt>
+							<dd class="flex min-w-0 flex-wrap items-center gap-x-2" data-testid="app-backed-up">
+								<Button variant="link" href={list}>
+									{#if good}
+										<RelativeTime iso={good.moment ?? good.created_at} />
+									{:else if backups.reason === 'no_storage'}
+										{m.backup_state_off()}
+									{:else}
+										{m.app_backup_none()}
+									{/if}
+								</Button>
+								{#if trouble}<span class="text-danger-text">{trouble}</span>{/if}
+							</dd>
+						{/if}
 					</dl>
-					{#if app.volumes.length > 0}
-						<!-- True until the disks are in the backups too (contract apps.md). -->
+					{#if app.volumes.length > 0 && stored.data === null}
+						<!-- A server that is older than the console. -->
 						<p class="px-5 py-3 text-[13px] text-gray-11">{m.apps_disks_not_backed_up()}</p>
 					{/if}
 				{/if}
@@ -363,10 +460,17 @@
 <ConfirmDialog
 	bind:open={updating}
 	tone="default"
-	title={m.apps_update_title({ name: project.app?.name ?? project.name })}
+	title={m.apps_update_title({ name })}
 	description={m.apps_update_text()}
 	confirmLabel={m.apps_update()}
-	onConfirm={update}
+	onConfirm={() => update()}
+/>
+<ConfirmDialog
+	bind:open={unprotected}
+	title={m.app_update_without_title({ name })}
+	description={m.app_update_without_text()}
+	confirmLabel={m.app_update_without()}
+	onConfirm={() => update({ without_backup: true })}
 />
 <TypeToConfirm
 	bind:open={dropOpen}
