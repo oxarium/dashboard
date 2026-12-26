@@ -646,7 +646,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const ws = workspaceById(ctx, ctx.params.ws ?? '');
 			requireRole(ctx, ws.id, 'developer');
 			const name = str(ctx.body, 'name');
-			validate(nameRules('name', name, 60));
+			validate(nameRules('name', name, 64));
 			const siblings = ctx.db.projects.filter((p) => p.workspace_id === ws.id);
 			if (siblings.some((p) => p.name.toLowerCase() === name.trim().toLowerCase()))
 				fail(409, 'name_taken');

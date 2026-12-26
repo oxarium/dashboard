@@ -2420,7 +2420,7 @@ export interface paths {
         put?: never;
         /**
          * What an install would create, and what the file asks for and would not get
-         * @description Creates nothing. Errors are part of the answer; only a file that Docker Compose would not read either is a `422`. With `project_id`, `questions` and `variables` hold only what the project has no variable for yet, and `databases[]` says what is, not what could be chosen.
+         * @description Creates nothing. Errors are part of the answer, a missing or unfit answer too (`needs_answer`); only a file that Docker Compose would not read either is a `422`. With `project_id`, `questions` and `variables` hold only what the project has no variable for yet, and `databases[]` says what is, not what could be chosen.
          */
         post: {
             parameters: {
@@ -2448,6 +2448,7 @@ export interface paths {
                 };
                 404: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -2469,7 +2470,7 @@ export interface paths {
         put?: never;
         /**
          * Install an app as a project of its own
-         * @description Creates the project, its values and its first deployment. An API token's deployment stops at `awaiting_approval`, like every one of a token to production.
+         * @description Creates the project, its values and its first deployment. An API token's deployment stops at `awaiting_approval`, like every one of a token to production. A token needs `projects:write` and `deployments:write`.
          */
         post: {
             parameters: {
@@ -2497,6 +2498,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -2670,6 +2672,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5143,7 +5146,7 @@ export interface paths {
         post?: never;
         /**
          * Delete the database (admin+, humans only; confirm_name = ref)
-         * @description Removes the managed variables. The volume is deleted after 24 h; backups follow retention.
+         * @description Removes the managed variables. The volume is deleted after 24 h; backups follow retention. The Postgres that the apps of a workspace share is `409 conflict` as long as one of them has a database in it (apps.md).
          */
         delete: {
             parameters: {
@@ -14734,7 +14737,7 @@ export interface paths {
         put?: never;
         /**
          * Add a channel (admin; human-only; at most 10)
-         * @description `email` with `addresses` sends each a confirmation link (rate-limited: insights.md "Alerts"); without, it goes to owners and admins. `telegram` answers a `link_url` to open in the chat that should receive alerts; the channel is `pending` until the bot sees it (10 minutes).
+         * @description `email` with `addresses` sends each a confirmation link (rate-limited: insights.md "Alerts"); without, it goes to owners and admins. `telegram` answers a `link_url` to open in the chat that should receive alerts; the channel is `pending` until the bot sees it (10 minutes). `discord`, `slack` and `webhook` need `url` and are active at once; the answer to a `webhook` has `secret`, once.
          */
         post: {
             parameters: {
@@ -16781,7 +16784,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -17879,7 +17882,7 @@ export interface components {
             runtime: "container" | "static" | null;
             tier: components["schemas"]["ServiceTier"];
             status: components["schemas"]["ServiceStatus"];
-            status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "image_lost" | "unschedulable" | "node_down" | "sandbox_unavailable");
+            status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "image_lost" | "disk_lost" | "unschedulable" | "node_down" | "sandbox_unavailable");
             /**
              * Format: uuid
              * @description The deployment whose image runs
@@ -18111,9 +18114,9 @@ export interface components {
             data: components["schemas"]["AppSummary"][];
             /**
              * Format: date-time
-             * @description When this catalogue was made
+             * @description When this catalogue was made. Null while this server has not read one yet
              */
-            generated_at: string;
+            generated_at: string | null;
         };
         AppQuestion: {
             /** @description The `${NAME}` of the compose file */
@@ -18153,7 +18156,7 @@ export interface components {
             settings?: {
                 [key: string]: unknown;
             };
-            /** @description Answers, and values that replace a generated one or a default: `${NAME}` → value */
+            /** @description Answers, and values that replace a generated one or a default: `${NAME}` → value. A `422` names one as `values.<NAME>`: `required`, `invalid_format`, `unknown`, and `not_allowed` when a token names a variable of production that exists */
             values?: {
                 [key: string]: string;
             };
@@ -18172,7 +18175,8 @@ export interface components {
         /** @description A name that the file mentions with a default and that nobody has set */
         AppVariable: {
             name: string;
-            default: string;
+            /** @description null: of somebody's own file, for whoever may not read that file (viewers and tokens): people paste passwords into it */
+            default: string | null;
         };
         AppPort: {
             /** @description Its name in the compose file */
@@ -20267,7 +20271,7 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "active" | "failing";
             enabled: boolean;
-            /** @description discord, slack, webhook: the host and the last four characters of the address */
+            /** @description discord, slack, webhook: the host and the last four characters of the address; the host alone when it is short */
             url_hint: string | null;
             /** @description Also says when a deployment of production went live */
             deployments: boolean;

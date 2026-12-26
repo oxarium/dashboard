@@ -66,7 +66,7 @@ export function categoriesOf(
 	return order.filter((category) => present.has(category));
 }
 
-export const PROJECT_NAME_MAX = 60;
+export const PROJECT_NAME_MAX = 64;
 
 /** `name`, or "name 2", "name 3" when the workspace has a project of that name already. */
 export function freeName(name: string, taken: readonly string[]): string {

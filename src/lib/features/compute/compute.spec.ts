@@ -67,8 +67,10 @@ describe('a service whose image was lost with the old server', () => {
 	it('says so and asks for a deployment, in both languages', () => {
 		overwriteGetLocale(() => 'en');
 		expect(serviceProblem('image_lost')).toBe('The image was on the old server. Deploy again.');
+		expect(serviceProblem('disk_lost')).toMatch(/starts it empty/);
 		overwriteGetLocale(() => 'id');
 		expect(serviceProblem('image_lost')).toBe('Image-nya ada di server lama. Deploy lagi.');
+		expect(serviceProblem('disk_lost')).toMatch(/mulai dari kosong/);
 		overwriteGetLocale(() => 'en');
 	});
 });

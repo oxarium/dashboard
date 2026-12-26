@@ -38,13 +38,14 @@ const SERVICE: Record<ServiceStatus, () => StatusView> = {
 export const serviceStatusView = (status: ServiceStatus): StatusView => SERVICE[status]();
 
 /**
- * `image_lost` is in the contract, not in the draft types yet: after a restore, a service whose
- * image was in the old server's registry waits for a deployment (self-host.md).
+ * `image_lost` and `disk_lost`: after a restore on a new server, a service whose image or disk was
+ * on the old one waits (self-host.md).
  */
-export type ServiceProblem = NonNullable<ServiceRuntime['status_message']> | 'image_lost';
+export type ServiceProblem = NonNullable<ServiceRuntime['status_message']>;
 const PROBLEM: Record<ServiceProblem, () => string> = {
 	crash_loop: m.compute_problem_crash_loop,
 	image_lost: m.compute_problem_image_lost,
+	disk_lost: m.compute_problem_disk_lost,
 	out_of_memory: m.compute_problem_out_of_memory,
 	unhealthy: m.compute_problem_unhealthy,
 	image_pull_failed: m.compute_problem_image_pull_failed,

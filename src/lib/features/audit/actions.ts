@@ -188,6 +188,7 @@ const LABELS: Record<string, () => string> = {
 	'analytics.shard_rebuilt': m.audit_analytics_shard_rebuilt,
 	'analytics.shard_repinned': m.audit_analytics_shard_repinned,
 	'analytics.sql_run': m.audit_analytics_sql_run,
+	'app.volume_deleted': m.audit_app_volume_deleted,
 	'attribute.created': m.audit_attribute_created,
 	'attribute.updated': m.audit_attribute_updated,
 	'attribute.deleted': m.audit_attribute_deleted,
