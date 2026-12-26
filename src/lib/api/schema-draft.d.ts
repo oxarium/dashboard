@@ -16835,8 +16835,11 @@ export interface components {
             /** Format: date-time */
             granted_at: string;
         };
-        /** @enum {string} */
-        DatabaseKind: "project" | "workspace";
+        /**
+         * @description `apps`: the Postgres that the workspace's apps share (apps.md)
+         * @enum {string}
+         */
+        DatabaseKind: "project" | "workspace" | "apps";
         /** @enum {string} */
         DatabaseTier: "free" | "paid";
         /** @enum {string} */
