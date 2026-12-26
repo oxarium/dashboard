@@ -15,6 +15,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
 	import KeyFields from './KeyFields.svelte';
+	import KeyNames from './KeyNames.svelte';
 	import PreviewsChoice from './PreviewsChoice.svelte';
 	import {
 		addAddon,
@@ -44,6 +45,8 @@
 	let values = $state<Record<string, string>>({});
 	let managed = $state<Record<string, boolean>>({});
 	let previews = $state<Addon['previews']>('own');
+	/** The names suit almost everybody, so they are fields only for whoever wants others. */
+	let wanted = $state(false);
 
 	const request = $derived.by((): AddonRequest => {
 		const name = typed?.trim();
@@ -75,6 +78,12 @@
 
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
+	// One that is refused has to be in sight as well: what is wrong with it is said on its field.
+	const renaming = $derived(
+		wanted ||
+			Object.keys(keys).length > 0 ||
+			Object.keys({ ...seen, ...form.fields }).some((one) => one.startsWith('variables.'))
+	);
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -137,7 +146,11 @@
 			nameError={seen.name}
 			nameMax={ADDON_NAME_MAX}
 		>
-			<KeyFields gives={answer.gives} bind:keys {form} {seen} />
+			{#if renaming}
+				<KeyFields gives={answer.gives} bind:keys {form} {seen} focus={wanted} />
+			{:else}
+				<KeyNames gives={answer.gives} onrename={() => (wanted = true)} />
+			{/if}
 			{#snippet extra()}<PreviewsChoice bind:value={previews} />{/snippet}
 		</AppAnswers>
 		<Dialog.Footer class="sm:items-center">

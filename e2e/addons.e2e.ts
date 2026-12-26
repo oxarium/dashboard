@@ -56,7 +56,7 @@ test('Redis for a project: added, used, renamed, removed and brought back', asyn
 	await page.getByTestId('apps').getByRole('button', { name: 'Redis', exact: true }).click();
 	const dialog = adding(page, 'Redis');
 	await expect(dialog.getByLabel('Name')).toHaveValue('redis');
-	await expect(dialog.getByLabel('REDIS_URL')).toHaveValue('REDIS_URL');
+	await expect(dialog.getByRole('region', { name: 'Variables' })).toContainText('REDIS_URL');
 	await dialog.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(dialog).toHaveCount(0);
 	const row = added(page).getByRole('listitem');
@@ -118,7 +118,10 @@ test('a second one finds names that are free, and says which are not', async ({ 
 		.click();
 	const dialog = adding(page, 'Valkey');
 	await expect(dialog.getByLabel('Name')).toHaveValue('valkey');
+	await expect(dialog.getByRole('region', { name: 'Variables' })).toContainText('VALKEY_REDIS_URL');
+	await dialog.getByRole('button', { name: 'Rename' }).click();
 	const key = dialog.getByLabel('REDIS_URL');
+	await expect(key).toBeFocused();
 	await expect(key).toHaveValue('VALKEY_REDIS_URL');
 
 	// Said on the field before anything is sent.

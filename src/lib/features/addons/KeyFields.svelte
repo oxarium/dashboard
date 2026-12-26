@@ -3,6 +3,7 @@
 	import type { FormController } from '#lib/components/common/form.svelte.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { onMount } from 'svelte';
 	import type { AddonVariable } from './api';
 
 	/**
@@ -14,7 +15,8 @@
 		keys = $bindable(),
 		form,
 		seen = {},
-		hideLegend = false
+		hideLegend = false,
+		focus = false
 	}: {
 		gives: readonly AddonVariable[];
 		/** Name in the catalogue → what somebody typed; without an entry it is what it is. */
@@ -23,12 +25,18 @@
 		/** What is known to be wrong before it is sent, as `variables.<NAME>`. */
 		seen?: Readonly<Record<string, string>>;
 		hideLegend?: boolean;
+		/** Somebody asked for them just now: the first one is where they go on. */
+		focus?: boolean;
 	} = $props();
 
 	const uid = $props.id();
+	let fields = $state<HTMLFieldSetElement>();
+	onMount(() => {
+		if (focus) fields?.querySelector('input')?.focus();
+	});
 </script>
 
-<fieldset class="grid gap-3">
+<fieldset bind:this={fields} class="grid gap-3">
 	<legend class={hideLegend ? 'sr-only' : 'mb-1.5 text-sm font-medium'}>{m.nav_variables()}</legend>
 	{#each gives as one, i (one.name)}
 		{@const field = `variables.${one.name}`}
