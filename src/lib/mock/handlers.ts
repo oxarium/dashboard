@@ -90,7 +90,7 @@ import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
-import { appRoutes, appsOn } from './apps';
+import { appRoutes, appsOn, tickApps } from './apps';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
 import { adminConsoleRoutes } from './admin';
@@ -1964,6 +1964,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	tick(db);
 	tickDatabases(db);
 	tickCompute(db);
+	tickApps(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {

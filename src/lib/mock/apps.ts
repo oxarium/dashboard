@@ -4,7 +4,10 @@
 //
 // Switches: sessionStorage['oxarium-mock-apps'] = '0' is a server without them;
 // ['oxarium-mock-app-update'] = '1' makes every installed app of the catalogue one revision old;
-// ['oxarium-mock-app-fails'] = '1' lets the next install fail (its last service does not come up).
+// ['oxarium-mock-app-fails'] = '1' lets the next install fail (its last service does not come up);
+// ['oxarium-mock-app-disks-lost'] = '1' loses the disks of every app, as when the installation came
+// back on a new server and an app has no backup. The backups' own switches: ./app-backups.
+import type { AppBackups, BackupSettings } from '#lib/features/apps/backups.js';
 import type {
 	App,
 	AppCheck,
@@ -15,10 +18,21 @@ import type {
 	AppSummary,
 	ProjectApp
 } from '#lib/features/apps/api.js';
+import {
+	backupsPage,
+	backupView,
+	BACKUP_MS,
+	once,
+	RESTORE_MS,
+	save,
+	savesOf,
+	UNDO_MS,
+	type MockSaves
+} from './app-backups';
 import catalogue from './apps-catalog.json';
 import { ComposeError, entry, pairs, placeholders, readYaml, scalar } from './compose-file';
 import type { Entry } from './compose-file';
-import { computeOf, deployApp, freeActiveLimit } from './compute';
+import { computeOf, deployApp, freeActiveLimit, type Hold } from './compute';
 import {
 	actorOf,
 	audit,
@@ -102,6 +116,7 @@ export type MockApp = {
 	databases: AppDatabase[];
 	/** What it was before the update that is on its way: a canceled one leaves nothing behind. */
 	before?: { deployment: string; state: Partial<MockApp> } | undefined;
+	saves?: MockSaves;
 };
 
 const on = (key: string) =>
@@ -482,7 +497,8 @@ function appOf(db: MockDb, project: MockProject): MockApp {
 		? computeOf(db, project).deployments.find((one) => one.id === before.deployment)
 		: undefined;
 	if (!before || !update) return app;
-	if (update.status === 'canceled') Object.assign(app, before.state, { before: undefined });
+	if (update.status === 'canceled' || update.status_message === 'backup_failed')
+		Object.assign(app, before.state, { before: undefined });
 	if (update.status === 'ready') {
 		app.before = undefined;
 		// The newest there is: nothing to update to until the switch is set again.
@@ -540,8 +556,8 @@ function filled(app: MockApp, settings: Settings, text: string | undefined): str
 	);
 }
 
-function view(ctx: Ctx, project: MockProject): ProjectApp {
-	const app = appOf(ctx.db, project);
+/** What the app is made of, as it stands. */
+function itself(app: MockApp): { one: Listed | null; settings: Settings; result: AppCheck } {
 	const one = app.slug ? listed(app.slug) : null;
 	const settings = (one?.settings ?? app.settings ?? {}) as Settings;
 	const result = checked({
@@ -552,6 +568,66 @@ function view(ctx: Ctx, project: MockProject): ProjectApp {
 		images: {},
 		own: one === null && settings.managed === undefined
 	});
+	return { one, settings, result };
+}
+
+const serving = (db: MockDb, project: MockProject): string | null =>
+	computeOf(db, project).runtimes.find((one) => one.deployment_id)?.deployment_id ?? null;
+const production = (db: MockDb, project: MockProject) =>
+	db.environments.find((one) => one.project_id === project.id && one.kind === 'production')!;
+const lost = (db: MockDb, project: MockProject): boolean =>
+	computeOf(db, project).runtimes.some((one) => one.status_message === 'disk_lost');
+
+/** The switch: every app stands still, its disks are on a server that is gone. Before each call. */
+export function tickApps(db: MockDb): void {
+	if (!on('oxarium-mock-app-disks-lost')) return;
+	used('oxarium-mock-app-disks-lost');
+	for (const project of db.projects)
+		if (db.apps?.[project.id])
+			for (const runtime of computeOf(db, project).runtimes)
+				Object.assign(runtime, { status: 'stopped', status_message: 'disk_lost', instances: [] });
+}
+
+/** The app with other disks: they are filled first, while it goes on. */
+function swapDisks(
+	ctx: Ctx,
+	project: MockProject,
+	restore: { backup_id: string | null; undo: boolean; disks: string[]; takes: number }
+): { deployment_id: string; kept_disks: string[]; empty_disks: string[] } {
+	const state = computeOf(ctx.db, project);
+	if (state.deployments.some((one) => ['queued', 'planned', 'releasing'].includes(one.status)))
+		fail(409, 'deployment_in_progress');
+	const app = appOf(ctx.db, project);
+	const saves = savesOf(app, serving(ctx.db, project));
+	const gone = lost(ctx.db, project);
+	const fails = once('oxarium-mock-app-restore-fails') ? 'no_backup' : null;
+	const hold: Hold = {
+		until: Date.now() + restore.takes,
+		images: false,
+		...(fails
+			? { fails: { message: 'restore_failed', detail: `${fails}: there is no such backup` } }
+			: {})
+	};
+	const { id } = deployApp(
+		ctx.db,
+		project,
+		production(ctx.db, project),
+		services(itself(app).result),
+		actorOf(ctx.principal!),
+		false,
+		hold
+	);
+	const back = !restore.undo && !gone;
+	saves.restore = { ...restore, deployment_id: id, at: Date.now(), fails, back };
+	const kept = app.volumes
+		.filter((disk) => disk.in_use && !restore.disks.includes(disk.name))
+		.map((disk) => disk.name);
+	return { deployment_id: id, kept_disks: kept, empty_disks: [] };
+}
+
+function view(ctx: Ctx, project: MockProject): ProjectApp {
+	const app = appOf(ctx.db, project);
+	const { one, settings, result } = itself(app);
 	const state = computeOf(ctx.db, project);
 	const old =
 		one !== null && !app.before && on('oxarium-mock-app-update') && app.revision === one.revision;
@@ -616,6 +692,15 @@ const generated = (
 };
 
 type Body = { project_id?: string };
+
+const about = (project: MockProject) => ({ type: 'project', id: project.id, name: project.name });
+const pageOf = (ctx: Ctx, project: MockProject): AppBackups =>
+	backupsPage(
+		ctx.db,
+		appOf(ctx.db, project),
+		computeOf(ctx.db, project).deployments,
+		serving(ctx.db, project)
+	);
 
 export const appRoutes: [method: string, pattern: string, handler: Handler][] = [
 	[
@@ -729,8 +814,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const fails = on('oxarium-mock-app-fails');
 			if (fails) used('oxarium-mock-app-fails');
 			const deployment = deployApp(ctx.db, project, env, services(result), actor, fails);
-			const about = { type: 'project', id: project.id, name: project.name };
-			audit(ctx, ws.id, 'project.created', about, { project_id: project.id });
+			audit(ctx, ws.id, 'project.created', about(project), { project_id: project.id });
 			return json(201, { project, deployment_id: deployment.id });
 		}
 	],
@@ -779,6 +863,8 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const project = projectById(ctx, ctx.params.project ?? '');
 			requireRole(ctx, project.workspace_id, 'developer');
 			const app = appOf(ctx.db, project);
+			const gone = lost(ctx.db, project);
+			if (gone && ctx.body.empty_disks !== true) fail(409, 'disks_lost');
 			const one = app.slug ? listed(app.slug) : null;
 			const compose = one ? one.compose : str(ctx.body, 'compose') || app.compose;
 			const settings = (one?.settings ?? ctx.body.settings ?? app.settings ?? {}) as Settings;
@@ -800,6 +886,11 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				volumes: app.volumes,
 				databases: app.databases
 			};
+			// Before anything is touched, the disks as they are.
+			const saved =
+				gone || ctx.body.without_backup === true
+					? undefined
+					: save(app, 'update', serving(ctx.db, project));
 			Object.assign(app, {
 				compose,
 				values: generated(settings, result.questions, values),
@@ -809,9 +900,20 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				volumes: disks(result, app.volumes),
 				databases: databasesIn(result)
 			});
-			const env = ctx.db.environments.find((e) => e.project_id === project.id)!;
+			const env = production(ctx.db, project);
 			const actor = actorOf(ctx.principal!);
-			const deployment = deployApp(ctx.db, project, env, services(result), actor);
+			const hold: Hold | undefined = saved && {
+				until: Date.now() + BACKUP_MS,
+				...(saved.fails
+					? {
+							fails: {
+								message: 'backup_failed',
+								detail: `${saved.fails}: the backup storage, packs/0193: timed out`
+							}
+						}
+					: {})
+			};
+			const deployment = deployApp(ctx.db, project, env, services(result), actor, false, hold);
 			app.before = { deployment: deployment.id, state };
 			return json(201, { deployment_id: deployment.id });
 		}
@@ -830,6 +932,95 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			if (volume.in_use) return fail(409, 'volume_in_use');
 			app.volumes = app.volumes.filter((one) => one !== volume);
 			return empty();
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/app/backups',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			return json(200, pageOf(ctx, project));
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/app/backups',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			const { data, reason } = pageOf(ctx, project);
+			if (data.some((one) => one.state === 'waiting' || one.state === 'running'))
+				fail(409, 'backup_running');
+			if (reason === 'no_storage') fail(501, 'not_supported');
+			const app = appOf(ctx.db, project);
+			const row = save(app, 'asked', serving(ctx.db, project)) ?? fail(409, 'conflict');
+			audit(ctx, project.workspace_id, 'app.backup_requested', about(project), {
+				project_id: project.id
+			});
+			return json(201, backupView(row));
+		}
+	],
+	[
+		'PATCH',
+		'/v1/projects/:project/app/backups',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			const saves = savesOf(appOf(ctx.db, project), serving(ctx.db, project));
+			const { stop_app, check, disks } = ctx.body as BackupSettings;
+			if (stop_app !== undefined) saves.stop_app = stop_app;
+			if (check !== undefined) saves.check = check;
+			for (const disk of disks ?? []) {
+				saves.off = saves.off.filter((id) => id !== disk.id);
+				if (!disk.backed_up) saves.off.push(disk.id);
+			}
+			audit(ctx, project.workspace_id, 'app.backup_settings_changed', about(project), {
+				project_id: project.id
+			});
+			return json(200, pageOf(ctx, project));
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/app/restore',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			const id = str(ctx.body, 'backup_id');
+			const { rows } = savesOf(appOf(ctx.db, project), serving(ctx.db, project));
+			const row = rows.find((one) => one.id === id && backupView(one).state === 'done');
+			if (!row)
+				throw new Problem(422, 'validation_failed', [{ field: 'backup_id', code: 'not_found' }]);
+			const started = swapDisks(ctx, project, {
+				backup_id: row.id,
+				undo: false,
+				disks: row.disks.map((disk) => disk.name),
+				takes: RESTORE_MS
+			});
+			audit(ctx, project.workspace_id, 'app.restore_started', about(project), {
+				project_id: project.id
+			});
+			return json(201, started);
+		}
+	],
+	[
+		'DELETE',
+		'/v1/projects/:project/app/restore',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			requireRole(ctx, project.workspace_id, 'admin');
+			const page = pageOf(ctx, project);
+			if (!page.undo_until) fail(409, 'no_rollback_target');
+			const started = swapDisks(ctx, project, {
+				backup_id: null,
+				undo: true,
+				disks: page.restore?.disks ?? [],
+				takes: UNDO_MS
+			});
+			audit(ctx, project.workspace_id, 'app.restore_undone', about(project), {
+				project_id: project.id
+			});
+			return json(201, started);
 		}
 	]
 ];

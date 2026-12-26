@@ -50,7 +50,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
 	const card = page.getByTestId('app-card');
 	await expect(card).toContainText('html');
-	await expect(card).toContainText('not in the backups');
+	await expect(card).toContainText('No backup yet');
 
 	// What its services may take stands in the compose file, and the database with its disk runs once:
 	// there is nothing of it to scale.
@@ -216,9 +216,11 @@ test('a newer version is one confirmed click', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Update' }).click();
 	await expect(dialog).toHaveCount(0);
 
-	// Nothing stops before its images are there: until then it can be called off.
+	// Its disks are backed up first, and nothing stops before its images are there: until then it
+	// can be called off.
 	const coming = page.getByTestId('app-updating');
-	await expect(coming).toContainText('0 of 1 images');
+	await expect(coming).toContainText('Backing up first');
+	await expect(coming).toContainText('0 of 1 images', { timeout: 10_000 });
 	await expect(update).toHaveCount(0);
 	await coming.getByRole('button', { name: 'Cancel update' }).click();
 	await expect(page.getByText('Update canceled.')).toBeVisible();
@@ -243,4 +245,144 @@ test('an install that fails is tried again from its page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Installing' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
 	expect(problems).toEqual([]);
+});
+
+/** Installs an app and waits until it answers. */
+async function install(page: Page, slug: string): Promise<void> {
+	await page.goto(`/w/acme/apps/${slug}`);
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
+}
+
+test('an app is backed up by hand, restored, and the restore taken back', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	await install(page, 'uptime-kuma');
+	await page.getByTestId('app-backed-up').getByRole('link', { name: 'No backup yet' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Backups' })).toBeVisible();
+	await expect(page.getByTestId('app-backup-facts')).toContainText('Next');
+
+	const rows = page.getByTestId('app-backup');
+	await page.getByRole('button', { name: 'Back up now' }).click();
+	await expect(rows).toHaveCount(1);
+	await expect(rows).toContainText('By hand');
+	const restore = rows.getByRole('button', { name: /^Restore to/ });
+	await expect(restore).toBeVisible({ timeout: 15_000 });
+
+	// Its version runs already, so there is nothing to choose.
+	await restore.click();
+	const dialog = page.getByRole('dialog', { name: 'Restore Uptime Kuma?' });
+	await expect(dialog).toContainText('24 hours');
+	await expect(dialog.getByRole('radio')).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Restore' }).click();
+	await expect(dialog).toHaveCount(0);
+	const way = page.getByTestId('app-restore');
+	await expect(way).toContainText('Restoring');
+	await expect(way.getByRole('button', { name: 'Cancel' })).toBeVisible();
+
+	const back = page.getByTestId('app-restored');
+	await expect(back).toContainText('Restored', { timeout: 20_000 });
+	await expect(way).toHaveCount(0);
+	await back.getByRole('button', { name: 'Go back' }).click();
+	const sure = page.getByRole('alertdialog', { name: 'Go back to before the restore?' });
+	await sure.getByRole('button', { name: 'Go back' }).click();
+	await expect(sure).toHaveCount(0);
+	await expect(back).toHaveCount(0);
+	await expect(way).toHaveCount(0, { timeout: 20_000 });
+	expect(problems).toEqual([]);
+});
+
+test('the nights of an app: what went wrong, an older version, what is backed up', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-nights', '9'));
+	await install(page, 'wordpress');
+	await page.goto(page.url() + '/backups');
+	const rows = page.getByTestId('app-backup');
+	await expect(rows).toHaveCount(9);
+	await expect(rows.nth(1)).toContainText('The storage did not answer.');
+	await expect(rows.nth(1).getByRole('button')).toHaveCount(0);
+	await expect(rows.nth(2)).toContainText('Made while the app was writing');
+
+	// One from before the last update comes back with the version of then, unless somebody says no.
+	await rows
+		.nth(6)
+		.getByRole('button', { name: /^Restore to/ })
+		.click();
+	const dialog = page.getByRole('dialog', { name: 'Restore WordPress?' });
+	await expect(dialog.getByRole('radio', { name: 'From that time' })).toBeChecked();
+	await dialog.getByRole('radio', { name: 'Current' }).check();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toHaveCount(0);
+
+	const settings = page.getByTestId('app-backup-settings');
+	const stop = settings.getByRole('switch', { name: 'Stop the app for each backup' });
+	await expect(stop).not.toBeChecked();
+	await stop.click();
+	await expect(stop).toBeChecked();
+	const disk = settings.getByRole('switch', { name: /^Disk/ }).first();
+	await disk.click();
+	await expect(disk).not.toBeChecked();
+	await expect(settings).toContainText('Not in the backups');
+	expect(problems).toEqual([]);
+});
+
+test('an update whose backup failed goes on only when somebody says so', async ({ page }) => {
+	test.slow();
+	await install(page, 'memos');
+	await page.evaluate(() => {
+		sessionStorage.setItem('oxarium-mock-app-update', '1');
+		sessionStorage.setItem('oxarium-mock-app-backup-fails', '1');
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Update', exact: true }).click();
+	const dialog = page.getByRole('alertdialog', { name: 'Update Memos?' });
+	await dialog.getByRole('button', { name: 'Update' }).click();
+	const unsaved = page.getByTestId('app-update-unsaved');
+	await expect(unsaved).toContainText('its backup failed', { timeout: 15_000 });
+	await expect(unsaved).toContainText('The storage did not answer.');
+	await unsaved.getByRole('button', { name: 'Update without a backup' }).click();
+	const sure = page.getByRole('alertdialog', { name: 'Update Memos without a backup?' });
+	await sure.getByRole('button', { name: 'Update without a backup' }).click();
+	const coming = page.getByTestId('app-updating');
+	await expect(coming).toContainText('Updating');
+	await expect(unsaved).toHaveCount(0);
+	await expect(coming).toHaveCount(0, { timeout: 20_000 });
+	await expect(page.getByRole('button', { name: 'Update', exact: true })).toHaveCount(0);
+});
+
+test('disks that went with a lost server: the app waits for somebody', async ({ page }) => {
+	test.slow();
+	await install(page, 'memos');
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-disks-lost', '1'));
+	await page.reload();
+	const lost = page.getByTestId('app-disks-lost');
+	await expect(lost).toContainText('Its disks were on the lost server.');
+	// No backup of it, so there is only one way on.
+	await expect(lost.getByRole('link', { name: 'Restore' })).toHaveCount(0);
+	await lost.getByRole('button', { name: 'Start empty' }).click();
+	const sure = page.getByRole('alertdialog', { name: 'Start Memos with empty disks?' });
+	await sure.getByRole('button', { name: 'Start empty' }).click();
+	await expect(lost).toHaveCount(0);
+	await expect(page.getByTestId('app-updating')).toHaveCount(0, { timeout: 20_000 });
+
+	// With a backup it is brought back.
+	await page.goto(page.url() + '/backups');
+	await page.getByRole('button', { name: 'Back up now' }).click();
+	const restore = page.getByTestId('app-backup').getByRole('button', { name: /^Restore to/ });
+	await expect(restore).toBeVisible({ timeout: 15_000 });
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-disks-lost', '1'));
+	await page.reload();
+	await expect(lost).toBeVisible();
+	await restore.click();
+	const dialog = page.getByRole('dialog', { name: 'Restore Memos?' });
+	await expect(dialog).not.toContainText('24 hours');
+	await dialog.getByRole('button', { name: 'Restore' }).click();
+	await expect(page.getByTestId('app-restore')).toContainText('Restoring');
+	await expect(lost).toHaveCount(0);
+	await expect(page.getByTestId('app-restore')).toHaveCount(0, { timeout: 20_000 });
+	// There is nothing to go back to.
+	await expect(page.getByTestId('app-restored')).toHaveCount(0);
+	await expect(lost).toHaveCount(0);
 });

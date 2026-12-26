@@ -7,6 +7,7 @@ import type {
 	ProjectApp
 } from '#lib/features/apps/api.js';
 import { CATEGORIES } from '#lib/features/apps/words.js';
+import type { AppBackup, AppBackups } from '#lib/features/apps/backups.js';
 import type { ServiceRuntime } from '#lib/features/compute/api.js';
 import catalogue from './apps-catalog.json';
 import { demoDb, uuid, type MockDb } from './db';
@@ -226,5 +227,85 @@ describe('the app store in the mock', () => {
 		expect(status).toBe(422);
 		expect(body.code).toBe('compose_invalid');
 		expect(body.findings).toMatchObject([{ code: 'invalid', line: 4 }]);
+	});
+
+	it('backs up the disks, restores them and takes the restore back', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const { db, ws } = demo();
+		const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+		const made = await call<AppInstalled>(db, 'POST', ws, { slug: 'wordpress', name: 'Blog' });
+		const at = `/v1/projects/${made.body.project.id}/app`;
+		const env = db.environments.find((e) => e.project_id === made.body.project.id)!;
+		const page = async () => (await call<AppBackups>(db, 'GET', `${at}/backups`)).body;
+		const serves = async () =>
+			(await call<{ data: ServiceRuntime[] }>(db, 'GET', `/v1/environments/${env.id}/services`))
+				.body.data;
+		later(60_000);
+		const names = (await page()).disks.map((disk) => disk.name);
+		expect(names.length).toBeGreaterThan(0);
+		expect(await page()).toMatchObject({ data: [], reason: null, restore: null, undo_until: null });
+
+		const asked = await call<AppBackup>(db, 'POST', `${at}/backups`);
+		expect(asked.status).toBe(201);
+		expect(asked.body).toMatchObject({ why: 'asked', state: 'waiting', bytes: null });
+		expect((await call(db, 'POST', `${at}/backups`)).body.code).toBe('backup_running');
+		later(2_000);
+		expect((await page()).data[0]).toMatchObject({
+			state: 'running',
+			progress: { phase: 'reading' }
+		});
+		later(10_000);
+		const [saved] = (await page()).data;
+		expect(saved).toMatchObject({ state: 'done', whole: true, problem: null, progress: null });
+		expect(saved!.disks?.map((disk) => disk.name)).toEqual(names);
+
+		// The app goes on while the new disks are filled.
+		const restore = { backup_id: saved!.id, version: 'then' };
+		const started = await call<{ deployment_id: string }>(db, 'POST', `${at}/restore`, restore);
+		expect(started.status).toBe(201);
+		later(2_000);
+		expect((await page()).restore).toMatchObject({ state: 'running', undo: false, disks: names });
+		expect(new Set((await serves()).map((one) => one.status))).toEqual(new Set(['running']));
+		expect((await call(db, 'POST', `${at}/restore`, restore)).body.code).toBe(
+			'deployment_in_progress'
+		);
+		later(60_000);
+		await serves();
+		const done = await page();
+		expect(done.restore).toMatchObject({
+			state: 'done',
+			deployment_id: started.body.deployment_id
+		});
+		expect(Date.parse(done.undo_until!)).toBeGreaterThan(Date.now());
+
+		expect((await call(db, 'DELETE', `${at}/restore`)).status).toBe(201);
+		later(60_000);
+		await serves();
+		expect(await page()).toMatchObject({
+			restore: { state: 'done', undo: true },
+			undo_until: null
+		});
+		expect((await call(db, 'DELETE', `${at}/restore`)).body.code).toBe('no_rollback_target');
+	});
+
+	it('waits for somebody when the disks went with a lost server', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const { db, ws } = demo();
+		const made = await call<AppInstalled>(db, 'POST', ws, { slug: 'memos', name: 'Notes' });
+		const at = `/v1/projects/${made.body.project.id}/app`;
+		const env = db.environments.find((e) => e.project_id === made.body.project.id)!;
+		const services = async () =>
+			(await call<{ data: ServiceRuntime[] }>(db, 'GET', `/v1/environments/${env.id}/services`))
+				.body.data;
+		vi.setSystemTime(Date.now() + 60_000);
+		await services();
+		for (const one of db.compute![env.project_id]!.runtimes)
+			Object.assign(one, { status: 'stopped', status_message: 'disk_lost' });
+		expect((await services())[0]).toMatchObject({ status_message: 'disk_lost' });
+		expect((await call(db, 'POST', `${at}/update`, {})).body.code).toBe('disks_lost');
+		const empty = await call(db, 'POST', `${at}/update`, { empty_disks: true });
+		expect(empty.status).toBe(201);
+		vi.setSystemTime(Date.now() + 60_000);
+		expect((await services())[0]).toMatchObject({ status: 'running', status_message: null });
 	});
 });

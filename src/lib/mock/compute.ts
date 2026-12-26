@@ -82,6 +82,16 @@ export type MockCompute = {
 	repository?: RepositoryLink;
 	/** Pull sign-ins for external registries; the password is never kept. */
 	registries?: RegistryCredential[];
+	/** What an app's deployment waits for, by its id. */
+	holds?: Record<string, Hold>;
+};
+/** Its disks come first: a backup of them before an update, or those of a restore (./app-backups). */
+export type Hold = {
+	/** Until then (ms) it waits, and can be canceled. */
+	until: number;
+	/** No image is new. */
+	images?: false;
+	fails?: { message: 'backup_failed' | 'restore_failed'; detail: string };
 };
 
 /** GitHub App installations linked to a workspace, and the repositories each can see. */
@@ -731,7 +741,8 @@ export function deployApp(
 	env: MockEnvironment,
 	services: { name: string; kind: ServiceKind; image: string; disk: boolean }[],
 	actor: Actor,
-	fails = false
+	fails = false,
+	hold?: Hold
 ): Deployment {
 	const state = computeOf(db, project);
 	const rand = random(Date.now() % 100_000);
@@ -749,7 +760,7 @@ export function deployApp(
 					memory_max_bytes: null
 				}
 			});
-	return deploy(state, rand, {
+	const deployment = deploy(state, rand, {
 		env,
 		project,
 		definitions,
@@ -774,14 +785,29 @@ export function deployApp(
 			finished_at: null
 		}
 	});
+	if (hold) (state.holds ??= {})[deployment.id] = hold;
+	return deployment;
 }
 
 function tickApp(state: MockCompute, item: Deployment): void {
+	const hold = state.holds?.[item.id];
+	if (hold && Date.now() < hold.until) {
+		item.status = 'planned';
+		return;
+	}
+	if (hold?.fails) {
+		item.status = 'failed';
+		item.status_message = hold.fails.message;
+		item.status_detail = hold.fails.detail;
+		item.finished_at = now();
+		for (const entry of item.builds) entry.state = 'skipped';
+		return;
+	}
 	const update = state.deployments.some(
 		(one) => one.environment_id === item.environment_id && one.status === 'ready'
 	);
-	const needed = new Set(item.builds.map((entry) => entry.image)).size;
-	const waited = Date.now() - Date.parse(item.created_at) - SEC;
+	const needed = hold?.images === false ? 0 : new Set(item.builds.map((entry) => entry.image)).size;
+	const waited = Date.now() - Math.max(Date.parse(item.created_at), hold?.until ?? 0) - SEC;
 	if (waited < 0) return;
 	item.status = 'releasing';
 	const age = update ? waited - needed * APP_IMAGE_MS : waited;
@@ -807,7 +833,10 @@ function tickApp(state: MockCompute, item: Deployment): void {
 		}
 		entry.state = 'succeeded';
 		entry.strategy = 'recreate';
-		if (runtime.deployment_id !== item.id) runtime.status = up ? 'running' : 'starting';
+		if (runtime.deployment_id !== item.id) {
+			runtime.status = up ? 'running' : 'starting';
+			runtime.status_message = null;
+		}
 	}
 	if (age < item.builds.length * APP_SERVICE_MS) return;
 	item.status = 'ready';

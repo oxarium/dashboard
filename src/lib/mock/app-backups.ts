@@ -1,0 +1,274 @@
+// The backups of the apps' disks (contract app-backups.md), simulated: one whenever somebody asks and
+// one before each update; a restore that fills new disks while the app goes on. What a disk holds is
+// not simulated, only how it goes. The calls are in ./apps.
+//
+// Switches: sessionStorage['oxarium-mock-app-nights'] = '9' gives an app so many nights the first
+// time its backups are looked at; ['oxarium-mock-app-backup-fails'] = '1' lets the next one fail and
+// ['oxarium-mock-app-restore-fails'] = '1' the next restore.
+import type { AppBackup, AppBackups, AppRestore } from '#lib/features/apps/backups.js';
+import type { Deployment } from '#lib/features/compute/api.js';
+import type { MockApp } from './apps';
+import { uuid, type MockDb } from './db';
+import { instanceOf } from './instance';
+
+const SEC = 1_000;
+const DAY = 24 * 60 * 60 * SEC;
+const WAIT = SEC;
+const READ = 1.5 * SEC;
+const STILL = SEC / 2;
+const SEND = SEC;
+/** How long a backup takes here, from the click on. */
+export const BACKUP_MS = WAIT + READ + STILL + SEND;
+/** The same for the disks of a restore, and for the way back: those disks are still there. */
+export const RESTORE_MS = WAIT + 3 * SEC;
+export const UNDO_MS = WAIT;
+
+type Disk = { key: string; name: string; bytes: number };
+type Saved = {
+	id: string;
+	why: AppBackup['why'];
+	deployment_id: string | null;
+	/** When it was asked for (ms). */
+	at: number;
+	disks: Disk[];
+	new_bytes: number;
+	whole: boolean;
+	stood_still_ms: number;
+	fails: string | null;
+};
+type Restored = {
+	backup_id: string | null;
+	undo: boolean;
+	deployment_id: string;
+	disks: string[];
+	at: number;
+	takes: number;
+	fails: string | null;
+	/** The disks from before are there for a day. */
+	back: boolean;
+};
+export type MockSaves = {
+	/** The newest first. */
+	rows: Saved[];
+	stop_app: boolean;
+	check: boolean;
+	/** The disks that are not in the backups. */
+	off: string[];
+	/** The newest restore, and whether it can be taken back. */
+	restore: Restored | null;
+};
+
+const text = (key: string) =>
+	typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key);
+/** A switch for one time. */
+export const once = (key: string): boolean => {
+	if (text(key) !== '1') return false;
+	sessionStorage.removeItem(key);
+	return true;
+};
+
+const iso = (at: number) => new Date(at).toISOString();
+const sum = (disks: Disk[]) => disks.reduce((all, one) => all + one.bytes, 0);
+const files = (bytes: number) => Math.round(bytes / 24_576);
+/** Tonight, or tomorrow night, at 02:14 where the browser is. */
+function nightly(from: number): number {
+	const at = new Date(from);
+	at.setHours(2, 14, 0, 0);
+	return at.getTime() > from ? at.getTime() : at.getTime() + DAY;
+}
+
+const inBackup = (app: MockApp, saves: MockSaves): Disk[] =>
+	app.volumes
+		.filter((disk) => disk.in_use && !saves.off.includes(disk.id))
+		.map((disk) => ({ key: disk.name, name: disk.name, bytes: disk.bytes_used ?? 0 }));
+
+/** The nights before somebody looked, as many as the switch says. */
+function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[] {
+	const disks = inBackup(app, saves);
+	const last = nightly(Date.now()) - DAY;
+	return Array.from({ length: Number(text('oxarium-mock-app-nights') ?? 0) }, (_, i) => {
+		const size = disks.map((disk) => ({
+			...disk,
+			bytes: Math.round(disk.bytes * (1 - i * 0.012))
+		}));
+		const first = i === Number(text('oxarium-mock-app-nights')) - 1;
+		return {
+			id: uuid(),
+			why: 'night',
+			// The three oldest are from before the version of now.
+			deployment_id: i < 4 ? serving : uuid(),
+			at: last - i * DAY,
+			disks: size,
+			new_bytes: first ? sum(size) : Math.round(sum(size) * (0.004 + (i % 3) * 0.002)),
+			whole: i !== 2,
+			stood_still_ms: i === 5 ? 2_600 : 310,
+			fails: i === 1 ? 'storage_unreachable' : null
+		};
+	});
+}
+
+/** An app without a disk has none: there is nothing to back up. */
+export function savesOf(app: MockApp, serving: string | null): MockSaves {
+	if (!app.saves) {
+		app.saves = { rows: [], stop_app: false, check: true, off: [], restore: null };
+		app.saves.rows = nights(app, app.saves, serving);
+	}
+	return app.saves;
+}
+
+/** Begins one, unless there is nothing to back up. */
+export function save(
+	app: MockApp,
+	why: AppBackup['why'],
+	serving: string | null
+): Saved | undefined {
+	const saves = savesOf(app, serving);
+	const disks = inBackup(app, saves);
+	if (disks.length === 0) return undefined;
+	const all = sum(disks);
+	const row: Saved = {
+		id: uuid(),
+		why,
+		deployment_id: serving,
+		at: Date.now(),
+		disks,
+		new_bytes: saves.rows.some((one) => !one.fails) ? Math.round(all * 0.007) : all,
+		whole: true,
+		stood_still_ms: saves.stop_app ? 8_200 : 310,
+		fails: once('oxarium-mock-app-backup-fails') ? 'storage_unreachable' : null
+	};
+	saves.rows.unshift(row);
+	return row;
+}
+
+export const backupView = (row: Saved): AppBackup => {
+	const age = Date.now() - row.at;
+	const all = sum(row.disks);
+	const state =
+		age < WAIT ? 'waiting' : age < BACKUP_MS ? 'running' : row.fails ? 'failed' : 'done';
+	const done = state === 'done';
+	const read = Math.min(1, (age - WAIT) / READ);
+	const sent = Math.max(0, Math.min(1, (age - WAIT - READ - STILL) / SEND));
+	return {
+		id: row.id,
+		why: row.why,
+		state,
+		deployment_id: row.deployment_id,
+		created_at: iso(row.at),
+		started_at: state === 'waiting' ? null : iso(row.at + WAIT),
+		finished_at: done || state === 'failed' ? iso(row.at + BACKUP_MS) : null,
+		moment: done ? iso(row.at + WAIT + READ + STILL) : null,
+		whole: done ? row.whole : null,
+		stood_still_ms: done ? row.stood_still_ms : null,
+		disks: done
+			? row.disks.map((one) => ({
+					...one,
+					files: files(one.bytes),
+					disk_bytes: one.bytes,
+					left_out: 0
+				}))
+			: null,
+		files: done ? files(all) : null,
+		bytes: done ? all : null,
+		new_bytes: done ? row.new_bytes : null,
+		progress:
+			state !== 'running'
+				? null
+				: read < 1
+					? { phase: 'reading', done_bytes: Math.round(all * read), bytes: all }
+					: sent === 0
+						? { phase: 'standing_still', done_bytes: all, bytes: all }
+						: {
+								phase: 'sending',
+								done_bytes: Math.round(row.new_bytes * sent),
+								bytes: row.new_bytes
+							},
+		delete_after: null,
+		problem: state === 'failed' ? row.fails : null,
+		problem_detail: state === 'failed' ? 'the backup storage, packs/0193: timed out' : null
+	};
+};
+
+/** The newest restore as its deployment goes: the disks first, then the app's start. */
+export function restoreView(saves: MockSaves, deployments: Deployment[]): AppRestore | null {
+	const one = saves.restore;
+	if (!one) return null;
+	const age = Date.now() - one.at;
+	const status = deployments.find((each) => each.id === one.deployment_id)?.status;
+	const state =
+		status === 'canceled' || status === 'failed'
+			? 'failed'
+			: status === 'ready'
+				? 'done'
+				: age < WAIT
+					? 'waiting'
+					: age < one.takes
+						? 'running'
+						: 'filled';
+	const row = saves.rows.find((each) => each.id === one.backup_id);
+	const all = row ? sum(row.disks) : 0;
+	return {
+		backup_id: row?.id ?? null,
+		undo: one.undo,
+		state,
+		deployment_id: one.deployment_id,
+		disks: one.disks,
+		created_at: iso(one.at),
+		finished_at:
+			state === 'done' || state === 'failed'
+				? (deployments.find((each) => each.id === one.deployment_id)?.finished_at ?? iso(one.at))
+				: null,
+		progress:
+			state === 'running'
+				? {
+						phase: 'restoring',
+						done_bytes: Math.round((all * (age - WAIT)) / (one.takes - WAIT)),
+						bytes: all
+					}
+				: null,
+		problem: status === 'canceled' ? 'canceled' : state === 'failed' ? one.fails : null,
+		problem_detail: null
+	};
+}
+
+export function backupsPage(
+	db: MockDb,
+	app: MockApp,
+	deployments: Deployment[],
+	serving: string | null
+): AppBackups {
+	const saves = savesOf(app, serving);
+	const data = saves.rows.map(backupView);
+	const restore = restoreView(saves, deployments);
+	const place = instanceOf(db);
+	const none = !place.storage && !place.on_server;
+	const disks = app.volumes.filter((disk) => disk.in_use);
+	const newest = data.find((one) => one.state === 'done' && one.whole);
+	const checked = data.length >= 9 ? (newest?.bytes ?? null) : null;
+	return {
+		data,
+		reason: none ? 'no_storage' : disks.length === 0 ? 'no_disks' : null,
+		next_at: none || disks.length === 0 ? null : iso(nightly(Date.now())),
+		key_saved: true,
+		bytes_stored: data.reduce((all, one) => all + (one.new_bytes ?? 0), 0),
+		on_this_server: Boolean(place.on_server) && !place.storage,
+		check: {
+			on: saves.check,
+			last_at: checked === null ? null : iso(Date.now() - 3 * DAY),
+			ok: checked === null ? null : true,
+			bytes: checked
+		},
+		stop_app: saves.stop_app,
+		disks: disks.map((disk) => ({
+			id: disk.id,
+			key: disk.name,
+			name: disk.name,
+			backed_up: !saves.off.includes(disk.id)
+		})),
+		restore,
+		undo_until:
+			restore?.state === 'done' && saves.restore?.back && restore.finished_at
+				? iso(Date.parse(restore.finished_at) + DAY)
+				: null
+	};
+}
