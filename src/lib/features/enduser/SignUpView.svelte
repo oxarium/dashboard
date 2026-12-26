@@ -99,8 +99,8 @@
 		<div class="grid min-w-0 gap-6">
 			<Card title={m.signup_card()} flush>
 				<ul class="rows">
-					<li class="row gap-3">
-						<span id="signup-open" class="flex-1">{m.signup_open()}</span>
+					<li class="row flex-wrap gap-x-3 gap-y-2 py-2">
+						<span id="signup-open" class="flex-1 whitespace-nowrap">{m.signup_open()}</span>
 						{#if mayEdit}
 							<Select.Root
 								type="single"
@@ -111,7 +111,7 @@
 										signup: next === 'open' || next === 'closed' ? next : null
 									})}
 							>
-								<Select.Trigger size="sm" aria-labelledby="signup-open">
+								<Select.Trigger size="sm" class="max-w-full" aria-labelledby="signup-open">
 									{signUpLabel(api.signup ?? 'workspace')}
 								</Select.Trigger>
 								<Select.Content>

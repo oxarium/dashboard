@@ -322,14 +322,14 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 	await expect(page.getByRole('heading', { name: 'Sign-up', level: 2 })).toBeVisible();
 	const method = (name: string) => page.getByRole('switch', { name, exact: true });
 	const accounts = page.getByLabel('New accounts');
-	await expect(accounts).toHaveText('As the workspace: anyone can sign up');
+	await expect(accounts).toHaveText('Workspace rule: anyone');
 	await expect(method('Confirm the email address first')).toBeChecked();
 	await accounts.click();
 	await page.getByRole('option', { name: 'Closed' }).click();
 	await expect(accounts).toHaveText('Closed');
 	await accounts.click();
-	await page.getByRole('option', { name: 'As the workspace' }).click();
-	await expect(accounts).toHaveText('As the workspace: anyone can sign up');
+	await page.getByRole('option', { name: 'Workspace rule' }).click();
+	await expect(accounts).toHaveText('Workspace rule: anyone');
 	await method('Anonymous sign-in').click();
 	await expect(method('Anonymous sign-in')).toBeChecked();
 
