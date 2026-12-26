@@ -258,6 +258,40 @@ test('auth: a server without the list of people links to no page of theirs', asy
 	expect(problems).toEqual([]);
 });
 
+test('auth: passkeys in the app, and on the sign-in page', async ({ page }) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await tabs(page).getByRole('link', { name: 'Sign-up' }).click();
+
+	// Bound to one of the project's domains, which is chosen as they are switched on.
+	const card = page.getByRole('region', { name: 'Passkeys in your app' });
+	const own = card.getByRole('switch', { name: 'Sign in with a passkey' });
+	await expect(own).not.toBeChecked();
+	await expect(card.getByLabel('Domain')).toHaveText('toko.example.com');
+	await own.click();
+	await expect(own).toBeChecked();
+
+	// Another domain stops the ones before: it says so first, and how many afterwards.
+	await card.getByLabel('Domain').click();
+	await page.getByRole('option', { name: /^storefront\./ }).click();
+	const move = page.getByRole('alertdialog', { name: /^Move passkeys to storefront\./ });
+	await expect(move).toContainText('Passkeys added on toko.example.com stop working.');
+	await move.getByRole('button', { name: 'Change domain' }).click();
+	await expect(page.getByText(/^Saved\. \d+ passkeys stopped working\.$/)).toBeVisible();
+	await expect(card.getByLabel('Domain')).toHaveText(/^storefront\./);
+
+	// The sign-in page has a switch of its own, in the workspace.
+	await page.getByRole('link', { name: 'Set up in the workspace' }).first().click();
+	const row = page.getByTestId('way-passkey');
+	await expect(row).toContainText('Off');
+	await row.getByRole('button', { name: 'Set up Passkey' }).click();
+	const form = page.getByRole('dialog', { name: 'Passkey' });
+	await form.getByRole('switch').click();
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(row).toContainText('On');
+	expect(problems).toEqual([]);
+});
+
 test('auth: sign-in methods, branding with preview, redirect URLs, secret key', async ({
 	page
 }) => {
@@ -268,17 +302,20 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 	// Sign-up: open, and the address confirmed first, until someone changes it.
 	await expect(page.getByRole('heading', { name: 'Sign-up', level: 2 })).toBeVisible();
 	const method = (name: string) => page.getByRole('switch', { name });
-	await expect(method('New accounts')).toBeChecked();
-	await expect(page.getByText('Anyone can sign up')).toBeVisible();
+	const accounts = page.getByLabel('New accounts');
+	await expect(accounts).toHaveText('As the workspace: anyone can sign up');
 	await expect(method('Confirm the email address first')).toBeChecked();
-	await method('New accounts').click();
-	await expect(method('New accounts')).not.toBeChecked();
-	await expect(page.getByText('Closed', { exact: true })).toBeVisible();
-	await method('New accounts').click();
-	await expect(method('New accounts')).toBeChecked();
+	await accounts.click();
+	await page.getByRole('option', { name: 'Closed' }).click();
+	await expect(accounts).toHaveText('Closed');
+	await accounts.click();
+	await page.getByRole('option', { name: 'As the workspace' }).click();
+	await expect(accounts).toHaveText('As the workspace: anyone can sign up');
+	await method('Anonymous sign-in').click();
+	await expect(method('Anonymous sign-in')).toBeChecked();
 
 	// The workspace decides which ways exist; a project may hide some of them.
-	await expect(page.getByText('Off for the workspace')).toBeVisible();
+	await expect(page.getByText('Off for the workspace')).toHaveCount(2);
 	await expect(method('Password')).toHaveCount(0);
 	// The last way in cannot be turned off.
 	await method('Google').click();

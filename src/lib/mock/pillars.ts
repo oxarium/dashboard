@@ -25,6 +25,7 @@ import type {
 	AttributeRules,
 	AttributeValue,
 	AuthBranding,
+	ProjectApiAuth,
 	ProjectAuth,
 	SignInMethod,
 	SenderDns,
@@ -97,13 +98,13 @@ export type MockPillars = {
 	/** What the project adds to the workspace's sign-in. */
 	auth: {
 		disabled_methods: SignInMethod[];
-		/** Draft: who may open an account here, and whether the address is confirmed first. */
-		signup: { open: boolean; confirm_email: boolean };
 		branding: AuthBranding;
 		redirect_uris: string[];
 		post_logout_redirect_uris: string[];
 		/** The API host's settings that were changed from their defaults. */
-		api_auth?: { manual_linking?: boolean };
+		api_auth?: Partial<Omit<ProjectApiAuth, 'passkeys'>>;
+		/** Passkeys in the app, and the domain that they are bound to. */
+		passkeys?: { enabled: boolean; rp_id: string | null };
 	};
 	users: MockUser[];
 	/** Project-scope definitions; the workspace's are in `MockWorkspaceAuth`. */
@@ -213,7 +214,6 @@ function emptyPillars(project: MockProject, seed = 1): MockPillars {
 	return {
 		auth: {
 			disabled_methods: [],
-			signup: { open: true, confirm_email: true },
 			branding: {
 				app_name: project.name,
 				accent: '#0b7a75',
@@ -734,6 +734,15 @@ function signInState(
 	return { state: 'ready', state_reason: null, unavailable: null };
 }
 
+/** Where the project's production answers: its name under the apps' domain, and its own domains. */
+function productionHosts(state: MockPillars, project: MockProject): string[] {
+	const own = state.auth.redirect_uris
+		.map((uri) => new URL(uri))
+		.filter((url) => url.protocol === 'https:')
+		.map((url) => url.hostname);
+	return [...new Set([...own, `${project.slug}.${hosts.apps}`])];
+}
+
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	const ws = db.workspaces.find((w) => w.id === workspaceId);
 	const auth = workspaceAuthOf(db, workspaceId);
@@ -746,7 +755,7 @@ function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 		login_url: issuer,
 		custom_domain: auth.custom_domain,
 		signup: auth.signup,
-		methods: auth.methods,
+		methods: db.installed ? auth.methods : { passkey: false, ...auth.methods },
 		google: { ...auth.google, redirect_uri: issuer ? `${issuer}/signin/google/callback` : null },
 		providers: providerViews(auth, issuer),
 		notify_new_device: auth.notify_new_device ?? false,
@@ -768,11 +777,7 @@ function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
 	};
 }
 
-function projectAuthView(
-	db: MockDb,
-	project: MockProject,
-	state: MockPillars
-): ProjectAuth & { signup?: MockPillars['auth']['signup'] } {
+function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): ProjectAuth {
 	const ws = workspaceAuthView(db, project.workspace_id);
 	const off = new Set(state.auth.disabled_methods);
 	const clientId = `oxc_${project.id.replace(/-/g, '').slice(0, 20)}`;
@@ -798,11 +803,11 @@ function projectAuthView(
 		methods: {
 			google: ws.methods.google && !off.has('google'),
 			email_code: ws.methods.email_code && !off.has('email_code'),
-			password: ws.methods.password && !off.has('password')
+			password: ws.methods.password && !off.has('password'),
+			// The released server serves no passkeys yet.
+			...(db.installed ? {} : { passkey: ws.methods.passkey === true && !off.has('passkey') })
 		},
 		disabled_methods: state.auth.disabled_methods,
-		// The project's own sign-up rules: a proposal; the released server has none.
-		...(db.installed ? {} : { signup: { ...state.auth.signup } }),
 		branding: state.auth.branding,
 		oidc: {
 			// Production's, below the project's API host. The released server has the workspace's.
@@ -818,10 +823,21 @@ function projectAuthView(
 			signup: null,
 			confirm_email: true,
 			anonymous: false,
-			manual_linking: state.auth.api_auth?.manual_linking ?? false,
+			manual_linking: false,
 			secure_password_change: false,
 			password_min_length: 10,
-			email_link: null
+			email_link: null,
+			...state.auth.api_auth,
+			...(db.installed
+				? {}
+				: {
+						passkeys: {
+							enabled: false,
+							rp_id: null,
+							...state.auth.passkeys,
+							rp_ids: productionHosts(state, project)
+						}
+					})
 		}
 	};
 }
@@ -1072,7 +1088,7 @@ function owning<T extends { id: string }>(
 }
 
 const ATTRIBUTE_NAME = /^[a-z][a-z0-9_]{0,39}$/;
-const METHODS = ['google', 'email_code', 'password'] as const;
+const METHODS = ['google', 'email_code', 'password', 'passkey'] as const;
 const isUrl = (value: unknown, schemes = /^https?:$/): value is string => {
 	try {
 		return typeof value === 'string' && schemes.test(new URL(value).protocol);
@@ -1630,9 +1646,16 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			// The whole document, as the server takes it: a field left out returns to its default
 			// (off, open sign-up, email code only, no client, the instance's sender); only the
 			// write-only secrets are kept.
-			const methods = { google: false, email_code: true, password: false };
+			const methods: MockWorkspaceAuth['methods'] = {
+				google: false,
+				email_code: true,
+				password: false,
+				// Kept when left out: a client that does not know it takes no way in away.
+				...(auth.methods.passkey === undefined ? {} : { passkey: auth.methods.passkey })
+			};
 			if (body.methods && typeof body.methods === 'object') {
 				const sent = body.methods as Record<string, unknown>;
+				if (typeof sent.passkey === 'boolean') methods.passkey = sent.passkey;
 				methods.google = sent.google === true;
 				methods.email_code = sent.email_code !== false;
 				methods.password = sent.password === true;
@@ -1789,7 +1812,9 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				[
 					'methods',
 					!enabled ||
-						Object.values(methods).some(Boolean) ||
+						methods.google ||
+						methods.email_code ||
+						methods.password ||
 						Object.values(providers).some((p) => p.enabled),
 					'required'
 				],
@@ -1853,17 +1878,13 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				const ws = workspaceAuthOf(ctx.db, project.workspace_id).methods;
 				// People must keep at least one way in.
 				validate([
-					['disabled_methods', METHODS.some((key) => ws[key] && !off.includes(key)), 'required']
+					[
+						'disabled_methods',
+						METHODS.some((key) => key !== 'passkey' && ws[key] && !off.includes(key)),
+						'last_method'
+					]
 				]);
 				state.auth.disabled_methods = off;
-			}
-			const signup = ctx.body.signup as Record<string, unknown> | undefined;
-			if (signup && typeof signup === 'object') {
-				for (const key of ['open', 'confirm_email'] as const) {
-					if (!(key in signup)) continue;
-					validate([[`signup.${key}`, typeof signup[key] === 'boolean', 'invalid_format']]);
-					state.auth.signup[key] = signup[key] as boolean;
-				}
 			}
 			const branding = ctx.body.branding as Record<string, unknown> | undefined;
 			if (branding && typeof branding === 'object') {
@@ -1889,14 +1910,50 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				for (const key of links) state.auth.branding[key] = branding[key] as string | null;
 			}
 			const apiAuth = ctx.body.api_auth as Record<string, unknown> | undefined;
-			if (apiAuth && typeof apiAuth === 'object' && 'manual_linking' in apiAuth) {
-				validate([
-					['api_auth.manual_linking', typeof apiAuth.manual_linking === 'boolean', 'invalid_format']
-				]);
-				state.auth.api_auth = {
-					...state.auth.api_auth,
-					manual_linking: apiAuth.manual_linking as boolean
-				};
+			let stopped = 0;
+			if (apiAuth && typeof apiAuth === 'object') {
+				const rule = apiAuth.signup;
+				if (rule !== undefined) {
+					validate([
+						[
+							'api_auth.signup',
+							rule === null || rule === 'open' || rule === 'closed',
+							'invalid_value'
+						]
+					]);
+					state.auth.api_auth = {
+						...state.auth.api_auth,
+						signup: rule as ProjectApiAuth['signup']
+					};
+				}
+				for (const key of [
+					'confirm_email',
+					'anonymous',
+					'manual_linking',
+					'secure_password_change'
+				] as const) {
+					if (!(key in apiAuth)) continue;
+					validate([[`api_auth.${key}`, typeof apiAuth[key] === 'boolean', 'invalid_format']]);
+					state.auth.api_auth = { ...state.auth.api_auth, [key]: apiAuth[key] as boolean };
+				}
+				const sent = apiAuth.passkeys as { enabled?: boolean; rp_id?: string } | undefined;
+				if (sent) {
+					const before = { enabled: false, rp_id: null, ...state.auth.passkeys };
+					const rpId = sent.rp_id ?? before.rp_id;
+					validate([
+						['api_auth.passkeys.rp_id', !sent.enabled || rpId !== null, 'required'],
+						[
+							'api_auth.passkeys.rp_id',
+							!sent.rp_id || productionHosts(state, project).includes(sent.rp_id),
+							'not_a_hostname'
+						]
+					]);
+					// Those of the domain before open nothing any more (the demo has a passkey on every
+					// seventh account).
+					if (before.rp_id && rpId !== before.rp_id)
+						stopped = state.users.filter((_, index) => index % 7 === 3).length;
+					state.auth.passkeys = { enabled: sent.enabled ?? before.enabled, rp_id: rpId };
+				}
 			}
 			for (const key of ['redirect_uris', 'post_logout_redirect_uris'] as const) {
 				const sent = ctx.body[key];
@@ -1904,7 +1961,9 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 				validate([[key, sent.length <= 20 && sent.every((u) => isUrl(u)), 'invalid_format']]);
 				state.auth[key] = sent as string[];
 			}
-			return json(200, projectAuthView(ctx.db, project, state));
+			const view = projectAuthView(ctx.db, project, state);
+			if (stopped && view.api_auth.passkeys) view.api_auth.passkeys.stopped = stopped;
+			return json(200, view);
 		}
 	],
 	[

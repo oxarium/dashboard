@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { proposalApi, unwrap } from '#lib/api/client.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import Switch from '#lib/components/common/Switch.svelte';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -16,30 +16,28 @@
 		SIGN_IN_METHODS,
 		updateProjectAuth,
 		workspaceAuthQuery,
+		type ProjectApiAuth,
 		type ProjectAuth,
+		type ProjectAuthUpdate,
 		type SignInMethod
 	} from './api';
 	import { METHOD } from './labels';
+	import PasskeysCard from './PasskeysCard.svelte';
 
 	/**
-	 * Who may open an account in this project, whether the address is confirmed first, and which
-	 * of the workspace's ways in this project shows. A project can only turn a way off.
+	 * Who may open an account in this project, what the project's API allows (supabase-js), and
+	 * which of the workspace's ways in this project shows. A project can only turn a way off.
 	 */
 	let { projectId }: { projectId: string } = $props();
 
-	/** Sign-up per project (draft): open or closed, and confirmation of the address (on by default). */
-	type SignUp = { open: boolean; confirm_email: boolean };
-	type Settings = ProjectAuth & { signup?: SignUp };
-
 	const shell = useShell();
 	const ws = $derived(shell.workspace?.slug ?? '');
-	// A workspace that takes invitations only keeps every project closed.
+	// Until a project says otherwise it takes new accounts as the workspace does.
 	const workspace = createQuery(() => workspaceAuthQuery(shell.workspace?.id ?? ''));
-	const inviteOnly = $derived(workspace.data?.signup === 'invite_only');
 	const mayEdit = $derived(shell.can('developer'));
 	const admin = $derived(shell.can('admin'));
 	const settings = createQuery(() => projectAuthQuery(projectId));
-	const data = $derived<Settings | undefined>(settings.data);
+	const data = $derived(settings.data);
 	const store = (next: ProjectAuth) => queryClient.setQueryData(authKeys.settings(projectId), next);
 
 	let busy = $state<string>();
@@ -54,25 +52,33 @@
 		}
 	}
 
-	// A proposed field: the mock answers it until the contract has it.
-	const setSignUp = (change: Partial<SignUp>) =>
-		run(
-			'signup',
-			async () =>
-				(await unwrap(
-					proposalApi.PATCH('/v1/projects/{project_id}/auth', {
-						params: { path: { project_id: projectId } },
-						body: { signup: { ...data?.signup, ...change } }
-					})
-				)) as ProjectAuth
-		);
+	const SIGN_UP = ['workspace', 'open', 'closed'] as const;
+	type SignUp = (typeof SIGN_UP)[number];
+	const signUpLabel = (rule: SignUp) =>
+		rule === 'open'
+			? m.signup_open_on()
+			: rule === 'closed'
+				? m.signup_open_off()
+				: workspace.data?.signup === 'invite_only'
+					? m.signup_workspace_invite()
+					: m.signup_workspace_open();
+	const setApi = (key: string, api_auth: NonNullable<ProjectAuthUpdate['api_auth']>) =>
+		run(key, () => updateProjectAuth(projectId, { api_auth }));
 
-	// A signed-in user may connect another login to the account (`linkIdentity`); off by default.
-	const setLinking = (manual_linking: boolean) =>
-		run('linking', () => updateProjectAuth(projectId, { api_auth: { manual_linking } }));
+	const RULES = [
+		{ key: 'confirm_email', label: m.signup_confirm },
+		{ key: 'anonymous', label: m.signup_anonymous },
+		// A signed-in user may connect another login to the account (`linkIdentity`).
+		{ key: 'manual_linking', label: m.signup_manual_linking },
+		{ key: 'secure_password_change', label: m.signup_secure_password }
+	] as const satisfies readonly { key: keyof ProjectApiAuth; label: () => string }[];
 
 	// --- ways in: the workspace decides what exists, a project may turn some off
-	const shown = $derived(SIGN_IN_METHODS.filter((method) => data?.methods[method]).length);
+	const methods = $derived(SIGN_IN_METHODS.filter((method) => data?.methods[method] !== undefined));
+	// A passkey is added by somebody who is in already: alone it lets nobody in.
+	const shown = $derived(
+		methods.filter((method) => method !== 'passkey' && data?.methods[method]).length
+	);
 	const offForWorkspace = (auth: ProjectAuth, method: SignInMethod) =>
 		!auth.methods[method] && !auth.disabled_methods.includes(method);
 	const toggle = (method: SignInMethod, on: boolean) => {
@@ -87,66 +93,65 @@
 {:else if settings.isError}
 	<QueryError error={settings.error} retry={() => settings.refetch()} />
 {:else if data}
-	{#snippet linking()}
-		{#if data?.api_auth}
-			<li class="row gap-3">
-				<span id="signup-linking" class="flex-1">{m.signup_manual_linking()}</span>
-				<span class={data.api_auth.manual_linking ? 'text-success-text' : 'text-gray-11'}>
-					{data.api_auth.manual_linking ? m.state_on() : m.state_off()}
-				</span>
-				<Switch
-					checked={data.api_auth.manual_linking}
-					labelledby="signup-linking"
-					disabled={!mayEdit || busy !== undefined}
-					onchange={setLinking}
-				/>
-			</li>
-		{/if}
-	{/snippet}
-	<!-- Who may join and how they sign in, side by side: each half the width. A server without the
-	     project's own sign-up rules (no `signup` in its GET) shows how they sign in only. -->
-	<div class={['grid items-start gap-6', data.signup ? 'lg:grid-cols-2' : 'max-w-2xl']}>
-		{#if data.signup}
+	{@const api = data.api_auth}
+	<!-- Who may join and how they sign in, side by side: each half the width. -->
+	<div class="grid items-start gap-6 lg:grid-cols-2">
+		<div class="grid min-w-0 gap-6">
 			<Card title={m.signup_card()} flush>
 				<ul class="rows">
 					<li class="row gap-3">
 						<span id="signup-open" class="flex-1">{m.signup_open()}</span>
-						{#if inviteOnly}
-							<span class="text-gray-11">{m.signup_closed_workspace()}</span>
+						{#if mayEdit}
+							<Select.Root
+								type="single"
+								value={api.signup ?? 'workspace'}
+								disabled={busy !== undefined}
+								onValueChange={(next) =>
+									setApi('signup', {
+										signup: next === 'open' || next === 'closed' ? next : null
+									})}
+							>
+								<Select.Trigger size="sm" aria-labelledby="signup-open">
+									{signUpLabel(api.signup ?? 'workspace')}
+								</Select.Trigger>
+								<Select.Content>
+									{#each SIGN_UP as rule (rule)}
+										<Select.Item value={rule} label={signUpLabel(rule)}>
+											{signUpLabel(rule)}
+										</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
 						{:else}
-							<span class={data.signup.open ? 'text-success-text' : 'text-gray-11'}>
-								{data.signup.open ? m.signup_open_on() : m.signup_open_off()}
-							</span>
-							<Switch
-								checked={data.signup.open}
-								labelledby="signup-open"
-								disabled={!mayEdit || busy !== undefined}
-								onchange={(open) => setSignUp({ open })}
-							/>
+							<span class="text-gray-11">{signUpLabel(api.signup ?? 'workspace')}</span>
 						{/if}
 					</li>
-					<li class="row gap-3">
-						<span id="signup-confirm" class="flex-1">{m.signup_confirm()}</span>
-						<span class={data.signup.confirm_email ? 'text-success-text' : 'text-gray-11'}>
-							{data.signup.confirm_email ? m.state_on() : m.state_off()}
-						</span>
-						<Switch
-							checked={data.signup.confirm_email}
-							labelledby="signup-confirm"
-							disabled={!mayEdit || busy !== undefined}
-							onchange={(confirm_email) => setSignUp({ confirm_email })}
-						/>
-					</li>
-					{@render linking()}
+					{#each RULES as rule (rule.key)}
+						<li class="row gap-3">
+							<span id="signup-{rule.key}" class="flex-1">{rule.label()}</span>
+							<span class={api[rule.key] ? 'text-success-text' : 'text-gray-11'}>
+								{api[rule.key] ? m.state_on() : m.state_off()}
+							</span>
+							<Switch
+								checked={api[rule.key]}
+								labelledby="signup-{rule.key}"
+								disabled={!mayEdit || busy !== undefined}
+								onchange={(next) => setApi(rule.key, { [rule.key]: next })}
+							/>
+						</li>
+					{/each}
 				</ul>
 			</Card>
-		{/if}
+			{#if api.passkeys}
+				<PasskeysCard {projectId} passkeys={api.passkeys} {mayEdit} onsaved={store} />
+			{/if}
+		</div>
 
 		<Card title={m.enduser_methods()} flush>
 			<ul class="rows">
-				{#each SIGN_IN_METHODS as method (method)}
-					{@const on = data.methods[method]}
-					{@const last = on && shown === 1}
+				{#each methods as method (method)}
+					{@const on = data.methods[method] === true}
+					{@const last = on && shown === 1 && method !== 'passkey'}
 					<li class="row gap-3">
 						<span id="method-{method}" class="flex-1">{METHOD[method]()}</span>
 						{#if offForWorkspace(data, method)}
@@ -178,7 +183,6 @@
 						<p id="method-last">{m.enduser_method_last()}</p>
 					</li>
 				{/if}
-				{#if !data.signup}{@render linking()}{/if}
 			</ul>
 		</Card>
 	</div>
