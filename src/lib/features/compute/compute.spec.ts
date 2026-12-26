@@ -1,7 +1,7 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { describe, expect, it } from 'vitest';
 import type { Deployment, Domain, ServiceRuntime } from './api';
-import { canCancel, IN_FLIGHT } from './api';
+import { canCancel, IN_FLIGHT, linesStillCome } from './api';
 import {
 	canScale,
 	deploymentFailure,
@@ -114,6 +114,14 @@ describe('deployment stages', () => {
 });
 
 describe("a deployment's output", () => {
+	it('is asked for while it moves, and for two minutes after its end', () => {
+		const ended = { status: 'failed', finished_at: '2026-12-12T00:10:00Z' } as const;
+		const at = (seconds: number) => Date.parse(ended.finished_at) + seconds * 1000;
+		expect(linesStillCome({ status: 'building', finished_at: null })).toBe(true);
+		expect(linesStillCome(ended, at(119))).toBe(true);
+		expect(linesStillCome(ended, at(121))).toBe(false);
+		expect(linesStillCome({ status: 'awaiting_approval', finished_at: null })).toBe(false);
+	});
 	it('has a key for each line, also for those of one moment', () => {
 		expect(lineKeys([{ ts: 'a' }, { ts: 'b' }, { ts: 'b' }])).toEqual(['a-0', 'b-0', 'b-1']);
 	});

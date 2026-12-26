@@ -8755,10 +8755,12 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Build, migration and release-command output of a deployment, oldest first */
+        /** Build, migration and release-command output of a deployment */
         get: {
             parameters: {
                 query?: {
+                    /** @description forward: the oldest lines first. backward: the newest, which say why it failed */
+                    direction?: "forward" | "backward";
                     limit?: number;
                     cursor?: components["parameters"]["Cursor"];
                 };
