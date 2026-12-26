@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { heroHtml, type Composition, type Theme } from './readme/hero';
 
-// The pictures of the public README (docs/images of the oxarium repository): six screens of the
+// The pictures of the public README (docs/images of the oxarium repository): eight screens of the
 // self-hosted demo in light and dark at 1440 x 900 (Analytics 1600 x 1000), twice the pixels; the hero in its two
 // compositions; the card of a shared link. Run on demand, for every release:
 //   README_SHOTS=<dir> npx playwright test readme-shots
@@ -102,7 +102,22 @@ for (const theme of ['light', 'dark'] as const) {
 			['auth', `${project}/auth`],
 			// Taller, so that rows of Pages and Sources are in it.
 			['analytics', `${project}/analytics`, undefined, { width: 1600, height: 1000 }],
-			['billing', `${project}/billing`]
+			['billing', `${project}/billing`],
+			['apps', '/w/acme/apps'],
+			[
+				'backups',
+				'/w/acme/apps/nextcloud',
+				async () => {
+					// Installed some nights ago.
+					await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-nights', '9'));
+					await page.getByRole('button', { name: 'Install', exact: true }).click();
+					await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({
+						timeout: 30_000
+					});
+					await page.goto(`${new URL(page.url()).pathname}/backups`);
+					await settle(page);
+				}
+			]
 		];
 		let today: Buffer | undefined;
 		for (const [name, path, prepare, size] of screens) {
