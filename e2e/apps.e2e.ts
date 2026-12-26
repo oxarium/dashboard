@@ -28,7 +28,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.getByRole('navigation').getByRole('link', { name: /^Apps/ }).first().click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
-	await expect(list.getByRole('listitem')).toHaveCount(28);
+	await expect(list.getByRole('listitem')).toHaveCount(30);
 
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');
 	await expect(list.getByRole('link').first()).toHaveText('Ghost');
