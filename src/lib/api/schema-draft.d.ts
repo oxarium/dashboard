@@ -3001,6 +3001,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/imports/{import_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: components["parameters"]["ImportId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Erase the connection to the source that a completed import still has for its sessions (migration.md "After the cutover") */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    import_id: components["parameters"]["ImportId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Erased, now or before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/imports/{import_id}/cutover": {
         parameters: {
             query?: never;
@@ -3022,7 +3061,17 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Whether the users' sessions come along (migration.md "Sessions"). With `false` everybody signs in again. The approval says which of the two it is
+                         * @default true
+                         */
+                        sessions?: boolean;
+                    };
+                };
+            };
             responses: {
                 /** @description Held for approval (action migration.cutover) */
                 202: {
@@ -7900,7 +7949,7 @@ export interface paths {
         put?: never;
         /**
          * Run one command in the service's running container (exec.md)
-         * @description With the container's own user, environment and limits. Developer+, on production admin+; tokens need `services:exec`. At most once, whatever restarts in between. `env` and `stdin` are in no log and no audit entry; `command` is.
+         * @description With the container's own user, environment and limits. Developer+, on production admin+; tokens need `services:exec`. At most once, whatever restarts in between. `env` and `stdin` are in no log and no audit entry; `command` is. What runs belongs into `command`: whoever approves it reads that, but not `stdin`. An approval fits the same call only, `env` and `stdin` included.
          */
         post: {
             parameters: {
@@ -10018,7 +10067,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change branding, the methods turned off, redirect URIs */
+        /**
+         * Change branding, the methods turned off, redirect URIs
+         * @description `recent_sign_in_required`, `database_unavailable` and `conflict` only for another `api_auth.passkeys.rp_id`: the passkeys that it stops are counted first, in the Workspace DB, and somebody else may have changed the name meanwhile.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -10043,9 +10095,19 @@ export interface paths {
                         "application/json": components["schemas"]["ProjectAuth"];
                     };
                 };
+                /** @description Held for approval (API token, action `auth.passkeys`) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -10139,12 +10201,19 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Switch the Data API on or off, or change its settings (admin; human-only)
+         * Switch the Data API on or off, or change its settings (admin; a token's request waits for approval)
          * @description One switch for the project: production's database and every preview's. It answers at once; each environment
          *     reports in `environments[].state` when its database has it.
          *
          *     Switching on, exposing another schema and `server_bypasses_rls: true` need a recent sign-in, because they open
          *     data. Everything that closes something does not: switching off has to be quick in an emergency.
+         *
+         *     A token with `databases:write` may ask for the same (its creator needs the developer role, as for production's
+         *     database): its request is checked as a person's is and then always held (`202`, action `data_api.update`), also when
+         *     it only closes something. Nothing is decided for it: the first time it switches the API on it has to send
+         *     `server_bypasses_rls` (`422` `required`), whatever production holds. A request that changes nothing answers `200`.
+         *     Nothing changes before an admin with a recent sign-in has approved it. If the setting is no longer what it was when
+         *     the token asked, approving answers `409 data_api_changed`, changes nothing, and the approval stays to be rejected.
          */
         patch: {
             parameters: {
@@ -10170,6 +10239,15 @@ export interface paths {
                         "application/json": components["schemas"]["DataApi"];
                     };
                 };
+                /** @description Waiting for approval (a token's request) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
@@ -10177,10 +10255,57 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/projects/{project_id}/data-api/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Requests, errors and latency of the Data API in one environment (insights.md "Metrics"; viewer+) */
+        get: {
+            parameters: {
+                query: {
+                    environment_id: string;
+                    range?: components["schemas"]["MetricsRange"];
+                };
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataApiMetrics"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/data-api/objects": {
         parameters: {
             query: {
                 environment_id: string;
+                /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                schemas?: components["parameters"]["DataApiSchemas"];
             };
             header?: never;
             path: {
@@ -10190,13 +10315,16 @@ export interface paths {
         };
         /**
          * What the Data API opens in one environment, what stays closed, and why (viewer+)
-         * @description Read from the database's catalogue, by the rules of docs/data-api.md section 2. While the Data API is off it
-         *     answers what switching it on would open, so the dialog shows that before anything changes.
+         * @description Read from the database's catalogue, by the rules of docs/data-api.md section 2. For a schema that the Data API does
+         *     not serve (it is off, or the schema is not exposed) it answers what opening it would give, so the dialog and an
+         *     approver see that before anything changes.
          */
         get: {
             parameters: {
                 query: {
                     environment_id: string;
+                    /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                    schemas?: components["parameters"]["DataApiSchemas"];
                 };
                 header?: never;
                 path: {
@@ -10232,6 +10360,8 @@ export interface paths {
         parameters: {
             query: {
                 environment_id: string;
+                /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                schemas?: components["parameters"]["DataApiSchemas"];
             };
             header?: never;
             path: {
@@ -10244,6 +10374,8 @@ export interface paths {
             parameters: {
                 query: {
                     environment_id: string;
+                    /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+                    schemas?: components["parameters"]["DataApiSchemas"];
                 };
                 header?: never;
                 path: {
@@ -10721,7 +10853,7 @@ export interface paths {
         put?: never;
         /**
          * Reset the second step of the account (admin; human-only)
-         * @description Removes every factor that was set in this project, the recovery codes and, unless `keep_password` is true, the account's own password; ends every session of the account in this project; tells its address. Whoever knows the password and talks support into a reset then still needs the mailbox. For the same reason, and as the one thing that a project's page does beyond its project, the person's password for the sign-in pages goes too when they have no second step of their own (`person.second_step`), with their sessions there and what hangs on these in other projects: with it anybody enters this project over the single sign-on. Say so before the click when `ways_in` has `person_password` and `person.second_step` is false. A second step of the person is reset on the workspace. `409 conflict`: the account has none.
+         * @description Removes every factor that was set in this project, the recovery codes, its passkeys (each passes the step by itself) and, unless `keep_password` is true, the account's own password; ends every session of the account in this project; tells its address. Whoever knows the password and talks support into a reset then still needs the mailbox. For the same reason, and as the one thing that a project's page does beyond its project, the person's password for the sign-in pages goes too when they have no second step of their own (`person.second_step`), with their sessions there and what hangs on these in other projects: with it anybody enters this project over the single sign-on. Say so before the click when `ways_in` has `person_password` and `person.second_step` is false. A second step of the person is reset on the workspace, and so are their passkeys for the sign-in pages: nobody knows one, as somebody may know a password. Without a confirmed address, a provider and a password nobody comes in afterwards: say so before the click when `recoverable` is false and the password goes or there is none, and after it when `way_left` is false. `409 conflict`: the account has neither a second step nor a passkey.
          */
         post: {
             parameters: {
@@ -10740,11 +10872,13 @@ export interface paths {
             };
             responses: {
                 /** @description Reset */
-                204: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["EndUserSecondStepResetDone"];
+                    };
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
@@ -11167,7 +11301,7 @@ export interface paths {
         put?: never;
         /**
          * Reset the person's second step (admin; human-only)
-         * @description Removes the factors and recovery codes that the person set on the workspace's sign-in pages and, unless `keep_password` is true, their password there; signs them out everywhere; tells their address. The second step of one project's account is reset in that project. `409 conflict`: the person has none.
+         * @description Removes the factors, recovery codes and passkeys that the person set on the workspace's sign-in pages and, unless `keep_password` is true, their password there; signs them out everywhere; tells their address. The second step of one project's account is reset in that project. `409 conflict`: the person has neither a second step nor a passkey there.
          */
         post: {
             parameters: {
@@ -11186,11 +11320,13 @@ export interface paths {
             };
             responses: {
                 /** @description Reset */
-                204: {
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["EndUserSecondStepResetDone"];
+                    };
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
@@ -16407,7 +16543,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "auth.passkeys" | "data_api.update";
             /** @description A workspace-level `ledger.adjust` or `billing.connection` has no project: its project and environment fields are null. Every other approval names both (billing actions of a project: its production environment). */
             resource: {
                 /** Format: uuid */
@@ -16433,8 +16569,21 @@ export interface components {
                  * @description service.* only
                  */
                 service_id?: string | null;
-                /** @description database.*, deployment.*, service.*, billing.* and ledger.adjust: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", the first 300 characters of a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials". Never a credential. */
+                /** @description data_api.update only: every setting as it was asked for, so the approver sees more than `detail` has room for */
+                data_api?: components["schemas"]["DataApiSetting"] | null;
+                /** @description database.*, deployment.*, service.*, billing.*, ledger.adjust, auth.passkeys and data_api.update: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials", "passkeys for shop.com instead of app.shop.com: 12 stop working". Never a credential. A longer text begins with "[the first 240 of 1893 characters]". */
                 detail?: string | null;
+                /** @description database.query: the whole statement. Only in the answer for one approval, not in lists */
+                sql?: string | null;
+                /** @description service.exec: all that will run. Only in the answer for one approval, not in lists */
+                exec?: null | {
+                    command: string[];
+                    /** @description Names only */
+                    env: string[];
+                    /** @description How long its input is. Nobody but the requester has seen it */
+                    stdin_bytes: number | null;
+                    timeout_s: number;
+                };
             };
             requested_by: components["schemas"]["Actor"];
             /** Format: date-time */
@@ -16503,7 +16652,7 @@ export interface components {
             approval_id?: string | null;
             error?: null | {
                 /** @enum {string} */
-                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "target_too_small" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
                 message: string;
             };
             report: components["schemas"]["ImportReport"];
@@ -16551,10 +16700,12 @@ export interface components {
                 rls?: {
                     /** @description What visitors could reach at the source and cannot reach here. Clients show it as the first line of the report */
                     lost?: {
-                        /** @description The entries of `closed` and `waiting`, views included, before the lists were cut */
+                        /** @description The entries of `closed` and `waiting`, views included, before the lists were cut. One that is in both counts once */
                         tables: number;
                         /** @description Functions that are `off` here */
                         functions: number;
+                        /** @description The entries of `server`: no visitor loses these */
+                        server: number;
                     };
                     /** @description Row level security, policies and grants came over (migration.md, "Rules for visitors"). `false` while the project's Data API is off: then they are only listed */
                     carried?: boolean;
@@ -16564,6 +16715,14 @@ export interface components {
                     tables?: string[];
                     /** @description schema.table with `FORCE ROW LEVEL SECURITY` at the source, which does not come */
                     forced?: string[];
+                    /** @description All of them, however many `policies` holds */
+                    policy_counts?: {
+                        /** @description At the source */
+                        total: number;
+                        created: number;
+                        failed: number;
+                        not_needed: number;
+                    };
                     policies?: {
                         schema?: string;
                         table?: string;
@@ -16588,10 +16747,10 @@ export interface components {
                         /** @enum {string} */
                         kind: "table" | "view" | "materialized_view";
                         /**
-                         * @description `narrower_wins`: open, but only the columns that were granted by themselves; the source had granted the whole table as well. `api_off`: it would open with the Data API on
+                         * @description `not_restored`: it is not here at all, see `skipped` and `failed`. `narrower_wins`: open, but only the columns that were granted by themselves; the source had granted the whole table as well. `api_off`: it would open with the Data API on
                          * @enum {string}
                          */
-                        reason: "rls_off" | "policy_failed" | "not_security_invoker" | "kind_not_supported" | "narrower_wins" | "api_off";
+                        reason: "rls_off" | "policy_failed" | "not_security_invoker" | "kind_not_supported" | "not_restored" | "narrower_wins" | "api_off";
                         /** @description What it could do at the source, on the whole or on a column */
                         anon: components["schemas"]["DataApiPrivilege"][];
                         authenticated: components["schemas"]["DataApiPrivilege"][];
@@ -16609,12 +16768,15 @@ export interface components {
                     functions?: {
                         schema: string;
                         name: string;
-                        /** @example uuid, date */
+                        /**
+                         * @description The types of its arguments, those of an extension without a schema
+                         * @example uuid, citext, public.mood
+                         */
                         signature: string;
                         /** @enum {string} */
                         state: "on" | "off";
                         /** @enum {string|null} */
-                        reason?: "not_switched_on" | "search_path_not_fixed" | null;
+                        reason?: "not_switched_on" | "search_path_not_fixed" | "not_restored" | null;
                         /** @description It runs with the rights of its owner: read it before it is switched on */
                         security_definer?: boolean;
                         /** @description The tables and views that call it */
@@ -16624,7 +16786,31 @@ export interface components {
                     }[];
                     /** @description Schemas where visitors hold something and that this project's Data API does not expose */
                     schemas_closed?: string[];
+                    /** @description What came and is closed to the app's own server (`service_role`), in whole or in part */
+                    server?: {
+                        /** @description `schema.name`, a function with the types of its arguments */
+                        name: string;
+                        /** @enum {string} */
+                        kind: "table" | "view" | "materialized_view" | "function";
+                        /** @enum {string} */
+                        reason: "kind_not_supported" | "narrower_wins" | "search_path_not_fixed" | "grant_failed";
+                        /** @description What it could do at the source and cannot here */
+                        privileges: components["schemas"]["DataApiPrivilege"][];
+                    }[];
                 };
+                /** @description Where a request over the Data API may take longer at the source. Missing when there is nothing, or the Data API is off */
+                time_limits?: {
+                    /**
+                     * @description `function`: one with a `statement_timeout` of its own
+                     * @enum {string}
+                     */
+                    kind: "role" | "function";
+                    /** @description The role, or `schema.function(argument types)` */
+                    name: string;
+                    /** @description `null`: as long as it likes */
+                    source_ms: number | null;
+                    here_ms: number;
+                }[];
                 roles?: {
                     source?: string;
                     /** @enum {string} */
@@ -16643,9 +16829,11 @@ export interface components {
                     /** @description `auth_trigger`: the function that nothing calls here */
                     calls?: string | null;
                     /**
+                     * @description As the source had them. The last one is of an extension, which is in another schema here or not at all
                      * @example [
                      *       "auth.users",
-                     *       "storage.objects"
+                     *       "storage.objects",
+                     *       "public.similarity"
                      *     ]
                      */
                     names: string[];
@@ -16669,26 +16857,108 @@ export interface components {
             auth?: {
                 /** @description Users at the source */
                 users?: number;
+                /** @description Who comes as an account of the project */
                 importable?: number;
                 with_password?: number;
-                /** @description Users per provider at the source */
+                /** @description Users per provider at the source, by its name there */
                 providers?: {
                     [key: string]: number;
                 };
+                /** @description Logins of providers that come along */
+                logins?: {
+                    [key: string]: number;
+                };
+                /** @description Users with a login that does not come along */
                 unsupported_providers?: {
                     [key: string]: number;
                 };
-                /** @description no_email, invalid_email, duplicate_email, deleted, anonymous */
+                /** @description The API host that the project has after the cutover, named as at the source, so that browsers find their session (auth.md "The label of a project moved from Supabase"). Missing when the source has no name of its own */
+                api_host?: {
+                    /** @description The source's ref */
+                    label: string;
+                    /** Format: uri */
+                    url: string;
+                    /**
+                     * @description free: comes with the cutover. set: the project has it. taken: another project of this server has it. in_use: the project has accounts already, so it keeps its own
+                     * @enum {string}
+                     */
+                    state: "free" | "set" | "taken" | "in_use";
+                };
+                /** @description Providers of `logins` that the workspace has not switched on. Missing when there are none */
+                providers_to_set_up?: {
+                    provider: string;
+                    /**
+                     * Format: uri
+                     * @description The callback address to add at the provider
+                     */
+                    callback?: string;
+                }[];
+                /** @description Who does not come, by reason: deleted, invalid_email, duplicate_email, duplicate_phone */
                 skipped?: {
                     [key: string]: number;
                 };
+                /** @description All who do not come but the deleted ones: rows that name them belong to nobody afterwards */
+                not_imported?: number;
+                /** @description Have an account in the project already (the same id), which stays as it is */
+                existing?: number;
+                /** @description Do not come: an account of the project has their address or number */
+                address_taken?: number;
+                /** @description Some of these, until the import ends and only for callers who may read the project's users (`auth:read`) */
+                taken_addresses?: string[];
+                /** @description Logins that belong to an account of the project already */
+                login_taken?: number;
+                /** @description Come without their password */
                 unsupported_hash?: number;
-                /** @description Imported without password or identity: the source has no mail or provider on record that proved the address. They sign in with a mailed code or set a password by mail */
+                /** @description Come without password and logins: they never confirmed their address (or their number) at the source. They sign in with a mailed code or set a password by mail */
                 unconfirmed?: number;
-                /** @description Imported without password or identity: a second step guards them at the source, and it does not come along. They sign in with a mailed code or set a password by mail */
+                /** @description Of these the invited who have not answered */
+                open_invitations?: number;
+                /** @description Come with password and logins, which end when somebody proves the address here: the source dates it and has no mail or provider on record that proved it */
+                confirmed_without_proof?: number;
+                /** @description Have a second step at the source, which comes along as the account's. The next two count what does not */
                 with_second_step?: number;
-                /** @description Users whose second step comes along, with their unused recovery codes. 0 until the importer makes accounts (migration.md) */
-                second_steps?: number;
+                /** @description Come without password and logins: nothing of their second step can come (a phone number, a security key, a secret that the source encrypted). They sign in with a mailed code or set a password by mail */
+                second_step_left?: number;
+                /** @description Second steps that stay behind, of users whose authenticator app comes along */
+                factors_left?: number;
+                /** @description Come with a passkey. It opens the app once the project has passkeys on for the name that they had at the source, which stands in its settings and not in its database */
+                with_passkey?: number;
+                /** @description Passkeys that stay behind: of users who come without password and logins, more than ten of a user, or with a key that cannot be read */
+                passkeys_left?: number;
+                /** @description Present (true) when the source's role may not read who has one: none comes */
+                passkeys_unread?: boolean;
+                /** @description Come without password and logins: they signed in with a SAML provider of the source */
+                sso?: number;
+                anonymous?: number;
+                /** @description Come with a phone number */
+                phones?: number;
+                /** @description Of these who have no address */
+                only_phone?: number;
+                /** @description Come without their number (not 6 to 15 digits) */
+                phone_left?: number;
+                /** @description Come without their `user_metadata` (over 256 KiB) */
+                user_metadata_left?: number;
+                /** @description Come with more `user_metadata` than a user may write (16 KiB) */
+                user_metadata_long?: number;
+                /** @description Come closed, without their `app_metadata` (over 1 KiB); see migration.md "Auth users" */
+                app_metadata_left?: number;
+                /** @description Some of these */
+                closed_users?: string[];
+                /** @description The sessions of those who come (migration.md "Sessions") */
+                sessions?: {
+                    /** @description Have a session that comes along */
+                    users: number;
+                    /** @description The sessions that come along */
+                    importable: number;
+                    /** @description Sessions that stay behind, by reason: too_many, second_step, encrypted, other_apps, older */
+                    left: {
+                        [key: string]: number;
+                    };
+                    /** @description None comes: the source's role may not read them, or the source has none */
+                    unread: boolean;
+                };
+                /** @description Present (true) when the project's own users could not be looked at */
+                not_compared?: boolean;
             };
             vercel?: {
                 /** @description id, name, framework, build_command, output_directory, root_directory, install_command */
@@ -16711,14 +16981,52 @@ export interface components {
                 passed?: boolean;
                 checks?: {
                     /** @enum {string} */
-                    name?: "rls" | "rows" | "objects" | "extensions" | "users" | "variables" | "domains" | "balances" | "history" | "app";
+                    name?: "rls" | "time_limits" | "rows" | "objects" | "extensions" | "users" | "app_metadata" | "sessions" | "variables" | "domains" | "balances" | "history" | "app";
                     /** @enum {string} */
                     status?: "passed" | "warning" | "failed";
                     detail?: string;
                 }[];
             };
-            /** @description Steps done: users (inserted by all runs together, existing), database, variables, domains; with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
-            cutover?: Record<string, never>;
+            /** @description Steps done: api_host (as in `auth`), users (users, inserted, existing, with_password, not_imported, address_taken, login_taken, app_metadata_left), database (database_id, tables, rows, failed; until its commit is sure also committing, the id of the restore's transaction), variables, domains, sessions; `writing_users` while accounts may be there that `users` does not count yet; `taken_back` (accounts, still_here) after a cutover that ended without its database (migration.md "The way back"); with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
+            cutover?: {
+                /** @description The last step (migration.md "Sessions") */
+                sessions?: {
+                    /** @description false: the cutover was asked to leave them behind */
+                    wanted?: boolean;
+                    /** @description Whose sessions are here */
+                    users?: number;
+                    /** @description The sessions that are here, also those that an earlier run of the step brought */
+                    written?: number;
+                    /** @description Sessions that stay behind, by reason, as in `auth` */
+                    left?: {
+                        [key: string]: number;
+                    };
+                    /** @description The looks at the source after the cutover, for the sessions that nobody has used here yet (migration.md "After the cutover"). Missing when no session came along */
+                    looks?: {
+                        /**
+                         * Format: date-time
+                         * @description The sealed connection to the source is kept until then at the latest; null once it is erased
+                         */
+                        source_kept_until: string | null;
+                        /** Format: date-time */
+                        source_erased_at: string | null;
+                        /**
+                         * @description done: no session waits any more. time: the 24 hours are over. source: it has not answered for ten minutes. admin: `DELETE /v1/imports/{import_id}/source`. recovery: this server came back from a backup, which does not hold the connection
+                         * @enum {string|null}
+                         */
+                        ended_by: "done" | "time" | "source" | "admin" | "recovery" | null;
+                        /**
+                         * Format: date-time
+                         * @description The source has not answered since
+                         */
+                        silent_since: string | null;
+                        /** @description Sessions that got a newer token */
+                        renewed: number;
+                        /** @description Sessions that ended because they had ended at the source */
+                        ended: number;
+                    };
+                };
+            };
             /** @description MG-01, counted at import time (migration.md "MG-01 Biome") */
             biome?: {
                 app?: {
@@ -16784,7 +17092,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -18053,7 +18361,7 @@ export interface components {
             state: "waiting" | "running" | "ended" | "failed";
             /** @description With ended. 128 + n when signal n ended it */
             exit_code: number | null;
-            /** @description With failed. not_found: the container has no such program. not_started: its server did not take it in time, and never will. unknown_end: nobody can say how it ended */
+            /** @description With failed. not_found: the container has no such program. not_started: it has not run and never will. unknown_end: it may have run, or run still; when its server speaks again, that takes the place of this */
             problem: null | ("not_found" | "not_started" | "timed_out" | "container_ended" | "unknown_end");
             /** @description The last 64 KiB, as text */
             stdout: string;
@@ -18749,7 +19057,7 @@ export interface components {
             issued_at: string;
         };
         /** @enum {string} */
-        SignInMethod: "google" | "email_code" | "password";
+        SignInMethod: "google" | "email_code" | "password" | "passkey";
         /** @description A sign-in method (`SignInMethod`) or a sign-in provider's key (a preset's, or `custom-<slug>`) */
         DisabledMethod: string;
         /** @enum {string} */
@@ -18782,6 +19090,8 @@ export interface components {
                 google: boolean;
                 email_code: boolean;
                 password: boolean;
+                /** @description auth.md "Phase B: passkeys". Missing until they are served, off by default; always false where the sign-in host is no real name over https */
+                passkey?: boolean;
             };
             google: {
                 client_id: string | null;
@@ -18873,6 +19183,8 @@ export interface components {
                 google?: boolean;
                 email_code?: boolean;
                 password?: boolean;
+                /** @description auth.md "Phase B: passkeys". Kept as it is when left out: a client that does not know it must not take a way in away. `true` where the sign-in host is no real name over https is `422 validation_failed` (`needs_domain`) */
+                passkey?: boolean;
             };
             google?: {
                 client_id?: string;
@@ -19038,6 +19350,8 @@ export interface components {
                 google: boolean;
                 email_code: boolean;
                 password: boolean;
+                /** @description auth.md "Phase B: passkeys". Missing until they are served, off by default; always false where the sign-in host is no real name over https */
+                passkey?: boolean;
             };
             disabled_methods: components["schemas"]["DisabledMethod"][];
             branding: components["schemas"]["AuthBranding"];
@@ -19079,6 +19393,12 @@ export interface components {
             max_rows: number;
             /** @description Whether callers who are not signed in may ask for `count=exact` */
             anon_exact_count: boolean;
+            /** @description How long a statement of a visitor who is not signed in may run (docs/data-api.md section 4) */
+            anon_timeout_ms: number;
+            /** @description The same for a signed-in user */
+            user_timeout_ms: number;
+            /** @description The same for a request with the secret key */
+            server_timeout_ms: number;
             environments: {
                 /** Format: uuid */
                 environment_id: string;
@@ -19093,13 +19413,26 @@ export interface components {
                  */
                 url: string | null;
                 /**
-                 * @description `preparing` until the database has the roles, functions and triggers and a server runs the Data API's service; until then the address answers `503`
+                 * @description `preparing` until the database has the roles, functions and triggers and a running instance of the Data API's service has the database; until then the address answers `503` or `404`. `preparing` again while no instance runs, or a new one has not started to serve yet
                  * @enum {string}
                  */
                 state: "off" | "preparing" | "on" | "failed" | "no_database";
-                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps, or why no server runs the Data API's service (its agent is older than 0.5.0: what to run; no room). Also `failed` while the API is on and cannot serve the database as it is: a platform function is missing or not granted (its requests answer `503` until the agent puts it back), or the exposed schemas are larger than the service can keep in memory, about 2,000 tables of 30 columns (`503` until fewer are exposed) */
+                /** @description One sentence. `failed`: why; it is tried again every minute. `on`: why the last change is not applied yet; the API serves as before. `preparing`: that the database sleeps, that the Data API's service does not serve it yet, or why no server runs the service (its agent is older than 0.5.0: what to run; no room). Also `failed` while the API is on and cannot serve the database as it is: a platform function is missing or not granted (its requests answer `503` until the agent puts it back), or the exposed schemas are larger than the service can keep in memory, about 2,000 tables of 30 columns (`503` until fewer are exposed) */
                 state_reason: string | null;
             }[];
+        };
+        /** @description Every setting of the project's Data API as a token asked for it (`Approval.resource.data_api`); what each means: DataApiUpdate */
+        DataApiSetting: {
+            enabled: boolean;
+            schemas: string[];
+            auto_rls: boolean;
+            /** @description null while nobody has said it */
+            server_bypasses_rls: boolean | null;
+            max_rows: number;
+            anon_exact_count: boolean;
+            anon_timeout_ms: number;
+            user_timeout_ms: number;
+            server_timeout_ms: number;
         };
         DataApiUpdate: {
             enabled?: boolean;
@@ -19117,6 +19450,47 @@ export interface components {
             max_rows: number;
             /** @default true */
             anon_exact_count: boolean;
+            /**
+             * @description A request holds one of the project's few database connections for as long as its statement runs (4 to 32,
+             *     `pool.data`). With a long limit for visitors, a few of them can hold them all, and everybody else gets `503`.
+             * @default 3000
+             */
+            anon_timeout_ms: number;
+            /**
+             * @description As `anon_timeout_ms`: whoever signs up is a user
+             * @default 8000
+             */
+            user_timeout_ms: number;
+            /** @default 8000 */
+            server_timeout_ms: number;
+        };
+        /**
+         * @description Counted by the service that answers: every request to the environment's address, also one with a wrong key. A
+         *     browser's preflight does not count, and neither does what the HTTP router refused by itself.
+         */
+        DataApiMetrics: {
+            /** Format: uuid */
+            environment_id: string;
+            range: components["schemas"]["MetricsRange"];
+            /** @enum {integer} */
+            step_s: 60 | 600 | 3600;
+            at: string[];
+            requests: components["schemas"]["MetricSeries"];
+            errors_4xx: components["schemas"]["MetricSeries"];
+            errors_5xx: components["schemas"]["MetricSeries"];
+            latency_p50_ms: components["schemas"]["MetricSeries"];
+            latency_p95_ms: components["schemas"]["MetricSeries"];
+            /** @description The whole range; the latencies are null without a request */
+            totals: {
+                /** Format: int64 */
+                requests: number;
+                /** Format: int64 */
+                errors_4xx: number;
+                /** Format: int64 */
+                errors_5xx: number;
+                latency_p50_ms: number | null;
+                latency_p95_ms: number | null;
+            };
         };
         /** @enum {string} */
         DataApiPrivilege: "select" | "insert" | "update" | "delete" | "execute";
@@ -19150,7 +19524,8 @@ export interface components {
             /**
              * @description Why it is closed. With `state: open` it is the reason it should be closed: a role holds a grant on it all
              *     the same (`open_against_rules` in the advice).
-             *     `revoked`: the project's own SQL took the grants away. `not_switched_on`: nobody granted
+             *     `revoked`: the project's own SQL took the grants away (in a schema that is served; before that the list has such a
+             *     table as opening, because only the database's own record knows). `not_switched_on`: nobody granted
              *     `EXECUTE` on this signature. `search_path_not_fixed`: a `SECURITY DEFINER` function that finds names through
              *     the caller's `search_path`. `kind_not_supported`: materialized views and foreign tables have no row level
              *     security.
@@ -19212,6 +19587,19 @@ export interface components {
              * @description An address of the app that mails link to (`?token_hash=&type=&redirect_to=`); one of the project's redirect URIs
              */
             email_link: string | null;
+            /** @description `signInWithPasskey` and `registerPasskey` in production (auth.md "Phase B: passkeys"). Missing until they are served */
+            passkeys?: {
+                enabled: boolean;
+                /**
+                 * @description The name that passkeys are bound to. They do not work, whatever `enabled` says, while none of the project's production hostnames is this name or below it
+                 * @example shop.example.com
+                 */
+                rp_id: string | null;
+                /** @description The production hostnames that can be chosen: real names over https */
+                rp_ids: string[];
+                /** @description Only in the answer to another `rp_id`: how many passkeys are bound to the one before and open nothing until it comes back */
+                stopped?: number;
+            };
         };
         ProjectApiAuthUpdate: {
             /** @enum {string|null} */
@@ -19223,6 +19611,12 @@ export interface components {
             password_min_length?: number;
             /** Format: uri */
             email_link?: string | null;
+            passkeys?: {
+                /** @description Needs an `rp_id`, now or from before */
+                enabled?: boolean;
+                /** @description One of `rp_ids`, or a name above one of the project's custom domains (`shop.com` for `app.shop.com`); never the apps' or the sign-in domain, the console's host or a name above one of them. Every site below that name can ask the same devices for a passkey, so set one above a custom domain only when all of them belong to the same owner. Each passkey keeps the name that it was added under, and only the present one is accepted: another one makes those before useless until it comes back. While there are some, that needs a recent sign-in; an API token's change waits for approval `auth.passkeys` and has to be alone in its request */
+                rp_id?: string;
+            };
         };
         ProjectAuthUpdate: {
             api_auth?: components["schemas"]["ProjectApiAuthUpdate"];
@@ -19294,7 +19688,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description `totp`: an authenticator app. `recovery_code`: the set of recovery codes
+             * @description `totp`: an authenticator app. `recovery_code`: the set of recovery codes. Passkeys stand among the ways in
              * @enum {string}
              */
             kind: "totp" | "recovery_code";
@@ -19317,6 +19711,10 @@ export interface components {
              * @default false
              */
             keep_password: boolean;
+        };
+        EndUserSecondStepResetDone: {
+            /** @description Something is left to come in with: a confirmed address, a provider or a password. The audit entry has it too */
+            way_left: boolean;
         };
         EndUserSession: {
             /** Format: uuid */
@@ -19346,7 +19744,7 @@ export interface components {
             way?: string;
         };
         /**
-         * @description The first that fits - banned, anonymous (no address), unconfirmed (an address nobody proved), active.
+         * @description The first that fits - banned, anonymous (a guest without an address), unconfirmed (an address nobody proved, or without one a number), active.
          * @enum {string}
          */
         EndUserAccountStatus: "active" | "unconfirmed" | "anonymous" | "banned";
@@ -19359,7 +19757,7 @@ export interface components {
             id: string;
             /**
              * Format: email
-             * @description null for an anonymous account
+             * @description null for an account without an address: an anonymous one, or some that an import made
              */
             email: string | null;
             /** Format: date-time */
@@ -19391,6 +19789,8 @@ export interface components {
             last_seen_at: string | null;
         };
         EndUserAccountDetail: components["schemas"]["EndUserAccount"] & {
+            /** @description It has a confirmed address or a provider. If not, a reset of the second step that takes the password leaves no way in */
+            recoverable: boolean;
             ways_in: components["schemas"]["EndUserWayIn"][];
             /** @description The second step set in this project, the verified ones; empty = none */
             factors: components["schemas"]["EndUserFactor"][];
@@ -19456,6 +19856,8 @@ export interface components {
             last_seen_at: string | null;
         };
         EndUserDetail: components["schemas"]["EndUser"] & {
+            /** @description They have a confirmed address or a provider in the workspace. If not, a reset of their second step that takes the password leaves no way in */
+            recoverable: boolean;
             /** @description One per project, the last seen first */
             accounts: (components["schemas"]["EndUserAccount"] & {
                 project: {
@@ -20396,6 +20798,8 @@ export interface components {
         ImportId: string;
         ApprovalId: string;
         SessionId: string;
+        /** @description These schemas instead of the exposed ones, e.g. before one more is exposed: names with commas between them */
+        DataApiSchemas: string[];
         Limit: number;
         Cursor: string;
         NodeId: string;

@@ -28,7 +28,9 @@ export const APPROVAL_ACTION_LABEL: Record<Action, () => string> = {
 	'billing.product': m.approvals_action_billing_product,
 	'billing.entitlement': m.approvals_action_billing_entitlement,
 	'ledger.adjust': m.approvals_action_ledger_adjust,
-	'migration.cutover': m.approvals_action_migration_cutover
+	'migration.cutover': m.approvals_action_migration_cutover,
+	'auth.passkeys': m.approvals_action_auth_passkeys,
+	'data_api.update': m.approvals_action_data_api_update
 };
 
 /** Label for an action; one newer than this dashboard shows its code. */
