@@ -18,11 +18,14 @@ describe('variables', () => {
 		expect(normalizeKey(input)).toBe(expected);
 	});
 
-	it.each(['DATABASE_URL', '_PRIVATE', 'A', 'X1', 'A'.repeat(128)])('accepts %s', (key) => {
-		expect(VARIABLE_KEY.test(key)).toBe(true);
-	});
+	it.each(['DATABASE_URL', '_PRIVATE', 'A', 'X1', 'http_proxy', 'A'.repeat(128)])(
+		'accepts %s',
+		(key) => {
+			expect(VARIABLE_KEY.test(key)).toBe(true);
+		}
+	);
 
-	it.each(['', '1ABC', 'lower', 'WITH SPACE', 'DASH-ED', 'A'.repeat(129)])('rejects %s', (key) => {
+	it.each(['', '1ABC', 'WITH SPACE', 'DASH-ED', 'A'.repeat(129)])('rejects %s', (key) => {
 		expect(VARIABLE_KEY.test(key)).toBe(false);
 	});
 });
