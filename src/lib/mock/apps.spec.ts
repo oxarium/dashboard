@@ -257,10 +257,10 @@ describe('the app store in the mock', () => {
 		later(10_000);
 		const [saved] = (await page()).data;
 		expect(saved).toMatchObject({ state: 'done', whole: true, problem: null, progress: null });
-		expect(saved!.disks?.map((disk) => disk.name)).toEqual(names);
+		expect(saved.disks?.map((disk) => disk.name)).toEqual(names);
 
 		// The app goes on while the new disks are filled.
-		const restore = { backup_id: saved!.id, version: 'then' };
+		const restore = { backup_id: saved.id, version: 'then' };
 		const started = await call<{ deployment_id: string }>(db, 'POST', `${at}/restore`, restore);
 		expect(started.status).toBe(201);
 		later(2_000);
@@ -299,7 +299,7 @@ describe('the app store in the mock', () => {
 				.body.data;
 		vi.setSystemTime(Date.now() + 60_000);
 		await services();
-		for (const one of db.compute![env.project_id]!.runtimes)
+		for (const one of db.compute![env.project_id].runtimes)
 			Object.assign(one, { status: 'stopped', status_message: 'disk_lost' });
 		expect((await services())[0]).toMatchObject({ status_message: 'disk_lost' });
 		expect((await call(db, 'POST', `${at}/update`, {})).body.code).toBe('disks_lost');

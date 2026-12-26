@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 // The areas that add their own codes (see `addErrorCopy`): with them loaded, the contract is covered.
 import './error-copy';
 import '#lib/features/apps/api.js';
+import '#lib/features/apps/backups.js';
 import '#lib/features/auth/setup-errors.js';
 import '#lib/features/compute/errors.js';
 import '#lib/features/databases/api.js';

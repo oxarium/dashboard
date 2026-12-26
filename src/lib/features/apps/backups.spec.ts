@@ -1,5 +1,5 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	backupTrouble,
 	disksLost,
@@ -66,7 +66,7 @@ const page = (over: Partial<AppBackups> = {}): AppBackups => ({
 });
 const failed = backup({ state: 'failed', problem: 'storage_unreachable', whole: null });
 
-afterEach(() => overwriteGetLocale(() => 'en'));
+beforeEach(() => overwriteGetLocale(() => 'en'));
 
 describe('how far a backup or a restore is', () => {
 	it('waits, then counts, in the numbers of the language', () => {

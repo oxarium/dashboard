@@ -18808,16 +18808,10 @@ export interface components {
             values?: {
                 [key: string]: string;
             };
-            /**
-             * @description Do not back up the disks first. For an app whose backup fails
-             * @default false
-             */
-            without_backup: boolean;
-            /**
-             * @description For an app whose disks went with a lost server and are in no backup: start it with empty ones. Without this it answers `409 disks_lost`
-             * @default false
-             */
-            empty_disks: boolean;
+            /** @description true: do not back up the disks first. For an app whose backup fails */
+            without_backup?: boolean;
+            /** @description true: start an app whose disks went with a lost server with empty ones. Without this it answers `409 disks_lost`, and with it too while its disks are on their way back */
+            empty_disks?: boolean;
         };
         AppBackups: {
             data: components["schemas"]["AppBackup"][];
@@ -18856,11 +18850,11 @@ export interface components {
                 name: string;
                 backed_up: boolean;
             }[];
-            /** @description The newest restore */
+            /** @description The newest restore of the last 30 days, also one that is long done or that failed. An app of which a service says `disk_lost` waits for somebody's word when this is null or none of `waiting`, `running`, `filled`. */
             restore: {
                 /**
                  * Format: uuid
-                 * @description null: the backup is gone, or `undo`
+                 * @description null: the backup is gone, `undo`, or the newest one, which its server looks for
                  */
                 backup_id: string | null;
                 /** @description It takes the restore before it back */
@@ -18879,7 +18873,7 @@ export interface components {
                 /** Format: date-time */
                 finished_at: string | null;
                 progress: components["schemas"]["DisksProgress"] | null;
-                /** @description As of a backup */
+                /** @description As of a backup, without too_deep and no_disks. Besides: not_started (the app did not start with these disks and has the ones from before again), canceled, superseded (another deployment came first), gone (the app is), not_empty */
                 problem: string | null;
                 problem_detail: string | null;
             } | null;
@@ -18953,7 +18947,7 @@ export interface components {
              * @description Nothing is added to these any more (another server, another bucket): then they go
              */
             delete_after: string | null;
-            /** @description A word, with `failed`: no_room, storage_refused, storage_unreachable, too_deep, late, damaged, later_format, wrong_key, not_empty, disk, no_disks, moved, server_away, unknown. More may come. */
+            /** @description A word, with `failed`: no_room, storage_refused, storage_unreachable, disk, damaged, later_format, wrong_key, no_backup, interrupted, moved, server_away, server_gone, too_late, too_deep, no_disks. Not expected, one sentence for all of them beside `problem_detail`: volume_restoring, volume_attached, invalid_operation, unknown. More may come. */
             problem: string | null;
             /** @description What its server said, in English */
             problem_detail: string | null;
@@ -19163,7 +19157,8 @@ export interface components {
             } | null;
             /**
              * @description An app's update whose server still fetches images: nothing of it was started, the version before serves, and it
-             *     can be canceled. null for every other deployment, and from the first container on.
+             *     can be canceled. An update in production waits for them in `planned`, before its disks are backed up. null for
+             *     every other deployment, once all of them are held, and from the first container on.
              */
             awaited_images: {
                 /** @description Images that are on the server */
