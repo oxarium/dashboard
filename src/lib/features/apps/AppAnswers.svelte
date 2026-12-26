@@ -36,9 +36,10 @@
 		named?: boolean;
 	} = $props();
 
-	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question.
+	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question, and
+	// an app that runs already keeps the one its data are in.
 	const databases = $derived(
-		(check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen')
+		named ? (check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen') : []
 	);
 	const asked = $derived(questions.filter((one) => !one.optional && one.default === null));
 	const more = $derived([

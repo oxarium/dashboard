@@ -131,6 +131,10 @@ test('an own docker-compose.yml: looked at while it is written, then installed',
 	await page.getByRole('link', { name: 'Change the file' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Change Site' })).toBeVisible();
 	await expect(editor).toHaveValue(/site:\/usr\/share\/nginx\/html/);
+	// What was answered at the install is not asked again.
+	await expect(page.getByTestId('app-plan')).toContainText('nginx:1.29');
+	await expect(page.getByLabel('TITLE')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Update' }).click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);
 	expect(problems).toEqual([]);

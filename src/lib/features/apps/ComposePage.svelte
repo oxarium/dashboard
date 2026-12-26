@@ -2,6 +2,7 @@
 	import type { ComposeFinding } from '#lib/api/errors.js';
 	import { ApiError, hasCode } from '#lib/api/errors.js';
 	import Card from '#lib/components/common/Card.svelte';
+	import FormError from '#lib/components/common/FormError.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -119,6 +120,11 @@
 			web = '';
 		}
 	});
+
+	/** A file that is changed has often nothing left to ask: then there is no card for it. */
+	const asks = $derived(
+		(answer?.questions.length ?? 0) + (answer?.variables.length ?? 0) + offered.length > 0
+	);
 
 	/** What the last press of the button was refused for, until the text changes. */
 	let refused = $state.raw<{ text: string; findings: readonly ComposeFinding[] } | null>(null);
@@ -321,42 +327,48 @@
 	</div>
 
 	<div class="grid min-w-0 gap-6">
-		<Card title={m.nav_settings()}>
-			<form id="app-install" bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
-				<AppAnswers
-					bind:name={() => name, (value) => (typed = value)}
-					bind:values
-					bind:managed
-					questions={answer?.questions ?? []}
-					check={answer}
-					named={!project}
-					{form}
-				/>
-				{#if offered.length > 0}
-					<div class="grid gap-1.5">
-						<Choice
-							name="{uid}-web"
-							legend={m.apps_web_question()}
-							options={offered.map((one) => ({
-								value: `${one.service}:${one.port}`,
-								label: `${one.service}:${one.port}`
-							}))}
-							bind:value={
-								() => web,
-								(value) => {
-									web = value;
-									form.clear('web');
-								}
-							}
+		<form id="app-install" bind:this={formEl} onsubmit={submit} novalidate class="contents">
+			{#if !project || asks}
+				<Card title={m.nav_settings()}>
+					<div class="grid gap-5">
+						<AppAnswers
+							bind:name={() => name, (value) => (typed = value)}
+							bind:values
+							bind:managed
+							questions={answer?.questions ?? []}
+							check={answer}
+							named={!project}
+							{form}
 						/>
-						{#if form.fields.web}
-							<p class="text-sm text-danger-text" role="alert">{form.fields.web}</p>
+						{#if offered.length > 0}
+							<div class="grid gap-1.5">
+								<Choice
+									name="{uid}-web"
+									legend={m.apps_web_question()}
+									options={offered.map((one) => ({
+										value: `${one.service}:${one.port}`,
+										label: `${one.service}:${one.port}`
+									}))}
+									bind:value={
+										() => web,
+										(value) => {
+											web = value;
+											form.clear('web');
+										}
+									}
+								/>
+								{#if form.fields.web}
+									<p class="text-sm text-danger-text" role="alert">{form.fields.web}</p>
+								{/if}
+							</div>
 						{/if}
 					</div>
-				{/if}
-				<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true"></button>
-			</form>
-		</Card>
+				</Card>
+			{:else}
+				<FormError message={form.error} calm={form.calm} />
+			{/if}
+			<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true"></button>
+		</form>
 		{#if answer && !check.isError && answer.services.length + answer.databases.length > 0}
 			<Card title={project ? m.apps_becomes() : m.apps_creates()}>
 				<AppPlan check={answer} pending={check.isFetching || !settled} />
