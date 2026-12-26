@@ -6,7 +6,13 @@
  * `sessionStorage['oxarium-mock-alerts'] = 'ledger'` adds a firing ledger alert, the one kind
  * that only a person closes; `'calm'` is a quiet day, every alert resolved (the README pictures).
  */
-import type { Alert, AlertChannel, AlertRule, AlertRuleName } from '#lib/features/alerts/api.js';
+import type {
+	Alert,
+	AlertChannel,
+	AlertChannelType,
+	AlertRule,
+	AlertRuleName
+} from '#lib/features/alerts/api.js';
 import type {
 	ComponentName,
 	ComponentStatus,
@@ -45,11 +51,24 @@ const RULES: AlertRuleName[] = [
 	'error_spike',
 	'webhook_failing',
 	'crash_loop',
+	'cron_failed',
 	'database_failed',
+	'server_disk_low',
 	'payment_connection_error',
 	'domain_certificate',
 	'ledger_integrity_failed'
 ];
+const CHANNEL_NAME: Record<AlertChannelType, string> = {
+	email: 'Email',
+	telegram: 'Telegram',
+	discord: 'Discord',
+	slack: 'Slack',
+	webhook: 'Webhook'
+};
+/** A channel that has had no trouble and only hears of alerts. */
+const QUIET = { url_hint: null, deployments: false, approvals: false, last_error: null } as const;
+/** As the server shows an address: the host, and the end of the secret part. */
+const hint = (url: string) => `${new URL(url).hostname}/…${url.slice(-4)}`;
 const INCIDENT_STATES: IncidentState[] = ['investigating', 'identified', 'monitoring', 'resolved'];
 const COMPONENTS: ComponentName[] = [
 	'api',
@@ -143,7 +162,12 @@ function seed(db: MockDb, workspaceId: string): MockAlerts {
 			rule,
 			enabled: true,
 			locked: rule === 'ledger_integrity_failed',
-			thresholds: rule === 'error_spike' ? { error_rate: 0.05, min_errors: 20 } : {}
+			thresholds:
+				rule === 'error_spike'
+					? { error_rate: 0.05, min_errors: 20 }
+					: rule === 'server_disk_low'
+						? { used: 0.85 }
+						: {}
 		})),
 		channels: [
 			{
@@ -157,6 +181,7 @@ function seed(db: MockDb, workspaceId: string): MockAlerts {
 				chat_title: null,
 				link_url: null,
 				link_expires_at: null,
+				...QUIET,
 				rules: null,
 				project_ids: null,
 				created_at: iso(30 * DAY)
@@ -172,9 +197,28 @@ function seed(db: MockDb, workspaceId: string): MockAlerts {
 				chat_title: 'Acme on call',
 				link_url: null,
 				link_expires_at: null,
+				...QUIET,
 				rules: ['deploy_failed', 'error_spike', 'crash_loop', 'database_failed'],
 				project_ids: null,
 				created_at: iso(12 * DAY)
+			},
+			{
+				id: uuid(Date.now() - 5 * DAY),
+				workspace_id: workspaceId,
+				type: 'discord',
+				name: '#deploys',
+				status: 'active',
+				enabled: true,
+				addresses: null,
+				chat_title: null,
+				link_url: null,
+				link_expires_at: null,
+				...QUIET,
+				url_hint: 'discord.com/…x7Qa',
+				deployments: true,
+				rules: ['deploy_failed', 'cron_failed'],
+				project_ids: null,
+				created_at: iso(5 * DAY)
 			}
 		]
 	};
@@ -247,6 +291,8 @@ function spendMessages(workspaceId: string, count: number): void {
 
 export const firingAlerts = (db: MockDb, workspaceId: string): number =>
 	stateOf(db, workspaceId).alerts.filter((a) => a.status === 'firing').length;
+
+const signingKey = () => `whsec_${randomToken(32)}`;
 
 /** Channels and changes to rules are for admins who are people, never for a token. */
 function admin(ctx: Ctx, workspaceId: string): void {
@@ -377,12 +423,12 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 				if (rule.locked && change.enabled === false)
 					return fail(422, 'validation_failed', [{ field: 'enabled', code: 'locked' }]);
 				const thresholds = (change.thresholds ?? {}) as Record<string, unknown>;
-				const limits: Record<string, [number, number]> = {
-					error_rate: [0.001, 1],
-					min_errors: [1, 1_000_000]
+				const limits: Partial<Record<AlertRuleName, Record<string, [number, number]>>> = {
+					error_spike: { error_rate: [0.001, 1], min_errors: [1, 1_000_000] },
+					server_disk_low: { used: [0.5, 0.98] }
 				};
 				for (const [name, value] of Object.entries(thresholds)) {
-					const limit = rule.rule === 'error_spike' ? limits[name] : undefined;
+					const limit = limits[rule.rule]?.[name];
 					if (!limit)
 						return fail(422, 'validation_failed', [
 							{ field: `thresholds.${name}`, code: 'unknown' }
@@ -418,11 +464,14 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 			const ws = workspaceById(ctx, ctx.params.workspace);
 			admin(ctx, ws.id);
 			const state = stateOf(ctx.db, ws.id);
-			const type = str(ctx.body, 'type');
+			const type = str(ctx.body, 'type') as AlertChannelType;
+			const url = str(ctx.body, 'url').trim();
+			const addressed = type !== 'email' && type !== 'telegram';
 			const name = str(ctx.body, 'name').trim();
 			const addresses = Array.isArray(ctx.body.addresses) ? (ctx.body.addresses as unknown[]) : [];
 			validate([
-				['type', type === 'email' || type === 'telegram', 'invalid'],
+				['type', type in CHANNEL_NAME, 'invalid'],
+				['url', !addressed || url.startsWith('https://'), 'invalid_format'],
 				['type', state.channels.length < 10, 'limit_reached'],
 				['name', name.length <= 60, 'too_long'],
 				['addresses', addresses.length <= 10, 'too_many'],
@@ -433,13 +482,13 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 				]
 			]);
 			const telegram = type === 'telegram';
-			const listed = !telegram && addresses.length > 0;
+			const listed = type === 'email' && addresses.length > 0;
 			if (listed) spendMessages(ws.id, addresses.length);
 			const channel: AlertChannel = {
 				id: uuid(),
 				workspace_id: ws.id,
-				type: telegram ? 'telegram' : 'email',
-				name: name || (telegram ? 'Telegram' : listed ? 'Email' : 'Owners and admins'),
+				type,
+				name: name || (type === 'email' && !listed ? 'Owners and admins' : CHANNEL_NAME[type]),
 				// A listed address confirms by a link, a chat by the bot: both wait for a person.
 				status: telegram || listed ? 'pending' : 'active',
 				enabled: true,
@@ -447,6 +496,10 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 				chat_title: null,
 				link_url: telegram ? `https://t.me/oxarium_bot?start=${randomToken(12)}` : null,
 				link_expires_at: telegram ? new Date(Date.now() + 10 * MINUTE).toISOString() : null,
+				...QUIET,
+				url_hint: addressed ? hint(url) : null,
+				deployments: ctx.body.deployments === true,
+				approvals: ctx.body.approvals === true,
 				rules: wanted(ctx.body.rules, RULES) ?? null,
 				project_ids: null,
 				created_at: new Date().toISOString()
@@ -457,7 +510,8 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 				id: channel.id,
 				name: channel.name
 			});
-			return json(201, channel);
+			// The key of its signatures is in this answer and nowhere else.
+			return json(201, type === 'webhook' ? { ...channel, secret: signingKey() } : channel);
 		}
 	],
 	[
@@ -475,6 +529,14 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 				channel.name = name;
 			}
 			if (typeof body.enabled === 'boolean') channel.enabled = body.enabled;
+			if (typeof body.deployments === 'boolean') channel.deployments = body.deployments;
+			if (typeof body.approvals === 'boolean') channel.approvals = body.approvals;
+			if (typeof body.url === 'string') {
+				validate([['url', body.url.startsWith('https://'), 'invalid_format']]);
+				channel.url_hint = hint(body.url);
+				channel.status = 'active';
+				channel.last_error = null;
+			}
 			if ('rules' in body) {
 				const rules = wanted(body.rules, RULES);
 				validate([['rules', rules !== undefined, 'invalid']]);
@@ -512,10 +574,30 @@ export const alertRoutes: [method: string, pattern: string, handler: Handler][] 
 	],
 	[
 		'POST',
+		'/v1/alert-channels/:channel/secret',
+		(ctx) => {
+			const { channel } = channelOr404(ctx);
+			if (channel.type !== 'webhook') fail(409, 'conflict');
+			audit(ctx, channel.workspace_id, 'alert_channel.secret_rotated', {
+				type: 'alert_channel',
+				id: channel.id,
+				name: channel.name
+			});
+			return json(200, { secret: signingKey() });
+		}
+	],
+	[
+		'POST',
 		'/v1/alert-channels/:channel/test',
 		(ctx) => {
 			const { channel } = channelOr404(ctx);
 			spendMessages(channel.workspace_id, 1);
+			// An address that ends in "gone" is one that its service no longer knows.
+			if (channel.url_hint?.endsWith('gone')) {
+				channel.status = 'failing';
+				channel.last_error = { code: 'gone', status: 404, at: new Date().toISOString() };
+				return json(200, { delivered: false, error: 'HTTP 404' });
+			}
 			// Nothing reaches a chat or an address that has not confirmed yet.
 			return json(
 				200,

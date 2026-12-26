@@ -94,11 +94,11 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	// Rules: a switch each, one that cannot be turned off, and the spike's two numbers.
 	await tabs(page).getByRole('link', { name: 'Rules' }).click();
 	const rules = page.getByTestId('alert-rules').getByRole('listitem');
-	await expect(rules).toHaveCount(8);
+	await expect(rules).toHaveCount(10);
 	await expect(rules.filter({ hasText: 'Ledger does not add up' })).toContainText('Always on');
 	// Beside them, where they are sent; a row there opens the channel.
 	const sentTo = page.getByTestId('alert-sent-to').getByRole('listitem');
-	await expect(sentTo).toHaveCount(2);
+	await expect(sentTo).toHaveCount(3);
 	await expect(sentTo.filter({ hasText: 'On call' })).toContainText('Active');
 	const crash = page.getByRole('switch', { name: 'Crash loop' });
 	await expect(crash).toBeChecked();
@@ -118,7 +118,7 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	// Channels: where alerts go. A Telegram chat is linked after the channel is made.
 	await tabs(page).getByRole('link', { name: 'Channels' }).click();
 	const channels = page.getByTestId('alert-channels').getByRole('listitem');
-	await expect(channels).toHaveCount(2);
+	await expect(channels).toHaveCount(3);
 	await expect(channels.filter({ hasText: 'Team' })).toContainText('Owners and admins');
 	await expect(channels.filter({ hasText: 'On call' })).toContainText('Telegram, Acme on call');
 	await page.getByRole('button', { name: 'Add channel' }).click();
@@ -133,7 +133,7 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 	await expect(details(page).getByRole('heading', { name: 'Ops room' })).toBeVisible();
 	await expect(details(page)).toContainText('Waiting for confirmation');
 	await expect(details(page).getByRole('link', { name: /^https:\/\/t\.me\// })).toBeVisible();
-	await expect(channels).toHaveCount(3);
+	await expect(channels).toHaveCount(4);
 	expect(await axe(page, '.inspector')).toEqual([]);
 
 	// A chat that has not confirmed gets nothing; fewer rules apply at once.
@@ -260,5 +260,80 @@ test('status: components, an incident from open to resolved', async ({ page }) =
 	await expect(page.getByTestId('status-incidents')).toHaveCount(0);
 	expect(await axe(page, 'main')).toEqual([]);
 
+	expect(problems).toEqual([]);
+});
+
+test('alerts go to Discord or any webhook, with news beside them', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/alerts/channels');
+	const channels = page.getByTestId('alert-channels').getByRole('listitem');
+	await expect(channels.filter({ hasText: '#deploys' })).toContainText(
+		'Discord, discord.com/…x7Qa'
+	);
+
+	// An address of the wrong kind is said before the server is asked.
+	await page.getByRole('button', { name: 'Add channel' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Add channel' });
+	await dialog.locator('label').filter({ hasText: 'Discord' }).click();
+	await dialog.getByLabel('Webhook URL').fill('https://discord.com/channels/1/2');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	await expect(dialog.getByText('A Discord webhook starts with')).toBeVisible();
+	expect(await axe(page, '[role=dialog]')).toEqual([]);
+	await dialog.getByLabel('Webhook URL').fill('https://discord.com/api/webhooks/123456/Token_gone');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(details(page).getByRole('heading', { name: 'Discord' })).toBeVisible();
+
+	const live = details(page).getByRole('checkbox', { name: 'A deployment went live' });
+	await expect(live).not.toBeChecked();
+	await live.click();
+	await expect(live).toBeChecked();
+
+	// Somebody deleted the webhook at Discord: the channel says so, and takes another address.
+	await details(page).getByRole('button', { name: 'Send test' }).click();
+	await expect(details(page).getByText('This address no longer exists.')).toBeVisible();
+	await expect(details(page)).toContainText('Failing');
+	expect(await axe(page, '.inspector')).toEqual([]);
+	await details(page)
+		.getByLabel('Webhook URL')
+		.fill('https://discord.com/api/webhooks/123456/Token_new1');
+	await details(page).getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Address saved.')).toBeVisible();
+	await expect(details(page).getByText('This address no longer exists.')).toHaveCount(0);
+	await expect(details(page)).toContainText('Discord, discord.com/…new1');
+	await page.keyboard.press('Escape');
+
+	// The key of a webhook's signatures is shown once, and can be made anew.
+	await page.getByRole('button', { name: 'Add channel' }).click();
+	await dialog.locator('label').filter({ hasText: 'Webhook' }).click();
+	await dialog.getByLabel('Name').fill('Status page');
+	await dialog.getByLabel('Webhook URL').fill('https://status.example.com/hooks/oxarium');
+	await dialog.getByRole('button', { name: 'Add channel' }).click();
+	const key = page.getByRole('dialog', { name: 'Signing key' });
+	await expect(key.getByLabel('Signing key')).toHaveText(/whsec_/);
+	await expect(key.getByRole('button', { name: 'Done' })).toBeFocused();
+	expect(await axe(page, '[role=dialog]')).toEqual([]);
+	await key.getByRole('button', { name: 'Done' }).click();
+	await expect(details(page).getByRole('heading', { name: 'Status page' })).toBeVisible();
+	await expect(page.getByText(/whsec_/)).toHaveCount(0);
+	await details(page).getByRole('button', { name: 'New key' }).click();
+	await page
+		.getByRole('alertdialog', { name: 'Make a new signing key?' })
+		.getByRole('button', { name: 'New key' })
+		.click();
+	await expect(details(page).getByLabel('Signing key')).toHaveText(/whsec_/);
+	await page.keyboard.press('Escape');
+
+	// How full a server's disk may become.
+	await tabs(page).getByRole('link', { name: 'Rules' }).click();
+	const disk = page.getByLabel('Used disk, in percent');
+	await expect(disk).toHaveValue('85');
+	await disk.fill('99');
+	await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+	await disk.fill('90');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Rule saved.')).toBeVisible();
 	expect(problems).toEqual([]);
 });
