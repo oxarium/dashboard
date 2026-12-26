@@ -1261,6 +1261,7 @@
 	"compute_sleeps_after": "Tidur setelah {duration} diam",
 	"compute_stale": "Variabel berubah sejak service ini dimulai.",
 	"compute_status_degraded": "Terganggu",
+	"compute_status_done": "Selesai",
 	"compute_status_failed": "Gagal",
 	"compute_status_not_deployed": "Belum di-deploy",
 	"compute_status_running": "Berjalan",

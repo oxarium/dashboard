@@ -84,6 +84,8 @@ export type MockCompute = {
 	registries?: RegistryCredential[];
 	/** What an app's deployment waits for, by its id. */
 	holds?: Record<string, Hold>;
+	/** Services of an app that only do their work and end. */
+	jobs?: string[];
 };
 /** Its disks come first: a backup of them before an update, or those of a restore (./app-backups). */
 export type Hold = {
@@ -373,6 +375,8 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 		if (runtime.kind === 'cron') {
 			runtime.status = 'scheduled';
 			runtime.instances = [];
+		} else if (state.jobs?.includes(runtime.service_id)) {
+			Object.assign(runtime, { status: 'stopped', ended: true, instances: [] });
 		} else if (sleeping.includes(runtime.service_name)) {
 			runtime.status = 'sleeping';
 			runtime.instances = [];
@@ -739,7 +743,7 @@ export function deployApp(
 	db: MockDb,
 	project: MockProject,
 	env: MockEnvironment,
-	services: { name: string; kind: ServiceKind; image: string; disk: boolean }[],
+	services: { name: string; kind: ServiceKind; image: string; job: boolean; disk: boolean }[],
 	actor: Actor,
 	fails = false,
 	hold?: Hold
@@ -747,6 +751,7 @@ export function deployApp(
 	const state = computeOf(db, project);
 	const rand = random(Date.now() % 100_000);
 	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
+	state.jobs = definitions.filter((_, i) => services[i].job).map((one) => one.id);
 	for (const [i, definition] of definitions.entries())
 		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
 			// Without a limit in its file it takes what the server has (apps.md "Memory and CPU"), and
@@ -1611,7 +1616,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				if (runtime.environment_id !== env.id || !runtime.deployment_id) continue;
 				if (only && !only.includes(runtime.service_id)) continue;
 				runtime.config_stale = false;
-				if (runtime.kind === 'cron' || runtime.replicas === 0) continue;
+				if (runtime.kind === 'cron' || runtime.replicas === 0 || runtime.ended) continue;
 				const used = Math.round(runtime.resources.memory_bytes * 0.3);
 				runtime.status = 'starting';
 				runtime.instances = Array.from({ length: runtime.replicas }, () => ({

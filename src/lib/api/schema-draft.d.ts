@@ -18424,6 +18424,8 @@ export interface components {
             tier: components["schemas"]["ServiceTier"];
             status: components["schemas"]["ServiceStatus"];
             status_message: null | ("crash_loop" | "out_of_memory" | "unhealthy" | "image_pull_failed" | "image_lost" | "disk_lost" | "unschedulable" | "node_down" | "sandbox_unavailable");
+            /** @description It has done its work and ended with code 0: a job, or a service of a compose file that is not started again after a good end (apps.md "What may end"). `status` is `stopped` then, without a message. Absent on an older server */
+            ended?: boolean;
             /**
              * Format: uuid
              * @description The deployment whose image runs

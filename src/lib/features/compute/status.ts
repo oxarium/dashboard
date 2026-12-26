@@ -37,7 +37,9 @@ const SERVICE: Record<ServiceStatus, () => StatusView> = {
 	failed: () => ({ label: m.compute_status_failed(), tone: 'danger' }),
 	stopped: () => ({ label: m.compute_status_stopped(), tone: 'neutral' })
 };
-export const serviceStatusView = (status: ServiceStatus): StatusView => SERVICE[status]();
+/** One that was only there to do its work has not stopped: it is done (apps.md "What may end"). */
+export const serviceStatusView = (service: Pick<ServiceRuntime, 'status' | 'ended'>): StatusView =>
+	service.ended ? { label: m.compute_status_done(), tone: 'neutral' } : SERVICE[service.status]();
 
 /**
  * `image_lost` and `disk_lost`: after a restore on a new server, a service whose image or disk was
@@ -268,12 +270,13 @@ export const ofComposeFile = (runtime: Pick<ServiceRuntime, 'resources'>): boole
 
 /** Whether there is anything to scale: an app's database with its disk runs once, and that is all. */
 export const canScale = (
-	runtime: Pick<ServiceRuntime, 'kind' | 'resources' | 'max_replicas'>
+	runtime: Pick<ServiceRuntime, 'kind' | 'resources' | 'max_replicas' | 'ended'>
 ): boolean =>
-	!ofComposeFile(runtime) ||
-	runtime.max_replicas !== 1 ||
-	runtime.kind === 'web' ||
-	runtime.kind === 'api';
+	!runtime.ended &&
+	(!ofComposeFile(runtime) ||
+		runtime.max_replicas !== 1 ||
+		runtime.kind === 'web' ||
+		runtime.kind === 'api');
 
 /** What a service's instances may take together. null: what the server has. */
 export function memoryLimit(

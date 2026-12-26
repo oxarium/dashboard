@@ -521,6 +521,7 @@ const services = (result: AppCheck) =>
 			name: one.name,
 			kind: one.kind,
 			image: one.image,
+			job: one.job,
 			disk: result.volumes.some((volume) => volume.services.includes(one.compose_name))
 		}));
 

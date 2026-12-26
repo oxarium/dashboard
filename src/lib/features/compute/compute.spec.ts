@@ -15,6 +15,7 @@ import {
 	refusedByCa,
 	retryAt,
 	serviceProblem,
+	serviceStatusView,
 	shortSha,
 	stageIndex,
 	stageOf,
@@ -218,6 +219,15 @@ describe('units', () => {
 		// The page itself may sleep when nobody visits it.
 		expect(canScale(service('web', 1))).toBe(true);
 		expect(canScale(service('worker', 1, false))).toBe(true);
+	});
+	it('calls a service done that has ended as it should', () => {
+		overwriteGetLocale(() => 'en');
+		expect(serviceStatusView({ status: 'stopped' }).label).toBe('Stopped');
+		expect(serviceStatusView({ status: 'stopped', ended: false }).label).toBe('Stopped');
+		const done = { status: 'stopped', ended: true } as const;
+		expect(serviceStatusView(done)).toEqual({ label: 'Done', tone: 'neutral' });
+		const resources = { cpu_millis: 250, memory_bytes: 256 };
+		expect(canScale({ ...done, kind: 'worker', max_replicas: 10, resources })).toBe(false);
 	});
 });
 

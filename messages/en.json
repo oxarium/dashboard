@@ -1261,6 +1261,7 @@
 	"compute_sleeps_after": "Sleeps after {duration} idle",
 	"compute_stale": "Variables changed since these services started.",
 	"compute_status_degraded": "Degraded",
+	"compute_status_done": "Done",
 	"compute_status_failed": "Failed",
 	"compute_status_not_deployed": "Not deployed",
 	"compute_status_running": "Running",
