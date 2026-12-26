@@ -7,7 +7,7 @@
 // ['oxarium-mock-app-fails'] = '1' lets the next install fail (its last service does not come up);
 // ['oxarium-mock-app-disks-lost'] = '1' loses the disks of every app, as when the installation came
 // back on a new server and an app has no backup. The backups' own switches: ./app-backups.
-import type { AppBackups, BackupSettings } from '#lib/features/apps/backups.js';
+import type { AppBackups, BackupSettings, RestoreStarted } from '#lib/features/apps/backups.js';
 import type {
 	App,
 	AppCheck,
@@ -27,7 +27,8 @@ import {
 	save,
 	savesOf,
 	UNDO_MS,
-	type MockSaves
+	type MockSaves,
+	type Restored
 } from './app-backups';
 import catalogue from './apps-catalog.json';
 import { ComposeError, entry, pairs, placeholders, readYaml, scalar } from './compose-file';
@@ -592,8 +593,8 @@ export function tickApps(db: MockDb): void {
 function swapDisks(
 	ctx: Ctx,
 	project: MockProject,
-	restore: { backup_id: string | null; undo: boolean; disks: string[]; takes: number }
-): { deployment_id: string; kept_disks: string[]; empty_disks: string[] } {
+	restore: Pick<Restored, 'backup_id' | 'undo' | 'disks' | 'databases' | 'takes'>
+): RestoreStarted {
 	const state = computeOf(ctx.db, project);
 	if (state.deployments.some((one) => ['queued', 'planned', 'releasing'].includes(one.status)))
 		fail(409, 'deployment_in_progress');
@@ -622,7 +623,10 @@ function swapDisks(
 	const kept = app.volumes
 		.filter((disk) => disk.in_use && !restore.disks.includes(disk.name))
 		.map((disk) => disk.name);
-	return { deployment_id: id, kept_disks: kept, empty_disks: [] };
+	const stay = app.databases
+		.filter((one) => one.shared && !restore.databases.includes(one.service))
+		.map((one) => one.service);
+	return { deployment_id: id, kept_disks: kept, empty_disks: [], kept_databases: stay };
 }
 
 function view(ctx: Ctx, project: MockProject): ProjectApp {
@@ -996,6 +1000,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				backup_id: row.id,
 				undo: false,
 				disks: row.disks.map((disk) => disk.name),
+				databases: row.databases.map((one) => one.service),
 				takes: RESTORE_MS
 			});
 			audit(ctx, project.workspace_id, 'app.restore_started', about(project), {
@@ -1016,6 +1021,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				backup_id: null,
 				undo: true,
 				disks: page.restore?.disks ?? [],
+				databases: page.restore?.databases ?? [],
 				takes: UNDO_MS
 			});
 			audit(ctx, project.workspace_id, 'app.restore_undone', about(project), {

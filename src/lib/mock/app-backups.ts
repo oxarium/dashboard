@@ -1,9 +1,10 @@
-// The backups of the apps' disks (contract app-backups.md), simulated: one whenever somebody asks and
-// one before each update; a restore that fills new disks while the app goes on. What a disk holds is
-// not simulated, only how it goes. The calls are in ./apps.
+// The backups of the apps (contract app-backups.md), simulated: one whenever somebody asks and one
+// before each update; a restore that fills new disks while the app goes on. What they hold is not
+// simulated, only how it goes. The calls are in ./apps.
 //
 // Switches: sessionStorage['oxarium-mock-app-nights'] = '9' gives an app so many nights the first
-// time its backups are looked at; ['oxarium-mock-app-backup-fails'] = '1' lets the next one fail and
+// time its backups are looked at, of which the older ones do not have its database;
+// ['oxarium-mock-app-backup-fails'] = '1' lets the next one fail and
 // ['oxarium-mock-app-restore-fails'] = '1' the next restore.
 import type { AppBackup, AppBackups, AppRestore } from '#lib/features/apps/backups.js';
 import type { Deployment } from '#lib/features/compute/api.js';
@@ -24,6 +25,7 @@ export const RESTORE_MS = WAIT + 3 * SEC;
 export const UNDO_MS = WAIT;
 
 type Disk = { key: string; name: string; bytes: number };
+type Databases = NonNullable<AppBackup['databases']>;
 type Saved = {
 	id: string;
 	why: AppBackup['why'];
@@ -31,16 +33,18 @@ type Saved = {
 	/** When it was asked for (ms). */
 	at: number;
 	disks: Disk[];
+	databases: Databases;
 	new_bytes: number;
 	whole: boolean;
 	stood_still_ms: number;
 	fails: string | null;
 };
-type Restored = {
+export type Restored = {
 	backup_id: string | null;
 	undo: boolean;
 	deployment_id: string;
 	disks: string[];
+	databases: string[];
 	at: number;
 	takes: number;
 	fails: string | null;
@@ -68,7 +72,8 @@ export const once = (key: string): boolean => {
 };
 
 const iso = (at: number) => new Date(at).toISOString();
-const sum = (disks: Disk[]) => disks.reduce((all, one) => all + one.bytes, 0);
+const sum = ({ disks, databases }: Pick<Saved, 'disks' | 'databases'>) =>
+	[...disks, ...databases].reduce((all, one) => all + (one.bytes ?? 0), 0);
 const files = (bytes: number) => Math.round(bytes / 24_576);
 /** Tonight, or tomorrow night, at 02:14 where the browser is. */
 function nightly(from: number): number {
@@ -81,6 +86,15 @@ const inBackup = (app: MockApp, saves: MockSaves): Disk[] =>
 	app.volumes
 		.filter((disk) => disk.in_use && !saves.off.includes(disk.id))
 		.map((disk) => ({ key: disk.name, name: disk.name, bytes: disk.bytes_used ?? 0 }));
+/** Those in the shared Postgres. What is saved of one is smaller than it is there: no indexes. */
+const databasesOf = (app: MockApp): Databases =>
+	app.databases
+		.filter((one) => one.shared)
+		.map(({ service, bytes_used }) => ({
+			service,
+			bytes: Math.round((bytes_used ?? 0) * 0.4),
+			disk_bytes: bytes_used ?? 0
+		}));
 
 /** The nights before somebody looked, as many as the switch says. */
 function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[] {
@@ -92,14 +106,16 @@ function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[]
 			bytes: Math.round(disk.bytes * (1 - i * 0.012))
 		}));
 		const first = i === Number(text('oxarium-mock-app-nights')) - 1;
+		// The oldest are from before the version of now, and from before its server knew databases.
+		const old = i >= 5;
+		const has = { disks: size, databases: old ? [] : databasesOf(app) };
 		return {
 			id: uuid(),
 			why: 'night',
-			// The three oldest are from before the version of now.
-			deployment_id: i < 4 ? serving : uuid(),
+			deployment_id: old ? uuid() : serving,
 			at: last - i * DAY,
-			disks: size,
-			new_bytes: first ? sum(size) : Math.round(sum(size) * (0.004 + (i % 3) * 0.002)),
+			...has,
+			new_bytes: first ? sum(has) : Math.round(sum(has) * (0.004 + (i % 3) * 0.002)),
 			whole: i !== 2,
 			stood_still_ms: i === 5 ? 2_600 : 310,
 			fails: i === 1 ? 'storage_unreachable' : null
@@ -107,7 +123,6 @@ function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[]
 	});
 }
 
-/** An app without a disk has none: there is nothing to back up. */
 export function savesOf(app: MockApp, serving: string | null): MockSaves {
 	if (!app.saves) {
 		app.saves = { rows: [], stop_app: false, check: true, off: [], restore: null };
@@ -123,15 +138,15 @@ export function save(
 	serving: string | null
 ): Saved | undefined {
 	const saves = savesOf(app, serving);
-	const disks = inBackup(app, saves);
-	if (disks.length === 0) return undefined;
-	const all = sum(disks);
+	const has = { disks: inBackup(app, saves), databases: databasesOf(app) };
+	if (has.disks.length === 0 && has.databases.length === 0) return undefined;
+	const all = sum(has);
 	const row: Saved = {
 		id: uuid(),
 		why,
 		deployment_id: serving,
 		at: Date.now(),
-		disks,
+		...has,
 		new_bytes: saves.rows.some((one) => !one.fails) ? Math.round(all * 0.007) : all,
 		whole: true,
 		stood_still_ms: saves.stop_app ? 8_200 : 310,
@@ -143,7 +158,7 @@ export function save(
 
 export const backupView = (row: Saved): AppBackup => {
 	const age = Date.now() - row.at;
-	const all = sum(row.disks);
+	const all = sum(row);
 	const state =
 		age < WAIT ? 'waiting' : age < BACKUP_MS ? 'running' : row.fails ? 'failed' : 'done';
 	const done = state === 'done';
@@ -168,6 +183,7 @@ export const backupView = (row: Saved): AppBackup => {
 					left_out: 0
 				}))
 			: null,
+		databases: done ? row.databases : null,
 		files: done ? files(all) : null,
 		bytes: done ? all : null,
 		new_bytes: done ? row.new_bytes : null,
@@ -206,13 +222,14 @@ export function restoreView(saves: MockSaves, deployments: Deployment[]): AppRes
 						? 'running'
 						: 'filled';
 	const row = saves.rows.find((each) => each.id === one.backup_id);
-	const all = row ? sum(row.disks) : 0;
+	const all = row ? sum(row) : 0;
 	return {
 		backup_id: row?.id ?? null,
 		undo: one.undo,
 		state,
 		deployment_id: one.deployment_id,
 		disks: one.disks,
+		databases: one.databases,
 		created_at: iso(one.at),
 		finished_at:
 			state === 'done' || state === 'failed'
@@ -244,10 +261,11 @@ export function backupsPage(
 	const restore = restoreView(saves, deployments);
 	const place = instanceOf(db);
 	const disks = app.volumes.filter((disk) => disk.in_use);
+	const databases = databasesOf(app);
 	const reason =
 		!place.storage && !place.on_server
 			? 'no_storage'
-			: disks.length === 0
+			: disks.length === 0 && databases.length === 0
 				? 'no_disks'
 				: gone
 					? 'disks_lost'
@@ -274,6 +292,7 @@ export function backupsPage(
 			name: disk.name,
 			backed_up: !saves.off.includes(disk.id)
 		})),
+		databases: databases.map(({ service }) => ({ service, backed_up: true, reason: null })),
 		restore,
 		undo_until:
 			restore?.state === 'done' && saves.restore?.back && restore.finished_at
