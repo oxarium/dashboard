@@ -20310,10 +20310,10 @@ export interface components {
              * @description discord, slack, webhook: required there; https. Never returned
              */
             url?: string;
-            /** @default false */
-            deployments: boolean;
-            /** @default false */
-            approvals: boolean;
+            /** @description Left out it is false */
+            deployments?: boolean;
+            /** @description Left out it is false */
+            approvals?: boolean;
             addresses?: string[];
             rules?: components["schemas"]["AlertRuleName"][] | null;
             project_ids?: string[] | null;
