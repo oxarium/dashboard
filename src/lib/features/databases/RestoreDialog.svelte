@@ -276,6 +276,7 @@
 			{:else}
 				<div class="notice notice-danger grid gap-1 text-sm" role="alert">
 					<p class="font-medium">{m.db_restore_in_place_warning({ ref: db.ref })}</p>
+					{#if database.restoreNote}<p>{database.restoreNote}</p>{/if}
 					<p>{m.db_restore_in_place_no_undo()}</p>
 				</div>
 

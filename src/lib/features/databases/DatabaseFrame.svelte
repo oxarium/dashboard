@@ -20,10 +20,11 @@
 	} from './status';
 
 	/**
-	 * The bar and the state shared by every database page (environment and Workspace DB).
+	 * The bar and the state shared by every database page (environment, Workspace DB, the apps').
 	 * Children render only once the database is known, and read it through `useDatabase()`.
 	 */
 	let {
+		name,
 		db,
 		pending,
 		error,
@@ -32,6 +33,8 @@
 		empty,
 		children
 	}: {
+		/** The page's name, where it is not a section of the database's own pages. */
+		name?: string;
 		db: Database | null | undefined;
 		pending: boolean;
 		error: unknown;
@@ -74,7 +77,7 @@
 		backups: m.db_tab_backups,
 		settings: m.nav_settings
 	};
-	const title = $derived((TITLE[page.params.tab ?? ''] ?? m.nav_database)());
+	const title = $derived(name ?? (TITLE[page.params.tab ?? ''] ?? m.nav_database)());
 	// Tables and SQL take the whole screen; what the database has to say sits in a strip above.
 	const fill = $derived(page.params.tab === 'tables' || page.params.tab === 'sql');
 </script>

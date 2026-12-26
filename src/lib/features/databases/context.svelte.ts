@@ -17,6 +17,8 @@ export type DatabaseScope = {
 	readonly variablesHref: ResolvedPathname | undefined;
 	/** Base path of the database pages; tabs append `/tables`, `/sql`, … */
 	readonly base: ResolvedPathname;
+	/** What else goes back when this database does: said before a restore. */
+	readonly restoreNote?: string;
 };
 
 export class DatabaseContext {
@@ -46,6 +48,9 @@ export class DatabaseContext {
 	}
 	get role() {
 		return this.#get().role;
+	}
+	get restoreNote() {
+		return this.#get().restoreNote;
 	}
 
 	gate(action: DbAction): Gate {
