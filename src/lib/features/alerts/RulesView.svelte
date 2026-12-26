@@ -115,7 +115,7 @@
 				{#each shown as name (name)}
 					{@const rule = byName.get(name)!}
 					<li class="row flex-wrap gap-y-1 py-2">
-						<span id="rule-{name}" class="min-w-0 flex-1 basis-44 truncate font-medium">
+						<span id="rule-{name}" class="min-w-0 flex-1 basis-44 font-medium sm:truncate">
 							{RULE[name]()}
 						</span>
 						{#if name === 'error_spike'}
