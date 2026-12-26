@@ -39,8 +39,13 @@
 
 	const ways = createQuery(() => waysQuery(workspaceId));
 	const name = (way: Way) =>
-		way.kind === 'builtin' ? METHOD[way.key as 'email_code' | 'password']() : (way.name ?? way.key);
-	const on = $derived((ways.data ?? []).filter((way) => way.enabled).length);
+		way.kind === 'builtin'
+			? METHOD[way.key as 'email_code' | 'password' | 'passkey']()
+			: (way.name ?? way.key);
+	// A passkey is added by somebody who is in already: alone it lets nobody in.
+	const on = $derived(
+		(ways.data ?? []).filter((way) => way.enabled && way.key !== 'passkey').length
+	);
 	const STATE = {
 		on: { label: m.wsauth_way_on, dot: 'dot text-moss' },
 		off: { label: m.wsauth_way_off, dot: 'dot text-gray-9' },
@@ -131,6 +136,10 @@
 			},
 			{
 				onError: (error) => {
+					if (error.fields['methods.passkey']) {
+						form.error = m.passkeys_needs_domain();
+						return true;
+					}
 					// The last way in cannot go while sign-in is on.
 					if (error.fields.enabled || error.fields.methods) {
 						form.error = m.enduser_method_last();
@@ -209,7 +218,7 @@
 					<Switch
 						checked={enabled}
 						labelledby="way-enabled"
-						disabled={enabled && on === 1 && editing.enabled}
+						disabled={enabled && on === 1 && editing.enabled && editing.key !== 'passkey'}
 						onchange={(next) => (enabled = next)}
 					/>
 				</div>

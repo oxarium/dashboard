@@ -48,7 +48,14 @@
 					{m.enduser_preview_google()}
 				</span>
 			{/if}
-			{#if methods.google && byEmail}
+			{#if methods.passkey}
+				<span
+					class="flex h-9 items-center justify-center rounded-lg border border-line-strong bg-card text-[13px] font-medium"
+				>
+					{m.passkeys_on()}
+				</span>
+			{/if}
+			{#if (methods.google || methods.passkey) && byEmail}
 				<span class="flex items-center gap-2 text-[11px] text-gray-10">
 					<span class="h-px flex-1 bg-line"></span>
 					{m.enduser_preview_or()}

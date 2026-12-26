@@ -21,7 +21,7 @@ export type AuthDocumentUpdate = WorkspaceAuthUpdate;
 
 export type WayKind = 'builtin' | 'preset' | 'custom';
 export type Way = {
-	/** `email_code`, `password`, a preset's key (`google`, `apple`, …) or `custom-<slug>`. */
+	/** `email_code`, `password`, `passkey`, a preset's key (`google`, …) or `custom-<slug>`. */
 	key: string;
 	kind: WayKind;
 	/** The provider's name; null for the built-in ways, whose names are the console's own. */
@@ -133,10 +133,14 @@ function wayOf(key: string, kind: WayKind, name: string, p?: SignInProvider): Wa
 /** Every way in, in the console's order: built-in, presets (set up or not), the workspace's own. */
 export function waysOf(auth: AuthDocument): Way[] {
 	const providers = providersOf(auth);
-	const builtin = (['email_code', 'password'] as const).map((key): Way => ({
+	// `passkey` is missing from a server that does not serve passkeys yet.
+	const own = (['email_code', 'password', 'passkey'] as const).filter(
+		(key) => auth.methods[key] !== undefined
+	);
+	const builtin = own.map((key): Way => ({
 		...wayOf(key, 'builtin', key),
 		name: null,
-		enabled: auth.methods[key],
+		enabled: auth.methods[key] === true,
 		configured: true,
 		protocol: null
 	}));
@@ -229,7 +233,7 @@ export function withWay(
 	key: string,
 	update: WayUpdate
 ): AuthDocumentUpdate {
-	if (key === 'email_code' || key === 'password')
+	if (key === 'email_code' || key === 'password' || key === 'passkey')
 		return update.enabled === undefined
 			? doc
 			: { ...doc, methods: { ...doc.methods, [key]: update.enabled } };

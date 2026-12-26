@@ -9,7 +9,8 @@ import { queryOptions } from '@tanstack/svelte-query';
 type Schemas = components['schemas'];
 
 export type SignInMethod = Schemas['SignInMethod'];
-export const SIGN_IN_METHODS = ['google', 'email_code', 'password'] as const;
+/** `passkey` is missing from a server that does not serve passkeys yet. */
+export const SIGN_IN_METHODS = ['google', 'email_code', 'password', 'passkey'] as const;
 
 /** What one project adds to the workspace's sign-in: its look, the methods it turns off, its client. */
 /** `api` is required by the contract, but the released server leaves it out (0.1.0-rc.2). */
@@ -17,6 +18,8 @@ export type ProjectAuth = Omit<Schemas['ProjectAuth'], 'api'> & {
 	api?: Schemas['ProjectAuth']['api'];
 };
 export type ProjectAuthUpdate = Schemas['ProjectAuthUpdate'];
+/** What the project's API host allows (supabase-js). */
+export type ProjectApiAuth = Schemas['ProjectApiAuth'];
 export type AuthBranding = Schemas['AuthBranding'];
 /** Sign-in belongs to the workspace: one identity for all of its projects. */
 /** Whether the sign-in pages serve, and why not yet (auth.md "Readiness"). */
