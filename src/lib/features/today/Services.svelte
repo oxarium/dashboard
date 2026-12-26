@@ -14,7 +14,8 @@
 
 	/**
 	 * Every service of the environment on one row: name, state in a word, and what it uses of
-	 * its CPU and memory now, the memory as a bar against its limit. A row opens Compute.
+	 * its CPU and memory now, the memory as a bar against its limit. In a narrow column the name
+	 * and the state stay. A row opens Compute.
 	 */
 	let {
 		environmentId,
@@ -64,7 +65,11 @@
 			{#if more}<a href={compute} class={LINK}>{more}</a>{/if}
 		{/snippet}
 		<StaleServices {environmentId} {environmentName} services={services.data} />
-		<ul class="rows" aria-label={m.compute_tab_services()} data-testid="today-services-list">
+		<ul
+			class="rows @container"
+			aria-label={m.compute_tab_services()}
+			data-testid="today-services-list"
+		>
 			{#each services.data as service (service.service_id)}
 				{@const memory = memoryUsed(service)}
 				{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
@@ -74,15 +79,15 @@
 					<a
 						href={compute}
 						data-row
-						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4 sm:w-48 sm:flex-none"
+						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4 @md:w-48 @md:flex-none"
 					>
 						<span class="truncate font-mono text-sm font-medium">{service.service_name}</span>
 						<span class="text-gray-11">{KIND[service.kind]()}</span>
 					</a>
-					<span class="hidden w-20 shrink-0 text-right text-gray-11 tabular-nums sm:block">
+					<span class="hidden w-20 shrink-0 text-right text-gray-11 tabular-nums @md:block">
 						{#if cpu !== null}<span class="sr-only">{m.compute_scale_cpu()}</span>{cores(cpu)}{/if}
 					</span>
-					<span class="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
+					<span class="hidden min-w-0 flex-1 items-center gap-2 @md:flex">
 						{#if memory !== null}
 							<span class="sr-only">{m.compute_memory()}</span>
 							<span class="h-1 flex-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
@@ -95,7 +100,7 @@
 						{/if}
 					</span>
 					<!-- How far it is scaled: a cron job runs on its schedule, so it has no count. -->
-					<span class="hidden w-16 shrink-0 text-right text-gray-11 tabular-nums md:block">
+					<span class="hidden w-16 shrink-0 text-right text-gray-11 tabular-nums @xl:block">
 						{#if service.kind !== 'cron'}
 							<span class="sr-only">{m.compute_scale_instances()}</span>
 							{m.compute_replicas({ ready, wanted: service.replicas })}

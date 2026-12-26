@@ -575,13 +575,13 @@
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]" {onkeydown}>
 	<!-- What runs leads; what waits and what changed stand in the rail. On a phone the
 	     columns dissolve so what waits on you comes first. -->
-	<div class="grid min-w-0 gap-6 max-lg:contents">
+	<div class="@container grid min-w-0 gap-6 max-lg:contents">
 		{@render firstDeployCard()}
 		{@render deployCard()}
 		{@render trafficCard()}
 		{@render servicesCard()}
 		<!-- Two compact cards share a row; one alone takes the width (Domains can render nothing). -->
-		<div class="grid items-start gap-6 empty:hidden xl:has-[>:nth-child(2)]:grid-cols-2">
+		<div class="grid items-start gap-6 empty:hidden @xl:has-[>:nth-child(2)]:grid-cols-2">
 			{@render databaseCard()}
 			{@render domainsCard()}
 		</div>
