@@ -1735,6 +1735,7 @@
 	"error_github_not_configured": "GitHub isn't connected on this server.",
 	"error_github_state_invalid": "The GitHub sign-in expired or didn't start here. Start again.",
 	"error_idempotency_key_reused": "This request was already sent with other values. Start it again.",
+	"error_data_api_changed": "The Data API was changed after this import was read. Set it back, or import again.",
 	"error_import_in_progress": "This project already has an open import. Finish or cancel it before you start another.",
 	"error_import_not_ready": "Only an import that is ready can be cut over. It has moved on since this page loaded; the page now shows where it is.",
 	"error_insufficient_balance": "The balance is too low for this.",

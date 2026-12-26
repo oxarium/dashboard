@@ -1735,6 +1735,7 @@
 	"error_github_not_configured": "GitHub belum terhubung di server ini.",
 	"error_github_state_invalid": "Proses masuk GitHub kedaluwarsa atau tidak dimulai dari sini. Mulai lagi.",
 	"error_idempotency_key_reused": "Permintaan ini sudah dikirim dengan nilai lain. Mulai lagi dari awal.",
+	"error_data_api_changed": "Data API sudah diubah sejak impor ini dibaca. Kembalikan seperti semula, atau impor lagi.",
 	"error_import_in_progress": "Project ini masih punya impor yang terbuka. Selesaikan atau batalkan dulu sebelum memulai yang lain.",
 	"error_import_not_ready": "Hanya impor yang sudah siap yang bisa di-cutover. Statusnya sudah berubah sejak halaman ini dibuka; halaman sekarang menunjukkan posisinya.",
 	"error_insufficient_balance": "Saldonya tidak cukup untuk ini.",
