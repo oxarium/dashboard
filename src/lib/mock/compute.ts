@@ -735,7 +735,15 @@ export function deployApp(
 	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
 	for (const definition of definitions)
 		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
-			runtimeFor(state, env, definition);
+			// Without a limit in its file it takes what the server has (apps.md "Memory and CPU").
+			runtimeFor(state, env, definition, {
+				resources: {
+					cpu_millis: 250,
+					memory_bytes: 256 * MIB,
+					cpu_max_millis: null,
+					memory_max_bytes: null
+				}
+			});
 	return deploy(state, rand, {
 		env,
 		project,

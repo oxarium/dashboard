@@ -240,6 +240,18 @@ export function memoryUsed(runtime: ServiceRuntime): number | null {
 	return reported.reduce((sum, one) => sum + (one.memory_bytes ?? 0), 0);
 }
 
+/** A service of an app: its compose file says what it may take, and nobody changes that here. */
+export const ofComposeFile = (runtime: Pick<ServiceRuntime, 'resources'>): boolean =>
+	runtime.resources.memory_max_bytes !== undefined;
+
+/** What a service's instances may take together. null: what the server has. */
+export function memoryLimit(
+	runtime: Pick<ServiceRuntime, 'resources' | 'instances'>
+): number | null {
+	const { memory_bytes: size, memory_max_bytes: limit = size } = runtime.resources;
+	return limit === null ? null : limit * Math.max(1, runtime.instances.length);
+}
+
 /** The short form people recognise: the first seven characters of a commit. */
 export const shortSha = (sha: string | null | undefined): string | null =>
 	sha ? sha.slice(0, 7) : null;

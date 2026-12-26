@@ -6,8 +6,10 @@ import {
 	deploymentFailure,
 	deploymentTitle,
 	idleDuration,
+	memoryLimit,
 	memoryUsed,
 	needsRecords,
+	ofComposeFile,
 	refusedByCa,
 	retryAt,
 	serviceProblem,
@@ -160,6 +162,19 @@ describe('units', () => {
 		const runtime = { instances: [instance(100), instance(50), instance(null)] } as ServiceRuntime;
 		expect(memoryUsed(runtime)).toBe(150);
 		expect(memoryUsed({ instances: [] } as unknown as ServiceRuntime)).toBeNull();
+	});
+	it('knows what a service may take: its size, or what its compose file says', () => {
+		const runtime = (resources: Partial<ServiceRuntime['resources']>, instances = 1) =>
+			({
+				resources: { cpu_millis: 250, memory_bytes: 256, ...resources },
+				instances: Array.from({ length: instances })
+			}) as unknown as ServiceRuntime;
+		expect(memoryLimit(runtime({}, 2))).toBe(512);
+		expect(memoryLimit(runtime({}, 0))).toBe(256);
+		expect(memoryLimit(runtime({ memory_max_bytes: 1000 }, 2))).toBe(2000);
+		expect(memoryLimit(runtime({ memory_max_bytes: null }))).toBeNull();
+		expect(ofComposeFile(runtime({}))).toBe(false);
+		expect(ofComposeFile(runtime({ memory_max_bytes: null }))).toBe(true);
 	});
 });
 

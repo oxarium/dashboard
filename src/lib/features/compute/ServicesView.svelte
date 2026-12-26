@@ -36,6 +36,7 @@
 	import {
 		imageLost,
 		KIND,
+		memoryLimit,
 		memoryUsed,
 		runView,
 		serviceProblem,
@@ -175,7 +176,7 @@
 			{#each services.data as service (service.service_id)}
 				{@const problem = serviceProblem(service.status_message, shell.cloud)}
 				{@const used = memoryUsed(service)}
-				{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
+				{@const limit = memoryLimit(service)}
 				{@const ready = service.instances.filter((one) => one.state === 'running').length}
 				<li class="row flex-wrap gap-y-1 py-2 text-[13px] xl:flex-nowrap">
 					<!-- The name, and under it where it answers: the address is read with the name. -->
@@ -301,7 +302,13 @@
 									</div>
 								{/if}
 							{:else if service.deployment_id}
-								{#if used !== null}
+								{#if used !== null && limit === null}
+									<!-- An app without a limit of its own takes what the server has. -->
+									<div class="xl:w-52 xl:pl-19">
+										<dt class="sr-only">{m.compute_memory()}</dt>
+										<dd class="whitespace-nowrap">{bytes(used)}</dd>
+									</div>
+								{:else if used !== null && limit !== null}
 									{@const share = percent(used, limit)}
 									<div class="flex min-w-0 items-center gap-3 xl:w-52">
 										<dt class="sr-only">{m.compute_memory()}</dt>

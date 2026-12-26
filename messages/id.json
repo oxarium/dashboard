@@ -3147,6 +3147,7 @@
 	"db_resume_body": "Dijeda. Melanjutkan memulihkannya dari cadangan terbaru.",
 	"db_resumed": "{ref} sedang dipulihkan",
 	"compute_size": "Ukuran",
+	"compute_size_compose": "Memori dan CPU diatur di file compose.",
 	"compute_size_included": "Termasuk",
 	"compute_size_addon": "+{price} per bulan",
 	"compute_size_pending": "{size} mulai setelah dibayar.",

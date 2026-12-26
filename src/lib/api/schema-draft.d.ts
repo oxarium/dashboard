@@ -17641,6 +17641,13 @@ export interface components {
         ServiceResources: {
             cpu_millis: number;
             memory_bytes: number;
+            /** @description Only a service of an app (apps.md): the compose file's own cap; null: none. Such a service's `cpu_millis` is its share */
+            readonly cpu_max_millis?: number | null;
+            /**
+             * Format: int64
+             * @description Only a service of an app (apps.md): the compose file's own limit; null: it may take what the server has. Such a service's `memory_bytes` is what it counts, and no limit
+             */
+            readonly memory_max_bytes?: number | null;
         };
         /**
          * @description not_deployed: no image yet. starting: instances are coming up. running: at least one healthy instance. sleeping: stopped for idleness, wakes on a request. scheduled: a cron service between runs. degraded: fewer healthy instances than replicas. failed: none healthy (see status_message). stopped: replicas 0. paused: a Free service paused for idleness or by its owner; visits do not wake it, resume does.
@@ -17732,7 +17739,7 @@ export interface components {
         UpdateServiceRuntimeRequest: {
             /** @description cron is 0 or 1. In the cloud, more than 1 needs the paid tier. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit }. On a self-hosted server 422 does_not_fit when it has no room for them */
             replicas?: number;
-            /** @description Platform billing off only; with it on, 422 not_supported (set size) */
+            /** @description Platform billing off only; with it on, 422 not_supported (set size). Also 422 not_supported for a service of an app: its compose file says it */
             resources?: components["schemas"]["ServiceResources"];
             /** @description A compute size name (GET /v1/compute/sizes); platform billing on only. Free: only nano (403 plan_required). Pro: up to the included size at once; above it, 200 with size_pending set until the add-on is paid. resources is then 422 not_supported */
             size?: string;
@@ -17946,7 +17953,7 @@ export interface components {
             notes: components["schemas"]["AppFinding"][];
             /** @description What stands in the way of an install */
             errors: components["schemas"]["AppFinding"][];
-            /** @description null: the file does not say it */
+            /** @description What the app takes in normal use: `memory` of its settings, or the sum of what the file reserves. null: neither says it */
             memory_mb: number | null;
             /** @description What the servers for apps have left */
             memory_free_mb: number | null;

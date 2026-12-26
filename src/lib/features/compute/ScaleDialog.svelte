@@ -19,7 +19,7 @@
 	import { tierLabel } from '#lib/features/databases/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { computeKeys, setServiceTier, updateRuntime, type ServiceRuntime } from './api';
-	import { idleDuration } from './status';
+	import { idleDuration, ofComposeFile } from './status';
 
 	/** How much of one service an environment runs: instances, size, sleep. */
 	let { open = $bindable(false), runtime }: { open?: boolean; runtime: ServiceRuntime | null } =
@@ -63,6 +63,8 @@
 	const shell = useShell();
 	/** The console of a self-hosted server: no tier, no CPU number, no plan's limits. */
 	const own = $derived(!shell.cloud);
+	/** An app's service: its compose file says how much it may take. */
+	const filed = $derived(runtime ? ofComposeFile(runtime) : false);
 	const memoryOptions = $derived(
 		[...new Set([...(own ? OWN_MEMORY : MEMORY), memory])].sort((a, b) => a - b)
 	);
@@ -151,7 +153,9 @@
 						? resize
 							? { size }
 							: {}
-						: { resources: { cpu_millis: cpu, memory_bytes: memory } }),
+						: filed
+							? {}
+							: { resources: { cpu_millis: cpu, memory_bytes: memory } }),
 					...(sleeps ? { sleep_after_s: sleep === 'never' ? null : Number(sleep) } : {}),
 					...(target.kind === 'api' ? { public: isPublic } : {})
 				});
@@ -269,6 +273,10 @@
 								<p class="text-sm text-danger-text">{form.fields.size}</p>
 							{/if}
 						</div>
+					{:else if filed}
+						<p class="col-span-2 text-sm text-gray-11" data-testid="scale-compose">
+							{m.compute_size_compose()}
+						</p>
 					{:else}
 						<div class={own ? 'col-span-2 grid gap-1.5' : 'grid gap-1.5'}>
 							<Label id="scale-memory-label">{own ? m.compute_size() : m.compute_memory()}</Label>

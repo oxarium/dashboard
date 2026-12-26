@@ -3,7 +3,12 @@
 	import Card from '#lib/components/common/Card.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { computeKeys, servicesQuery, type ServiceRuntime } from '#lib/features/compute/api.js';
-	import { KIND, memoryUsed, serviceStatusView } from '#lib/features/compute/status.js';
+	import {
+		KIND,
+		memoryLimit,
+		memoryUsed,
+		serviceStatusView
+	} from '#lib/features/compute/status.js';
 	import StaleServices from '#lib/features/compute/StaleServices.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, cores, percent } from '#lib/features/fleet/units.js';
@@ -67,7 +72,7 @@
 		<ul class="rows" aria-label={m.compute_tab_services()} data-testid="today-services-list">
 			{#each services.data as service (service.service_id)}
 				{@const memory = memoryUsed(service)}
-				{@const limit = service.resources.memory_bytes * Math.max(1, service.instances.length)}
+				{@const limit = memoryLimit(service)}
 				{@const cpu = cpuUsed(service)}
 				{@const ready = service.instances.filter((one) => one.state === 'running').length}
 				<li class="row min-h-11 text-[13px]">
@@ -85,13 +90,15 @@
 					<span class="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
 						{#if memory !== null}
 							<span class="sr-only">{m.compute_memory()}</span>
-							<span class="h-1 flex-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
-								<span
-									class="block h-full rounded-full bg-accent-9"
-									style:width="{Math.max(1, Math.min(100, percent(memory, limit)))}%"
-								></span>
-							</span>
-							<span class="w-16 text-right text-gray-11 tabular-nums">{bytes(memory)}</span>
+							{#if limit !== null}
+								<span class="h-1 flex-1 overflow-hidden rounded-full bg-gray-4" aria-hidden="true">
+									<span
+										class="block h-full rounded-full bg-accent-9"
+										style:width="{Math.max(1, Math.min(100, percent(memory, limit)))}%"
+									></span>
+								</span>
+							{/if}
+							<span class="ml-auto w-16 text-right text-gray-11 tabular-nums">{bytes(memory)}</span>
 						{/if}
 					</span>
 					<!-- How far it is scaled: a cron job runs on its schedule, so it has no count. -->
