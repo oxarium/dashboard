@@ -77,7 +77,9 @@
 	const existingKeys = $derived(new Set(rows.map((v) => v.key)));
 	const managedKeys = $derived(new Set(rows.filter((v) => v.managed).map((v) => v.key)));
 	const own = $derived(rows.filter((v) => !v.managed));
-	const managed = $derived(rows.filter((v) => v.managed));
+	const managed = $derived(rows.filter((v) => v.managed && !v.addon));
+	/** Read-only as well: they lead to what was added to the project, and go with it. */
+	const fromAddons = $derived(rows.filter((v) => v.addon));
 	/** Every change to this environment's keys that waits for a yes. */
 	const waiting = $derived([...pendingByKey.values()]);
 
@@ -86,11 +88,11 @@
 		...servicesQuery(envId),
 		enabled: shell.has('compute')
 	}));
+	/** An add-on's own service takes none of them. */
+	const list = $derived((services.data ?? []).filter((one) => !one.addon));
 	let restarting = $state(false);
 	async function restartStale() {
-		const ids = (services.data ?? [])
-			.filter((one) => one.config_stale)
-			.map((one) => one.service_id);
+		const ids = list.filter((one) => one.config_stale).map((one) => one.service_id);
 		restarting = true;
 		try {
 			await restart(envId, ids);
@@ -311,6 +313,26 @@
 				</ul>
 			</Card>
 
+			{#if fromAddons.length > 0}
+				<Card title={m.variables_from_addons()} count={formatNumber(fromAddons.length)} flush>
+					<ul class="rows" data-testid="variables-addons">
+						{#each fromAddons as variable (variable.key)}
+							<li class="row min-h-10 gap-3 text-[13px]">
+								<code class="min-w-0 flex-1 truncate font-mono">{variable.key}</code>
+								{#if env && variable.addon}
+									<a
+										href={to.addon(ws.slug, data.projectId, env.name, variable.addon.name)}
+										class="rounded-sm font-mono text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+									>
+										{variable.addon.name}
+									</a>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
+
 			{#if managed.length > 0}
 				<Card title={m.variables_managed()} count={formatNumber(managed.length)} flush>
 					{#snippet actions()}
@@ -373,8 +395,7 @@
 					</ul>
 				</Card>
 			{/if}
-			{#if env && shell.has('compute') && (services.data?.length ?? 0) > 0}
-				{@const list = services.data ?? []}
+			{#if env && shell.has('compute') && list.length > 0}
 				{@const stale = list.filter((one) => one.config_stale)}
 				<Card title={m.compute_tab_services()} flush>
 					{#snippet actions()}

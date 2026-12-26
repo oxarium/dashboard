@@ -21,6 +21,7 @@
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import AddonsCard from '#lib/features/addons/AddonsCard.svelte';
 	import { domainsQuery, servicesQuery } from '#lib/features/compute/api.js';
 	import RecentDeploys from '#lib/features/compute/RecentDeploys.svelte';
 	import ServicesView from '#lib/features/compute/ServicesView.svelte';
@@ -67,6 +68,10 @@
 		...servicesQuery(data.environmentId),
 		enabled: tab === '' || tab === 'domains'
 	}));
+	/** What runs is the project's own code: with nothing but an add-on it is still to be deployed. */
+	const deployed = $derived((services.data ?? []).some((service) => !service.addon));
+	/** An app from the store is what its compose file says: nothing is added to it. */
+	const extensible = $derived(shell.has('addons') && !project.app);
 	// A domain leads to a service that has an address: there is nothing to add it to before.
 	const addressed = $derived((services.data ?? []).some((service) => service.url));
 	// Same cache entry as the Domains tab: no "Add domain" on a server without domains.
@@ -115,7 +120,12 @@
 				{/snippet}
 			</Lazy>
 		{:else if tab === 'services'}
-			<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+			<div class="grid gap-6">
+				<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+				{#if extensible}
+					<AddonsCard environmentId={env.id} environmentName={env.name} {production} />
+				{/if}
+			</div>
 		{:else if tab === 'logs'}
 			<Lazy load={VIEWS.logs}>
 				{#snippet children(LogsView)}<LogsView environmentId={env.id} />{/snippet}
@@ -134,7 +144,7 @@
 					<!-- The compact list once there are services; while loading, with none yet, or when the
 					     list cannot be read, the Services view says which (skeleton, first-run state or
 					     notice), as on its own tab. -->
-					{#if services.data && services.data.length > 0}
+					{#if deployed}
 						<Services
 							environmentId={env.id}
 							environmentName={env.name}
@@ -144,6 +154,9 @@
 						/>
 					{:else}
 						<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+						{#if extensible}
+							<AddonsCard environmentId={env.id} environmentName={env.name} {production} brief />
+						{/if}
 					{/if}
 					<RecentDeploys
 						environmentId={env.id}

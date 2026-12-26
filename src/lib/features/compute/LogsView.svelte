@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { notOnServer } from '#lib/api/errors.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import StorageOff from '#lib/features/instance/StorageOff.svelte';
@@ -49,6 +50,14 @@
 	});
 
 	const services = createQuery(() => ({ ...servicesQuery(environmentId), enabled: allowed }));
+	// `?service=redis` leads here for that one's lines; afterwards the page's own choice counts.
+	let asked = page.url.searchParams.get('service');
+	$effect(() => {
+		const found = asked && services.data?.find((one) => one.service_name === asked);
+		if (!services.data) return;
+		asked = null;
+		if (found) serviceId = found.service_id;
+	});
 	// A self-hosted server sends what the apps print to its bucket in chunks: a line shows a minute
 	// or two later. While there is none, the page asks again by itself.
 	const logs = createInfiniteQuery(() => ({
