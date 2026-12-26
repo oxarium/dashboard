@@ -34,8 +34,9 @@ export function cspDirectives({ apiUrl }) {
 		// Scripts stay strict; only attribute styles are allowed inline.
 		'style-src-attr': ['unsafe-inline'],
 		// `blob:` is for files the page fetched itself through the API and shows from memory (a
-		// payment's proof of transfer). No other origin may be an image source.
-		'img-src': ['self', 'data:', 'blob:'],
+		// payment's proof of transfer); the API's own origin for the logos of the app store. No
+		// other origin may be an image source.
+		'img-src': ['self', 'data:', 'blob:', ...apiSources(apiUrl)],
 		'font-src': ['self'],
 		'connect-src': ['self', ...apiSources(apiUrl)],
 		'manifest-src': ['self'],
