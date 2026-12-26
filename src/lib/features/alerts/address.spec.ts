@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { m } from '#lib/paraglide/messages.js';
 import { addressProblem } from './address';
 
 describe('addressProblem', () => {
@@ -16,12 +17,12 @@ describe('addressProblem', () => {
 
 	it('says what is wrong before the server is asked', () => {
 		for (const url of ['', 'hooks.slack.com/x', 'http://example.com/x', 'javascript:alert(1)'])
-			expect(addressProblem('webhook', url), url).toBe('Enter an https:// URL.');
+			expect(addressProblem('webhook', url), url).toBe(m.webhook_url_invalid());
 		for (const url of [
 			'https://discord.com/channels/1/2',
 			'https://discord.gg/abc',
 			'https://discord.com.example.com/api/webhooks/1/x'
 		])
-			expect(addressProblem('discord', url), url).toContain('https://discord.com/api/webhooks/');
+			expect(addressProblem('discord', url), url).toBe(m.alert_channel_url_discord());
 	});
 });
