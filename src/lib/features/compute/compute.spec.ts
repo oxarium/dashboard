@@ -13,6 +13,8 @@ import {
 	serviceProblem,
 	shortSha,
 	stageIndex,
+	stageOf,
+	stagesOf,
 	STAGES
 } from './status';
 
@@ -80,6 +82,13 @@ describe('deployment stages', () => {
 		expect(stageIndex('planned')).toBe(2);
 		expect(stageIndex('awaiting_approval')).toBe(2);
 		expect(stageIndex('awaiting_upload')).toBe(0);
+	});
+	it('has nothing to build and nothing to migrate for an app from a compose file', () => {
+		const stages = stagesOf('compose');
+		expect(stages).toEqual(['queued', 'releasing', 'ready']);
+		expect(stageOf(stages, 'releasing')).toBe(1);
+		expect(stageOf(stages, 'failed')).toBe(-1);
+		expect(stagesOf('images')).toBe(STAGES);
 	});
 	it('has no stage once a deployment ended without becoming ready', () => {
 		for (const status of ['failed', 'canceled', 'superseded'] as const)

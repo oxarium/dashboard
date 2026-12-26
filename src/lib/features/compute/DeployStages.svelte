@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
 	import type { Deployment, DeploymentStatus } from './api';
-	import { STAGE_LABEL, stageIndex, stagesOf } from './status';
+	import { STAGE_LABEL, stageOf, stagesOf } from './status';
 
 	/**
 	 * Where a deployment is on its way: queued → building → migrating → releasing → ready. An app
@@ -20,7 +20,7 @@
 	} = $props();
 
 	const stages = $derived(stagesOf(source));
-	const at = $derived(stageIndex(status, stages));
+	const at = $derived(stageOf(stages, status));
 	const waiting = $derived(status === 'awaiting_approval' || status === 'awaiting_upload');
 </script>
 
