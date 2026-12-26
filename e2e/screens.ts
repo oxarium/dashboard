@@ -99,6 +99,7 @@ export const WORKSPACE = (workspace: string) => [
 	`${workspace}/apps`,
 	`${workspace}/apps/nextcloud`,
 	`${workspace}/apps/compose`,
+	`${workspace}/apps/database`,
 	`${workspace}/members`,
 	`${workspace}/tokens`,
 	`${workspace}/approvals`,

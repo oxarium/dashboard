@@ -123,6 +123,16 @@ for (const locale of ['en', 'id'] as const)
 				await shot('6-update', false);
 				await page.keyboard.press('Escape');
 
+				// Two more in the Postgres that they share.
+				for (const slug of ['umami', 'miniflux']) {
+					await settle(page, `/w/acme/apps/${slug}`);
+					await page.getByRole('button', { name: t.install, exact: true }).click();
+					await page.waitForURL(/\/p\/[^/]+$/);
+				}
+				await settle(page, '/w/acme/apps/database');
+				await page.waitForTimeout(6_000);
+				await shot('6b-database');
+
 				// One that does not come up.
 				await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-fails', '1'));
 				await settle(page, '/w/acme/apps/ghost');

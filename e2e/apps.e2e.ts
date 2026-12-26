@@ -73,6 +73,14 @@ test('an app that needs Postgres shares one, or brings its own', async ({ page }
 	await expect(card.getByTestId('app-password')).toHaveText(/^•+$/);
 	await card.getByRole('button', { name: 'Show password' }).click();
 	await expect(card.getByTestId('app-password')).toHaveText(/^\w{12,}/);
+
+	// The Postgres it shares: who is in it, and its backups.
+	await card.getByRole('link', { name: 'Shared Postgres' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Postgres for apps' })).toBeVisible();
+	await expect(page.getByTestId('apps-database').getByRole('listitem')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Restore' }).waitFor();
+	await page.getByTestId('apps-database').getByRole('link', { name: 'Nextcloud' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Nextcloud' })).toBeVisible();
 	expect(problems).toEqual([]);
 });
 
