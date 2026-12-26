@@ -21,7 +21,10 @@ export type Member = S['Member'];
 export type Invitation = S['Invitation'];
 export type InvitationCreated = S['InvitationCreated'];
 export type InvitationPreview = S['InvitationPreview'];
-export type Project = S['Project'];
+/** `app` is in the contract's draft: the app a project is, for its logo in lists. */
+export type Project = S['Project'] & {
+	app?: { slug: string | null; name: string; logo_url: string | null } | null;
+};
 export type ProjectPage = S['ProjectPage'];
 export type ProjectSummary = S['ProjectSummary'];
 export type Environment = S['Environment'];
@@ -60,7 +63,12 @@ export type PeopleFeature = 'people';
  * `not_supported`). In the contract with `people`; a screen that needs them stays out of sight
  * without them.
  */
-export type ProposedFeature = 'instance_backups' | 'auth_accounts' | 'auth_custom_domain';
+export type ProposedFeature =
+	| 'instance_backups'
+	| 'auth_accounts'
+	| 'auth_custom_domain'
+	// Apps from docker-compose (contract apps.md).
+	| 'apps';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature

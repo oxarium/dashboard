@@ -1,5 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import type { components as DraftComponents } from './schema-draft';
 import type { Problem, ProblemCode } from './types';
 
 /** Client-side failure codes that never come from the server. */
@@ -26,6 +27,8 @@ export class ApiError extends Error {
 	readonly postgres: PostgresError | undefined;
 	/** `Retry-After` of the answer, in seconds: how long a `rate_limited` caller should wait. */
 	readonly retryAfterS: number | undefined;
+	/** `compose_invalid` and `compose_not_supported`: what in the file, and on which line. */
+	readonly findings: readonly ComposeFinding[];
 
 	constructor(init: {
 		status: number;
@@ -36,6 +39,7 @@ export class ApiError extends Error {
 		requestId?: string;
 		postgres?: PostgresError;
 		retryAfterS?: number;
+		findings?: readonly ComposeFinding[];
 	}) {
 		super();
 		this.name = 'ApiError';
@@ -57,8 +61,12 @@ export class ApiError extends Error {
 		this.limits = init.limits ?? {};
 		this.requestId = init.requestId;
 		this.postgres = init.postgres;
+		this.findings = init.findings ?? [];
 	}
 }
+
+/** One thing in somebody's docker-compose.yml (features/apps has the sentences). */
+export type ComposeFinding = DraftComponents['schemas']['AppFinding'];
 
 /**
  * A Postgres error from the SQL console (`422 query_failed`). The message is the database's own
@@ -272,7 +280,10 @@ export function toApiError(error: unknown, response?: Response): ApiError {
 			limits,
 			requestId: error.request_id ?? response?.headers.get('x-request-id') ?? undefined,
 			retryAfterS: retryAfterSeconds(response?.headers.get('retry-after')),
-			...(code === 'query_failed' ? { postgres: postgresError(error) } : {})
+			...(code === 'query_failed' ? { postgres: postgresError(error) } : {}),
+			...(Array.isArray((error as { findings?: unknown }).findings)
+				? { findings: (error as { findings?: unknown }).findings as ComposeFinding[] }
+				: {})
 		});
 	}
 	if (response) {
