@@ -387,7 +387,14 @@
 
 {#if ready}
 	<div class="mb-6 grid gap-6 empty:hidden">
-		{#if analyticsProject}
+		{#if shell.has('apps') && shell.can('developer') && !halted}
+			<NoticeBanner
+				id="apps"
+				icon="layout-grid"
+				title={m.apps_notice_title()}
+				action={{ href: to.apps(ws.slug), label: m.apps_notice_go() }}
+			/>
+		{:else if analyticsProject}
 			<NoticeBanner
 				id="analytics-v2"
 				icon="chart-column"
