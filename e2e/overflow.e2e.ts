@@ -78,7 +78,8 @@ for (const width of [1280, 1440, 1680]) {
 			`${project}/billing/payments`
 		]) {
 			await page.goto(path);
-			const row = page.locator('main [data-row]:visible').last();
+			// A row that opens beside its list: others lead to another page.
+			const row = page.locator('main [data-row][href*="open="]:visible').last();
 			await expect(row, path).toBeVisible();
 			await row.click();
 			const panel = page.locator('.inspector');
