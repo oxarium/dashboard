@@ -151,14 +151,16 @@
 		flush
 	>
 		{#snippet actions()}
-			{#if latest}
-				<Button size="sm" variant="outline" href={withQuery(deployments, { open: latest.id })}>
-					{m.today_logs()}
-				</Button>
-			{/if}
-			{#if failed && developer}
-				<Button size="sm" disabled={retrying} onclick={retry}>{m.action_retry()}</Button>
-			{/if}
+			<div class="flex items-center gap-2">
+				{#if latest}
+					<Button size="sm" variant="outline" href={withQuery(deployments, { open: latest.id })}>
+						{m.today_logs()}
+					</Button>
+				{/if}
+				{#if failed && developer}
+					<Button size="sm" disabled={retrying} onclick={retry}>{m.action_retry()}</Button>
+				{/if}
+			</div>
 		{/snippet}
 		{#if failed && latest}
 			<p class="border-b border-line px-5 py-3 text-sm text-danger-text" role="alert">
@@ -283,9 +285,9 @@
 					{/if}
 				{/if}
 				{#if live && app.notes.length > 0}
-					<details class="group px-5 py-3">
+					<details class="group">
 						<summary
-							class="cursor-pointer rounded-sm text-[13px] text-gray-11 outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+							class="mx-5 my-3 w-fit cursor-pointer rounded-sm text-[13px] text-gray-11 outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							{m.apps_differs()} ({formatNumber(app.notes.length)})
 						</summary>

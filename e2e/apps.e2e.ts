@@ -101,7 +101,7 @@ test('an own docker-compose.yml: looked at while it is written, then installed',
 }) => {
 	const problems = watch(page);
 	await page.goto('/w/acme/apps');
-	await page.getByRole('link', { name: 'Your own docker-compose.yml' }).click();
+	await page.getByRole('link', { name: 'Your own docker-compose' }).click();
 	const editor = page.getByRole('textbox', { name: 'docker-compose.yml' });
 	await editor.fill(FILE);
 

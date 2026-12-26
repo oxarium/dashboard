@@ -3619,7 +3619,7 @@
 	"tokens_for_agent": "Agen AI",
 	"tokens_scope_box": "{area}: {what}",
 	"nav_apps": "Aplikasi",
-	"apps_own_file": "docker-compose.yml sendiri",
+	"apps_own_file": "docker-compose sendiri",
 	"apps_catalogue": "Semua aplikasi",
 	"apps_search": "Cari aplikasi",
 	"apps_category": "Kategori",

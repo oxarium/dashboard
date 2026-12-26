@@ -3619,7 +3619,7 @@
 	"tokens_for_agent": "AI agent",
 	"tokens_scope_box": "{area}: {what}",
 	"nav_apps": "Apps",
-	"apps_own_file": "Your own docker-compose.yml",
+	"apps_own_file": "Your own docker-compose",
 	"apps_catalogue": "All apps",
 	"apps_search": "Search apps",
 	"apps_category": "Category",

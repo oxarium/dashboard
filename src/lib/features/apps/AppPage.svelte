@@ -170,12 +170,12 @@
 				</Card>
 				{#if refused.length > 0}
 					<Card title={m.apps_blocked()} flush>
-						<div class="px-5"><Findings findings={refused} tone="error" /></div>
+						<Findings findings={refused} tone="error" />
 					</Card>
 				{/if}
 				{#if notes.length > 0}
 					<Card title={m.apps_differs()} flush>
-						<div class="px-5"><Findings findings={notes} tone="note" /></div>
+						<Findings findings={notes} tone="note" />
 					</Card>
 				{/if}
 			</div>

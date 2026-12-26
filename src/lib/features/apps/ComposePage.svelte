@@ -324,9 +324,7 @@
 		<div aria-live="polite" class="contents">
 			{#if errors.length > 0}
 				<Card title={m.apps_fix_first()} flush>
-					<div class="px-5" id="{uid}-errors">
-						<Findings findings={errors} tone="error" online={go} />
-					</div>
+					<div id="{uid}-errors"><Findings findings={errors} tone="error" online={go} /></div>
 				</Card>
 			{/if}
 		</div>
@@ -380,7 +378,7 @@
 		{/if}
 		{#if notes.length > 0}
 			<Card title={m.apps_differs()} flush>
-				<div class="px-5"><Findings findings={notes} tone="note" online={go} /></div>
+				<Findings findings={notes} tone="note" online={go} />
 			</Card>
 		{/if}
 	</div>
