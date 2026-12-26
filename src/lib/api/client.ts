@@ -2,7 +2,7 @@ import { PUBLIC_API_URL } from '$app/env/public';
 import type { Client } from 'openapi-fetch';
 import { ApiError, loadErrorCopy, toApiError } from './errors';
 import type { paths } from './schema';
-import type { paths as draftPaths } from './schema-draft';
+import type { components, paths as draftPaths } from './schema-draft';
 
 type Listener = () => void;
 let sessionLostListener: Listener | undefined;
@@ -207,6 +207,18 @@ export async function unwrapWithStatus<T>(
 		throw await failure(result.error, result.response);
 	}
 	return { status: result.response.status, data: result.data as T };
+}
+
+/**
+ * Like unwrap, for a write that waits for an approval only when a token asks for it (`202`): the
+ * console asks for a person, who gets the changed thing itself.
+ */
+export async function unwrapApplied<T>(
+	call: Promise<Result<T>>
+): Promise<Exclude<T, components['schemas']['Approval']>> {
+	const { status, data } = await unwrapWithStatus(call);
+	if (status === 202) throw new ApiError({ status, code: 'unknown' });
+	return data as Exclude<T, components['schemas']['Approval']>;
 }
 
 export { ApiError };

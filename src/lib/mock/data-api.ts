@@ -24,6 +24,10 @@ export type MockDataApi = {
 	server_bypasses_rls: boolean | null;
 	max_rows: number;
 	anon_exact_count: boolean;
+	/** Missing in a state that was saved before they existed: the defaults. */
+	anon_timeout_ms?: number;
+	user_timeout_ms?: number;
+	server_timeout_ms?: number;
 };
 
 /** What the database says about one of its tables beyond the sample catalog. */
@@ -230,6 +234,9 @@ function view(db: MockDb, projectId: string): S['DataApi'] {
 		...api,
 		// State saved before the setting existed has none: undecided.
 		server_bypasses_rls: api.server_bypasses_rls ?? null,
+		anon_timeout_ms: api.anon_timeout_ms ?? 3000,
+		user_timeout_ms: api.user_timeout_ms ?? 8000,
+		server_timeout_ms: api.server_timeout_ms ?? 8000,
 		publishable_key: refOf(db, projectId),
 		environments: db.environments
 			.filter((env) => env.project_id === projectId)
@@ -608,6 +615,13 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 			if (typeof body.server_bypasses_rls === 'boolean')
 				api.server_bypasses_rls = body.server_bypasses_rls;
 			if (typeof body.anon_exact_count === 'boolean') api.anon_exact_count = body.anon_exact_count;
+			for (const key of ['anon_timeout_ms', 'user_timeout_ms', 'server_timeout_ms'] as const) {
+				const ms = body[key];
+				if (ms === undefined) continue;
+				if (!Number.isInteger(ms) || (ms as number) < 1000 || (ms as number) > 60_000)
+					fail(422, 'validation_failed', [{ field: key, code: 'out_of_range' }]);
+				api[key] = ms as number;
+			}
 			if (typeof body.max_rows === 'number') {
 				if (!Number.isInteger(body.max_rows) || body.max_rows < 1 || body.max_rows > 10_000)
 					fail(422, 'validation_failed', [{ field: 'max_rows', code: 'invalid_format' }]);

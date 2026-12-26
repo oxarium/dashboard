@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import type { SignInMethod } from './api';
+	import type { ProjectAuth } from './api';
 	import { HEX_COLOUR, inkOn } from './labels';
 
 	/** A drawing of the hosted sign-in page with the settings as they are being edited. */
@@ -8,7 +8,7 @@
 		appName,
 		accent,
 		methods
-	}: { appName: string; accent: string; methods: Record<SignInMethod, boolean> } = $props();
+	}: { appName: string; accent: string; methods: ProjectAuth['methods'] } = $props();
 
 	const colour = $derived(HEX_COLOUR.test(accent) ? accent : '#6b7280');
 	const ink = $derived(inkOn(colour));

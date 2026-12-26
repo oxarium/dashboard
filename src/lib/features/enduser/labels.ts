@@ -5,7 +5,8 @@ import type { ValueProblem } from './values';
 export const METHOD: Record<SignInMethod, () => string> = {
 	google: m.enduser_method_google,
 	email_code: m.enduser_method_email_code,
-	password: m.enduser_method_password
+	password: m.enduser_method_password,
+	passkey: m.acct_way_passkey
 };
 
 export const ATTRIBUTE_TYPE: Record<AttributeType, () => string> = {

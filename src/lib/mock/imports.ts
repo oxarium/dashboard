@@ -448,7 +448,7 @@ export function tickImports(db: MockDb): void {
 				};
 				for (const d of report.vercel.domains ?? []) if (d.status === 'staged') d.status = 'added';
 			}
-			report.cutover = cut as never;
+			report.cutover = cut;
 			item.error = null;
 			finish(item, 'completed');
 		}

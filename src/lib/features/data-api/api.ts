@@ -1,4 +1,4 @@
-import { draftApi, unwrap } from '#lib/api/client.js';
+import { draftApi, unwrap, unwrapApplied } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
@@ -60,21 +60,24 @@ export const dataApiAdviceQuery = (projectId: string, environmentId: string) =>
 	});
 
 /**
- * Every write sends the three options it does not change as they are: the contract gives them
+ * Every write sends the options it does not change as they are: the contract gives them
  * defaults, so leaving one out would set it back.
  */
 export const updateDataApi = (
 	projectId: string,
 	current: DataApi,
 	change: Partial<DataApiUpdate>
-) =>
-	unwrap(
+): Promise<DataApi> =>
+	unwrapApplied(
 		draftApi.PATCH('/v1/projects/{project_id}/data-api', {
 			params: projectPath(projectId),
 			body: {
 				auto_rls: current.auto_rls,
 				max_rows: current.max_rows,
 				anon_exact_count: current.anon_exact_count,
+				anon_timeout_ms: current.anon_timeout_ms,
+				user_timeout_ms: current.user_timeout_ms,
+				server_timeout_ms: current.server_timeout_ms,
 				...change
 			}
 		})

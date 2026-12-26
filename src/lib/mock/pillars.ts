@@ -1297,6 +1297,7 @@ function accountDetailView(
 		...accountView(db, project, user),
 		ways_in: ways,
 		factors: [],
+		recoverable: user.email_verified || user.methods.includes('google'),
 		sessions,
 		events,
 		attributes: valuesOf(db, project, state, user),
@@ -1352,6 +1353,7 @@ function personDetailView(db: MockDb, workspaceId: string, person: MockPerson): 
 				project: { id: project.id, name: project.name }
 			})),
 		factors: [],
+		recoverable: true,
 		ways_in: view.methods.map((kind): WayIn => ({
 			id: `${person.id}-${kind}`,
 			kind,

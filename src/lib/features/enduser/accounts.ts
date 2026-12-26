@@ -85,7 +85,6 @@ const PROVIDER: Record<string, string> = {
 /** A way in by its name: "Kata sandi", "Google", "Passkey", a custom provider's key. */
 export function wayLabel(kind: string): string {
 	if (kind in METHOD) return METHOD[kind as keyof typeof METHOD]();
-	if (kind === 'passkey') return m.acct_way_passkey();
 	return PROVIDER[kind] ?? kind;
 }
 

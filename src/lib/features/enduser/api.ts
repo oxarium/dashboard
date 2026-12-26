@@ -2,7 +2,7 @@
 // Not the dashboard's own accounts. Follows the contract's iteration-5 draft (`auth.md`,
 // `openapi.yaml` tags enduser-auth, users, attributes): typed by `schema-draft.d.ts`.
 import './errors.js';
-import { draftApi, unwrap } from '#lib/api/client.js';
+import { draftApi, unwrap, unwrapApplied } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
@@ -94,7 +94,7 @@ export const updateProjectAuth = (
 	projectId: string,
 	change: ProjectAuthUpdate
 ): Promise<ProjectAuth> =>
-	unwrap(
+	unwrapApplied(
 		draftApi.PATCH('/v1/projects/{project_id}/auth', {
 			params: { path: { project_id: projectId } },
 			body: change
