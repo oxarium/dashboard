@@ -63,7 +63,7 @@ test('operators find an account, disable it with the typed email and a reason, e
 
 	// Both changes are in the instance audit log with their reason.
 	await page.goto('/servers/audit');
-	await expect(page.getByText('admin.account.enabled').first()).toBeVisible();
+	await expect(page.getByText('Enabled an account').first()).toBeVisible();
 	expect(problems).toEqual([]);
 });
 
@@ -202,6 +202,7 @@ test('operators review manual transfers: the proof, then approve or reject', asy
 	await page.goto('/admin/approvals');
 	await expect(rows).toHaveCount(1);
 	await rows.getByRole('link', { name: 'Renewal' }).click();
+	await expect(page).toHaveURL(/\/admin\/payments\/[^/]+$/);
 	await page.goto(page.url() + '?review=reject');
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('button', { name: 'Reject' })).toBeDisabled();
@@ -212,6 +213,6 @@ test('operators review manual transfers: the proof, then approve or reject', asy
 	await expect(page.getByText('No payment waits for review.')).toBeVisible();
 
 	await page.goto('/servers/audit');
-	await expect(page.getByText('admin.platform_payment.rejected').first()).toBeVisible();
+	await expect(page.getByText('Rejected a payment').first()).toBeVisible();
 	expect(problems).toEqual([]);
 });

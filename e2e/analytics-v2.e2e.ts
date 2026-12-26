@@ -226,6 +226,9 @@ test('analytics v2: while oxa-analytics is unreachable the page says so and v1 s
 	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-analytics-v2', 'down'));
 	const project = await storefront(page);
 	await page.goto(`${project}/analytics`);
-	await expect(page.getByRole('alert').or(page.getByRole('status')).first()).toBeVisible();
+	// It asks twice more first, as long after the last time as the answer says: five seconds.
+	await expect(page.getByRole('alert').or(page.getByRole('status')).first()).toBeVisible({
+		timeout: 20_000
+	});
 	await expect(page.getByTestId('analytics-totals')).toHaveCount(0);
 });

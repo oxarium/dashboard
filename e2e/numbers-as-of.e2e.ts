@@ -39,7 +39,7 @@ for (const locale of ['en', 'id'] as const) {
 		// The two rates are ratios of two separate counts: marked as approximate.
 		for (const rate of [w.analytics_signup_rate!, w.analytics_purchase_rate!])
 			await expect(
-				page.locator('main dl > div').filter({ hasText: rate }).locator('dd')
+				page.locator('main dl > div').filter({ hasText: rate }).locator('dd').first()
 			).toHaveText(/^\s*≈ \d/);
 	});
 

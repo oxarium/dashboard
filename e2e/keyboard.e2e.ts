@@ -100,7 +100,10 @@ async function tabStops(page: Page, path: string): Promise<string[]> {
 }
 
 const PER_TEST = 5;
-for (const [area, screens] of AREAS) {
+/** Only a server of one's own has this screen; the demo is the hosted edition. */
+const OWN_SERVER = '/servers/installation';
+for (const [area, all] of AREAS) {
+	const screens: typeof all = (at) => all(at).filter((path) => path !== OWN_SERVER);
 	const parts = Math.ceil(screens({ workspace: '', project: '' }).length / PER_TEST);
 	for (let part = 0; part < parts; part++) {
 		test(`keyboard: Tab walks ${area} screens, part ${part + 1} of ${parts}`, async ({ page }) => {
@@ -113,6 +116,11 @@ for (const [area, screens] of AREAS) {
 		});
 	}
 }
+
+test('keyboard: Tab walks the installation of one’s own server', async ({ page }) => {
+	await open(page, 'light', 'en', 'installed');
+	expect(await tabStops(page, OWN_SERVER)).toEqual([]);
+});
 
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' });
 const inDetails = (page: Page) =>
