@@ -53,6 +53,8 @@ const RULES: AlertRuleName[] = [
 	'crash_loop',
 	'cron_failed',
 	'database_failed',
+	'app_backup_late',
+	'app_backup_damaged',
 	'server_disk_low',
 	'payment_connection_error',
 	'domain_certificate',

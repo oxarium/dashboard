@@ -107,6 +107,8 @@ const FAILURE: Record<NonNullable<Deployment['status_message']>, () => string> =
 	insufficient_capacity: m.compute_deploy_failure_insufficient_capacity,
 	approval_rejected: m.compute_deploy_failure_approval_rejected,
 	approval_expired: m.compute_deploy_failure_approval_expired,
+	backup_failed: m.compute_deploy_failure_backup_failed,
+	restore_failed: m.compute_deploy_failure_restore_failed,
 	internal: m.compute_deploy_failure_internal
 };
 const HOSTED_FAILURE: Partial<Record<keyof typeof FAILURE, () => string>> = {

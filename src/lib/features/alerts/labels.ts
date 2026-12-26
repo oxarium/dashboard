@@ -11,6 +11,8 @@ export const RULE: Record<AlertRuleName, () => string> = {
 	crash_loop: m.alert_rule_crash_loop,
 	cron_failed: m.alert_rule_cron_failed,
 	database_failed: m.alert_rule_database_failed,
+	app_backup_late: m.alert_rule_app_backup_late,
+	app_backup_damaged: m.alert_rule_app_backup_damaged,
 	server_disk_low: m.alert_rule_server_disk_low,
 	sign_in_unavailable: m.alert_rule_sign_in_unavailable,
 	webhook_failing: m.alert_rule_webhook_failing,
