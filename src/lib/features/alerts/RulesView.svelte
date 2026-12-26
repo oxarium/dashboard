@@ -25,8 +25,9 @@
 	import SentTo from './SentTo.svelte';
 
 	/**
-	 * The fixed rules with the workspace's switches. Only an error spike has numbers to set: the
-	 * share of failed requests and how many of them, both within five minutes.
+	 * The fixed rules with the workspace's switches. Two have numbers to set: an error spike the
+	 * share of failed requests and how many of them, both within five minutes; a server's disk how
+	 * full it may become.
 	 */
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -82,6 +83,20 @@
 		const ok = await save('error_spike', {
 			thresholds: { error_rate: rateValue / 100, min_errors: leastValue }
 		});
+		if (ok) toast.success(m.alert_rule_saved());
+	}
+
+	const diskPercent = $derived(percentOf(byName.get('server_disk_low')?.thresholds.used ?? 0.85));
+	let used = $state('');
+	$effect(() => {
+		used = diskPercent;
+	});
+	const usedValue = $derived(Number(used.replace(',', '.')));
+	const usedValid = $derived(usedValue >= 50 && usedValue <= 98);
+	async function saveDisk(event: SubmitEvent) {
+		event.preventDefault();
+		if (!usedValid) return;
+		const ok = await save('server_disk_low', { thresholds: { used: usedValue / 100 } });
 		if (ok) toast.success(m.alert_rule_saved());
 	}
 </script>
@@ -150,6 +165,39 @@
 										rate: percentOf(rule.thresholds.error_rate),
 										count: formatNumber(rule.thresholds.min_errors ?? 20)
 									})}
+								</span>
+							{/if}
+						{:else if name === 'server_disk_low'}
+							{#if admin}
+								<form
+									onsubmit={saveDisk}
+									novalidate
+									class="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full"
+								>
+									<Input
+										bind:value={used}
+										inputmode="decimal"
+										maxlength={4}
+										autocomplete="off"
+										aria-label={m.alert_disk_used()}
+										aria-invalid={usedValid || used === diskPercent ? undefined : true}
+										class="h-8 w-16 text-right tabular-nums"
+									/>
+									<span class="text-gray-11">{m.alert_disk_used_unit()}</span>
+									{#if used !== diskPercent}
+										<Button
+											type="submit"
+											variant="outline"
+											size="sm"
+											disabled={!usedValid || busy === name}
+										>
+											{m.action_save()}
+										</Button>
+									{/if}
+								</form>
+							{:else}
+								<span class="text-gray-11 max-sm:order-last max-sm:basis-full">
+									{diskPercent}{m.alert_disk_used_unit()}
 								</span>
 							{/if}
 						{/if}

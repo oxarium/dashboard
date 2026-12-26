@@ -7,14 +7,17 @@ export type Alert = S['Alert'];
 export type AlertRule = S['AlertRule'];
 export type AlertRuleName = S['AlertRuleName'];
 export type AlertChannel = S['AlertChannel'];
+export type AlertChannelType = S['AlertChannelType'];
 export type NewAlertChannel = S['NewAlertChannel'];
 
-/** The fixed rules, in the order the pages list them. */
+/** The fixed rules, in the order the pages list them; a server lists those that fit it. */
 export const RULES: readonly AlertRuleName[] = [
 	'deploy_failed',
 	'error_spike',
 	'crash_loop',
+	'cron_failed',
 	'database_failed',
+	'server_disk_low',
 	'webhook_failing',
 	'payment_connection_error',
 	'domain_certificate',
@@ -110,6 +113,9 @@ export function updateChannel(
 	body: {
 		name?: string;
 		enabled?: boolean;
+		url?: string;
+		deployments?: boolean;
+		approvals?: boolean;
 		rules?: AlertRuleName[] | null;
 		project_ids?: string[] | null;
 	}
@@ -120,6 +126,17 @@ export function updateChannel(
 			body
 		})
 	);
+}
+
+/** Another key for a webhook's signatures. This answer is the only place it stands in. */
+export async function renewSecret(channelId: string): Promise<string> {
+	return (
+		await unwrap(
+			draftApi.POST('/v1/alert-channels/{channel_id}/secret', {
+				params: { path: { channel_id: channelId } }
+			})
+		)
+	).secret;
 }
 
 export async function removeChannel(channelId: string): Promise<void> {

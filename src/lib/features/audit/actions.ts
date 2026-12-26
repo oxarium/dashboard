@@ -173,6 +173,7 @@ const LABELS: Record<string, () => string> = {
 	'alert.acknowledged': m.audit_alert_acknowledged,
 	'alert_channel.created': m.audit_alert_channel_created,
 	'alert_channel.updated': m.audit_alert_channel_updated,
+	'alert_channel.secret_rotated': m.audit_alert_channel_secret_rotated,
 	'alert_channel.deleted': m.audit_alert_channel_deleted,
 	'alert_rules.updated': m.audit_alert_rules_updated,
 	'analytics.annotation_created': m.audit_analytics_annotation_created,
