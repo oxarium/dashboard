@@ -233,7 +233,7 @@ export function placeholders(
 	for (const [, name, usual, must, short] of text.matchAll(
 		/\$\{([A-Za-z_]\w*)(?::?-((?:[^{}]|\{[^}]*\})*)|:?\?([^}]*)|[^}]*)\}|\$([A-Za-z_]\w*)/g
 	)) {
-		const key = (name ?? short)!;
+		const key = name ?? short;
 		const known = found.get(key);
 		found.set(key, { default: known?.default ?? usual ?? null, must: known?.must ?? must ?? null });
 	}
