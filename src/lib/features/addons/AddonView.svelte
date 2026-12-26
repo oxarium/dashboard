@@ -14,8 +14,9 @@
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import AddonDetail from './AddonDetail.svelte';
-	import { addonDisks, addonsQuery, recoverAddon, refreshAddons, type Addon } from './api';
+	import { addonDisks, recoverAddon, refreshAddons, type Addon } from './api';
 	import { named, servicesOf } from './model';
+	import { useAddons } from './useAddons.svelte.js';
 
 	/** The page of one add-on, or of its backups: found by its name in the environment. */
 	let {
@@ -35,7 +36,7 @@
 	const shell = useShell();
 	const at = $derived([shell.workspace!.slug, shell.project!.id, environmentName] as const);
 	const list = $derived(to.compute(...at, 'services'));
-	const addons = createQuery(() => addonsQuery(environmentId));
+	const addons = useAddons(() => environmentId);
 	const addon = $derived(named(addons.data, name));
 	const services = createQuery(() => ({
 		...servicesQuery(environmentId),

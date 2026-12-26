@@ -18,8 +18,9 @@
 	import { patient } from '#lib/patient.js';
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { addonsQuery, recoverAddon, refreshAddons, type Addon } from './api';
+	import { recoverAddon, refreshAddons, type Addon } from './api';
 	import { addable, memoryOf, otherTitle, servicesOf, stateOf } from './model';
+	import { useAddons } from './useAddons.svelte.js';
 
 	/**
 	 * What was added to an environment from the catalogue, such as Redis, under the services of the
@@ -42,7 +43,7 @@
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
 	const may = $derived(production && admin && !brief);
-	const addons = createQuery(() => addonsQuery(environmentId));
+	const addons = useAddons(() => environmentId);
 	const present = $derived((addons.data ?? []).filter((one) => one.removed_at === null));
 	const removed = $derived((addons.data ?? []).filter((one) => one.removed_at !== null));
 	const none = $derived(addons.data?.length === 0);
