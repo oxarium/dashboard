@@ -74,7 +74,11 @@ describe('add-ons in the mock', () => {
 		expect(status).toBe(201);
 		expect(body).toMatchObject({ name: 'redis', title: 'Redis', deployment_id: null });
 		expect(body.variables).toEqual([
-			{ name: 'REDIS_URL', key: 'REDIS_URL', text: expect.stringContaining('••••••••@redis:6379') }
+			{
+				name: 'REDIS_URL',
+				key: 'REDIS_URL',
+				text: expect.stringContaining('••••••••@redis:6379') as string
+			}
 		]);
 		expect((await variables()).find((one) => one.key === 'REDIS_URL')).toMatchObject({
 			managed: true,

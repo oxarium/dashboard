@@ -84,7 +84,7 @@ export const removeAddon = (addonId: string, confirmName: string) =>
 	);
 /** Within a day after somebody removed it, with the disks it had. */
 export const recoverAddon = (addonId: string) =>
-	unwrap(draftApi.POST('/v1/addons/{addon_id}/recover', one(addonId)));
+	unwrapApplied(draftApi.POST('/v1/addons/{addon_id}/recover', one(addonId)));
 
 /** The values of its variables with the passwords in them. Audited; never kept in the cache. */
 export const revealVariables = async (addonId: string): Promise<ReadonlyMap<string, string>> => {
