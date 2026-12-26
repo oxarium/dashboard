@@ -21,6 +21,7 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 
 /** Actions of the contract drafts (iterations 5 and 8), not yet in the released schema. */
 const DRAFT_ACTION_LABEL: Record<string, () => string> = {
+	'service.exec': m.approvals_action_service_exec,
 	'user.ban': m.approvals_action_user_ban,
 	'user.unban': m.approvals_action_user_unban,
 	'migration.cutover': m.approvals_action_migration_cutover
