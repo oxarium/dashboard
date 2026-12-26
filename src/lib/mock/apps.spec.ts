@@ -54,9 +54,9 @@ const FILE = `services:
     image: nginx:1.29
     ports: ["8080:80", "8443:443"]
     volumes:
-      - ./site:/usr/share/nginx/html
+      - /srv/site:/usr/share/nginx/html
     environment:
-      TITLE: \${TITLE}
+      TITLE: \${TITLE:?What is it called?}
       LANG: \${LANG:-en}
   db:
     image: postgres:18
@@ -161,9 +161,15 @@ describe('the app store in the mock', () => {
 			['host_path', 6],
 			['needs_answer', 8]
 		]);
-		expect(first.body.questions).toMatchObject([{ name: 'TITLE' }]);
+		expect(first.body.errors[1]?.key).toBe('values.TITLE');
+		expect(first.body.questions).toMatchObject([
+			{ name: 'TITLE', label: 'What is it called?', optional: false, generated: false }
+		]);
 		expect(first.body.variables).toEqual([{ name: 'LANG', default: 'en' }]);
 		expect(first.body.notes.map((one) => one.code)).toEqual(['port_not_opened']);
+		// One service, two ports: the first is the page, the other could be it as well.
+		expect(first.body.web).toEqual([{ service: 'web', port: 80 }]);
+		expect(first.body.web_choices.map((one) => one.port)).toEqual([80, 443]);
 		expect(first.body.databases).toMatchObject([{ service: 'db', shared: true }]);
 
 		const refused = await call(db, 'POST', ws, { compose: FILE, name: 'Shop' });
@@ -171,7 +177,10 @@ describe('the app store in the mock', () => {
 		expect(refused.body.code).toBe('compose_not_supported');
 		expect(refused.body.findings).toHaveLength(2);
 
-		const compose = FILE.replace('./site:', 'site:');
+		const compose = FILE.replace('/srv/site:', './site:');
+		const second = await call<AppCheck>(db, 'POST', `${ws}/check`, { compose });
+		expect(second.body.volumes).toEqual([{ name: 'site', services: ['web'] }]);
+		expect(second.body.notes.map((one) => one.code)).toContain('folder_to_disk');
 		const values = { TITLE: 'Shop' };
 		const made = await call<AppInstalled>(db, 'POST', ws, { compose, name: 'Shop', values });
 		expect(made.status).toBe(201);
@@ -180,10 +189,33 @@ describe('the app store in the mock', () => {
 		// Changed where it runs: what was answered is not asked again, a new name is.
 		const changed = await call<AppCheck>(db, 'POST', `${ws}/check`, {
 			project_id: made.body.project.id,
-			compose: compose.replace('LANG:', 'COLOR: ${COLOR}\n      LANG:')
+			compose: compose.replace('LANG:', 'COLOR: ${COLOR:?}\n      LANG:')
 		});
 		expect(changed.body.questions.map((one) => one.name)).toEqual(['COLOR']);
 		expect(changed.body.errors.map((one) => one.code)).toEqual(['needs_answer']);
+	});
+
+	it('makes the secrets of an own file, and leaves the others to whoever knows them', async () => {
+		const { db, ws } = demo();
+		const compose = `services:
+  app:
+    image: example/app:1
+    env_file: .env
+    ports: ["80:80"]
+    environment:
+      JWT_SECRET: \${JWT_SECRET}
+      SMTP_PASSWORD: \${SMTP_PASSWORD}
+    volumes:
+      - uploads:/uploads
+      - ./app.conf:/etc/app.conf
+`;
+		const { body } = await call<AppCheck>(db, 'POST', `${ws}/check`, { compose });
+		expect(body.questions.map((one) => [one.name, one.optional, one.generated])).toEqual([
+			['JWT_SECRET', true, true],
+			['SMTP_PASSWORD', true, false]
+		]);
+		expect(body.notes.map((one) => one.code)).toEqual(['env_file', 'disk_added']);
+		expect(body.errors.map((one) => one.code)).toEqual(['file_not_here']);
 	});
 
 	it('names the line of a file nobody can read', async () => {

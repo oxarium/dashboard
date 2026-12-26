@@ -83,10 +83,10 @@ describe('the reader of compose files', () => {
 		expect(
 			placeholders('a: ${A}\nb: ${B:-2}\nc: $C and ${A}\nd: $$NOT\n# ${NO}\ne: ${E:?why}')
 		).toEqual([
-			{ name: 'A', default: null },
-			{ name: 'B', default: '2' },
-			{ name: 'C', default: null },
-			{ name: 'E', default: null }
+			{ name: 'A', default: null, must: null },
+			{ name: 'B', default: '2', must: null },
+			{ name: 'C', default: null, must: null },
+			{ name: 'E', default: null, must: 'why' }
 		]);
 	});
 });

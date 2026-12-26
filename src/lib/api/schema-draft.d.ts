@@ -17832,7 +17832,10 @@ export interface components {
             type: "text" | "email" | "url" | "number" | "secret" | "choice";
             choices: string[];
             default: string | null;
+            /** @description It may stay empty */
             optional: boolean;
+            /** @description Left empty, one is made: a password or a key that only the app's own services share. Always `optional` too */
+            generated: boolean;
         };
         App: components["schemas"]["AppSummary"] & {
             website: string;
@@ -17889,12 +17892,15 @@ export interface components {
         AppFinding: {
             /** @description Its name in the compose file */
             service: string | null;
-            /** @example volumes */
+            /**
+             * @description Of the compose file. `values.<NAME>` or `web` for `needs_answer`, `settings.<path>` for a mistake in oxarium.json
+             * @example volumes
+             */
             key: string | null;
             line: number | null;
             column: number | null;
             /** @enum {string} */
-            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
+            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "folder_to_disk" | "disk_added" | "env_file" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
             message: string;
         };
         AppCheck: {
@@ -17915,7 +17921,7 @@ export interface components {
             databases: components["schemas"]["AppDatabase"][];
             /** @description The first is the app's address */
             web: components["schemas"]["AppPort"][];
-            /** @description An own file with several services that publish a port: which one is the web page? The answer comes back as `settings.web`; until then `errors` has `needs_answer` with the key `web` */
+            /** @description What the web page of an own file could be. Several services publish a port: `web` is empty until the answer comes back as `settings.web`, and `errors` has `needs_answer` with the key `web`. One service with several ports: `web` has the first */
             web_choices: components["schemas"]["AppPort"][];
             questions: components["schemas"]["AppQuestion"][];
             variables: components["schemas"]["AppVariable"][];

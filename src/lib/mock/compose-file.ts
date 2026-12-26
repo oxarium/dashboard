@@ -225,14 +225,17 @@ export function pairs(node: YamlNode | undefined): { key: string; value: string;
 }
 
 /** Every `${NAME}` of the text, with its default when it has one. `$$` is a dollar sign. */
-export function placeholders(source: string): { name: string; default: string | null }[] {
-	const found = new Map<string, string | null>();
+export function placeholders(
+	source: string
+): { name: string; default: string | null; must: string | null }[] {
+	const found = new Map<string, { default: string | null; must: string | null }>();
 	const text = source.replace(/^\s*#.*$/gm, '').replaceAll('$$', '');
-	for (const [, name, usual, short] of text.matchAll(
-		/\$\{([A-Za-z_]\w*)(?::?-((?:[^{}]|\{[^}]*\})*)|[^}]*)\}|\$([A-Za-z_]\w*)/g
+	for (const [, name, usual, must, short] of text.matchAll(
+		/\$\{([A-Za-z_]\w*)(?::?-((?:[^{}]|\{[^}]*\})*)|:?\?([^}]*)|[^}]*)\}|\$([A-Za-z_]\w*)/g
 	)) {
-		const key = name ?? short;
-		if ((found.get(key) ?? null) === null) found.set(key, usual ?? null);
+		const key = (name ?? short)!;
+		const known = found.get(key);
+		found.set(key, { default: known?.default ?? usual ?? null, must: known?.must ?? must ?? null });
 	}
-	return [...found].map(([name, usual]) => ({ name, default: usual }));
+	return [...found].map(([name, how]) => ({ name, ...how }));
 }

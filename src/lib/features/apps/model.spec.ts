@@ -93,6 +93,7 @@ describe('questions', () => {
 		choices: [],
 		default: null,
 		optional: false,
+		generated: false,
 		...extra
 	});
 	const ALL = [question('A'), question('B', { default: 'x' }), question('C', { optional: true })];

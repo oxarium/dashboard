@@ -143,7 +143,8 @@ const question = (name: string, value: Value, usual: string | null): AppQuestion
 	type: value.type ?? 'text',
 	choices: value.choices ?? [],
 	default: value.default ?? usual,
-	optional: value.optional === true
+	optional: value.optional === true,
+	generated: false
 });
 
 function detail(one: Listed): App {
@@ -183,8 +184,7 @@ const REFUSED: Record<string, AppFinding['code']> = {
 	pid: 'not_allowed',
 	ipc: 'not_allowed',
 	userns_mode: 'not_allowed',
-	sysctls: 'not_allowed',
-	env_file: 'file_not_here'
+	sysctls: 'not_allowed'
 };
 const IGNORED = ['ulimits', 'read_only', 'extra_hosts'];
 /** Capabilities every app has anyway. */
@@ -192,14 +192,21 @@ const CAPABILITIES = new Set(['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETU
 const POSTGRES = /(^|\/)(postgres|pgvector\/pgvector)(:|@|$)/;
 
 /** A question's kind from its name, for a file that does not say it. */
+const SECRET = /PASS|SECRET|TOKEN|KEY|SALT/i;
+/** Given by somebody else, so nothing that can be made up. */
+const GIVEN = /SMTP|MAIL|API|S3|AWS|OAUTH|CLIENT|LICEN[CS]E|OPENAI|TELEGRAM|SLACK|GITHUB/i;
 const kindOf = (name: string): AppQuestion['type'] =>
-	/PASS|SECRET|TOKEN|KEY/i.test(name)
+	SECRET.test(name)
 		? 'secret'
 		: /E?MAIL/i.test(name)
 			? 'email'
 			: /URL/i.test(name)
 				? 'url'
 				: 'text';
+
+/** A mount whose content is needed: a file, a folder nobody writes to, or one of settings. */
+const isFile = (from: string, to: string, mode: string): boolean =>
+	/(^|,)ro(,|$)/.test(mode) || /\.\w+$/.test(from.replace(/^[./]+/, '')) || /\.d\/?$/.test(to);
 
 function check(source: Source): AppCheck {
 	const errors: AppFinding[] = [];
@@ -228,6 +235,7 @@ function check(source: Source): AppCheck {
 	const services: AppCheck['services'] = [];
 	const databases: AppDatabase[] = [];
 	const volumes = new Map<string, string[]>();
+	const named = new Set(pairs(entry(root, 'volumes')?.value).map((one) => one.key));
 	const published: AppCheck['web'] = [];
 	const images: string[] = [];
 
@@ -247,6 +255,8 @@ function check(source: Source): AppCheck {
 			const found = get(key);
 			if (found) say(notes, 'not_followed', name, found, `${key} has no effect`);
 		}
+		const environmentFile = get('env_file');
+		if (environmentFile) say(notes, 'env_file', name, environmentFile, 'the file is not here');
 		const network = get('network_mode');
 		if (network && scalar(network.value) !== 'bridge')
 			say(errors, 'host_network', name, network, 'network_mode is refused');
@@ -276,15 +286,26 @@ function check(source: Source): AppCheck {
 		}
 		images.push(image);
 		for (const mount of mounts) {
-			const [from = '', to] = mount.key.split(':');
+			const [from = '', to, mode = ''] = mount.key.split(':');
 			const at = { key: 'volumes', line: mount.line };
 			if (/docker\.sock/.test(mount.key)) say(errors, 'docker_socket', name, at, 'the socket');
 			else if (/^\/etc\/(localtime|timezone)$/.test(from))
 				say(notes, 'not_followed', name, at, `${from} is left out`);
-			else if (to !== undefined && /^[./~]/.test(from))
+			else if (to !== undefined && /^[/~]/.test(from))
 				say(errors, 'host_path', name, at, `${from} is a folder of the server`);
+			else if (to !== undefined && from.startsWith('.') && isFile(from, to, mode))
+				say(errors, 'file_not_here', name, at, `${from} is only on your computer`);
 			else {
-				const disk = to === undefined ? `${name}${from.replaceAll('/', '-')}` : from;
+				const folder = from.startsWith('.');
+				if (folder) say(notes, 'folder_to_disk', name, at, `${from} becomes a disk`);
+				else if (to !== undefined && !named.has(from) && !volumes.has(from))
+					say(notes, 'disk_added', name, at, `${from} is not listed`);
+				const disk =
+					to === undefined
+						? `${name}${from.replaceAll('/', '-')}`
+						: folder
+							? from.replace(/^[./]+/, '').replaceAll('/', '-') || name
+							: from;
 				volumes.set(disk, [...new Set([...(volumes.get(disk) ?? []), name])]);
 			}
 		}
@@ -316,14 +337,15 @@ function check(source: Source): AppCheck {
 		(one, i) => published.findIndex((other) => other.service === one.service) === i
 	);
 	const web = source.settings.web ?? (candidates.length === 1 ? candidates : []);
-	const choices = web.length === 0 && candidates.length > 1 ? candidates : [];
-	if (choices.length > 0)
+	// One service with several ports: the first is taken, and the others could be it as well.
+	const choices = source.settings.web || published.length < 2 ? [] : published;
+	if (web.length === 0 && choices.length > 0)
 		say(errors, 'needs_answer', null, { key: 'web', line: 0 }, 'which service is the web page');
 	for (const service of services) {
 		const index = web.findIndex((one) => one.service === service.compose_name);
 		if (index >= 0) service.kind = index === 0 ? 'web' : 'api';
 	}
-	if (choices.length === 0)
+	if (web.length > 0)
 		for (const one of published)
 			if (!web.some((open) => open.service === one.service && open.port === one.port)) {
 				const at = entry(entry(holder.value, one.service)?.value, 'ports');
@@ -333,25 +355,33 @@ function check(source: Source): AppCheck {
 	// The names the file asks for: answered, filled by the settings, with a default, or a question.
 	const questions: AppQuestion[] = [];
 	const variables: AppCheck['variables'] = [];
-	for (const { name, default: usual } of placeholders(source.compose)) {
+	for (const { name, default: usual, must } of placeholders(source.compose)) {
 		const rule = source.settings.values?.[name];
+		const generated = must === null && SECRET.test(name) && !GIVEN.test(name);
 		if (rule?.ask) questions.push(question(name, rule, usual));
 		else if (!rule && usual !== null) variables.push({ name, default: usual });
 		else if (!rule)
 			questions.push({
 				name,
-				label: name,
+				label: must || name,
 				type: kindOf(name),
 				choices: [],
 				default: null,
-				optional: false
+				optional: must === null,
+				generated
 			});
 	}
 	const line = (name: string) =>
 		source.compose.split('\n').findIndex((one) => one.includes(name)) + 1;
 	for (const one of questions)
 		if (!one.optional && one.default === null && !source.values[one.name])
-			say(errors, 'needs_answer', null, { key: one.name, line: line(one.name) }, 'no value yet');
+			say(
+				errors,
+				'needs_answer',
+				null,
+				{ key: `values.${one.name}`, line: line(one.name) },
+				'no value yet'
+			);
 
 	const memory = source.settings.memory ?? null;
 	if (memory !== null && memory > FREE_MB)
@@ -539,10 +569,18 @@ function canDevelop(ctx: Ctx, project: MockProject): boolean {
 	}
 }
 
-const generated = (settings: Settings, given: Record<string, string>): Record<string, string> => {
+/** What was typed, and one made up for what the settings generate or somebody left to us. */
+const generated = (
+	settings: Settings,
+	questions: AppQuestion[],
+	given: Record<string, string>
+): Record<string, string> => {
 	const out = { ...given };
-	for (const [name, value] of Object.entries(settings.values ?? {}))
-		if (value.generate && !out[name]) out[name] = randomToken(18);
+	const made = [
+		...Object.entries(settings.values ?? {}).flatMap(([name, one]) => (one.generate ? [name] : [])),
+		...questions.flatMap((one) => (one.generated ? [one.name] : []))
+	];
+	for (const name of made) out[name] ||= randomToken(18);
 	return out;
 };
 
@@ -626,7 +664,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			ctx.db.projects.push(project);
 			ctx.db.environments.push(env);
 			freeActiveLimit(ctx.db, project);
-			const values = generated(source.settings, source.values);
+			const values = generated(source.settings, result.questions, source.values);
 			(ctx.db.apps ??= {})[project.id] = {
 				slug: source.slug,
 				revision: source.revision,
@@ -727,7 +765,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			});
 			Object.assign(app, {
 				compose,
-				values,
+				values: generated(settings, result.questions, values),
 				settings: one ? null : settings,
 				revision: one ? one.revision : null,
 				volumes: disks(result, app.volumes)
