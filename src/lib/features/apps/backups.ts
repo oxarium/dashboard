@@ -1,12 +1,12 @@
-// The backups of an app's disks (contract app-backups.md): one each night, one before each update
-// and one whenever somebody asks. A restore fills new disks while the app goes on, then restarts it
-// with them; the ones before stay for a day.
+// The backups of an app (contract app-backups.md), its disks and its database in the shared Postgres:
+// one each night, one before each update and one whenever somebody asks. A restore fills new ones
+// while the app goes on, then restarts it with them; the ones before stay for a day.
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import { addErrorCopy, ApiError, describeError, hasCode } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema-draft.js';
 import type { ServiceRuntime } from '#lib/features/compute/api.js';
 import { bytes } from '#lib/features/fleet/units.js';
-import { formatNumber } from '#lib/i18n/format.js';
+import { formatNumber, listOf } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import { appKeys, updateApp } from './api';
@@ -134,6 +134,7 @@ const PROBLEM: Record<string, () => string> = {
 	storage_refused: m.app_backup_problem_storage_refused,
 	storage_unreachable: m.app_backup_problem_storage_unreachable,
 	disk: m.app_backup_problem_disk,
+	database: m.app_backup_problem_database,
 	damaged: m.app_backup_problem_damaged,
 	later_format: m.app_backup_problem_later_format,
 	wrong_key: m.app_backup_problem_wrong_key,
@@ -188,8 +189,35 @@ export const stoodStill = ({ stood_still_ms }: Pick<AppBackup, 'stood_still_ms'>
 		? m.app_backup_stood_still({ seconds: formatNumber(Math.round(stood_still_ms / 100) / 10) })
 		: null;
 
-/** The disks of the app that a backup does not have: a restore leaves them as they are. */
-export const notIn = (backup: Pick<AppBackup, 'disks'>, disks: AppBackups['disks']): string[] =>
-	disks
-		.filter((disk) => !backup.disks?.some((one) => one.key === disk.key))
-		.map((disk) => disk.name);
+/** What the app has at this moment. */
+export type AppData = Pick<AppBackups, 'disks' | 'databases'>;
+/** What a restore does with it. */
+export type Coming = {
+	/** What it brings, in words: "files and database". */
+	what: string;
+	/** What the backup does not have, by its name: it stays as it is. */
+	kept: string[];
+	/** The app has a database, and there is none in the backup. */
+	databaseStays: boolean;
+};
+
+export function comingBack(backup: Pick<AppBackup, 'disks' | 'databases'>, now: AppData): Coming {
+	const disks = now.disks.filter((disk) => !backup.disks?.some((one) => one.key === disk.key));
+	const databases = now.databases.filter(
+		({ service }) => !backup.databases?.some((one) => one.service === service)
+	);
+	const comes = databases.length < now.databases.length;
+	const files = !comes || Boolean(backup.disks?.length);
+	return {
+		what: listOf([
+			...(files ? [m.app_restore_files()] : []),
+			...(comes ? [m.app_restore_a_database()] : [])
+		]),
+		// One sentence says it when there is nothing of a database in it, whatever its name.
+		kept: [
+			...disks.map((disk) => disk.name),
+			...(comes ? databases.map((one) => m.app_backup_database({ name: one.service })) : [])
+		],
+		databaseStays: !comes && databases.length > 0
+	};
+}

@@ -173,11 +173,18 @@ for (const run of RUNS) {
 		await shot('9-card');
 		await settle(page, `${project}/backups`);
 		await shot('9b-backups');
-		// One with an older version of the app, and with a shared Postgres that stays as it is.
-		await page.getByTestId('app-backup').nth(5).getByRole('button').click();
+		// The newest has the files and the database.
+		await page.getByTestId('app-backup').first().getByRole('button').click();
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.waitForTimeout(300);
 		await shot('9c-restore', false);
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		// One with an older version of the app, and without its database, which stays as it is.
+		await page.getByTestId('app-backup').nth(5).getByRole('button').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.waitForTimeout(300);
+		await shot('9c2-restore-older', false);
 		await page.getByRole('dialog').locator('button[type="submit"]').click();
 		await page.waitForTimeout(2_500);
 		await shot('9d-restoring', false);

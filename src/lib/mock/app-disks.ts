@@ -1,6 +1,11 @@
 // The calls about the disks of an app and their backups (contract app-backups.md): the same for a
 // project that is an app (./apps) and for what was added to a project (./addons).
-import type { AppBackup, AppBackups, BackupSettings } from '#lib/features/apps/backups.js';
+import type {
+	AppBackup,
+	AppBackups,
+	BackupSettings,
+	RestoreStarted
+} from '#lib/features/apps/backups.js';
 import type { Deployment } from '#lib/features/compute/api.js';
 import {
 	BACKUP_MS,
@@ -10,7 +15,8 @@ import {
 	RESTORE_MS,
 	save,
 	savesOf,
-	UNDO_MS
+	UNDO_MS,
+	type Restored
 } from './app-backups';
 import type { MockApp } from './apps';
 import type { Hold, MockCompute } from './compute';
@@ -80,8 +86,8 @@ export function changeBackups(ctx: Ctx, holder: Holder): Response {
 /** Other disks: they are filled first, while it goes on with the ones it has. */
 function swapDisks(
 	{ app, state, start }: Holder,
-	restore: { backup_id: string | null; undo: boolean; disks: string[]; takes: number }
-): { deployment_id: string; kept_disks: string[]; empty_disks: string[] } {
+	restore: Pick<Restored, 'backup_id' | 'undo' | 'disks' | 'databases' | 'takes'>
+): RestoreStarted {
 	if (state.deployments.some((one) => ['queued', 'planned', 'releasing'].includes(one.status)))
 		fail(409, 'deployment_in_progress');
 	const saves = savesOf(app, servingOf(state));
@@ -99,7 +105,10 @@ function swapDisks(
 	const kept = app.volumes
 		.filter((disk) => disk.in_use && !restore.disks.includes(disk.name))
 		.map((disk) => disk.name);
-	return { deployment_id: id, kept_disks: kept, empty_disks: [] };
+	const stay = app.databases
+		.filter((one) => one.shared && !restore.databases.includes(one.service))
+		.map((one) => one.service);
+	return { deployment_id: id, kept_disks: kept, empty_disks: [], kept_databases: stay };
 }
 
 export function restoreBackup(ctx: Ctx, holder: Holder): Response {
@@ -112,6 +121,7 @@ export function restoreBackup(ctx: Ctx, holder: Holder): Response {
 		backup_id: row.id,
 		undo: false,
 		disks: row.disks.map((disk) => disk.name),
+		databases: row.databases.map((one) => one.service),
 		takes: RESTORE_MS
 	});
 	holder.note('app.restore_started');
@@ -125,6 +135,7 @@ export function undoRestore(ctx: Ctx, holder: Holder): Response {
 		backup_id: null,
 		undo: true,
 		disks: page.restore?.disks ?? [],
+		databases: page.restore?.databases ?? [],
 		takes: UNDO_MS
 	});
 	holder.note('app.restore_undone');

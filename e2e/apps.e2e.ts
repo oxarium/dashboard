@@ -312,6 +312,9 @@ test('the nights of an app: what went wrong, an older version, what is backed up
 		.click();
 	const dialog = page.getByRole('dialog', { name: 'Restore WordPress?' });
 	await expect(dialog.getByRole('radio', { name: 'From that time' })).toBeChecked();
+	// Its database is a service of its own, on a disk like the rest.
+	await expect(dialog).toContainText('with its files from');
+	await expect(dialog).not.toContainText('database');
 	await dialog.getByRole('radio', { name: 'Current' }).check();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(dialog).toHaveCount(0);
@@ -325,6 +328,29 @@ test('the nights of an app: what went wrong, an older version, what is backed up
 	await disk.click();
 	await expect(disk).not.toBeChecked();
 	await expect(settings).toContainText('Not in the backups');
+	expect(problems).toEqual([]);
+});
+
+test('a restore says whether the database of an app comes back', async ({ page }) => {
+	const problems = watch(page);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-nights', '9'));
+	await install(page, 'nextcloud');
+	await page.goto(page.url() + '/backups');
+	await expect(page.getByTestId('app-backup-settings')).toContainText(/Database \S+\s+Included/);
+	const restore = page.getByTestId('app-backup').getByRole('button', { name: /^Restore to/ });
+	const dialog = page.getByRole('dialog', { name: 'Restore Nextcloud?' });
+	await restore.first().click();
+	await expect(dialog).toContainText('with its files and database from');
+	await expect(dialog).not.toContainText('stays as it is');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toHaveCount(0);
+
+	// One from before its server saved databases.
+	await restore.last().click();
+	await expect(dialog).toContainText('with its files from');
+	await expect(dialog).toContainText("The app's database stays as it is now.");
+	await dialog.getByRole('link', { name: 'Its own backups' }).click();
+	await expect(page).toHaveURL(/\/apps\/database/);
 	expect(problems).toEqual([]);
 });
 

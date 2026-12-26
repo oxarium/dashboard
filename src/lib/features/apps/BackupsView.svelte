@@ -44,8 +44,8 @@
 	} from './backups';
 
 	/**
-	 * The backups of the disks of an app, or of something added to a project: the list with the way
-	 * back to each, beside it when the next one comes and what is in them.
+	 * The backups of an app, or of something added to a project: the list with the way back to each,
+	 * beside it when the next one comes and what is in them.
 	 */
 	let {
 		holder,
@@ -53,7 +53,6 @@
 		production,
 		services,
 		serving,
-		database,
 		back,
 		mayStart,
 		refresh
@@ -65,8 +64,6 @@
 		services: readonly ServiceRuntime[] | undefined;
 		/** The deployment that serves. */
 		serving: string | null;
-		/** Where the shared database of an app has backups of its own. */
-		database?: ResolvedPathname | undefined;
 		/** The page that this one is a part of. */
 		back?: { href: ResolvedPathname; label: string };
 		/** Whoever sees this may start it anew, with empty disks if those it had are gone. */
@@ -130,6 +127,8 @@
 	let restoreOpen = $state(false);
 
 	const newest = $derived(backups ? lastGood(backups) : undefined);
+	/** Where the shared Postgres has backups of its own. */
+	const database = $derived(shell.workspace ? to.appsDatabase(shell.workspace.slug) : undefined);
 
 	type Remark = { text: string; tone: string; detail?: string | null };
 	/** What a line of the list has to say besides its numbers. */
@@ -190,13 +189,7 @@
 {:else if backups.reason === 'no_storage' && backups.data.length === 0}
 	<StorageOff what="backups" />
 {:else if backups.reason === 'no_disks' && backups.data.length === 0}
-	<EmptyState icon="rotate-ccw-clock" title={m.app_backup_no_disks()}>
-		{#snippet action()}
-			{#if database}
-				<Button variant="outline" size="sm" href={database}>{m.app_restore_database_go()}</Button>
-			{/if}
-		{/snippet}
-	</EmptyState>
+	<EmptyState icon="rotate-ccw-clock" title={m.app_backup_no_disks()} />
 {:else}
 	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
 		<Card
@@ -350,6 +343,29 @@
 							/>
 						</li>
 					{/each}
+					{#each backups.databases as one (one.service)}
+						<li class="row min-h-12 gap-x-3 py-2">
+							<span class="min-w-0 flex-1">
+								<span class="block truncate font-medium">
+									{m.app_backup_database({ name: one.service })}
+								</span>
+								{#if !one.backed_up}
+									<span class={NOTE}>
+										{one.reason === 'elsewhere'
+											? m.app_backup_database_elsewhere()
+											: m.app_backup_disk_off()}
+									</span>
+								{/if}
+							</span>
+							{#if one.backed_up}
+								<span class="text-gray-11">{m.app_backup_included()}</span>
+							{:else if database}
+								<Button size="sm" variant="outline" href={database}>
+									{m.app_restore_database_go()}
+								</Button>
+							{/if}
+						</li>
+					{/each}
 					<li class="row min-h-12 gap-x-3 py-2">
 						<span class="min-w-0 flex-1">
 							<span id="stop-app" class="block font-medium">{m.app_backup_stop()}</span>
@@ -400,7 +416,7 @@
 			{holder}
 			{name}
 			backup={chosen}
-			disks={backups.disks}
+			now={backups}
 			{serving}
 			{lost}
 			{database}

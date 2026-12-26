@@ -6797,7 +6797,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run one SQL statement (read-only unless read_only is false) */
+        /**
+         * Run one SQL statement (read-only unless read_only is false)
+         * @description Thirty statements a minute may wait for an approval in a workspace.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6836,6 +6839,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -8762,7 +8766,7 @@ export interface paths {
         put?: never;
         /**
          * Run one command in the service's running container (exec.md)
-         * @description With the container's own user, environment and limits. Developer+, on production admin+; tokens need `services:exec`. At most once, whatever restarts in between. `env` and `stdin` are in no log and no audit entry; `command` is. What runs belongs into `command`: whoever approves it reads that, but not `stdin`. An approval fits the same call only, `env` and `stdin` included.
+         * @description With the container's own user, environment and limits. Developer+, on production admin+; tokens need `services:exec`. At most once, whatever restarts in between. `env` and `stdin` are in no log and no audit entry; `command` is. What runs belongs into `command`: whoever approves it reads that, but not `stdin`. An approval fits the same call only, `env` and `stdin` included. `503 overloaded`: nothing has been started.
          */
         post: {
             parameters: {
@@ -8825,7 +8829,7 @@ export interface paths {
         };
         /**
          * A command and what came out of it, until an hour after its end
-         * @description For whoever started it, and admin+.
+         * @description For whoever started it, and admins. A token reads only what it has started itself.
          */
         get: {
             parameters: {
@@ -18280,7 +18284,7 @@ export interface components {
                 download_days?: number | null;
                 /** Format: date-time */
                 last_backup_at: string | null;
-                /** @description false while WAL archiving fails, retention failed twice in a row, no backup in 36 h, or `mode` is off */
+                /** @description false while WAL archiving fails, retention failed twice in a row, no backup in 36 h although something was written, or `mode` is off */
                 healthy: boolean;
                 /**
                  * Format: date-time
@@ -19168,7 +19172,10 @@ export interface components {
              * @description Default the first one that runs
              */
             instance_id?: string | null;
-            /** @default 20 */
+            /**
+             * @description From the beginning of the call
+             * @default 20
+             */
             wait_s: number;
         };
         ServiceCommand: {
@@ -19521,7 +19528,8 @@ export interface components {
              * @enum {string|null}
              */
             reason: "chosen" | "not_manageable" | "same_login" | "databases_off" | null;
-            bytes_used?: number | null;
+            /** @description Of a shared one, as it was last reported */
+            bytes_used: number | null;
         };
         AppsDatabase: {
             database: components["schemas"]["Database"];
@@ -19595,6 +19603,18 @@ export interface components {
                 name: string;
                 backed_up: boolean;
             }[];
+            /** @description Those that the app has in the shared Postgres now */
+            databases: {
+                /** @description Its name in the compose file */
+                service: string;
+                /** @description Whether the next backup has it */
+                backed_up: boolean;
+                /**
+                 * @description Why not. `elsewhere`: on another server than the app's disks
+                 * @enum {string|null}
+                 */
+                reason: "agent_too_old" | "elsewhere" | null;
+            }[];
             /** @description The newest restore of the last 30 days, also one that is long done or that failed. An app of which a service says `disk_lost` waits for somebody's word when this is null or none of `waiting`, `running`, `filled`. */
             restore: {
                 /**
@@ -19613,6 +19633,8 @@ export interface components {
                 deployment_id: string | null;
                 /** @description Names */
                 disks: string[];
+                /** @description The services whose database comes back with them */
+                databases: string[];
                 /** Format: date-time */
                 created_at: string;
                 /** Format: date-time */
@@ -19655,6 +19677,8 @@ export interface components {
             kept_disks: string[];
             /** @description Neither in the backup nor in use before */
             empty_disks: string[];
+            /** @description Services whose database is not in the backup: it stays as it is now, and the files are older than it */
+            kept_databases: string[];
         };
         DisksProgress: {
             /** @enum {string} */
@@ -19682,7 +19706,7 @@ export interface components {
             finished_at: string | null;
             /**
              * Format: date-time
-             * @description The time of which the disks are
+             * @description The time of which the disks and databases are
              */
             moment: string | null;
             /** @description false: made while the app was writing, so files that belong together may not fit each other */
@@ -19700,8 +19724,17 @@ export interface components {
                 /** @description Sockets, devices and attributes that a backup does not hold */
                 left_out?: number;
             }[] | null;
+            /** @description null as long as `disks` is. An empty list: a restore leaves the app's database as it is now */
+            databases: {
+                /** @description Its name in the compose file */
+                service: string;
+                /** @description What is saved of it */
+                bytes?: number;
+                /** @description What it took in Postgres */
+                disk_bytes?: number;
+            }[] | null;
             files: number | null;
-            /** @description What the disks had */
+            /** @description What the disks and databases had */
             bytes: number | null;
             /** @description What was sent for it */
             new_bytes: number | null;
@@ -19712,7 +19745,7 @@ export interface components {
              * @description Nothing is added to these any more (another server, another bucket): then they go
              */
             delete_after: string | null;
-            /** @description A word, with `failed`: no_room, storage_refused, storage_unreachable, disk, damaged, later_format, wrong_key, no_backup, interrupted, moved, server_away, server_gone, too_late, too_deep, no_disks. Not expected, one sentence for all of them beside `problem_detail`: volume_restoring, volume_attached, invalid_operation, unknown. More may come. */
+            /** @description A word, with `failed`: no_room, storage_refused, storage_unreachable, disk, damaged, later_format, wrong_key, no_backup, interrupted, moved, server_away, server_gone, too_late, too_deep, no_disks, database. Not expected, one sentence for all of them beside `problem_detail`: volume_restoring, volume_attached, invalid_operation, unknown. More may come. */
             problem: string | null;
             /** @description What its server said, in English */
             problem_detail: string | null;
