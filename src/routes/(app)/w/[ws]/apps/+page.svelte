@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { queryClient } from '#lib/api/query-client.js';
+	import type { Project } from '#lib/api/types.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
@@ -40,7 +41,7 @@
 		enabled: shell.has('apps')
 	}));
 	const installed = $derived(
-		projects.data?.pages.some((page) => page.data.some((project) => project.app)) ?? false
+		projects.data?.pages.some((page) => page.data.some((project: Project) => project.app)) ?? false
 	);
 
 	// Cells between hairlines, however many fit a row: each draws its right and lower line, and the

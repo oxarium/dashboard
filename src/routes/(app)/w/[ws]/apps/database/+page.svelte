@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import type { Project } from '#lib/api/types.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import Lazy from '#lib/components/common/Lazy.svelte';
@@ -42,7 +43,7 @@
 		new Map(
 			(projects.data?.pages ?? [])
 				.flatMap((page) => page.data)
-				.map((project) => [project.id, project.app?.logo_url ?? null])
+				.map((project: Project) => [project.id, project.app?.logo_url ?? null])
 		)
 	);
 </script>
