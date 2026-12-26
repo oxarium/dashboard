@@ -163,3 +163,17 @@ test('a newer version is one confirmed click', async ({ page }) => {
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Update' })).toHaveCount(0, { timeout: 20_000 });
 });
+
+test('an install that fails is tried again from its page', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/w/acme/apps/ghost');
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-fails', '1'));
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByRole('heading', { name: 'The install failed' })).toBeVisible({
+		timeout: 20_000
+	});
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByRole('heading', { name: 'Installing' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+});

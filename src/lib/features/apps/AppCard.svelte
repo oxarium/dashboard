@@ -7,6 +7,7 @@
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		computeKeys,
@@ -84,16 +85,28 @@
 
 	let shown = $state(false);
 	let updating = $state(false);
+	let retrying = $state(false);
 	let dropping = $state<ProjectApp['volumes'][number] | null>(null);
 	let dropOpen = $state(false);
 
 	async function update() {
 		await updateApp(project.id);
-		toast.success(m.apps_updating());
+		if (live) toast.success(m.apps_updating());
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: ['project', project.id] }),
 			queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
 		]);
+	}
+	/** The same install once more, with the variables as they are now. */
+	async function retry() {
+		retrying = true;
+		try {
+			await update();
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			retrying = false;
+		}
 	}
 	async function drop(typed: string) {
 		if (!dropping) return;
@@ -143,6 +156,9 @@
 					{m.today_logs()}
 				</Button>
 			{/if}
+			{#if failed && developer}
+				<Button size="sm" disabled={retrying} onclick={retry}>{m.action_retry()}</Button>
+			{/if}
 		{/snippet}
 		{#if failed && latest}
 			<p class="border-b border-line px-5 py-3 text-sm text-danger-text" role="alert">
@@ -162,7 +178,12 @@
 						<span class="min-w-0 flex-1 truncate font-mono font-medium">
 							{service.service_name}
 						</span>
-						<StatusBadge pill view={serviceStatusView(service.status)} />
+						<StatusBadge
+							pill
+							view={service.status === 'not_deployed' && !failed
+								? { label: m.compute_deploy_build_pending(), tone: 'neutral' }
+								: serviceStatusView(service.status)}
+						/>
 					</li>
 				{/each}
 			</ul>
