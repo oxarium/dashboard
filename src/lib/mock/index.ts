@@ -9,6 +9,7 @@ import { failureFor } from './failures';
 import { setNodeState } from './fleet';
 import { handle } from './handlers';
 import { setEdition } from './hosts';
+import { mockWebSocket } from './terminal';
 
 declare global {
 	interface Window {
@@ -87,6 +88,7 @@ export function installMock(apiBase: string, location: URL): URL | null {
 		saveDb(db);
 		return response;
 	};
+	globalThis.WebSocket = mockWebSocket(globalThis.WebSocket, () => db);
 	// The one real form post of the dashboard (registering the GitHub App) cannot be answered by a
 	// replaced `fetch`. Stand in for the API's hand-off page and for GitHub: send the operator
 	// back as GitHub does, with a code and the state.
