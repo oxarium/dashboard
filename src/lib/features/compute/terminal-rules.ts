@@ -18,8 +18,8 @@ export function withConstructedRules(open: () => void): () => void {
 		});
 		return element;
 	};
-	document.createElement = ((name: string, options?: ElementCreationOptions) =>
-		name === 'style' ? stand() : create(name, options)) as typeof document.createElement;
+	document.createElement = (name: string, options?: ElementCreationOptions) =>
+		name === 'style' ? stand() : create(name, options);
 	try {
 		open();
 	} finally {

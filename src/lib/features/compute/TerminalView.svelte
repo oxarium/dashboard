@@ -14,8 +14,8 @@
 	import { FitAddon } from '@xterm/addon-fit';
 	import { Terminal, type ITheme } from '@xterm/xterm';
 	import '@xterm/xterm/css/xterm.css';
-	import { untrack } from 'svelte';
-	import { computeKeys, servicesQuery } from './api';
+	import { tick, untrack } from 'svelte';
+	import { computeKeys, servicesQuery, type ServiceRuntime } from './api';
 	import { hasTerminal, terminalEnd } from './status';
 	import { openTerminal, type TerminalEnd } from './terminal';
 	import { withConstructedRules } from './terminal-rules';
@@ -50,7 +50,9 @@
 
 	let phase = $state<'idle' | 'connecting' | 'live' | 'over'>('idle');
 	let end = $state<TerminalEnd>();
+	/** Why the last one did not open. */
 	let refusal = $state<unknown>();
+	let opener = $state<HTMLElement | null>(null);
 	/** Which opening is on the screen; 0 while there is none. A new one is a new terminal. */
 	let opening = $state(0);
 	let openings = 0;
@@ -65,9 +67,12 @@
 		await document.fonts.load(`${FONT_PX}px "Geist Mono"`).catch(() => undefined);
 		opening = ++openings;
 	}
-	function close() {
+	/** The page as before. The button that was pressed is gone, so the focus goes to the one to open with. */
+	async function close() {
 		phase = 'idle';
 		opening = 0;
+		await tick();
+		opener?.focus();
 	}
 	function choose(serviceId: string) {
 		chosen = serviceId;
@@ -190,7 +195,7 @@
 					},
 					refused(error) {
 						refusal = error;
-						phase = 'over';
+						void close();
 					}
 				}
 			);
@@ -222,81 +227,87 @@
 	<QueryError error={services.error} retry={() => services.refetch()} />
 {:else if !service}
 	<EmptyState icon="container" title={m.compute_terminal_none({ env: environmentName })} />
+{:else if phase === 'idle'}
+	<div class="grid gap-4">
+		{#if refusal}<QueryError error={refusal} />{/if}
+		<EmptyState icon="container" title={m.compute_terminal_closed()}>
+			{#snippet action()}
+				<div class="flex flex-wrap items-center gap-2">
+					{@render pickers(service)}
+					<Button bind:ref={opener} onclick={connect}>{m.compute_terminal_open()}</Button>
+				</div>
+			{/snippet}
+		</EmptyState>
+	</div>
 {:else}
 	<div class="fill">
 		<div class="flex flex-wrap items-center gap-2 border-b px-(--edge) py-2">
-			<Select.Root type="single" value={service.service_id} onValueChange={choose}>
-				<Select.Trigger class="w-auto" aria-label={m.compute_domain_service()}>
-					<span class="font-mono text-[13px]">{service.service_name}</span>
-				</Select.Trigger>
-				<Select.Content>
-					{#each offered as option (option.service_id)}
-						<Select.Item value={option.service_id} label={option.service_name}>
-							<span class="font-mono text-[13px]">{option.service_name}</span>
-						</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-			{#if instances.length > 1}
-				<Select.Root
-					type="single"
-					value={instance}
-					onValueChange={(value) => {
-						instance = value;
-						if (phase !== 'idle') void connect();
-					}}
-				>
-					<Select.Trigger class="w-auto" aria-label={m.compute_terminal_instance_label()}>
-						{m.compute_terminal_instance({ number: Math.max(place, 0) + 1 })}
-					</Select.Trigger>
-					<Select.Content>
-						{#each instances as option, i (option.id)}
-							{@const label = m.compute_terminal_instance({ number: i + 1 })}
-							<Select.Item value={option.id} {label}>{label}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			{/if}
-			{#if phase === 'connecting' || phase === 'live'}
-				<p class="ml-auto flex items-center gap-2 text-[13px] text-gray-11" role="status">
-					<span
-						class={cn(
-							'size-1.5 rounded-full',
-							phase === 'live' ? 'bg-success-solid' : 'bg-warning-solid'
-						)}
-						aria-hidden="true"
-					></span>
-					{phase === 'live' ? m.compute_terminal_on() : m.compute_logs_live_connecting()}
-				</p>
-				<Button variant="outline" onclick={close}>{m.action_close()}</Button>
-			{/if}
-		</div>
-
-		{#if phase === 'idle'}
-			<div class="px-(--edge) py-5">
-				<EmptyState icon="container" title={m.compute_terminal_closed()}>
-					{#snippet action()}
-						<Button onclick={connect}>{m.compute_terminal_open()}</Button>
-					{/snippet}
-				</EmptyState>
-			</div>
-		{:else if refusal}
-			<div class="p-4"><QueryError error={refusal} retry={connect} /></div>
-		{:else}
-			<p id="terminal-leave" class="sr-only">{m.compute_terminal_leave()}</p>
-			<div class="min-h-48 flex-1 overflow-hidden py-3 pr-1 pl-(--edge)" data-testid="terminal">
-				{#key opening}
-					{#if opening}<div class="h-full" {@attach screen}></div>{/if}
-				{/key}
-			</div>
-			{#if end}
-				<div
-					class="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-t px-(--edge) py-2 text-[13px]"
-				>
-					<p role="status">{terminalEnd(end)}</p>
-					<Button class="ml-auto" size="sm" onclick={connect}>{m.compute_terminal_again()}</Button>
+			{@render pickers(service)}
+			{#if phase !== 'over'}
+				<div class="ml-auto flex items-center gap-3">
+					<p class="flex items-center gap-2 text-[13px] text-gray-11" role="status">
+						<span
+							class={cn(
+								'size-1.5 rounded-full',
+								phase === 'live' ? 'bg-success-solid' : 'bg-warning-solid'
+							)}
+							aria-hidden="true"
+						></span>
+						{phase === 'live' ? m.compute_terminal_on() : m.compute_logs_live_connecting()}
+					</p>
+					<Button variant="outline" onclick={close}>{m.action_close()}</Button>
 				</div>
 			{/if}
+		</div>
+		<p id="terminal-leave" class="sr-only">{m.compute_terminal_leave()}</p>
+		<div class="min-h-48 flex-1 overflow-hidden py-3 pr-1 pl-(--edge)" data-testid="terminal">
+			{#key opening}
+				{#if opening}<div class="h-full" {@attach screen}></div>{/if}
+			{/key}
+		</div>
+		{#if end}
+			<div
+				class="flex min-h-10 shrink-0 flex-wrap items-center gap-3 border-t px-(--edge) py-2 text-[13px]"
+			>
+				<p role="status">{terminalEnd(end)}</p>
+				<Button class="ml-auto" size="sm" onclick={connect}>{m.compute_terminal_again()}</Button>
+			</div>
 		{/if}
 	</div>
 {/if}
+
+<!-- Which container: the service, and which of its instances while more than one runs. -->
+{#snippet pickers(service: ServiceRuntime)}
+	<Select.Root type="single" value={service.service_id} onValueChange={choose}>
+		<Select.Trigger class="w-auto" aria-label={m.compute_domain_service()}>
+			<span class="font-mono text-[13px]">{service.service_name}</span>
+		</Select.Trigger>
+		<Select.Content>
+			{#each offered as option (option.service_id)}
+				<Select.Item value={option.service_id} label={option.service_name}>
+					<span class="font-mono text-[13px]">{option.service_name}</span>
+				</Select.Item>
+			{/each}
+		</Select.Content>
+	</Select.Root>
+	{#if instances.length > 1}
+		<Select.Root
+			type="single"
+			value={instance}
+			onValueChange={(value) => {
+				instance = value;
+				if (phase !== 'idle') void connect();
+			}}
+		>
+			<Select.Trigger class="w-auto" aria-label={m.compute_terminal_instance_label()}>
+				{m.compute_terminal_instance({ number: Math.max(place, 0) + 1 })}
+			</Select.Trigger>
+			<Select.Content>
+				{#each instances as option, i (option.id)}
+					{@const label = m.compute_terminal_instance({ number: i + 1 })}
+					<Select.Item value={option.id} {label}>{label}</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	{/if}
+{/snippet}

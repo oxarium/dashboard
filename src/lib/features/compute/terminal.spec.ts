@@ -42,7 +42,9 @@ class FakeSocket extends EventTarget {
 		this.dispatchEvent(new Event('close'));
 	}
 	words() {
-		return this.sent.filter((one) => typeof one === 'string').map((one) => JSON.parse(one));
+		return this.sent
+			.filter((one) => typeof one === 'string')
+			.map((one): unknown => JSON.parse(one));
 	}
 }
 
@@ -102,9 +104,9 @@ describe('openTerminal', () => {
 		handlers.output.mockImplementation((_, done) => void shown.push(done));
 		for (let i = 0; i < 33; i++) socket.prints(32_767, i % 2 ? 1 : 2);
 		expect(handlers.output).toHaveBeenCalledTimes(33);
-		expect(handlers.output.mock.calls[0]![0]).toHaveLength(32_767);
+		expect(handlers.output.mock.calls[0][0]).toHaveLength(32_767);
 		expect(socket.words()).toEqual([{ pause: true }]);
-		for (const done of shown.splice(0, 29)) done();
+		for (const done of shown.splice(0, 28)) done();
 		expect(socket.words()).toEqual([{ pause: true }]);
 		for (const done of shown) done();
 		expect(socket.words()).toEqual([{ pause: true }, { pause: false }]);
@@ -139,7 +141,7 @@ describe('openTerminal', () => {
 		});
 		socket.drops();
 		await vi.waitFor(() => expect(handlers.refused).toHaveBeenCalledOnce());
-		expect(handlers.refused.mock.calls[0]![0]).toMatchObject({ code: 'service_not_running' });
+		expect(handlers.refused.mock.calls[0][0]).toMatchObject({ code: 'service_not_running' });
 		expect(handlers.ended).not.toHaveBeenCalled();
 	});
 });

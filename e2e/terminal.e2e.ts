@@ -97,8 +97,8 @@ test('a shell from the service’s menu: typed in, resized, left, ended, opened 
 	await page.setViewportSize({ width: 900, height: 600 });
 	await expect(async () => {
 		const [lower, narrower] = await size();
-		expect(lower).toBeLessThan(rows!);
-		expect(narrower).toBeLessThan(cols!);
+		expect(lower).toBeLessThan(rows);
+		expect(narrower).toBeLessThan(cols);
 	}).toPass({ timeout: 10_000 });
 
 	// Tab belongs to the shell; after Escape it leaves the terminal.
@@ -143,9 +143,50 @@ test('the terminal page opens nothing by itself, and goes from one service to an
 
 	await page.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(page.getByText('No terminal is open.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Open terminal' })).toBeFocused();
 	// Nothing of it stays behind on the page.
 	expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(0);
 	expect(problems).toEqual([]);
+});
+
+test('a terminal that is refused says why, and the page is as before', async ({ page }) => {
+	const problems = watch(page);
+	const compute = await openShop(page);
+	await page.goto(`${compute}/terminal`);
+	const opener = page.getByRole('button', { name: 'Open terminal' });
+	await expect(opener).toBeVisible();
+	await page.evaluate(() => {
+		const refused = { type: 'about:blank', title: 'Conflict', status: 409 };
+		const data = JSON.stringify({ refused: { ...refused, code: 'service_not_running' } });
+		function Refuses() {
+			const socket = new EventTarget();
+			setTimeout(() => socket.dispatchEvent(new Event('open')));
+			return Object.assign(socket, {
+				readyState: 1,
+				binaryType: '',
+				send: () => void socket.dispatchEvent(new MessageEvent('message', { data })),
+				close: () => undefined
+			});
+		}
+		window.WebSocket = Object.assign(Refuses, { OPEN: 1 }) as unknown as typeof WebSocket;
+	});
+	await opener.click();
+	await expect(page.getByRole('alert')).toContainText(
+		'Nothing of this service is running right now.'
+	);
+	await expect(opener).toBeFocused();
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test('on a phone the row of sections shows the one that is open', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const compute = await openShop(page);
+	await page.goto(`${compute}/terminal`);
+	const sections = page.getByRole('navigation', { name: 'Compute' });
+	await expect(sections.getByRole('link', { name: 'Terminal' })).toBeInViewport({ ratio: 0.95 });
+	await page.goto(compute);
+	await expect(sections.getByRole('link', { name: 'Overview' })).toBeInViewport({ ratio: 0.95 });
 });
 
 for (const [locale, theme, width] of [
