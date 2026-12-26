@@ -77,7 +77,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Dokumentasi yang disusun dalam rak, buku, dan halaman.",
+						"description": "Dokumentasi dalam rak, buku, dan halaman.",
 						"note": "Semua orang tahu kata sandi ini. Ganti begitu Anda masuk pertama kali."
 					}
 				}
@@ -373,7 +373,7 @@
 			"updated_at": "2026-12-26T13:14:25Z",
 			"settings": {
 				"name": "Ghost",
-				"description": "A site for writers, with newsletters and paid members.",
+				"description": "A site for writers, with newsletters and members.",
 				"category": "website",
 				"tags": ["blog", "newsletter"],
 				"website": "https://ghost.org",
@@ -399,7 +399,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Situs untuk penulis, dengan buletin dan anggota berbayar.",
+						"description": "Situs untuk penulis, dengan buletin dan anggota.",
 						"note": "Buat akun admin di /ghost begitu selesai dipasang."
 					}
 				}
@@ -476,7 +476,7 @@
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "IT Tools",
-				"description": "Small helpers for developers: hashes, tokens, converters.",
+				"description": "Small developer tools: hashes, tokens, converters.",
 				"category": "development",
 				"tags": ["tools", "converter"],
 				"website": "https://it-tools.tech",
@@ -580,7 +580,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Bookmark dengan tag, pencarian, dan ekstensi browser.",
+						"description": "Bookmark dengan tag dan pencarian cepat.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin"
 						}
@@ -723,7 +723,7 @@
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "Memos",
-				"description": "Short notes in one stream, for yourself or for others to read.",
+				"description": "Short notes for yourself, or for others to read.",
 				"category": "documents",
 				"tags": ["notes", "markdown"],
 				"website": "https://usememos.com",
@@ -741,7 +741,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Catatan pendek untuk diri sendiri atau dibaca orang lain.",
+						"description": "Catatan pendek, untuk diri sendiri atau umum.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
 					}
 				}
@@ -918,7 +918,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Menghubungkan aplikasi Anda dan mengotomatiskan kerjanya.",
+						"description": "Menghubungkan aplikasi Anda, kerja jadi otomatis.",
 						"note": "Pengunjung pertama membuat akun pemilik. Buka aplikasinya begitu selesai dipasang.",
 						"ask": {
 							"TIMEZONE": "Zona waktu"
@@ -1180,7 +1180,7 @@
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Paperless-ngx",
-				"description": "Scans and PDFs, read by OCR, sorted and easy to find again.",
+				"description": "Scans and PDFs, read by OCR and easy to find.",
 				"category": "documents",
 				"tags": ["scan", "archive", "ocr"],
 				"website": "https://docs.paperless-ngx.com",
@@ -1320,7 +1320,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Gabung, pisah, tanda tangani, dan ubah PDF di browser.",
+						"description": "Gabung, pisah, dan tanda tangani PDF di browser.",
 						"ask": {
 							"ADMIN_USERNAME": "Nama pengguna admin"
 						}
@@ -1435,7 +1435,7 @@
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Vaultwarden",
-				"description": "A password manager that works with the Bitwarden apps.",
+				"description": "A password manager for the Bitwarden apps.",
 				"category": "security",
 				"tags": ["passwords", "bitwarden"],
 				"website": "https://github.com/dani-garcia/vaultwarden",
@@ -1463,7 +1463,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Pengelola kata sandi yang cocok dengan aplikasi Bitwarden.",
+						"description": "Pengelola kata sandi untuk aplikasi Bitwarden.",
 						"note": "Buat akun Anda, lalu isi SIGNUPS_ALLOWED dengan false supaya orang lain tidak bisa mendaftar.",
 						"ask": {
 							"SIGNUPS_ALLOWED": "Semua orang boleh mendaftar"
@@ -1523,7 +1523,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Tugas dan proyek dalam daftar, papan, dan lini masa.",
+						"description": "Tugas dalam daftar, papan, dan lini masa.",
 						"note": "Buat akun Anda, lalu isi ENABLE_REGISTRATION dengan false supaya orang lain tidak bisa mendaftar.",
 						"ask": {
 							"ENABLE_REGISTRATION": "Semua orang boleh mendaftar"
