@@ -277,6 +277,7 @@
 	"alert_channels_empty": "Peringatan belum dikirim ke mana pun.",
 	"alert_disk_used": "Disk terpakai, dalam persen",
 	"alert_disk_used_unit": "% terpakai",
+	"alert_disk_value": "{used} % terpakai",
 	"alert_empty": "Belum ada yang terpicu.",
 	"alert_firing": "Aktif",
 	"alert_firing_sr": "aktif",

@@ -277,6 +277,7 @@
 	"alert_channels_empty": "Alerts are not sent anywhere yet.",
 	"alert_disk_used": "Used disk, in percent",
 	"alert_disk_used_unit": "% used",
+	"alert_disk_value": "{used} % used",
 	"alert_empty": "Nothing has fired.",
 	"alert_firing": "Firing",
 	"alert_firing_sr": "firing",

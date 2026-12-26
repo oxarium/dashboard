@@ -87,10 +87,7 @@
 	}
 
 	const diskPercent = $derived(percentOf(byName.get('server_disk_low')?.thresholds.used ?? 0.85));
-	let used = $state('');
-	$effect(() => {
-		used = diskPercent;
-	});
+	let used = $derived(diskPercent);
 	const usedValue = $derived(Number(used.replace(',', '.')));
 	const usedValid = $derived(usedValue >= 50 && usedValue <= 98);
 	async function saveDisk(event: SubmitEvent) {
@@ -197,7 +194,7 @@
 								</form>
 							{:else}
 								<span class="text-gray-11 max-sm:order-last max-sm:basis-full">
-									{diskPercent}{m.alert_disk_used_unit()}
+									{m.alert_disk_value({ used: diskPercent })}
 								</span>
 							{/if}
 						{/if}
