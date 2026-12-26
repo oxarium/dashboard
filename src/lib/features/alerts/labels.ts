@@ -3,7 +3,7 @@ import { waitText } from '#lib/api/wait.js';
 import type { StatusView } from '#lib/features/fleet/status.js';
 import { m } from '#lib/paraglide/messages.js';
 import { hasAddress } from './address';
-import type { Alert, AlertChannel, AlertChannelType, AlertRuleName } from './api';
+import type { Alert, AlertChannel, AlertChannelType, AlertRuleName, RuleGroup } from './api';
 
 export const RULE: Record<AlertRuleName, () => string> = {
 	deploy_failed: m.alert_rule_deploy_failed,
@@ -20,6 +20,13 @@ export const RULE: Record<AlertRuleName, () => string> = {
 	domain_certificate: m.alert_rule_domain_certificate,
 	ledger_integrity_failed: m.alert_rule_ledger_integrity_failed,
 	credit_low: m.alert_rule_credit_low
+};
+
+/** In the words of the menu. */
+export const RULE_GROUP: Record<RuleGroup, () => string> = {
+	compute: m.nav_compute,
+	infrastructure: m.nav_group_infrastructure,
+	payments: m.nav_payments
 };
 
 export const CHANNEL_TYPE: Record<AlertChannelType, () => string> = {

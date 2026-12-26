@@ -10,21 +10,20 @@ export type AlertChannel = S['AlertChannel'];
 export type AlertChannelType = S['AlertChannelType'];
 export type NewAlertChannel = S['NewAlertChannel'];
 
-/** The fixed rules, in the order the pages list them; a server lists those that fit it. */
-export const RULES: readonly AlertRuleName[] = [
-	'deploy_failed',
-	'error_spike',
-	'crash_loop',
-	'cron_failed',
-	'database_failed',
-	'app_backup_late',
-	'app_backup_damaged',
-	'server_disk_low',
-	'webhook_failing',
-	'payment_connection_error',
-	'domain_certificate',
-	'ledger_integrity_failed'
-];
+export type RuleGroup = 'compute' | 'infrastructure' | 'payments';
+/** The fixed rules by what they watch over. A server lists those that fit it. */
+export const RULE_GROUPS: Record<RuleGroup, readonly AlertRuleName[]> = {
+	compute: ['deploy_failed', 'error_spike', 'crash_loop', 'cron_failed'],
+	infrastructure: [
+		'database_failed',
+		'app_backup_late',
+		'app_backup_damaged',
+		'server_disk_low',
+		'domain_certificate'
+	],
+	payments: ['webhook_failing', 'payment_connection_error', 'ledger_integrity_failed']
+};
+export const RULES: readonly AlertRuleName[] = Object.values(RULE_GROUPS).flat();
 
 /** A workspace may send its alerts to this many places. */
 export const MAX_CHANNELS = 10;

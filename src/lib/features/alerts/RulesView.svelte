@@ -14,20 +14,21 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
-		RULES,
+		RULE_GROUPS,
 		alertKeys,
 		rulesQuery,
 		updateRule,
 		type AlertRule,
-		type AlertRuleName
+		type AlertRuleName,
+		type RuleGroup
 	} from './api';
-	import { RULE } from './labels';
+	import { RULE, RULE_GROUP } from './labels';
 	import SentTo from './SentTo.svelte';
 
 	/**
-	 * The fixed rules with the workspace's switches. Two have numbers to set: an error spike the
-	 * share of failed requests and how many of them, both within five minutes; a server's disk how
-	 * full it may become.
+	 * The fixed rules with the workspace's switches, a card for each thing they watch over. Two
+	 * have numbers to set: an error spike the share of failed requests and how many of them, both
+	 * within five minutes; a server's disk how full it may become.
 	 */
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -35,7 +36,12 @@
 	const admin = $derived(shell.can('admin'));
 	const rules = createQuery(() => rulesQuery(workspaceId));
 	const byName = $derived(new Map((rules.data ?? []).map((rule) => [rule.rule, rule])));
-	const shown = $derived(RULES.filter((name) => byName.has(name)));
+	// The two rules with fields need the wide column; only admins see where alerts are sent.
+	const [wide, beside] = $derived<[RuleGroup[], RuleGroup[]]>(
+		admin
+			? [['compute', 'infrastructure'], ['payments']]
+			: [['compute', 'payments'], ['infrastructure']]
+	);
 
 	let busy = $state<AlertRuleName | null>(null);
 	async function save(
@@ -98,19 +104,10 @@
 	}
 </script>
 
-{#if rules.isPending}
-	<RowsSkeleton rows={8} columns={2} />
-{:else if rules.isError}
-	<QueryError error={rules.error} retry={() => rules.refetch()} />
-{:else}
-	<!-- Only admins see where alerts are sent. -->
-	<div
-		class={[
-			'grid items-start gap-6',
-			admin ? 'xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]' : 'max-w-3xl'
-		]}
-	>
-		<Card title={m.alert_tab_rules()} flush>
+{#snippet card(group: RuleGroup)}
+	{@const shown = RULE_GROUPS[group].filter((name) => byName.has(name))}
+	{#if shown.length > 0}
+		<Card title={RULE_GROUP[group]()} flush>
 			<ul class="rows text-sm" data-testid="alert-rules">
 				{#each shown as name (name)}
 					{@const rule = byName.get(name)!}
@@ -199,23 +196,41 @@
 							{/if}
 						{/if}
 						{#if rule.locked}
-							<span class="w-20 text-right text-[13px] text-gray-11">{m.alert_rule_locked()}</span>
+							<span class="text-[13px] text-gray-11">{m.alert_rule_locked()}</span>
 						{:else}
-							<span class="flex w-20 justify-end">
-								<Switch
-									checked={rule.enabled}
-									disabled={!admin || busy === name}
-									labelledby="rule-{name}"
-									onchange={(next) => save(name, { enabled: next })}
-								/>
-							</span>
+							<Switch
+								checked={rule.enabled}
+								disabled={!admin || busy === name}
+								labelledby="rule-{name}"
+								onchange={(next) => save(name, { enabled: next })}
+							/>
 						{/if}
 					</li>
 				{/each}
 			</ul>
 		</Card>
-		{#if admin}
-			<SentTo {workspaceId} channels={to.alerts(shell.workspace!.slug, 'channels')} />
-		{/if}
+	{/if}
+{/snippet}
+
+{#if rules.isPending}
+	<RowsSkeleton rows={8} columns={2} />
+{:else if rules.isError}
+	<QueryError error={rules.error} retry={() => rules.refetch()} />
+{:else}
+	<div
+		class={[
+			'grid items-start gap-6',
+			admin ? 'xl:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]' : 'xl:grid-cols-2'
+		]}
+	>
+		<div class="grid min-w-0 gap-6">
+			{#each wide as group (group)}{@render card(group)}{/each}
+		</div>
+		<div class="grid min-w-0 gap-6">
+			{#if admin}
+				<SentTo {workspaceId} channels={to.alerts(shell.workspace!.slug, 'channels')} />
+			{/if}
+			{#each beside as group (group)}{@render card(group)}{/each}
+		</div>
 	</div>
 {/if}
