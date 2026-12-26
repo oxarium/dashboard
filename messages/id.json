@@ -445,6 +445,7 @@
 	"app_restore_title": "Pulihkan {name}?",
 	"app_restore_text": "Aplikasi restart dengan {what} dari {time}. Yang dipakai sekarang disimpan 24 jam, jadi masih bisa kembali.",
 	"app_restore_text_lost": "Aplikasi menyala dengan {what} dari {time}.",
+	"app_restore_data": "data",
 	"app_restore_files": "berkas",
 	"app_restore_a_database": "database",
 	"app_restore_version": "Versi",
