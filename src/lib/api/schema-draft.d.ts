@@ -2420,7 +2420,7 @@ export interface paths {
         put?: never;
         /**
          * What an install would create, and what the file asks for and would not get
-         * @description Creates nothing. Errors are part of the answer; only a file that Docker Compose would not read either is a `422`.
+         * @description Creates nothing. Errors are part of the answer; only a file that Docker Compose would not read either is a `422`. With `project_id`, `questions` and `variables` hold only what the project has no variable for yet, and `databases[]` says what is, not what could be chosen.
          */
         post: {
             parameters: {
@@ -2641,8 +2641,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deploy the catalogue's newer revision, or a changed file of one's own
-         * @description Values that exist are kept. New ones are generated, or asked for (`needs_answer`).
+         * Deploy the catalogue's newest revision, or a changed file of one's own
+         * @description Values that exist are kept. New ones are generated, or asked for (`needs_answer`). With nothing newer and no `compose` it is the same again with the variables as they are now, which is how a failed install is tried once more.
          */
         post: {
             parameters: {
@@ -17894,7 +17894,7 @@ export interface components {
             line: number | null;
             column: number | null;
             /** @enum {string} */
-            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
+            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
             message: string;
         };
         AppCheck: {

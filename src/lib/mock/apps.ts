@@ -136,16 +136,18 @@ const downloadOf = (images: Listed['images'], used: string[]): number | null => 
 		: null;
 };
 
-const question = (name: string, value: Value): AppQuestion => ({
+/** `usual`: the default the compose file has for it; then `ask` is only what the form calls it. */
+const question = (name: string, value: Value, usual: string | null): AppQuestion => ({
 	name,
 	label: value.ask ?? name,
 	type: value.type ?? 'text',
 	choices: value.choices ?? [],
-	default: value.default ?? null,
+	default: value.default ?? usual,
 	optional: value.optional === true
 });
 
 function detail(one: Listed): App {
+	const usual = new Map(placeholders(one.compose).map((each) => [each.name, each.default]));
 	return {
 		...summary(one),
 		website: one.settings.website,
@@ -157,7 +159,7 @@ function detail(one: Listed): App {
 		download_bytes: downloadOf(one.images, Object.keys(one.images)) ?? 0,
 		questions: Object.entries(one.settings.values ?? {})
 			.filter(([, value]) => value.ask)
-			.map(([name, value]) => question(name, value))
+			.map(([name, value]) => question(name, value, usual.get(name) ?? null))
 	};
 }
 
@@ -301,6 +303,14 @@ function check(source: Source): AppCheck {
 		});
 	}
 
+	for (const [disk, users] of volumes)
+		for (const name of users.slice(1)) {
+			const at = pairs(entry(entry(holder.value, name)?.value, 'volumes')?.value);
+			const mount = at.find((one) => one.key.startsWith(`${disk}:`));
+			const line = mount?.line ?? 0;
+			say(notes, 'shared_disk', name, { key: 'volumes', line }, `${disk} is shared`);
+		}
+
 	// The web address: as the settings say, else the one service that publishes a port.
 	const candidates = published.filter(
 		(one, i) => published.findIndex((other) => other.service === one.service) === i
@@ -325,7 +335,7 @@ function check(source: Source): AppCheck {
 	const variables: AppCheck['variables'] = [];
 	for (const { name, default: usual } of placeholders(source.compose)) {
 		const rule = source.settings.values?.[name];
-		if (rule?.ask) questions.push(question(name, rule));
+		if (rule?.ask) questions.push(question(name, rule, usual));
 		else if (!rule && usual !== null) variables.push({ name, default: usual });
 		else if (!rule)
 			questions.push({

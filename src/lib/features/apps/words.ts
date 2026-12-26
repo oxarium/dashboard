@@ -36,6 +36,7 @@ const FINDING: Record<Exclude<AppFinding['code'], 'invalid'>, () => string> = {
 	image_wrong_platform: m.apps_find_image_wrong_platform,
 	not_allowed: m.apps_find_not_allowed,
 	not_manageable: m.apps_find_not_manageable,
+	shared_disk: m.apps_find_shared_disk,
 	needs_answer: m.apps_find_needs_answer,
 	port_not_opened: m.apps_find_port_not_opened,
 	not_followed: m.apps_find_not_followed,

@@ -3699,6 +3699,7 @@
 	"apps_find_image_wrong_platform": "This image does not run on this server's processor.",
 	"apps_find_not_allowed": "This setting is not allowed.",
 	"apps_find_not_manageable": "Only a plain Postgres with a password can be shared.",
+	"apps_find_shared_disk": "Two services use this disk. A file that one locks is not locked for the other.",
 	"apps_find_needs_answer": "A value is missing.",
 	"apps_find_port_not_opened": "This port stays closed. Only the app's web address is public.",
 	"apps_find_not_followed": "This setting has no effect here.",

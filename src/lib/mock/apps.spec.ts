@@ -143,6 +143,17 @@ describe('the app store in the mock', () => {
 		expect(own.body.databases).toMatchObject([{ shared: false, reason: 'chosen' }]);
 	});
 
+	it('calls an optional setting by its label, and notes a disk that two services share', async () => {
+		const { db, ws } = demo();
+		const { body } = await call<AppCheck>(db, 'POST', `${ws}/check`, { slug: 'nextcloud' });
+		expect(body.questions).toMatchObject([
+			{ name: 'ADMIN_USER', label: 'Admin user name', default: 'admin' }
+		]);
+		expect(body.variables).toEqual([]);
+		expect(body.errors).toEqual([]);
+		expect(body.notes.map((one) => [one.code, one.service])).toEqual([['shared_disk', 'cron']]);
+	});
+
 	it('says what an own file cannot have, asks what it leaves open, and installs the rest', async () => {
 		const { db, ws } = demo();
 		const first = await call<AppCheck>(db, 'POST', `${ws}/check`, { compose: FILE });
