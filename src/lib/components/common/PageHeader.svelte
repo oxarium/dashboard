@@ -11,12 +11,13 @@
 	 * state, a few quiet facts, and the page's action on the right. In an area with sections the
 	 * name is the area's, and its sections follow as tabs in a row that stays on screen (links:
 	 * each has its own address). `title` is always the document's title. `back` is the list this
-	 * page is one item of.
+	 * page is one item of. `mark` stands before the name of something that has a face of its own.
 	 */
 	let {
 		title,
 		lead,
 		back,
+		mark,
 		badge,
 		actions,
 		meta
@@ -24,6 +25,7 @@
 		title: string;
 		lead?: string;
 		back?: { href: string; label: string };
+		mark?: Snippet;
 		badge?: Snippet;
 		actions?: Snippet;
 		meta?: Snippet;
@@ -54,8 +56,9 @@
 			{back.label}
 		</a>
 	{/if}
-	<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-		<div class="grid min-w-0 flex-1 basis-72 gap-2">
+	<div class={['flex flex-wrap gap-x-6 gap-y-3', mark ? 'items-center' : 'items-end']}>
+		{@render mark?.()}
+		<div class={['grid min-w-0 flex-1 gap-2', mark ? 'basis-60' : 'basis-72']}>
 			<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 				<h1 class="page-title wrap-anywhere">
 					{#if area && tabs && own}
