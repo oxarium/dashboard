@@ -215,6 +215,28 @@ export function seedDemoDatabases(db: MockDb, owner: Actor): void {
 			reason: 'Case-insensitive e-mail lookups for the login form.',
 			payload: null,
 			retry_used: false
+		},
+		{
+			id: uuid(now - 33 * MIN),
+			workspace_id: ws.id,
+			status: 'pending',
+			action: 'service.update',
+			resource: {
+				...resource(checkout, 'web in production: replicas 3, memory 512 MiB'),
+				project_name: project('Checkout').name,
+				database_id: null,
+				database_ref: null
+			},
+			requested_by: agentActor,
+			requested_at: iso(now - 33 * MIN),
+			expires_at: iso(now - 33 * MIN + 7 * DAY),
+			decided_by: null,
+			decided_at: null,
+			note: null,
+			value: null,
+			reason: 'More room for the sale that starts on Friday.',
+			payload: null,
+			retry_used: false
 		}
 	];
 	db.approvals.push(...approvals);

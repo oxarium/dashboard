@@ -50,6 +50,23 @@ test('project: Today says "approved" only when it is, so the page can be left at
 	await expect(waiting).toHaveCount(0);
 });
 
+test('approvals: each says what will happen, not only for databases', async ({ page }) => {
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	await page.goto('/w/acme/approvals');
+	const service = page.getByRole('listitem').filter({ hasText: 'Change a service' });
+	await expect(service.getByTestId('approval-detail')).toHaveText(
+		'web in production: replicas 3, memory 512 MiB'
+	);
+	await service.getByRole('link', { name: 'production', exact: true }).click();
+	await expect(page).toHaveURL(/\/env\/production\/compute$/);
+	await page.goBack();
+	await service.getByRole('link', { name: 'Checkout', exact: true }).click();
+	await expect(
+		page.getByTestId('today-needs').getByRole('listitem').filter({ hasText: 'Change a service' })
+	).toContainText('web in production: replicas 3');
+});
+
 test('project: a decision made in the inspector closes it and says what it did', async ({
 	page
 }) => {
