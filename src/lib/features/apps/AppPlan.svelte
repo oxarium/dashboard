@@ -2,6 +2,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import MemoryNeed from './MemoryNeed.svelte';
 	import type { AppCheck } from './api';
 	import { databaseText } from './words';
 
@@ -12,12 +13,6 @@
 	 */
 	let { check, pending = false }: { check: AppCheck | undefined; pending?: boolean } = $props();
 
-	const MIB = 1024 * 1024;
-	const short = $derived(
-		check?.memory_mb != null &&
-			check.memory_free_mb != null &&
-			check.memory_mb > check.memory_free_mb
-	);
 	const TERM = 'text-[13px] leading-5 text-gray-11';
 </script>
 
@@ -46,15 +41,7 @@
 		{/if}
 		{#if check.memory_mb != null}
 			<dt class={TERM}>{m.compute_memory()}</dt>
-			<dd class={['tabular-nums', short && 'text-warning-text']} data-testid="app-memory">
-				{bytes(check.memory_mb * MIB)}
-				{#if check.memory_free_mb != null}
-					{@const free = bytes(Math.max(0, check.memory_free_mb) * MIB)}
-					<span class={short ? '' : 'text-gray-11'}>
-						({short ? m.apps_memory_short({ free }) : m.apps_memory_free({ free })})
-					</span>
-				{/if}
-			</dd>
+			<dd><MemoryNeed {check} /></dd>
 		{/if}
 		{#if check.download_bytes != null}
 			<dt class={TERM}>{m.apps_download()}</dt>

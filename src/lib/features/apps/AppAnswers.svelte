@@ -1,21 +1,21 @@
 <script lang="ts">
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
-	import PasswordInput from '#lib/components/common/PasswordInput.svelte';
 	import type { FormController } from '#lib/components/common/form.svelte.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import Choice from '#lib/features/ledger/Choice.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import type { Snippet } from 'svelte';
+	import AnswerField from './AnswerField.svelte';
 	import type { AppCheck, AppQuestion } from './api';
 	import { PROJECT_NAME_MAX } from './model';
 
 	/**
-	 * What an install wants to know: the project's name (filled in already), whose Postgres, and
-	 * the app's questions. What has a default, may stay empty or is made by itself waits closed
-	 * under "More settings". In somebody's own file a name without any value is always in sight:
-	 * nobody but them knows whether it may stay empty.
+	 * What an install wants to know: the name (filled in already), whose Postgres, and the app's
+	 * questions. What has a default, may stay empty or is made by itself waits closed under "More
+	 * settings". In somebody's own file a name without any value is always in sight: nobody but
+	 * them knows whether it may stay empty.
 	 */
 	let {
 		name = $bindable(),
@@ -25,7 +25,11 @@
 		check,
 		form,
 		named = true,
-		own = false
+		own = false,
+		nameError,
+		nameMax = PROJECT_NAME_MAX,
+		children,
+		extra
 	}: {
 		name: string;
 		/** `${NAME}` → what was typed. */
@@ -39,6 +43,13 @@
 		named?: boolean;
 		/** Somebody's own file. */
 		own?: boolean;
+		/** What is known to be wrong with the name before it is sent. */
+		nameError?: string | undefined;
+		nameMax?: number;
+		/** Asked for in sight, after the app's own questions. */
+		children?: Snippet;
+		/** One more of the settings that wait closed. */
+		extra?: Snippet;
 	} = $props();
 
 	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question, and
@@ -74,61 +85,23 @@
 </script>
 
 {#snippet question(one: AppQuestion)}
-	{@const field = `values.${one.name}`}
-	<Field id="{uid}-{one.name}" label={one.label} error={form.fields[field]}>
-		{#snippet children(props)}
-			{#if one.type === 'choice'}
-				<Select.Root
-					type="single"
-					value={values[one.name] ?? one.default ?? ''}
-					onValueChange={(value) => {
-						values[one.name] = value;
-						form.clear(field);
-					}}
-				>
-					<Select.Trigger {...props} class="w-full">
-						{values[one.name] ?? one.default ?? m.apps_choose()}
-					</Select.Trigger>
-					<Select.Content>
-						{#each one.choices as choice (choice)}
-							<Select.Item value={choice} label={choice}>{choice}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			{:else if one.type === 'secret'}
-				<PasswordInput
-					{...props}
-					autocomplete="new-password"
-					placeholder={empty(one)}
-					bind:value={() => values[one.name] ?? '', (value) => (values[one.name] = value)}
-					oninput={() => form.clear(field)}
-				/>
-			{:else}
-				<Input
-					{...props}
-					type={one.type === 'email' ? 'email' : one.type === 'url' ? 'url' : 'text'}
-					inputmode={one.type === 'number' ? 'numeric' : undefined}
-					autocomplete="off"
-					autocapitalize="off"
-					spellcheck={false}
-					placeholder={empty(one)}
-					bind:value={() => values[one.name] ?? '', (value) => (values[one.name] = value)}
-					oninput={() => form.clear(field)}
-				/>
-			{/if}
-		{/snippet}
-	</Field>
+	<AnswerField
+		question={one}
+		{form}
+		empty={empty(one)}
+		bind:value={() => values[one.name], (value) => (values[one.name] = value ?? '')}
+	/>
 {/snippet}
 
 <div class="grid gap-5">
 	<FormError message={form.error} calm={form.calm} />
 	{#if named}
-		<Field id="{uid}-name" label={m.field_name()} error={form.fields.name}>
+		<Field id="{uid}-name" label={m.field_name()} error={form.fields.name ?? nameError}>
 			{#snippet children(props)}
 				<Input
 					{...props}
 					bind:value={name}
-					maxlength={PROJECT_NAME_MAX}
+					maxlength={nameMax}
 					autocomplete="off"
 					oninput={() => form.clear('name')}
 				/>
@@ -152,7 +125,8 @@
 			}
 		/>
 	{/each}
-	{#if more.length > 0}
+	{@render children?.()}
+	{#if more.length > 0 || extra}
 		<details class="group border-t border-line pt-4" data-testid="app-more">
 			<summary
 				class="flex cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium outline-none select-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
@@ -162,10 +136,11 @@
 					aria-hidden="true"
 				/>
 				{m.apps_more_settings()}
-				<span class="font-normal text-gray-11 tabular-nums">{more.length}</span>
+				<span class="font-normal text-gray-11 tabular-nums">{more.length + (extra ? 1 : 0)}</span>
 			</summary>
 			<div class="grid gap-4 pt-4">
 				{#each more as one (one.name)}{@render question(one)}{/each}
+				{@render extra?.()}
 			</div>
 		</details>
 	{/if}
