@@ -17684,6 +17684,8 @@ export interface components {
              */
             internal_host: string | null;
             replicas: number;
+            /** @description 1 for cron and for a service that writes to a disk (apps.md), which can only run once; else 10. The tier may allow less. Absent on an older server */
+            max_replicas?: number;
             resources: components["schemas"]["ServiceResources"];
             /** @description The compute size (compute.md "Compute sizes"); null with platform billing off and for static services. resources follows it. */
             size?: string | null;
@@ -17737,7 +17739,7 @@ export interface components {
             last_exit?: "oom" | "error" | "signal" | null;
         };
         UpdateServiceRuntimeRequest: {
-            /** @description cron is 0 or 1. In the cloud, more than 1 needs the paid tier. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit }. On a self-hosted server 422 does_not_fit when it has no room for them */
+            /** @description At most the service's max_replicas (out_of_range): cron is 0 or 1. In the cloud, more than 1 needs the paid tier. Beyond the tier: 422 tier_limit_exceeded with errors[] = { field, code: tier_limit, limit }. On a self-hosted server 422 does_not_fit when it has no room for them */
             replicas?: number;
             /** @description Platform billing off only; with it on, 422 not_supported (set size). Also 422 not_supported for a service of an app: its compose file says it */
             resources?: components["schemas"]["ServiceResources"];

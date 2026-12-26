@@ -726,17 +726,19 @@ export function deployApp(
 	db: MockDb,
 	project: MockProject,
 	env: MockEnvironment,
-	services: { name: string; kind: ServiceKind; image: string }[],
+	services: { name: string; kind: ServiceKind; image: string; disk: boolean }[],
 	actor: Actor,
 	fails = false
 ): Deployment {
 	const state = computeOf(db, project);
 	const rand = random(Date.now() % 100_000);
 	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
-	for (const definition of definitions)
+	for (const [i, definition] of definitions.entries())
 		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
-			// Without a limit in its file it takes what the server has (apps.md "Memory and CPU").
+			// Without a limit in its file it takes what the server has (apps.md "Memory and CPU"), and
+			// with a disk of its own it can only run once.
 			runtimeFor(state, env, definition, {
+				max_replicas: services[i].disk ? 1 : 10,
 				resources: {
 					cpu_millis: 250,
 					memory_bytes: 256 * MIB,
@@ -1395,13 +1397,18 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			// With platform billing a service runs on a compute size, not on numbers of its own.
 			const sized = isCloud(ctx.db) && runtime.runtime !== 'static';
 			if (sized ? resources !== undefined : ctx.body.size !== undefined) fail(422, 'not_supported');
+			// What an app's service may take stands in its compose file.
+			if (resources !== undefined && runtime.resources.memory_max_bytes !== undefined)
+				fail(422, 'not_supported');
 			const free = runtime.tier === 'free';
 			validate([
 				[
 					'replicas',
 					replicas === undefined ||
-						(Number.isInteger(replicas) && Number(replicas) >= 0 && Number(replicas) <= 10),
-					'invalid_format'
+						(Number.isInteger(replicas) &&
+							Number(replicas) >= 0 &&
+							Number(replicas) <= (runtime.max_replicas ?? 10)),
+					'out_of_range'
 				],
 				[
 					'sleep_after_s',

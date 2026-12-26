@@ -484,7 +484,12 @@ const services = (result: AppCheck) =>
 	// What others wait for comes first, as the release does it.
 	[...result.services]
 		.sort((a, b) => a.waits_for.length - b.waits_for.length)
-		.map((one) => ({ name: one.name, kind: one.kind, image: one.image }));
+		.map((one) => ({
+			name: one.name,
+			kind: one.kind,
+			image: one.image,
+			disk: result.volumes.some((volume) => volume.services.includes(one.compose_name))
+		}));
 
 const disks = (result: AppCheck, old: MockApp['volumes'] = []): MockApp['volumes'] => [
 	...result.volumes.map((one, i) => {

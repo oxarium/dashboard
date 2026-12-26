@@ -244,6 +244,15 @@ export function memoryUsed(runtime: ServiceRuntime): number | null {
 export const ofComposeFile = (runtime: Pick<ServiceRuntime, 'resources'>): boolean =>
 	runtime.resources.memory_max_bytes !== undefined;
 
+/** Whether there is anything to scale: an app's database with its disk runs once, and that is all. */
+export const canScale = (
+	runtime: Pick<ServiceRuntime, 'kind' | 'resources' | 'max_replicas'>
+): boolean =>
+	!ofComposeFile(runtime) ||
+	runtime.max_replicas !== 1 ||
+	runtime.kind === 'web' ||
+	runtime.kind === 'api';
+
 /** What a service's instances may take together. null: what the server has. */
 export function memoryLimit(
 	runtime: Pick<ServiceRuntime, 'resources' | 'instances'>

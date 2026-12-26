@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Deployment, Domain, ServiceRuntime } from './api';
 import { CANCELLABLE, IN_FLIGHT } from './api';
 import {
+	canScale,
 	deploymentFailure,
 	deploymentTitle,
 	idleDuration,
@@ -175,6 +176,22 @@ describe('units', () => {
 		expect(memoryLimit(runtime({ memory_max_bytes: null }))).toBeNull();
 		expect(ofComposeFile(runtime({}))).toBe(false);
 		expect(ofComposeFile(runtime({ memory_max_bytes: null }))).toBe(true);
+	});
+	it("has nothing to scale for an app's database on its disk", () => {
+		const service = (kind: ServiceRuntime['kind'], max_replicas: number, app = true) => ({
+			kind,
+			max_replicas,
+			resources: {
+				cpu_millis: 250,
+				memory_bytes: 256,
+				...(app ? { memory_max_bytes: null } : {})
+			}
+		});
+		expect(canScale(service('worker', 1))).toBe(false);
+		expect(canScale(service('worker', 10))).toBe(true);
+		// The page itself may sleep when nobody visits it.
+		expect(canScale(service('web', 1))).toBe(true);
+		expect(canScale(service('worker', 1, false))).toBe(true);
 	});
 });
 

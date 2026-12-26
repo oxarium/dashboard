@@ -210,7 +210,7 @@
 					</div>
 				{/if}
 				<div class="grid grid-cols-2 gap-4">
-					{#if runtime.kind !== 'cron'}
+					{#if runtime.kind !== 'cron' && runtime.max_replicas !== 1}
 						<div class="col-span-2 grid gap-1.5">
 							<Label for="scale-replicas">{m.compute_scale_instances()}</Label>
 							<Input

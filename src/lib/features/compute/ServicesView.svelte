@@ -34,6 +34,7 @@
 	import ScaleDialog from './ScaleDialog.svelte';
 	import StaleServices from './StaleServices.svelte';
 	import {
+		canScale,
 		imageLost,
 		KIND,
 		memoryLimit,
@@ -380,7 +381,7 @@
 										{m.compute_restart()}
 									</DropdownMenu.Item>
 								{/if}
-								{#if mayScale}
+								{#if mayScale && canScale(service)}
 									<DropdownMenu.Item
 										onSelect={() => {
 											scaling = service;

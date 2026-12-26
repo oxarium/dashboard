@@ -52,6 +52,22 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await expect(card).toContainText('html');
 	await expect(card).toContainText('not in the backups');
 
+	// What its services may take stands in the compose file, and the database with its disk runs once:
+	// there is nothing of it to scale.
+	await page.goto('/w/acme/p/wordpress/env/production/compute/services');
+	const actions = (name: string) => page.getByRole('button', { name: `Actions: ${name}` });
+	await actions('wordpress').click();
+	await page.getByRole('menuitem', { name: 'Scale' }).click();
+	const dialog = page.getByRole('dialog', { name: /^Scale / });
+	await expect(dialog.getByText('Memory and CPU are set in the compose file.')).toBeVisible();
+	await expect(dialog.getByLabel('Instances')).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toHaveCount(0);
+	await actions('db').click();
+	await expect(page.getByRole('menuitem', { name: 'Restart' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'Scale' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+
 	// A second one gets a name that is free.
 	await page.goto('/w/acme/apps/wordpress');
 	await expect(page.getByLabel('Name')).toHaveValue('WordPress 2');
