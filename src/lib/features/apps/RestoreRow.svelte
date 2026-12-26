@@ -12,8 +12,8 @@
 		problemText,
 		restoreText,
 		restoreUnderWay,
-		undoRestore,
-		type AppBackups
+		type AppBackups,
+		type DiskHolder
 	} from './backups';
 
 	/**
@@ -21,14 +21,14 @@
 	 * day, the way back. Nothing when there is nothing to say.
 	 */
 	let {
-		projectId,
+		holder,
 		name,
 		backups,
 		lost = false,
 		may,
 		onchange
 	}: {
-		projectId: string;
+		holder: DiskHolder;
 		name: string;
 		backups: AppBackups;
 		/** Its disks are gone with their server, and those from before the restore with them. */
@@ -68,7 +68,7 @@
 
 	let going = $state(false);
 	async function undo() {
-		if (!(await undoRestore(projectId))) toast.info(m.db_change_pending());
+		if (!(await holder.undo())) toast.info(m.db_change_pending());
 		await onchange();
 	}
 

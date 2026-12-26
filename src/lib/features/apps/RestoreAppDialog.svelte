@@ -9,10 +9,10 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		notIn,
-		restoreApp,
 		restoreProblem,
 		type AppBackup,
 		type AppBackups,
+		type DiskHolder,
 		type RestoreVersion
 	} from './backups';
 
@@ -23,7 +23,7 @@
 	 */
 	let {
 		open = $bindable(false),
-		projectId,
+		holder,
 		name,
 		backup,
 		disks,
@@ -33,7 +33,7 @@
 		onstarted
 	}: {
 		open?: boolean;
-		projectId: string;
+		holder: DiskHolder;
 		name: string;
 		backup: AppBackup;
 		/** The app's disks as they are now. */
@@ -72,7 +72,7 @@
 		pending = true;
 		problem = undefined;
 		try {
-			const started = await restoreApp(projectId, backup.id, other ? version : 'now');
+			const started = await holder.restore(backup.id, other ? version : 'now');
 			if (!started) toast.info(m.db_change_pending());
 			open = false;
 			await onstarted();
