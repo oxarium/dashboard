@@ -9,7 +9,7 @@ import { bytes } from '#lib/features/fleet/units.js';
 import { formatNumber } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import { queryOptions } from '@tanstack/svelte-query';
-import { appKeys } from './api';
+import { appKeys, updateApp } from './api';
 
 type S = components['schemas'];
 export type AppBackups = S['AppBackups'];
@@ -21,8 +21,6 @@ addErrorCopy({
 	backup_running: m.error_backup_running,
 	disks_lost: m.error_disks_lost
 });
-
-const path = (projectId: string) => ({ params: { path: { project_id: projectId } } });
 
 /** On its way: it waits for its server, or its server works on it. */
 export const underWay = (one: Pick<AppBackup, 'state'> | Pick<AppRestore, 'state'>): boolean =>
@@ -38,13 +36,63 @@ export const disksLost = (
 	services: readonly Pick<ServiceRuntime, 'status_message'>[] | undefined
 ): boolean => services?.some((one) => one.status_message === 'disk_lost') ?? false;
 
+export type BackupSettings = {
+	stop_app?: boolean;
+	check?: boolean;
+	disks?: { id: string; backed_up: boolean }[];
+};
+/** `then`: with the version of the app that ran at that time, because old files want the old images. */
+export type RestoreVersion = 'then' | 'now';
+export type RestoreStarted = S['AppRestoreStarted'];
+
+type Answer = Promise<{ data?: unknown; error?: unknown; response: Response }>;
+/** What was asked for, or null while it waits for somebody's approval. */
+export async function asked<T>(call: Answer): Promise<T | null> {
+	const { status, data } = await unwrapWithStatus(call);
+	return status === 202 ? null : (data as T);
+}
+
+/**
+ * What has disks and versions of its own, and so one page of backups and one way to update,
+ * restore and begin anew: a project that is an app (`appDisks`), and what was added to a project
+ * from the catalogue (`addonDisks`).
+ */
+export type DiskHolder = {
+	/** Under which its backups are kept in the cache. */
+	key: readonly string[];
+	list: () => Promise<AppBackups>;
+	backUp: () => Promise<AppBackup | null>;
+	change: (settings: BackupSettings) => Promise<AppBackups | null>;
+	restore: (backupId: string, version: RestoreVersion) => Promise<RestoreStarted | null>;
+	/** Back to the disks and the version from before the last restore. */
+	undo: () => Promise<RestoreStarted | null>;
+	/** The newest version, or the same one once more. Gives the deployment that starts it. */
+	update: (change: { without_backup?: boolean; empty_disks?: boolean }) => Promise<string>;
+};
+
+export function appDisks(projectId: string): DiskHolder {
+	const path = { params: { path: { project_id: projectId } } };
+	const backups = '/v1/projects/{project_id}/app/backups';
+	const restore = '/v1/projects/{project_id}/app/restore';
+	return {
+		key: appKeys.backups(projectId),
+		list: () => unwrap(draftApi.GET(backups, path)),
+		backUp: () => asked(draftApi.POST(backups, path)),
+		change: (settings) => asked(draftApi.PATCH(backups, { ...path, body: settings })),
+		restore: (backupId, version) =>
+			asked(draftApi.POST(restore, { ...path, body: { backup_id: backupId, version } })),
+		undo: () => asked(draftApi.DELETE(restore, path)),
+		update: (change) => updateApp(projectId, change)
+	};
+}
+
 /** null: a server that does not back up the disks of apps yet. */
-export const appBackupsQuery = (projectId: string) =>
+export const backupsQuery = (holder: DiskHolder) =>
 	queryOptions({
-		queryKey: appKeys.backups(projectId),
+		queryKey: holder.key,
 		queryFn: async (): Promise<AppBackups | null> => {
 			try {
-				return await unwrap(draftApi.GET('/v1/projects/{project_id}/app/backups', path(projectId)));
+				return await holder.list();
 			} catch (error) {
 				if (hasCode(error, 'not_found')) return null;
 				throw error;
@@ -53,42 +101,6 @@ export const appBackupsQuery = (projectId: string) =>
 		refetchInterval: ({ state: { data } }) =>
 			data && (backupUnderWay(data) || restoreUnderWay(data)) ? 2_000 : false
 	});
-
-/** What was asked for, or null while it waits for somebody's approval. */
-async function asked<T>(
-	call: Promise<{ data?: unknown; error?: unknown; response: Response }>
-): Promise<T | null> {
-	const { status, data } = await unwrapWithStatus(call);
-	return status === 202 ? null : (data as T);
-}
-
-export const backUpNow = (projectId: string) =>
-	asked<AppBackup>(draftApi.POST('/v1/projects/{project_id}/app/backups', path(projectId)));
-
-export type BackupSettings = {
-	stop_app?: boolean;
-	check?: boolean;
-	disks?: { id: string; backed_up: boolean }[];
-};
-export const changeBackups = (projectId: string, change: BackupSettings) =>
-	asked<AppBackups>(
-		draftApi.PATCH('/v1/projects/{project_id}/app/backups', { ...path(projectId), body: change })
-	);
-
-/** `then`: with the version of the app that ran at that time, because old files want the old images. */
-export type RestoreVersion = 'then' | 'now';
-export const restoreApp = (projectId: string, backupId: string, version: RestoreVersion) =>
-	asked<S['AppRestoreStarted']>(
-		draftApi.POST('/v1/projects/{project_id}/app/restore', {
-			...path(projectId),
-			body: { backup_id: backupId, version }
-		})
-	);
-/** Back to the disks and the version from before the last restore. */
-export const undoRestore = (projectId: string) =>
-	asked<S['AppRestoreStarted']>(
-		draftApi.DELETE('/v1/projects/{project_id}/app/restore', path(projectId))
-	);
 
 /** Why a restore was refused, in the words of what somebody chose in its dialog. */
 export function restoreProblem(error: unknown): string {

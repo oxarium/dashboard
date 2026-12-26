@@ -3,7 +3,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ResolvedPathname } from '$app/types';
-	import { updateApp } from './api';
 
 	/**
 	 * The server of the app is lost and its disks with it, and nothing brings them back by itself.
@@ -11,20 +10,18 @@
 	 * itself it would stand there empty, with its set-up page open to whoever comes first.
 	 */
 	let {
-		projectId,
 		name,
 		backups,
 		may,
-		onstarted
+		onempty
 	}: {
-		projectId: string;
 		name: string;
 		/** Where its backups are listed, for whoever may bring back one that is there. */
 		backups?: ResolvedPathname | undefined;
 		/** Whoever sees this may start it empty. */
 		may: boolean;
-		/** Gets the deployment that starts it. */
-		onstarted: (deploymentId: string) => unknown;
+		/** Starts it with new, empty disks. */
+		onempty: () => Promise<unknown>;
 	} = $props();
 
 	let asking = $state(false);
@@ -52,5 +49,5 @@
 	title={m.app_lost_empty_title({ name })}
 	description={m.app_lost_empty_text()}
 	confirmLabel={m.app_lost_empty()}
-	onConfirm={async () => onstarted(await updateApp(projectId, { empty_disks: true }))}
+	onConfirm={onempty}
 />
