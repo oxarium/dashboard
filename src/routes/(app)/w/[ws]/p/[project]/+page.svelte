@@ -386,6 +386,9 @@
 							>
 								<span class="font-medium">{approvalActionLabel(approval.action)}</span>
 								{@render approvalObject(approval)}
+								{#if approval.resource.detail}
+									<span class="block truncate">{approval.resource.detail}</span>
+								{/if}
 								<span class="block truncate text-gray-11">
 									<ActorLabel actor={approval.requested_by} /> ·
 									<RelativeTime iso={approval.requested_at} />

@@ -1,7 +1,11 @@
-import type { Approval, ApprovalAction } from '#lib/api/types.js';
+import type { components } from '#lib/api/schema-draft.js';
+import type { Approval } from '#lib/api/types.js';
 import { m } from '#lib/paraglide/messages.js';
 
-export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
+/** Every action that the newest server holds back. */
+type Action = components['schemas']['Approval']['action'];
+
+export const APPROVAL_ACTION_LABEL: Record<Action, () => string> = {
 	'variable.set': m.approvals_action_set,
 	'variable.delete': m.approvals_action_delete,
 	'database.create': m.approvals_action_database_create,
@@ -16,22 +20,20 @@ export const APPROVAL_ACTION_LABEL: Record<ApprovalAction, () => string> = {
 	'deployment.release': m.approvals_action_deployment_release,
 	'service.update': m.approvals_action_service_update,
 	'service.remove': m.approvals_action_service_remove,
-	'service.run': m.approvals_action_service_run
-};
-
-/** Actions of the contract drafts (iterations 5 and 8), not yet in the released schema. */
-const DRAFT_ACTION_LABEL: Record<string, () => string> = {
+	'service.run': m.approvals_action_service_run,
 	'service.exec': m.approvals_action_service_exec,
 	'user.ban': m.approvals_action_user_ban,
 	'user.unban': m.approvals_action_user_unban,
+	'billing.connection': m.approvals_action_billing_connection,
+	'billing.product': m.approvals_action_billing_product,
+	'billing.entitlement': m.approvals_action_billing_entitlement,
+	'ledger.adjust': m.approvals_action_ledger_adjust,
 	'migration.cutover': m.approvals_action_migration_cutover
 };
 
 /** Label for an action; one newer than this dashboard shows its code. */
 export function approvalActionLabel(action: string): string {
-	return (
-		APPROVAL_ACTION_LABEL[action as ApprovalAction]?.() ?? DRAFT_ACTION_LABEL[action]?.() ?? action
-	);
+	return APPROVAL_ACTION_LABEL[action as Action]?.() ?? action;
 }
 
 /**
@@ -39,7 +41,7 @@ export function approvalActionLabel(action: string): string {
  * Every other approval is applied by the server when approved.
  */
 export function isRetryApproval(action: string): boolean {
-	return action === 'database.session' || action === 'database.query';
+	return action === 'database.session' || action === 'database.query' || action === 'service.exec';
 }
 
 /** The toast after a decision, worded for what the action is. */

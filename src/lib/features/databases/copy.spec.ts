@@ -20,10 +20,10 @@ vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' })
 const schema = readFileSync(new URL('../../api/schema.d.ts', import.meta.url), 'utf8');
 // The audit log shows what the newest server writes.
 const newest = readFileSync(new URL('../../api/schema-draft.d.ts', import.meta.url), 'utf8');
-const enumOf = (pattern: RegExp) =>
-	[...(schema.match(pattern)?.[1] ?? '').matchAll(/"([a-z_.:]+)"/g)].map((m) => m[1]);
+const enumOf = (pattern: RegExp, types = schema) =>
+	[...(types.match(pattern)?.[1] ?? '').matchAll(/"([a-z_.:]+)"/g)].map((m) => m[1]);
 
-const approvalActions = enumOf(/action: ("variable\.set"[^;]+);/);
+const approvalActions = enumOf(/action: ("variable\.set"[^;]+);/, newest);
 const databaseStatuses = enumOf(/DatabaseStatus: ([^;]+);/);
 const statusMessages = enumOf(/status_message: null \| \(([^)]+)\)/);
 const instanceStates = enumOf(/InstanceState: ([^;]+);/);
@@ -41,6 +41,7 @@ function eachLocale(check: () => void) {
 describe('iteration 3 copy', () => {
 	it('reads the enumerations from the contract', () => {
 		expect(approvalActions).toContain('database.query');
+		expect(approvalActions).toContain('ledger.adjust');
 		expect(databaseStatuses).toContain('sleeping');
 		expect(statusMessages).toContain('archive_failing');
 		expect(instanceStates).toContain('sleeping');

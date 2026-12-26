@@ -5,19 +5,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { approvalActionLabel, isRetryApproval } from './actions';
+	import { approvalPlace } from './place';
 
 	/** Who wants what, where. */
 	let { approval, workspace }: { approval: Approval; workspace: string } = $props();
 	const r = $derived(approval.resource);
-	const isDatabase = $derived(approval.action.startsWith('database.'));
-	const isCutover = $derived((approval.action as string) === 'migration.cutover');
-	const href = $derived(
-		isCutover
-			? to.projectImports(workspace, r.project_id)
-			: isDatabase
-				? to.database(workspace, r.project_id, r.environment_name)
-				: to.variables(workspace, r.project_id, r.environment_name)
-	);
+	const href = $derived(approvalPlace(approval, workspace));
 </script>
 
 <div class="grid min-w-0 gap-1">
@@ -34,26 +27,28 @@
 			</span>
 		{/if}
 	</p>
-	{#if (isDatabase || isCutover) && r.detail}
-		<!-- What will happen, from the server (a time, a login, or the start of a query): plain text. -->
+	{#if r.detail}
+		<!-- What will happen, from the server: plain text, and all of it, for this is what is approved. -->
 		<p
-			class="line-clamp-3 max-w-prose rounded-md bg-gray-2 px-2 py-1 font-mono text-[12.5px] break-words whitespace-pre-wrap"
-			title={r.detail}
+			class="max-w-prose rounded-md bg-gray-2 px-2 py-1 font-mono text-[12.5px] break-words whitespace-pre-wrap"
+			data-testid="approval-detail"
 		>
 			{r.detail}
 		</p>
 	{/if}
 	<p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-11">
 		<ActorLabel actor={approval.requested_by} />
-		<span class="flex items-center gap-x-1.5">
-			<a class="hover:text-foreground hover:underline" href={to.project(workspace, r.project_id)}>
-				{r.project_name}
-			</a>
-			<span aria-hidden="true">/</span>
-			<a class="font-mono text-[13px] hover:text-foreground hover:underline" {href}>
-				{r.environment_name}
-			</a>
-		</span>
+		{#if href}
+			<span class="flex items-center gap-x-1.5">
+				<a class="hover:text-foreground hover:underline" href={to.project(workspace, r.project_id)}>
+					{r.project_name}
+				</a>
+				<span aria-hidden="true">/</span>
+				<a class="font-mono text-[13px] hover:text-foreground hover:underline" {href}>
+					{r.environment_name}
+				</a>
+			</span>
+		{/if}
 		<RelativeTime iso={approval.requested_at} />
 	</p>
 	{#if approval.status === 'pending' && isRetryApproval(approval.action)}
