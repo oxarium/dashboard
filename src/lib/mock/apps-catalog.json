@@ -1,11 +1,11 @@
 {
 	"format": 1,
-	"generated_at": "2026-12-26T14:15:39Z",
+	"generated_at": "2026-12-26T15:26:09Z",
 	"apps": [
 		{
 			"slug": "actual",
 			"revision": "569e05916acd",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Actual Budget",
 				"description": "Your household budget, one envelope for every purpose.",
@@ -15,12 +15,7 @@
 				"docs": "https://actualbudget.org/docs/",
 				"source": "https://github.com/actualbudget/actual",
 				"memory": 300,
-				"web": [
-					{
-						"service": "actual",
-						"port": 5006
-					}
-				],
+				"web": [{ "service": "actual", "port": 5006 }],
 				"login": {
 					"note": "The first visitor sets the password. Open the app right after the install."
 				},
@@ -43,7 +38,7 @@
 		{
 			"slug": "bookstack",
 			"revision": "11e51953deb3",
-			"updated_at": "2026-12-26T13:09:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "BookStack",
 				"description": "Documentation in shelves, books and pages.",
@@ -53,22 +48,11 @@
 				"docs": "https://www.bookstackapp.com/docs/",
 				"source": "https://codeberg.org/bookstack/bookstack",
 				"memory": 250,
-				"web": [
-					{
-						"service": "bookstack",
-						"port": 80
-					}
-				],
+				"web": [{ "service": "bookstack", "port": 80 }],
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"APP_KEY": {
-						"generate": "base64"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"APP_KEY": { "generate": "base64" },
+					"PUBLIC_URL": { "value": "${url}" }
 				},
 				"login": {
 					"user": "admin@admin.com",
@@ -98,7 +82,7 @@
 		{
 			"slug": "changedetection",
 			"revision": "0d00ca5a2424",
-			"updated_at": "2026-12-26T13:09:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "changedetection.io",
 				"description": "Tells you when a web page changes.",
@@ -108,17 +92,8 @@
 				"docs": "https://github.com/dgtlmoon/changedetection.io/wiki",
 				"source": "https://github.com/dgtlmoon/changedetection.io",
 				"memory": 200,
-				"web": [
-					{
-						"service": "changedetection",
-						"port": 5000
-					}
-				],
-				"values": {
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
-				},
+				"web": [{ "service": "changedetection", "port": 5000 }],
+				"values": { "PUBLIC_URL": { "value": "${url}" } },
 				"login": {
 					"note": "There is no password at first. Set one under Settings right after the install."
 				},
@@ -139,9 +114,82 @@
 			}
 		},
 		{
+			"slug": "chatwoot",
+			"revision": "498be6a3ad44",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "Chatwoot",
+				"description": "One inbox for chats, e-mail and WhatsApp from customers.",
+				"category": "chat",
+				"tags": ["support", "whatsapp", "live chat"],
+				"website": "https://www.chatwoot.com",
+				"docs": "https://developers.chatwoot.com",
+				"source": "https://github.com/chatwoot/chatwoot",
+				"memory": 1000,
+				"web": [{ "service": "chatwoot", "port": 3000 }],
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex", "length": 64 },
+					"PUBLIC_URL": { "value": "${url}" }
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Chat, email, dan WhatsApp pelanggan di satu tempat.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
+				}
+			},
+			"compose": "services:\n  chatwoot:\n    image: chatwoot/chatwoot:v4.21.0\n    restart: always\n    entrypoint: [\"docker/entrypoints/rails.sh\"]\n    command: [\"sh\", \"-c\", \"bundle exec rails db:chatwoot_prepare && exec bundle exec rails server -p 3000 -b 0.0.0.0\"]\n    environment: &environment\n      NODE_ENV: production\n      RAILS_ENV: production\n      INSTALLATION_ENV: docker\n      RAILS_LOG_TO_STDOUT: \"true\"\n      FRONTEND_URL: ${PUBLIC_URL}\n      SECRET_KEY_BASE: ${SECRET_KEY}\n      ACTIVE_STORAGE_SERVICE: local\n      ENABLE_ACCOUNT_SIGNUP: \"false\"\n      REDIS_URL: redis://redis:6379\n      POSTGRES_HOST: db\n      POSTGRES_PORT: \"5432\"\n      POSTGRES_DATABASE: chatwoot\n      POSTGRES_USERNAME: chatwoot\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - storage:/app/storage\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-qO\", \"/dev/null\", \"http://127.0.0.1:3000/api\"]\n      interval: 5s\n      timeout: 5s\n      retries: 60\n\n  worker:\n    image: chatwoot/chatwoot:v4.21.0\n    restart: always\n    command: [\"bundle\", \"exec\", \"sidekiq\", \"-C\", \"config/sidekiq.yml\"]\n    environment: *environment\n    volumes:\n      - storage:/app/storage\n    depends_on:\n      chatwoot:\n        condition: service_healthy\n\n  db:\n    image: pgvector/pgvector:1.0.0-pg18\n    restart: always\n    environment:\n      POSTGRES_DB: chatwoot\n      POSTGRES_USER: chatwoot\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U chatwoot -d chatwoot\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  storage:\n  db:\n  redis:\n",
+			"logo": "logos/chatwoot.svg",
+			"images": {
+				"chatwoot/chatwoot:v4.21.0": {
+					"digest": "sha256:8fb19ef510718e6461137523a83839a8923c2f4f1f646e1529bc74601063118e",
+					"bytes": 464396649
+				},
+				"pgvector/pgvector:1.0.0-pg18": {
+					"digest": "sha256:4ca949433a6a599383ad36180a0503062f6fbd3863ab5343e00309870436313f",
+					"bytes": 173680024
+				},
+				"redis:8.12.2-alpine": {
+					"digest": "sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d",
+					"bytes": 45424905
+				}
+			}
+		},
+		{
+			"slug": "code-server",
+			"revision": "6c6440670e43",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "code-server",
+				"description": "VS Code in the browser, with its files on your server.",
+				"category": "development",
+				"tags": ["editor", "ide", "vs code"],
+				"website": "https://coder.com/docs/code-server",
+				"docs": "https://coder.com/docs/code-server",
+				"source": "https://github.com/coder/code-server",
+				"memory": 200,
+				"web": [{ "service": "code-server", "port": 8080 }],
+				"values": { "ADMIN_PASSWORD": { "generate": "password", "length": 32 } },
+				"login": { "password": "${ADMIN_PASSWORD}" },
+				"translations": { "id": { "description": "VS Code di browser, berkasnya di server Anda." } }
+			},
+			"compose": "services:\n  code-server:\n    image: codercom/code-server:4.151.0\n    restart: always\n    environment:\n      PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - home:/home/coder\n\nvolumes:\n  home:\n",
+			"logo": "logos/code-server.png",
+			"images": {
+				"codercom/code-server:4.151.0": {
+					"digest": "sha256:59680fe0ff95f2c3d5206346503be0cf9b8708021dc667756671c48abbd5f0f8",
+					"bytes": 376639118
+				}
+			}
+		},
+		{
 			"slug": "directus",
 			"revision": "d63006dbfae8",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Directus",
 				"description": "A content and data platform on top of a SQL database.",
@@ -151,44 +199,20 @@
 				"docs": "https://directus.io/docs",
 				"source": "https://github.com/directus/directus",
 				"memory": 350,
-				"web": [
-					{
-						"service": "directus",
-						"port": 8055
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "directus", "port": 8055 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"SECRET": {
-						"generate": "hex"
-					},
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_EMAIL": {
-						"ask": "Admin e-mail address",
-						"type": "email"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET": { "generate": "hex" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_EMAIL": { "ask": "Admin e-mail address", "type": "email" }
 				},
-				"login": {
-					"user": "${ADMIN_EMAIL}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_EMAIL}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Pengelola konten dan data di atas database SQL.",
-						"ask": {
-							"ADMIN_EMAIL": "Alamat email admin"
-						}
+						"ask": { "ADMIN_EMAIL": "Alamat email admin" }
 					}
 				}
 			},
@@ -208,7 +232,7 @@
 		{
 			"slug": "docmost",
 			"revision": "cc8808e721b2",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Docmost",
 				"description": "A wiki that a team writes together.",
@@ -218,25 +242,12 @@
 				"docs": "https://docmost.com/docs/",
 				"source": "https://github.com/docmost/docmost",
 				"memory": 400,
-				"web": [
-					{
-						"service": "docmost",
-						"port": 3000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "docmost", "port": 3000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"APP_SECRET": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"APP_SECRET": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -266,9 +277,219 @@
 			}
 		},
 		{
+			"slug": "dolibarr",
+			"revision": "e0ccf59a3473",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "Dolibarr",
+				"description": "Quotes, invoices and stock for a small company.",
+				"category": "business",
+				"tags": ["erp", "crm", "invoices"],
+				"website": "https://www.dolibarr.org",
+				"docs": "https://wiki.dolibarr.org",
+				"source": "https://github.com/Dolibarr/dolibarr",
+				"memory": 200,
+				"web": [{ "service": "dolibarr", "port": 80 }],
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" },
+					"TIMEZONE": { "ask": "Time zone" }
+				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
+				"translations": {
+					"id": {
+						"description": "Penawaran, faktur, stok, dan kontak untuk usaha kecil.",
+						"ask": { "ADMIN_USER": "Nama pengguna admin", "TIMEZONE": "Zona waktu" }
+					}
+				}
+			},
+			"compose": "services:\n  dolibarr:\n    image: dolibarr/dolibarr:24.0.4\n    restart: always\n    environment:\n      DOLI_DB_HOST: db\n      DOLI_DB_NAME: dolibarr\n      DOLI_DB_USER: dolibarr\n      DOLI_DB_PASSWORD: ${DB_PASSWORD}\n      DOLI_URL_ROOT: ${PUBLIC_URL}\n      DOLI_ADMIN_LOGIN: ${ADMIN_USER:-admin}\n      DOLI_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      DOLI_INSTANCE_UNIQUE_ID: ${SECRET_KEY}\n      PHP_INI_DATE_TIMEZONE: ${TIMEZONE:-UTC}\n      PHP_INI_UPLOAD_MAX_FILESIZE: 32M\n      PHP_INI_POST_MAX_SIZE: 40M\n    volumes:\n      - documents:/var/www/documents\n      - custom:/var/www/html/custom\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: dolibarr\n      MARIADB_USER: dolibarr\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  documents:\n  custom:\n  db:\n",
+			"logo": "logos/dolibarr.png",
+			"images": {
+				"dolibarr/dolibarr:24.0.4": {
+					"digest": "sha256:f80eef899ce3069afd3df7d40745e8da6c4b05f2506931cc7d60bc51eaeb9eeb",
+					"bytes": 333435636
+				},
+				"mariadb:12.3.4": {
+					"digest": "sha256:535cf0cf5ce7a526af8f544d8ec92f75c4ca349e40fa9ef6a3d69cee7d7c098c",
+					"bytes": 105731012
+				}
+			}
+		},
+		{
+			"slug": "drawio",
+			"revision": "d509f16955cc",
+			"updated_at": "2026-12-26T14:46:27Z",
+			"settings": {
+				"name": "draw.io",
+				"description": "Diagrams and flowcharts, drawn in the browser.",
+				"category": "documents",
+				"tags": ["diagrams", "flowchart"],
+				"website": "https://www.drawio.com",
+				"docs": "https://www.drawio.com/doc/",
+				"source": "https://github.com/jgraph/drawio",
+				"memory": 150,
+				"web": [{ "service": "drawio", "port": 8080 }],
+				"translations": { "id": { "description": "Diagram dan bagan alur, digambar di browser." } }
+			},
+			"compose": "services:\n  drawio:\n    image: jgraph/drawio:33.0.9\n    restart: always\n",
+			"logo": "logos/drawio.svg",
+			"images": {
+				"jgraph/drawio:33.0.9": {
+					"digest": "sha256:b69dc88e364c1e7d04ec003a2f1aa80bb6a7530f6dd09c1c7f1b45f16e1f743f",
+					"bytes": 131044138
+				}
+			}
+		},
+		{
+			"slug": "espocrm",
+			"revision": "32326851d67a",
+			"updated_at": "2026-12-26T14:46:27Z",
+			"settings": {
+				"name": "EspoCRM",
+				"description": "Customers, deals, calls and follow-ups for a sales team.",
+				"category": "business",
+				"tags": ["crm", "sales"],
+				"website": "https://www.espocrm.com",
+				"docs": "https://docs.espocrm.com",
+				"source": "https://github.com/espocrm/espocrm",
+				"memory": 150,
+				"web": [{ "service": "espocrm", "port": 80 }],
+				"managed": { "db": "postgres" },
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" },
+					"LANGUAGE": { "ask": "Language, such as en_US or id_ID" },
+					"TIMEZONE": { "ask": "Time zone" },
+					"CURRENCY": { "ask": "Currency" }
+				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
+				"translations": {
+					"id": {
+						"description": "Pelanggan, penawaran, dan tindak lanjut tim penjualan.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin",
+							"LANGUAGE": "Bahasa, misalnya en_US atau id_ID",
+							"TIMEZONE": "Zona waktu",
+							"CURRENCY": "Mata uang"
+						}
+					}
+				}
+			},
+			"compose": "services:\n  espocrm:\n    image: espocrm/espocrm:10.1.10-apache\n    restart: always\n    environment:\n      ESPOCRM_DATABASE_PLATFORM: Postgresql\n      ESPOCRM_DATABASE_HOST: db\n      ESPOCRM_DATABASE_PORT: \"5432\"\n      ESPOCRM_DATABASE_NAME: espocrm\n      ESPOCRM_DATABASE_USER: espocrm\n      ESPOCRM_DATABASE_PASSWORD: ${DB_PASSWORD}\n      ESPOCRM_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n      ESPOCRM_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      ESPOCRM_SITE_URL: ${PUBLIC_URL}\n      ESPOCRM_LANGUAGE: ${LANGUAGE:-en_US}\n      ESPOCRM_TIME_ZONE: ${TIMEZONE:-UTC}\n      ESPOCRM_DEFAULT_CURRENCY: ${CURRENCY:-USD}\n    volumes: &volumes\n      - data:/var/www/html/data\n      - custom:/var/www/html/custom\n      - client:/var/www/html/client/custom\n    depends_on:\n      db:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD\", \"bin/command\", \"app-check\"]\n      interval: 10s\n      timeout: 20s\n      retries: 30\n\n  daemon:\n    image: espocrm/espocrm:10.1.10-apache\n    restart: always\n    entrypoint: [\"docker-daemon.sh\"]\n    volumes: *volumes\n    depends_on:\n      espocrm:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: espocrm\n      POSTGRES_USER: espocrm\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U espocrm -d espocrm\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  custom:\n  client:\n  db:\n",
+			"logo": "logos/espocrm.png",
+			"images": {
+				"espocrm/espocrm:10.1.10-apache": {
+					"digest": "sha256:cebe3199965b28e06cdb475212291a5af52de697aa27a5aa4cda3d1575a061b1",
+					"bytes": 257804562
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "firefly-iii",
+			"revision": "7231c3f52e95",
+			"updated_at": "2026-12-26T14:46:27Z",
+			"settings": {
+				"name": "Firefly III",
+				"description": "Your own money: accounts, budgets, bills and savings.",
+				"category": "business",
+				"tags": ["finance", "budget"],
+				"website": "https://www.firefly-iii.org",
+				"docs": "https://docs.firefly-iii.org",
+				"source": "https://github.com/firefly-iii/firefly-iii",
+				"memory": 150,
+				"web": [{ "service": "firefly", "port": 8080 }],
+				"managed": { "db": "postgres" },
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"APP_KEY": { "generate": "hex", "length": 32 },
+					"CRON_TOKEN": { "generate": "hex", "length": 32 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" }
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Keuangan pribadi: rekening, anggaran, tagihan, tabungan.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
+						"ask": { "TIMEZONE": "Zona waktu" }
+					}
+				}
+			},
+			"compose": "services:\n  firefly:\n    image: fireflyiii/core:version-6.7.24\n    restart: always\n    stop_signal: SIGINT\n    environment:\n      APP_ENV: production\n      APP_KEY: ${APP_KEY}\n      APP_URL: ${PUBLIC_URL}\n      TRUSTED_PROXIES: \"**\"\n      TZ: ${TIMEZONE:-UTC}\n      DB_CONNECTION: pgsql\n      DB_HOST: db\n      DB_PORT: \"5432\"\n      DB_DATABASE: firefly\n      DB_USERNAME: firefly\n      DB_PASSWORD: ${DB_PASSWORD}\n      STATIC_CRON_TOKEN: ${CRON_TOKEN}\n    volumes:\n      - upload:/var/www/html/storage/upload\n    depends_on:\n      db:\n        condition: service_healthy\n\n  # Once a day: repeating transactions, budgets and exchange rates.\n  cron:\n    image: alpine:3.25.1\n    restart: always\n    command: [\"sh\", \"-c\", \"echo \\\"0 3 * * * wget -qO- http://firefly:8080/api/v1/cron/$$CRON_TOKEN\\\" | crontab - && exec crond -f -l 8\"]\n    environment:\n      CRON_TOKEN: ${CRON_TOKEN}\n    depends_on:\n      - firefly\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: firefly\n      POSTGRES_USER: firefly\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U firefly -d firefly\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  upload:\n  db:\n",
+			"logo": "logos/firefly-iii.svg",
+			"images": {
+				"fireflyiii/core:version-6.7.24": {
+					"digest": "sha256:84711d0ba270973615c2aa541f085bcdb40f1169e1effb7133b4a8395de40e57",
+					"bytes": 290230505
+				},
+				"alpine:3.25.1": {
+					"digest": "sha256:4982316723c1242097cdb63f1362899011d8f95168da8a619a774453b7d9e1c1",
+					"bytes": 3874428
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "flowise",
+			"revision": "cc0ea2b85110",
+			"updated_at": "2026-12-26T15:08:01Z",
+			"settings": {
+				"name": "Flowise",
+				"description": "AI agents and chatbots, built by joining blocks.",
+				"category": "ai",
+				"tags": ["agents", "llm", "chatbot"],
+				"website": "https://flowiseai.com",
+				"docs": "https://docs.flowiseai.com",
+				"source": "https://github.com/FlowiseAI/Flowise",
+				"memory": 800,
+				"web": [{ "service": "flowise", "port": 3000 }],
+				"managed": { "db": "postgres" },
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"PUBLIC_URL": { "value": "${url}" }
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Agen AI dan chatbot, dirangkai dari blok.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
+				}
+			},
+			"compose": "services:\n  flowise:\n    image: flowiseai/flowise:3.1.4\n    restart: always\n    environment:\n      PORT: \"3000\"\n      APP_URL: ${PUBLIC_URL}\n      DATABASE_TYPE: postgres\n      DATABASE_HOST: db\n      DATABASE_PORT: \"5432\"\n      DATABASE_NAME: flowise\n      DATABASE_USER: flowise\n      DATABASE_PASSWORD: ${DB_PASSWORD}\n      SECRETKEY_PATH: /home/node/.flowise\n      BLOB_STORAGE_PATH: /home/node/.flowise/storage\n      NUMBER_OF_PROXIES: \"1\"\n      DISABLE_FLOWISE_TELEMETRY: \"true\"\n    volumes:\n      - home:/home/node\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: flowise\n      POSTGRES_USER: flowise\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U flowise -d flowise\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  home:\n  db:\n",
+			"logo": "logos/flowise.svg",
+			"images": {
+				"flowiseai/flowise:3.1.4": {
+					"digest": "sha256:e4ac7d4f6a09a3be888e0a630ba666075dcbc0135d48195788f9b52f49f1eb3d",
+					"bytes": 1547912074
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
 			"slug": "forgejo",
 			"revision": "6042ccc94bd6",
-			"updated_at": "2026-12-26T13:09:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Forgejo",
 				"description": "Git repositories, issues and pull requests of your own.",
@@ -278,25 +499,12 @@
 				"docs": "https://forgejo.org/docs/",
 				"source": "https://codeberg.org/forgejo/forgejo",
 				"memory": 200,
-				"web": [
-					{
-						"service": "forgejo",
-						"port": 3000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "forgejo", "port": 3000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"SECRET_KEY": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" }
 				},
 				"login": {
 					"note": "Whoever registers first is the admin. Repositories are cloned over HTTPS."
@@ -324,7 +532,7 @@
 		{
 			"slug": "freshrss",
 			"revision": "85a22ebcf42f",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "FreshRSS",
 				"description": "A feed reader for one person or for many.",
@@ -334,27 +542,14 @@
 				"docs": "https://freshrss.github.io/FreshRSS/",
 				"source": "https://github.com/FreshRSS/FreshRSS",
 				"memory": 80,
-				"web": [
-					{
-						"service": "freshrss",
-						"port": 80
-					}
-				],
-				"values": {
-					"TIMEZONE": {
-						"ask": "Time zone"
-					}
-				},
-				"login": {
-					"note": "The first visitor sets it up. Choose SQLite there."
-				},
+				"web": [{ "service": "freshrss", "port": 80 }],
+				"values": { "TIMEZONE": { "ask": "Time zone" } },
+				"login": { "note": "The first visitor sets it up. Choose SQLite there." },
 				"translations": {
 					"id": {
 						"description": "Pembaca feed untuk satu orang atau banyak orang.",
 						"note": "Pengunjung pertama menyiapkannya. Pilih SQLite di sana.",
-						"ask": {
-							"TIMEZONE": "Zona waktu"
-						}
+						"ask": { "TIMEZONE": "Zona waktu" }
 					}
 				}
 			},
@@ -370,7 +565,7 @@
 		{
 			"slug": "ghost",
 			"revision": "ac77e089e8dc",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Ghost",
 				"description": "A site for writers, with newsletters and members.",
@@ -380,23 +575,12 @@
 				"docs": "https://ghost.org/docs/",
 				"source": "https://github.com/TryGhost/Ghost",
 				"memory": 700,
-				"web": [
-					{
-						"service": "ghost",
-						"port": 2368
-					}
-				],
+				"web": [{ "service": "ghost", "port": 2368 }],
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"PUBLIC_URL": { "value": "${url}" }
 				},
-				"login": {
-					"note": "Create the admin account at /ghost right after the install."
-				},
+				"login": { "note": "Create the admin account at /ghost right after the install." },
 				"translations": {
 					"id": {
 						"description": "Situs untuk penulis, dengan buletin dan anggota.",
@@ -420,7 +604,7 @@
 		{
 			"slug": "grafana",
 			"revision": "08ce7bf3ee41",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Grafana",
 				"description": "Dashboards for metrics, logs and everything with a time.",
@@ -430,34 +614,17 @@
 				"docs": "https://grafana.com/docs/grafana/latest/",
 				"source": "https://github.com/grafana/grafana",
 				"memory": 250,
-				"web": [
-					{
-						"service": "grafana",
-						"port": 3000
-					}
-				],
+				"web": [{ "service": "grafana", "port": 3000 }],
 				"values": {
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_USER": {
-						"ask": "Admin user name"
-					}
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": {
-					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Dasbor untuk metrik, log, dan data lain menurut waktu.",
-						"ask": {
-							"ADMIN_USER": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USER": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -473,7 +640,7 @@
 		{
 			"slug": "it-tools",
 			"revision": "e45569cc025e",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "IT Tools",
 				"description": "Small developer tools: hashes, tokens, converters.",
@@ -482,16 +649,9 @@
 				"website": "https://it-tools.tech",
 				"source": "https://github.com/CorentinTh/it-tools",
 				"memory": 20,
-				"web": [
-					{
-						"service": "it-tools",
-						"port": 80
-					}
-				],
+				"web": [{ "service": "it-tools", "port": 80 }],
 				"translations": {
-					"id": {
-						"description": "Alat kecil untuk developer: hash, token, konverter."
-					}
+					"id": { "description": "Alat kecil untuk developer: hash, token, konverter." }
 				}
 			},
 			"compose": "services:\n  it-tools:\n    image: corentinth/it-tools:2024.10.22-7ca5933\n    restart: always\n",
@@ -506,7 +666,7 @@
 		{
 			"slug": "kanboard",
 			"revision": "0f7377482bc7",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Kanboard",
 				"description": "A plain Kanban board for projects.",
@@ -516,12 +676,7 @@
 				"docs": "https://docs.kanboard.org",
 				"source": "https://github.com/kanboard/kanboard",
 				"memory": 60,
-				"web": [
-					{
-						"service": "kanboard",
-						"port": 80
-					}
-				],
+				"web": [{ "service": "kanboard", "port": 80 }],
 				"login": {
 					"user": "admin",
 					"password": "admin",
@@ -546,7 +701,7 @@
 		{
 			"slug": "linkding",
 			"revision": "952d89362dc4",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "linkding",
 				"description": "Bookmarks with tags, search and a browser extension.",
@@ -556,34 +711,17 @@
 				"docs": "https://linkding.link/installation/",
 				"source": "https://github.com/sissbruecker/linkding",
 				"memory": 250,
-				"web": [
-					{
-						"service": "linkding",
-						"port": 9090
-					}
-				],
+				"web": [{ "service": "linkding", "port": 9090 }],
 				"values": {
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_USER": {
-						"ask": "Admin user name"
-					}
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": {
-					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Bookmark dengan tag dan pencarian cepat.",
-						"ask": {
-							"ADMIN_USER": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USER": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -599,7 +737,7 @@
 		{
 			"slug": "listmonk",
 			"revision": "15697774c447",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "listmonk",
 				"description": "Newsletters and mailing lists over your SMTP server.",
@@ -609,26 +747,12 @@
 				"docs": "https://listmonk.app/docs/",
 				"source": "https://github.com/knadh/listmonk",
 				"memory": 60,
-				"web": [
-					{
-						"service": "listmonk",
-						"port": 9000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "listmonk", "port": 9000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"ADMIN_USER": {
-						"ask": "Admin user name"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
 				"login": {
 					"user": "${ADMIN_USER}",
@@ -639,9 +763,7 @@
 					"id": {
 						"description": "Buletin dan milis lewat server SMTP Anda sendiri.",
 						"note": "Isi server SMTP Anda di Settings sebelum kampanye pertama.",
-						"ask": {
-							"ADMIN_USER": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USER": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -661,7 +783,7 @@
 		{
 			"slug": "mattermost",
 			"revision": "ad76fb96e1db",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Mattermost",
 				"description": "Team chat with channels, threads and calls.",
@@ -671,25 +793,12 @@
 				"docs": "https://docs.mattermost.com",
 				"source": "https://github.com/mattermost/mattermost",
 				"memory": 500,
-				"web": [
-					{
-						"service": "mattermost",
-						"port": 8065
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "mattermost", "port": 8065 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"TIMEZONE": {
-						"ask": "Time zone"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -698,9 +807,7 @@
 					"id": {
 						"description": "Chat tim dengan kanal, utas, dan panggilan.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
-						"ask": {
-							"TIMEZONE": "Zona waktu"
-						}
+						"ask": { "TIMEZONE": "Zona waktu" }
 					}
 				}
 			},
@@ -720,7 +827,7 @@
 		{
 			"slug": "memos",
 			"revision": "c28e4d9eb477",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Memos",
 				"description": "Short notes for yourself, or for others to read.",
@@ -730,12 +837,7 @@
 				"docs": "https://usememos.com/docs",
 				"source": "https://github.com/usememos/memos",
 				"memory": 50,
-				"web": [
-					{
-						"service": "memos",
-						"port": 5230
-					}
-				],
+				"web": [{ "service": "memos", "port": 5230 }],
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
 				},
@@ -758,7 +860,7 @@
 		{
 			"slug": "metabase",
 			"revision": "01926061e186",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T15:08:01Z",
 			"settings": {
 				"name": "Metabase",
 				"description": "Questions to your databases, answered as charts.",
@@ -767,26 +869,13 @@
 				"website": "https://www.metabase.com",
 				"docs": "https://www.metabase.com/docs/latest/",
 				"source": "https://github.com/metabase/metabase",
-				"memory": 1400,
-				"web": [
-					{
-						"service": "metabase",
-						"port": 3000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"memory": 1700,
+				"web": [{ "service": "metabase", "port": 3000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"SECRET_KEY": {
-						"generate": "hex"
-					},
-					"JAVA_OPTIONS": {
-						"ask": "Java options"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex" },
+					"JAVA_OPTIONS": { "ask": "Java options" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -795,9 +884,7 @@
 					"id": {
 						"description": "Pertanyaan ke database Anda, dijawab dengan grafik.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
-						"ask": {
-							"JAVA_OPTIONS": "Opsi Java"
-						}
+						"ask": { "JAVA_OPTIONS": "Opsi Java" }
 					}
 				}
 			},
@@ -817,7 +904,7 @@
 		{
 			"slug": "miniflux",
 			"revision": "7dd94fa17381",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Miniflux",
 				"description": "A quiet feed reader for RSS and Atom.",
@@ -827,40 +914,19 @@
 				"docs": "https://miniflux.app/docs/",
 				"source": "https://github.com/miniflux/v2",
 				"memory": 40,
-				"web": [
-					{
-						"service": "miniflux",
-						"port": 8080
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "miniflux", "port": 8080 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"BASE_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_USERNAME": {
-						"ask": "Admin user name"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"BASE_URL": { "value": "${url}" },
+					"ADMIN_USERNAME": { "ask": "Admin user name" }
 				},
-				"login": {
-					"user": "${ADMIN_USERNAME}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Pembaca RSS dan Atom yang tenang.",
-						"ask": {
-							"ADMIN_USERNAME": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USERNAME": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -880,7 +946,7 @@
 		{
 			"slug": "n8n",
 			"revision": "31bd7ce85d98",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "n8n",
 				"description": "Connects your apps and automates work between them.",
@@ -890,28 +956,13 @@
 				"docs": "https://docs.n8n.io",
 				"source": "https://github.com/n8n-io/n8n",
 				"memory": 500,
-				"web": [
-					{
-						"service": "n8n",
-						"port": 5678
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "n8n", "port": 5678 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"ENCRYPTION_KEY": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"TIMEZONE": {
-						"ask": "Time zone"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"ENCRYPTION_KEY": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
 				"login": {
 					"note": "The first visitor creates the owner's account. Open the app right after the install."
@@ -920,9 +971,7 @@
 					"id": {
 						"description": "Menghubungkan aplikasi Anda, kerja jadi otomatis.",
 						"note": "Pengunjung pertama membuat akun pemilik. Buka aplikasinya begitu selesai dipasang.",
-						"ask": {
-							"TIMEZONE": "Zona waktu"
-						}
+						"ask": { "TIMEZONE": "Zona waktu" }
 					}
 				}
 			},
@@ -942,7 +991,7 @@
 		{
 			"slug": "nextcloud",
 			"revision": "3f0e4486375a",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Nextcloud",
 				"description": "Files, calendars and contacts on your own server.",
@@ -952,43 +1001,20 @@
 				"docs": "https://docs.nextcloud.com",
 				"source": "https://github.com/nextcloud/server",
 				"memory": 400,
-				"web": [
-					{
-						"service": "nextcloud",
-						"port": 80
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "nextcloud", "port": 80 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"DOMAIN": {
-						"value": "${host}"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_USER": {
-						"ask": "Admin user name"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"DOMAIN": { "value": "${host}" },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": {
-					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Berkas, kalender, dan kontak di server Anda sendiri.",
-						"ask": {
-							"ADMIN_USER": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USER": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -1012,7 +1038,7 @@
 		{
 			"slug": "nocodb",
 			"revision": "534101cf97ec",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "NocoDB",
 				"description": "Tables like a spreadsheet, on a real database.",
@@ -1022,25 +1048,12 @@
 				"docs": "https://docs.nocodb.com",
 				"source": "https://github.com/nocodb/nocodb",
 				"memory": 850,
-				"web": [
-					{
-						"service": "nocodb",
-						"port": 8080
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "nocodb", "port": 8080 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"JWT_SECRET": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"JWT_SECRET": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -1068,7 +1081,7 @@
 		{
 			"slug": "ntfy",
 			"revision": "df22e8ec0054",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "ntfy",
 				"description": "Push messages to your phone from any script.",
@@ -1078,16 +1091,9 @@
 				"docs": "https://docs.ntfy.sh",
 				"source": "https://github.com/binwiederhier/ntfy",
 				"memory": 40,
-				"web": [
-					{
-						"service": "ntfy",
-						"port": 80
-					}
-				],
+				"web": [{ "service": "ntfy", "port": 80 }],
 				"values": {
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
+					"PUBLIC_URL": { "value": "${url}" },
 					"DEFAULT_ACCESS": {
 						"ask": "Everybody may",
 						"type": "choice",
@@ -1101,9 +1107,7 @@
 					"id": {
 						"description": "Kirim notifikasi ke ponsel Anda dari skrip apa pun.",
 						"note": "Siapa pun yang tahu nama topik bisa membaca dan menulisnya. Pilih nama yang sulit ditebak, atau isi DEFAULT_ACCESS dengan deny-all.",
-						"ask": {
-							"DEFAULT_ACCESS": "Semua orang boleh"
-						}
+						"ask": { "DEFAULT_ACCESS": "Semua orang boleh" }
 					}
 				}
 			},
@@ -1117,9 +1121,47 @@
 			}
 		},
 		{
+			"slug": "odoo",
+			"revision": "75264647238b",
+			"updated_at": "2026-12-26T14:46:27Z",
+			"settings": {
+				"name": "Odoo",
+				"description": "Sales, stock, invoices and a web shop in one place.",
+				"category": "business",
+				"tags": ["erp", "crm", "accounting", "shop"],
+				"website": "https://www.odoo.com",
+				"docs": "https://www.odoo.com/documentation",
+				"source": "https://github.com/odoo/odoo",
+				"memory": 400,
+				"web": [{ "service": "odoo", "port": 8069 }],
+				"values": { "DB_PASSWORD": { "generate": "password" } },
+				"login": {
+					"note": "The first page makes your database and its admin account. Open it right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Penjualan, stok, faktur, dan toko online di satu tempat.",
+						"note": "Halaman pertama membuat database dan akun adminnya. Buka begitu selesai dipasang."
+					}
+				}
+			},
+			"compose": "services:\n  odoo:\n    image: odoo:20.0-20261215\n    restart: always\n    command: [\"odoo\", \"--proxy-mode\"]\n    environment:\n      HOST: db\n      USER: odoo\n      PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - data:/var/lib/odoo\n      - addons:/mnt/extra-addons\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: postgres\n      POSTGRES_USER: odoo\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U odoo -d postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  addons:\n  db:\n",
+			"logo": "logos/odoo.svg",
+			"images": {
+				"odoo:20.0-20261215": {
+					"digest": "sha256:fe3c4dbcd6d6c299103ad9b1c10ef8c309e6faf8b537c1ad7a7a7c6754451fa7",
+					"bytes": 815095299
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
 			"slug": "open-webui",
 			"revision": "afa040645708",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Open WebUI",
 				"description": "A chat page for the AI models you choose.",
@@ -1129,27 +1171,12 @@
 				"docs": "https://docs.openwebui.com",
 				"source": "https://github.com/open-webui/open-webui",
 				"memory": 1000,
-				"web": [
-					{
-						"service": "open-webui",
-						"port": 8080
-					}
-				],
+				"web": [{ "service": "open-webui", "port": 8080 }],
 				"values": {
-					"SECRET_KEY": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"OPENAI_API_BASE_URL": {
-						"ask": "Address of the model API",
-						"type": "url"
-					},
-					"OPENAI_API_KEY": {
-						"ask": "Key of the model API",
-						"type": "secret"
-					}
+					"SECRET_KEY": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" },
+					"OPENAI_API_BASE_URL": { "ask": "Address of the model API", "type": "url" },
+					"OPENAI_API_KEY": { "ask": "Key of the model API", "type": "secret" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Enter your provider and its key under Admin Panel, Settings, Connections."
@@ -1177,7 +1204,7 @@
 		{
 			"slug": "paperless-ngx",
 			"revision": "1014d2eaf211",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Paperless-ngx",
 				"description": "Scans and PDFs, read by OCR and easy to find.",
@@ -1187,43 +1214,18 @@
 				"docs": "https://docs.paperless-ngx.com",
 				"source": "https://github.com/paperless-ngx/paperless-ngx",
 				"memory": 700,
-				"web": [
-					{
-						"service": "paperless",
-						"port": 8000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "paperless", "port": 8000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"SECRET_KEY": {
-						"generate": "hex"
-					},
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
-					"ADMIN_USER": {
-						"ask": "Admin user name"
-					},
-					"OCR_LANGUAGE": {
-						"ask": "Language of the documents"
-					},
-					"TIMEZONE": {
-						"ask": "Time zone"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" },
+					"OCR_LANGUAGE": { "ask": "Language of the documents" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
-				"login": {
-					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Hasil scan dan PDF dibaca OCR, rapi dan mudah dicari.",
@@ -1253,9 +1255,53 @@
 			}
 		},
 		{
+			"slug": "planka",
+			"revision": "20a430e650ed",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "PLANKA",
+				"description": "Boards with cards for a team, live for everybody.",
+				"category": "business",
+				"tags": ["kanban", "tasks", "projects"],
+				"website": "https://planka.app",
+				"docs": "https://docs.planka.cloud",
+				"source": "https://github.com/plankanban/planka",
+				"memory": 250,
+				"web": [{ "service": "planka", "port": 1337 }],
+				"managed": { "db": "postgres" },
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET_KEY": { "generate": "hex", "length": 64 },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" },
+					"ADMIN_EMAIL": { "ask": "Admin's e-mail address", "type": "email" }
+				},
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" },
+				"translations": {
+					"id": {
+						"description": "Papan berisi kartu untuk kerja tim.",
+						"ask": { "ADMIN_USER": "Nama pengguna admin", "ADMIN_EMAIL": "Alamat email admin" }
+					}
+				}
+			},
+			"compose": "services:\n  planka:\n    image: ghcr.io/plankanban/planka:2.3.1\n    restart: always\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      DATABASE_URL: postgresql://planka:${DB_PASSWORD}@db/planka\n      SECRET_KEY: ${SECRET_KEY}\n      TRUST_PROXY: \"true\"\n      DEFAULT_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      DEFAULT_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      DEFAULT_ADMIN_NAME: Admin\n      DEFAULT_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n    volumes:\n      - data:/app/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: planka\n      POSTGRES_USER: planka\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U planka -d planka\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/planka.svg",
+			"images": {
+				"ghcr.io/plankanban/planka:2.3.1": {
+					"digest": "sha256:919177a4e4bb1ba08dc7b626cd8d3fc7187c1e77e0d3eb185c3d9b626f4dacf5",
+					"bytes": 133204180
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
 			"slug": "privatebin",
 			"revision": "46df73080c33",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "PrivateBin",
 				"description": "Share a text that only the reader can decrypt.",
@@ -1265,16 +1311,9 @@
 				"docs": "https://github.com/PrivateBin/PrivateBin/wiki",
 				"source": "https://github.com/PrivateBin/PrivateBin",
 				"memory": 40,
-				"web": [
-					{
-						"service": "privatebin",
-						"port": 8080
-					}
-				],
+				"web": [{ "service": "privatebin", "port": 8080 }],
 				"translations": {
-					"id": {
-						"description": "Bagikan teks yang hanya bisa dibuka oleh pembacanya."
-					}
+					"id": { "description": "Bagikan teks yang hanya bisa dibuka oleh pembacanya." }
 				}
 			},
 			"compose": "services:\n  privatebin:\n    image: privatebin/nginx-fpm-alpine:2.1.1\n    restart: always\n    volumes:\n      - data:/srv/data\n\nvolumes:\n  data:\n",
@@ -1287,9 +1326,94 @@
 			}
 		},
 		{
+			"slug": "qdrant",
+			"revision": "39f5e3ebe806",
+			"updated_at": "2026-12-26T14:35:16Z",
+			"settings": {
+				"name": "Qdrant",
+				"description": "A vector database for search and AI agents.",
+				"category": "database",
+				"tags": ["vectors", "rag", "search"],
+				"website": "https://qdrant.tech",
+				"docs": "https://qdrant.tech/documentation/",
+				"source": "https://github.com/qdrant/qdrant",
+				"memory": 100,
+				"web": [{ "service": "qdrant", "port": 6333, "path": "/dashboard" }],
+				"values": { "API_KEY": { "generate": "hex", "length": 48 } },
+				"login": {
+					"password": "${API_KEY}",
+					"note": "The password is the API key: the dashboard asks for it, and your apps send it as `api-key`."
+				},
+				"translations": {
+					"id": {
+						"description": "Database vektor untuk pencarian dan agen AI.",
+						"note": "Kata sandinya adalah kunci API: diminta oleh dasbor, dan dikirim aplikasi Anda sebagai `api-key`."
+					}
+				}
+			},
+			"compose": "services:\n  qdrant:\n    image: qdrant/qdrant:v1.21.0\n    restart: always\n    environment:\n      QDRANT__SERVICE__API_KEY: ${API_KEY}\n      QDRANT__TELEMETRY_DISABLED: \"true\"\n    volumes:\n      - storage:/qdrant/storage\n\nvolumes:\n  storage:\n",
+			"logo": "logos/qdrant.svg",
+			"images": {
+				"qdrant/qdrant:v1.21.0": {
+					"digest": "sha256:0aac489847fb389eb8577cab31db64958ccac6a619f3d5946fbd2afaf16ff68b",
+					"bytes": 75125718
+				}
+			}
+		},
+		{
+			"slug": "snipe-it",
+			"revision": "63005ded4298",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "Snipe-IT",
+				"description": "Laptops, licences and other equipment, and who has them.",
+				"category": "business",
+				"tags": ["assets", "inventory"],
+				"website": "https://snipeitapp.com",
+				"docs": "https://snipe-it.readme.io",
+				"source": "https://github.com/grokability/snipe-it",
+				"memory": 250,
+				"web": [{ "service": "snipe-it", "port": 80 }],
+				"values": {
+					"DB_PASSWORD": { "generate": "password" },
+					"APP_KEY": { "generate": "base64", "length": 32 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" },
+					"LANGUAGE": { "ask": "Language, such as en-US or id-ID" },
+					"MAIL_FROM": { "ask": "Sender of e-mails", "type": "email" }
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Daftar laptop, lisensi, dan alat, serta pemegangnya.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
+						"ask": {
+							"TIMEZONE": "Zona waktu",
+							"LANGUAGE": "Bahasa, misalnya en-US atau id-ID",
+							"MAIL_FROM": "Pengirim email"
+						}
+					}
+				}
+			},
+			"compose": "services:\n  snipe-it:\n    image: snipe/snipe-it:v8.8.7\n    restart: always\n    environment:\n      APP_ENV: production\n      APP_DEBUG: \"false\"\n      APP_KEY: base64:${APP_KEY}\n      APP_URL: ${PUBLIC_URL}\n      APP_TIMEZONE: ${TIMEZONE:-UTC}\n      APP_LOCALE: ${LANGUAGE:-en-US}\n      APP_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16\n      DB_CONNECTION: mariadb\n      DB_HOST: db\n      DB_PORT: \"3306\"\n      DB_DATABASE: snipeit\n      DB_USERNAME: snipeit\n      DB_PASSWORD: ${DB_PASSWORD}\n      MAIL_MAILER: log\n      MAIL_FROM_ADDR: ${MAIL_FROM:-snipe-it@example.com}\n      MAIL_FROM_NAME: Snipe-IT\n      MAIL_REPLYTO_ADDR: ${MAIL_FROM:-snipe-it@example.com}\n      MAIL_REPLYTO_NAME: Snipe-IT\n      IMAGE_LIB: gd\n      LOG_CHANNEL: stderr\n    volumes:\n      - data:/var/lib/snipeit\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: snipeit\n      MARIADB_USER: snipeit\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/snipe-it.png",
+			"images": {
+				"snipe/snipe-it:v8.8.7": {
+					"digest": "sha256:2f717ab9b7c231575abf7bf7e3e5c5f4def1010930de6bd5c83de443397d8001",
+					"bytes": 250711255
+				},
+				"mariadb:12.3.4": {
+					"digest": "sha256:535cf0cf5ce7a526af8f544d8ec92f75c4ca349e40fa9ef6a3d69cee7d7c098c",
+					"bytes": 105731012
+				}
+			}
+		},
+		{
 			"slug": "stirling-pdf",
 			"revision": "3753c2d9b4d8",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Stirling PDF",
 				"description": "Merge, split, sign and convert PDFs in the browser.",
@@ -1299,31 +1423,16 @@
 				"docs": "https://docs.stirlingpdf.com",
 				"source": "https://github.com/Stirling-Tools/Stirling-PDF",
 				"memory": 900,
-				"web": [
-					{
-						"service": "stirling-pdf",
-						"port": 8080
-					}
-				],
+				"web": [{ "service": "stirling-pdf", "port": 8080 }],
 				"values": {
-					"ADMIN_PASSWORD": {
-						"generate": "password",
-						"length": 24
-					},
-					"ADMIN_USERNAME": {
-						"ask": "Admin user name"
-					}
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"ADMIN_USERNAME": { "ask": "Admin user name" }
 				},
-				"login": {
-					"user": "${ADMIN_USERNAME}",
-					"password": "${ADMIN_PASSWORD}"
-				},
+				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" },
 				"translations": {
 					"id": {
 						"description": "Gabung, pisah, dan tanda tangani PDF di browser.",
-						"ask": {
-							"ADMIN_USERNAME": "Nama pengguna admin"
-						}
+						"ask": { "ADMIN_USERNAME": "Nama pengguna admin" }
 					}
 				}
 			},
@@ -1337,9 +1446,44 @@
 			}
 		},
 		{
+			"slug": "trilium",
+			"revision": "3cddf44b57b2",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "Trilium Notes",
+				"description": "A large notebook as a tree, with linked notes.",
+				"category": "documents",
+				"tags": ["notes", "knowledge"],
+				"website": "https://triliumnotes.org",
+				"docs": "https://docs.triliumnotes.org",
+				"source": "https://github.com/TriliumNext/Trilium",
+				"memory": 150,
+				"web": [{ "service": "trilium", "port": 8080 }],
+				"values": { "TIMEZONE": { "ask": "Time zone" } },
+				"login": {
+					"note": "The first visitor sets the password. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Buku catatan bercabang, antarcatatan tertaut.",
+						"note": "Pengunjung pertama menentukan kata sandi. Buka aplikasinya begitu selesai dipasang.",
+						"ask": { "TIMEZONE": "Zona waktu" }
+					}
+				}
+			},
+			"compose": "services:\n  trilium:\n    image: triliumnext/trilium:v0.109.0\n    restart: always\n    environment:\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/home/node/trilium-data\n\nvolumes:\n  data:\n",
+			"logo": "logos/trilium.svg",
+			"images": {
+				"triliumnext/trilium:v0.109.0": {
+					"digest": "sha256:a69c83bdc79bcaf4d1aba33eee25984856d82f2ae14cf6fa50e6e6dbb24e170d",
+					"bytes": 138670686
+				}
+			}
+		},
+		{
 			"slug": "umami",
 			"revision": "bb9e5b7ff96e",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Umami",
 				"description": "Website statistics without cookies.",
@@ -1349,22 +1493,11 @@
 				"docs": "https://umami.is/docs",
 				"source": "https://github.com/umami-software/umami",
 				"memory": 300,
-				"web": [
-					{
-						"service": "umami",
-						"port": 3000
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "umami", "port": 3000 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"APP_SECRET": {
-						"generate": "hex"
-					}
+					"DB_PASSWORD": { "generate": "password" },
+					"APP_SECRET": { "generate": "hex" }
 				},
 				"login": {
 					"user": "admin",
@@ -1394,7 +1527,7 @@
 		{
 			"slug": "uptime-kuma",
 			"revision": "c76895bca7ec",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "Uptime Kuma",
 				"description": "Tells you when one of your sites or services is down.",
@@ -1404,12 +1537,7 @@
 				"docs": "https://github.com/louislam/uptime-kuma/wiki",
 				"source": "https://github.com/louislam/uptime-kuma",
 				"memory": 200,
-				"web": [
-					{
-						"service": "uptime-kuma",
-						"port": 3001
-					}
-				],
+				"web": [{ "service": "uptime-kuma", "port": 3001 }],
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
 				},
@@ -1432,7 +1560,7 @@
 		{
 			"slug": "vaultwarden",
 			"revision": "429781279772",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Vaultwarden",
 				"description": "A password manager for the Bitwarden apps.",
@@ -1442,16 +1570,9 @@
 				"docs": "https://github.com/dani-garcia/vaultwarden/wiki",
 				"source": "https://github.com/dani-garcia/vaultwarden",
 				"memory": 60,
-				"web": [
-					{
-						"service": "vaultwarden",
-						"port": 80
-					}
-				],
+				"web": [{ "service": "vaultwarden", "port": 80 }],
 				"values": {
-					"DOMAIN": {
-						"value": "${url}"
-					},
+					"DOMAIN": { "value": "${url}" },
 					"SIGNUPS_ALLOWED": {
 						"ask": "Everybody may sign up",
 						"type": "choice",
@@ -1465,9 +1586,7 @@
 					"id": {
 						"description": "Pengelola kata sandi untuk aplikasi Bitwarden.",
 						"note": "Buat akun Anda, lalu isi SIGNUPS_ALLOWED dengan false supaya orang lain tidak bisa mendaftar.",
-						"ask": {
-							"SIGNUPS_ALLOWED": "Semua orang boleh mendaftar"
-						}
+						"ask": { "SIGNUPS_ALLOWED": "Semua orang boleh mendaftar" }
 					}
 				}
 			},
@@ -1483,7 +1602,7 @@
 		{
 			"slug": "vikunja",
 			"revision": "3f6a43b3496f",
-			"updated_at": "2026-12-26T14:04:20Z",
+			"updated_at": "2026-12-26T14:50:17Z",
 			"settings": {
 				"name": "Vikunja",
 				"description": "Tasks and projects as lists, boards and a timeline.",
@@ -1493,25 +1612,12 @@
 				"docs": "https://vikunja.io/docs/",
 				"source": "https://github.com/go-vikunja/vikunja",
 				"memory": 40,
-				"web": [
-					{
-						"service": "vikunja",
-						"port": 3456
-					}
-				],
-				"managed": {
-					"db": "postgres"
-				},
+				"web": [{ "service": "vikunja", "port": 3456 }],
+				"managed": { "db": "postgres" },
 				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					},
-					"SECRET": {
-						"generate": "hex"
-					},
-					"PUBLIC_URL": {
-						"value": "${url}"
-					},
+					"DB_PASSWORD": { "generate": "password" },
+					"SECRET": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" },
 					"ENABLE_REGISTRATION": {
 						"ask": "Everybody may sign up",
 						"type": "choice",
@@ -1525,9 +1631,7 @@
 					"id": {
 						"description": "Tugas dalam daftar, papan, dan lini masa.",
 						"note": "Buat akun Anda, lalu isi ENABLE_REGISTRATION dengan false supaya orang lain tidak bisa mendaftar.",
-						"ask": {
-							"ENABLE_REGISTRATION": "Semua orang boleh mendaftar"
-						}
+						"ask": { "ENABLE_REGISTRATION": "Semua orang boleh mendaftar" }
 					}
 				}
 			},
@@ -1545,9 +1649,51 @@
 			}
 		},
 		{
+			"slug": "waha",
+			"revision": "9672bf7077c5",
+			"updated_at": "2026-12-26T14:50:17Z",
+			"settings": {
+				"name": "WAHA",
+				"description": "WhatsApp messages over an API, from a linked phone.",
+				"category": "chat",
+				"tags": ["whatsapp", "api", "bot"],
+				"website": "https://waha.devlike.pro",
+				"docs": "https://waha.devlike.pro/docs/overview/introduction/",
+				"source": "https://github.com/devlikeapro/waha",
+				"memory": 400,
+				"web": [{ "service": "waha", "port": 3000, "path": "/dashboard" }],
+				"values": {
+					"API_KEY": { "generate": "hex" },
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
+				},
+				"login": {
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}",
+					"note": "Not made by WhatsApp, which can block numbers that send automated messages. The API key is WAHA_API_KEY under Variables."
+				},
+				"translations": {
+					"id": {
+						"description": "Pesan WhatsApp lewat API, dari ponsel tertaut.",
+						"note": "Bukan buatan WhatsApp, yang bisa memblokir nomor pengirim pesan otomatis. Kunci API-nya adalah WAHA_API_KEY di Variabel.",
+						"ask": { "ADMIN_USER": "Nama pengguna admin" }
+					}
+				}
+			},
+			"compose": "services:\n  waha:\n    image: devlikeapro/waha:gows-2026.3.1\n    restart: always\n    environment:\n      WAHA_API_KEY: ${API_KEY}\n      WAHA_DASHBOARD_USERNAME: ${ADMIN_USER:-admin}\n      WAHA_DASHBOARD_PASSWORD: ${ADMIN_PASSWORD}\n      WHATSAPP_SWAGGER_USERNAME: ${ADMIN_USER:-admin}\n      WHATSAPP_SWAGGER_PASSWORD: ${ADMIN_PASSWORD}\n      WAHA_BASE_URL: ${PUBLIC_URL}\n      WAHA_PRINT_QR: \"False\"\n    volumes:\n      - sessions:/app/.sessions\n      - media:/app/.media\n\nvolumes:\n  sessions:\n  media:\n",
+			"logo": "logos/waha.png",
+			"images": {
+				"devlikeapro/waha:gows-2026.3.1": {
+					"digest": "sha256:138fbe6cb715d3232b27e0a84104ea59fc669d23a3548c2581ac1512ec8aa28f",
+					"bytes": 511598076
+				}
+			}
+		},
+		{
 			"slug": "wordpress",
 			"revision": "de4e391ba7d1",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"updated_at": "2026-12-26T14:35:07Z",
 			"settings": {
 				"name": "WordPress",
 				"description": "A website or a blog, with themes and plugins.",
@@ -1557,17 +1703,8 @@
 				"docs": "https://wordpress.org/documentation/",
 				"source": "https://github.com/WordPress/WordPress",
 				"memory": 400,
-				"web": [
-					{
-						"service": "wordpress",
-						"port": 80
-					}
-				],
-				"values": {
-					"DB_PASSWORD": {
-						"generate": "password"
-					}
-				},
+				"web": [{ "service": "wordpress", "port": 80 }],
+				"values": { "DB_PASSWORD": { "generate": "password" } },
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
 				},
