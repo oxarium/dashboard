@@ -255,6 +255,7 @@ test('project screens render without errors or policy violations', async ({ page
 		`${project}/env/production/compute/deployments`,
 		`${project}/env/production/compute/domains`,
 		`${project}/env/production/compute/logs`,
+		`${project}/env/production/compute/terminal`,
 		`${project}/auth`,
 		`${project}/auth/sign-up`,
 		`${project}/auth/sign-in`,
