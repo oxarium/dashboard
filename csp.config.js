@@ -22,6 +22,20 @@ export function apiSources(apiUrl) {
 }
 
 /**
+ * The API's sources and the same places for a WebSocket (the terminal): a policy that names
+ * `https://api.example.com` does not cover `wss://` there, while `'self'` covers both.
+ * @param {string | undefined} apiUrl
+ * @returns {Sources}
+ */
+function connectSources(apiUrl) {
+	const sources = apiSources(apiUrl);
+	return /** @type {Sources} */ ([
+		...sources,
+		...sources.map((source) => source.replace(/^http/, 'ws'))
+	]);
+}
+
+/**
  * @param {{ apiUrl?: string }} options
  * @returns {Directives}
  */
@@ -38,7 +52,7 @@ export function cspDirectives({ apiUrl }) {
 		// other origin may be an image source.
 		'img-src': ['self', 'data:', 'blob:', ...apiSources(apiUrl)],
 		'font-src': ['self'],
-		'connect-src': ['self', ...apiSources(apiUrl)],
+		'connect-src': ['self', ...connectSources(apiUrl)],
 		'manifest-src': ['self'],
 		'base-uri': ['none'],
 		'form-action': ['self'],

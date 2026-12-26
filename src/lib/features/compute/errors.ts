@@ -18,7 +18,10 @@ addErrorCopy({
 	repository_not_linked: m.error_repository_not_linked,
 	github_state_invalid: m.error_github_state_invalid,
 	source_too_large: m.error_source_too_large,
-	tier_limit_exceeded: m.error_tier_limit_exceeded
+	tier_limit_exceeded: m.error_tier_limit_exceeded,
+	service_not_running: m.error_service_not_running,
+	too_many_commands: m.error_too_many_commands,
+	agent_outdated: m.error_agent_outdated
 });
 // A self-hosted server without room for more memory or one instance more (422 does_not_fit);
 // the server's detail, which says how much, is shown in its place when it has one.
