@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, apps]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -105,9 +105,18 @@ jobs:
       - name: Mock build
         run: npm run build:mock
       - name: Layout, database and smoke tests in the browser, shard ${{ matrix.shard }} of 3
+        if: ${{ matrix.shard != 'apps' }}
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket no-bucket-shots apps apps-shots --shard=${{ matrix.shard }}/3
+          npx playwright test layout database smoke auth auth-shots recent-sign-in data-api data-api-shots dialog project console-shots installation-shots no-bucket no-bucket-shots --shard=${{ matrix.shard }}/3
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+      # Installs take their time: on a runner of its own the app store holds up no other test.
+      - name: The app store in the browser
+        if: ${{ matrix.shard == 'apps' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          npx playwright test e2e/apps
         env:
           SHOTS: ${{ runner.temp }}/shots
       # The pictures of the public README (docs/images of the oxarium repository), on their branch only.
