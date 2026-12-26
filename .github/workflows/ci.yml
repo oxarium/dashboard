@@ -119,6 +119,16 @@ jobs:
           npx playwright test e2e/apps
         env:
           SHOTS: ${{ runner.temp }}/shots
+      # The console with its sample data, to click through: node scripts/serve.mjs <folder> <port>.
+      - name: Keep the mock build
+        if: ${{ !cancelled() && matrix.shard == 'apps' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mock-build-${{ github.sha }}
+          path: build-mock/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
       # The pictures of the public README (docs/images of the oxarium repository), on their branch only.
       - name: The README pictures
         if: ${{ !cancelled() && matrix.shard == 1 && github.ref == 'refs/heads/ci/readme-shots' }}
