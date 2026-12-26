@@ -716,16 +716,22 @@ function workspaceProjects(db: MockDb, workspaceId: string): MockProject[] {
  * Sign-in readiness. Ready as soon as it is on, unless the session says otherwise
  * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …).
  */
-function signInState(enabled: boolean): Pick<WorkspaceAuth, 'state' | 'state_reason'> {
-	if (!enabled) return { state: null, state_reason: null };
+function signInState(
+	enabled: boolean
+): Pick<WorkspaceAuth, 'state' | 'state_reason' | 'unavailable'> {
+	if (!enabled) return { state: null, state_reason: null, unavailable: null };
 	const [state, reason] = (
 		typeof sessionStorage === 'undefined'
 			? ''
 			: (sessionStorage.getItem('oxarium-mock-signin-state') ?? '')
 	).split(':');
 	if (state === 'preparing' || state === 'failed')
-		return { state, state_reason: (reason || null) as WorkspaceAuth['state_reason'] };
-	return { state: 'ready', state_reason: null };
+		return {
+			state,
+			state_reason: (reason || null) as WorkspaceAuth['state_reason'],
+			unavailable: null
+		};
+	return { state: 'ready', state_reason: null, unavailable: null };
 }
 
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {
@@ -776,6 +782,7 @@ function projectAuthView(
 		enabled: ws.enabled,
 		state: ws.state ?? null,
 		state_reason: ws.state_reason ?? null,
+		unavailable: ws.unavailable,
 		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
 		// What an app pastes into its client: the API host (a label of its own) and the public key.
 		// The released server does not send it yet.

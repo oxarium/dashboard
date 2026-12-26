@@ -34,6 +34,7 @@ const AUTH: AuthDocument = {
 	users: { total: 3, new_7d: 1, active_7d: 2, banned: 0 },
 	state: 'ready',
 	state_reason: null,
+	unavailable: null,
 	notify_new_device: true,
 	providers: [
 		{

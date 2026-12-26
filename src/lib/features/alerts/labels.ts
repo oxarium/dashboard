@@ -9,6 +9,7 @@ export const RULE: Record<AlertRuleName, () => string> = {
 	error_spike: m.alert_rule_error_spike,
 	crash_loop: m.alert_rule_crash_loop,
 	database_failed: m.alert_rule_database_failed,
+	sign_in_unavailable: m.alert_rule_sign_in_unavailable,
 	webhook_failing: m.alert_rule_webhook_failing,
 	payment_connection_error: m.alert_rule_payment_connection_error,
 	domain_certificate: m.alert_rule_domain_certificate,

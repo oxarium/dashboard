@@ -301,6 +301,7 @@ function platformStatus(db: MockDb): PlatformStatus {
 		name,
 		region: null,
 		status: 'operational',
+		since: null,
 		history: history(name)
 	}));
 	return {
