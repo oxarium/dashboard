@@ -4,7 +4,7 @@
 	"apps": [
 		{
 			"slug": "actual",
-			"revision": "9b95877f8c4f",
+			"revision": "569e05916acd",
 			"updated_at": "2026-12-26T13:14:25Z",
 			"settings": {
 				"name": "Actual Budget",
@@ -15,9 +15,20 @@
 				"docs": "https://actualbudget.org/docs/",
 				"source": "https://github.com/actualbudget/actual",
 				"memory": 300,
-				"web": [{ "service": "actual", "port": 5006 }],
+				"web": [
+					{
+						"service": "actual",
+						"port": 5006
+					}
+				],
 				"login": {
 					"note": "The first visitor sets the password. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Anggaran rumah tangga, satu amplop untuk tiap keperluan.",
+						"note": "Pengunjung pertama menentukan kata sandi. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  actual:\n    image: actualbudget/actual-server:26.12.0\n    restart: always\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
@@ -31,7 +42,7 @@
 		},
 		{
 			"slug": "bookstack",
-			"revision": "627653b5c0c3",
+			"revision": "11e51953deb3",
 			"updated_at": "2026-12-26T13:09:20Z",
 			"settings": {
 				"name": "BookStack",
@@ -42,16 +53,33 @@
 				"docs": "https://www.bookstackapp.com/docs/",
 				"source": "https://codeberg.org/bookstack/bookstack",
 				"memory": 250,
-				"web": [{ "service": "bookstack", "port": 80 }],
+				"web": [
+					{
+						"service": "bookstack",
+						"port": 80
+					}
+				],
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"APP_KEY": { "generate": "base64" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_KEY": {
+						"generate": "base64"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
 				},
 				"login": {
 					"user": "admin@admin.com",
 					"password": "password",
 					"note": "Everybody knows this password. Change it right after the first sign-in."
+				},
+				"translations": {
+					"id": {
+						"description": "Dokumentasi yang disusun dalam rak, buku, dan halaman.",
+						"note": "Semua orang tahu kata sandi ini. Ganti begitu Anda masuk pertama kali."
+					}
 				}
 			},
 			"compose": "services:\n  bookstack:\n    image: linuxserver/bookstack:26.12.1\n    restart: always\n    environment:\n      APP_URL: ${PUBLIC_URL}\n      APP_KEY: base64:${APP_KEY}\n      DB_HOST: db\n      DB_PORT: \"3306\"\n      DB_DATABASE: bookstack\n      DB_USERNAME: bookstack\n      DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - config:/config\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: bookstack\n      MARIADB_USER: bookstack\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  config:\n  db:\n",
@@ -69,7 +97,7 @@
 		},
 		{
 			"slug": "changedetection",
-			"revision": "80acbf1f62f6",
+			"revision": "0d00ca5a2424",
 			"updated_at": "2026-12-26T13:09:20Z",
 			"settings": {
 				"name": "changedetection.io",
@@ -80,10 +108,25 @@
 				"docs": "https://github.com/dgtlmoon/changedetection.io/wiki",
 				"source": "https://github.com/dgtlmoon/changedetection.io",
 				"memory": 200,
-				"web": [{ "service": "changedetection", "port": 5000 }],
-				"values": { "PUBLIC_URL": { "value": "${url}" } },
+				"web": [
+					{
+						"service": "changedetection",
+						"port": 5000
+					}
+				],
+				"values": {
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
 				"login": {
 					"note": "There is no password at first. Set one under Settings right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Memberi tahu saat sebuah halaman web berubah.",
+						"note": "Awalnya tidak ada kata sandi. Tetapkan di Settings begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  changedetection:\n    image: ghcr.io/dgtlmoon/changedetection.io:0.71.5\n    restart: always\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      USE_X_SETTINGS: \"1\"\n    volumes:\n      - data:/datastore\n\nvolumes:\n  data:\n",
@@ -97,7 +140,7 @@
 		},
 		{
 			"slug": "directus",
-			"revision": "9d5b5eb769c6",
+			"revision": "d63006dbfae8",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Directus",
@@ -108,16 +151,46 @@
 				"docs": "https://directus.io/docs",
 				"source": "https://github.com/directus/directus",
 				"memory": 350,
-				"web": [{ "service": "directus", "port": 8055 }],
-				"managed": { "db": "postgres" },
-				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"SECRET": { "generate": "hex" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" },
-					"ADMIN_EMAIL": { "ask": "Admin e-mail address", "type": "email" }
+				"web": [
+					{
+						"service": "directus",
+						"port": 8055
+					}
+				],
+				"managed": {
+					"db": "postgres"
 				},
-				"login": { "user": "${ADMIN_EMAIL}", "password": "${ADMIN_PASSWORD}" }
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET": {
+						"generate": "hex"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_EMAIL": {
+						"ask": "Admin e-mail address",
+						"type": "email"
+					}
+				},
+				"login": {
+					"user": "${ADMIN_EMAIL}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Pengelola konten dan data di atas database SQL.",
+						"ask": {
+							"ADMIN_EMAIL": "Alamat email admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  directus:\n    image: directus/directus:12.8.0\n    restart: always\n    environment:\n      SECRET: ${SECRET}\n      DB_CLIENT: pg\n      DB_HOST: db\n      DB_PORT: \"5432\"\n      DB_DATABASE: directus\n      DB_USER: directus\n      DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      PUBLIC_URL: ${PUBLIC_URL}\n    volumes:\n      - uploads:/directus/uploads\n      - extensions:/directus/extensions\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: directus\n      POSTGRES_USER: directus\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U directus -d directus\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  extensions:\n  db:\n",
 			"logo": "logos/directus.svg",
@@ -134,7 +207,7 @@
 		},
 		{
 			"slug": "docmost",
-			"revision": "0621e3082e55",
+			"revision": "cc8808e721b2",
 			"updated_at": "2026-12-26T13:14:25Z",
 			"settings": {
 				"name": "Docmost",
@@ -145,15 +218,34 @@
 				"docs": "https://docmost.com/docs/",
 				"source": "https://github.com/docmost/docmost",
 				"memory": 400,
-				"web": [{ "service": "docmost", "port": 3000 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "docmost",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"APP_SECRET": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_SECRET": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Wiki yang ditulis bersama oleh satu tim.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  docmost:\n    image: docmost/docmost:0.98.2\n    restart: always\n    environment:\n      APP_URL: ${PUBLIC_URL}\n      APP_SECRET: ${APP_SECRET}\n      DATABASE_URL: postgresql://docmost:${DB_PASSWORD}@db:5432/docmost?schema=public\n      REDIS_URL: redis://redis:6379\n    volumes:\n      - storage:/app/data/storage\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: docmost\n      POSTGRES_USER: docmost\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U docmost -d docmost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  storage:\n  db:\n  redis:\n",
@@ -175,26 +267,45 @@
 		},
 		{
 			"slug": "forgejo",
-			"revision": "153c706d5510",
+			"revision": "6042ccc94bd6",
 			"updated_at": "2026-12-26T13:09:20Z",
 			"settings": {
 				"name": "Forgejo",
-				"description": "Your own place for Git repositories, issues and pull requests.",
+				"description": "Git repositories, issues and pull requests of your own.",
 				"category": "development",
 				"tags": ["git", "code"],
 				"website": "https://forgejo.org",
 				"docs": "https://forgejo.org/docs/",
 				"source": "https://codeberg.org/forgejo/forgejo",
 				"memory": 200,
-				"web": [{ "service": "forgejo", "port": 3000 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "forgejo",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"SECRET_KEY": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
 				},
 				"login": {
 					"note": "Whoever registers first is the admin. Repositories are cloned over HTTPS."
+				},
+				"translations": {
+					"id": {
+						"description": "Repositori Git, issue, dan pull request milik sendiri.",
+						"note": "Yang mendaftar pertama menjadi admin. Repositori di-clone lewat HTTPS."
+					}
 				}
 			},
 			"compose": "services:\n  forgejo:\n    image: codeberg.org/forgejo/forgejo:17.0.5\n    restart: always\n    environment:\n      FORGEJO__database__DB_TYPE: postgres\n      FORGEJO__database__HOST: db:5432\n      FORGEJO__database__NAME: forgejo\n      FORGEJO__database__USER: forgejo\n      FORGEJO__database__PASSWD: ${DB_PASSWORD}\n      FORGEJO__server__ROOT_URL: ${PUBLIC_URL}/\n      FORGEJO__server__DISABLE_SSH: \"true\"\n      FORGEJO__security__INSTALL_LOCK: \"true\"\n      FORGEJO__security__SECRET_KEY: ${SECRET_KEY}\n    volumes:\n      - data:/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: forgejo\n      POSTGRES_USER: forgejo\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U forgejo -d forgejo\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
@@ -212,20 +323,40 @@
 		},
 		{
 			"slug": "freshrss",
-			"revision": "da048eb71ae7",
+			"revision": "85a22ebcf42f",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "FreshRSS",
-				"description": "A feed reader for you or for many people, with apps for the phone.",
+				"description": "A feed reader for one person or for many.",
 				"category": "reading",
 				"tags": ["rss", "news"],
 				"website": "https://freshrss.org",
 				"docs": "https://freshrss.github.io/FreshRSS/",
 				"source": "https://github.com/FreshRSS/FreshRSS",
 				"memory": 80,
-				"web": [{ "service": "freshrss", "port": 80 }],
-				"values": { "TIMEZONE": { "ask": "Time zone" } },
-				"login": { "note": "The first visitor sets it up. Choose SQLite there." }
+				"web": [
+					{
+						"service": "freshrss",
+						"port": 80
+					}
+				],
+				"values": {
+					"TIMEZONE": {
+						"ask": "Time zone"
+					}
+				},
+				"login": {
+					"note": "The first visitor sets it up. Choose SQLite there."
+				},
+				"translations": {
+					"id": {
+						"description": "Pembaca feed untuk satu orang atau banyak orang.",
+						"note": "Pengunjung pertama menyiapkannya. Pilih SQLite di sana.",
+						"ask": {
+							"TIMEZONE": "Zona waktu"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  freshrss:\n    image: freshrss/freshrss:1.31.1\n    restart: always\n    environment:\n      CRON_MIN: \"3,33\"\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/var/www/FreshRSS/data\n      - extensions:/var/www/FreshRSS/extensions\n\nvolumes:\n  data:\n  extensions:\n",
 			"logo": "logos/freshrss.svg",
@@ -238,7 +369,7 @@
 		},
 		{
 			"slug": "ghost",
-			"revision": "2835e2bd3f57",
+			"revision": "ac77e089e8dc",
 			"updated_at": "2026-12-26T13:14:25Z",
 			"settings": {
 				"name": "Ghost",
@@ -249,12 +380,29 @@
 				"docs": "https://ghost.org/docs/",
 				"source": "https://github.com/TryGhost/Ghost",
 				"memory": 700,
-				"web": [{ "service": "ghost", "port": 2368 }],
+				"web": [
+					{
+						"service": "ghost",
+						"port": 2368
+					}
+				],
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
 				},
-				"login": { "note": "Create the admin account at /ghost right after the install." }
+				"login": {
+					"note": "Create the admin account at /ghost right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Situs untuk penulis, dengan buletin dan anggota berbayar.",
+						"note": "Buat akun admin di /ghost begitu selesai dipasang."
+					}
+				}
 			},
 			"compose": "services:\n  ghost:\n    image: ghost:6.85.1-alpine\n    restart: always\n    environment:\n      url: ${PUBLIC_URL}\n      database__client: mysql\n      database__connection__host: db\n      database__connection__user: ghost\n      database__connection__password: ${DB_PASSWORD}\n      database__connection__database: ghost\n    volumes:\n      - content:/var/lib/ghost/content\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mysql:8.4.13\n    restart: always\n    environment:\n      MYSQL_DATABASE: ghost\n      MYSQL_USER: ghost\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"mysql -h 127.0.0.1 -u ghost -p$$MYSQL_PASSWORD -e 'SELECT 1' ghost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nvolumes:\n  content:\n  db:\n",
 			"logo": "logos/ghost.png",
@@ -271,7 +419,7 @@
 		},
 		{
 			"slug": "grafana",
-			"revision": "715541496ca7",
+			"revision": "08ce7bf3ee41",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Grafana",
@@ -282,13 +430,36 @@
 				"docs": "https://grafana.com/docs/grafana/latest/",
 				"source": "https://github.com/grafana/grafana",
 				"memory": 250,
-				"web": [{ "service": "grafana", "port": 3000 }],
+				"web": [
+					{
+						"service": "grafana",
+						"port": 3000
+					}
+				],
 				"values": {
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" },
-					"ADMIN_USER": { "ask": "Admin user name" }
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					}
 				},
-				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
+				"login": {
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Dasbor untuk metrik, log, dan data lain menurut waktu.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  grafana:\n    image: grafana/grafana-oss:13.0.2\n    restart: always\n    environment:\n      GF_SECURITY_ADMIN_USER: ${ADMIN_USER:-admin}\n      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      GF_SERVER_ROOT_URL: ${PUBLIC_URL}\n    volumes:\n      - data:/var/lib/grafana\n\nvolumes:\n  data:\n",
 			"logo": "logos/grafana.svg",
@@ -301,7 +472,7 @@
 		},
 		{
 			"slug": "it-tools",
-			"revision": "cec7d615b700",
+			"revision": "e45569cc025e",
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "IT Tools",
@@ -311,7 +482,17 @@
 				"website": "https://it-tools.tech",
 				"source": "https://github.com/CorentinTh/it-tools",
 				"memory": 20,
-				"web": [{ "service": "it-tools", "port": 80 }]
+				"web": [
+					{
+						"service": "it-tools",
+						"port": 80
+					}
+				],
+				"translations": {
+					"id": {
+						"description": "Alat kecil untuk developer: hash, token, konverter."
+					}
+				}
 			},
 			"compose": "services:\n  it-tools:\n    image: corentinth/it-tools:2024.10.22-7ca5933\n    restart: always\n",
 			"logo": "logos/it-tools.svg",
@@ -324,7 +505,7 @@
 		},
 		{
 			"slug": "kanboard",
-			"revision": "4a7ea7a1a863",
+			"revision": "0f7377482bc7",
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "Kanboard",
@@ -335,11 +516,22 @@
 				"docs": "https://docs.kanboard.org",
 				"source": "https://github.com/kanboard/kanboard",
 				"memory": 60,
-				"web": [{ "service": "kanboard", "port": 80 }],
+				"web": [
+					{
+						"service": "kanboard",
+						"port": 80
+					}
+				],
 				"login": {
 					"user": "admin",
 					"password": "admin",
 					"note": "Everybody knows this password. Change it right after the first sign-in."
+				},
+				"translations": {
+					"id": {
+						"description": "Papan Kanban sederhana untuk proyek.",
+						"note": "Semua orang tahu kata sandi ini. Ganti begitu Anda masuk pertama kali."
+					}
 				}
 			},
 			"compose": "services:\n  kanboard:\n    image: kanboard/kanboard:v1.2.60\n    restart: always\n    volumes:\n      - data:/var/www/app/data\n      - plugins:/var/www/app/plugins\n\nvolumes:\n  data:\n  plugins:\n",
@@ -353,7 +545,7 @@
 		},
 		{
 			"slug": "linkding",
-			"revision": "2be2e55489be",
+			"revision": "952d89362dc4",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "linkding",
@@ -364,13 +556,36 @@
 				"docs": "https://linkding.link/installation/",
 				"source": "https://github.com/sissbruecker/linkding",
 				"memory": 250,
-				"web": [{ "service": "linkding", "port": 9090 }],
+				"web": [
+					{
+						"service": "linkding",
+						"port": 9090
+					}
+				],
 				"values": {
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" },
-					"ADMIN_USER": { "ask": "Admin user name" }
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					}
 				},
-				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
+				"login": {
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Bookmark dengan tag, pencarian, dan ekstensi browser.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  linkding:\n    image: sissbruecker/linkding:1.47.0\n    restart: always\n    environment:\n      LD_SUPERUSER_NAME: ${ADMIN_USER:-admin}\n      LD_SUPERUSER_PASSWORD: ${ADMIN_PASSWORD}\n      LD_CSRF_TRUSTED_ORIGINS: ${PUBLIC_URL}\n    volumes:\n      - data:/etc/linkding/data\n\nvolumes:\n  data:\n",
 			"logo": "logos/linkding.svg",
@@ -383,28 +598,51 @@
 		},
 		{
 			"slug": "listmonk",
-			"revision": "a9c704040c22",
+			"revision": "15697774c447",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "listmonk",
-				"description": "Newsletters and mailing lists, sent through your own SMTP server.",
+				"description": "Newsletters and mailing lists over your SMTP server.",
 				"category": "email",
 				"tags": ["newsletter", "mailing list"],
 				"website": "https://listmonk.app",
 				"docs": "https://listmonk.app/docs/",
 				"source": "https://github.com/knadh/listmonk",
 				"memory": 60,
-				"web": [{ "service": "listmonk", "port": 9000 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "listmonk",
+						"port": 9000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"ADMIN_USER": { "ask": "Admin user name" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					}
 				},
 				"login": {
 					"user": "${ADMIN_USER}",
 					"password": "${ADMIN_PASSWORD}",
 					"note": "Enter your SMTP server under Settings before the first campaign."
+				},
+				"translations": {
+					"id": {
+						"description": "Buletin dan milis lewat server SMTP Anda sendiri.",
+						"note": "Isi server SMTP Anda di Settings sebelum kampanye pertama.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  listmonk:\n    image: listmonk/listmonk:v6.2.0\n    restart: always\n    command:\n      - sh\n      - -c\n      - ./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && ./listmonk --config ''\n    environment:\n      LISTMONK_app__address: 0.0.0.0:9000\n      LISTMONK_db__host: db\n      LISTMONK_db__port: \"5432\"\n      LISTMONK_db__user: listmonk\n      LISTMONK_db__password: ${DB_PASSWORD}\n      LISTMONK_db__database: listmonk\n      LISTMONK_db__ssl_mode: disable\n      LISTMONK_ADMIN_USER: ${ADMIN_USER:-admin}\n      LISTMONK_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - uploads:/listmonk/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: listmonk\n      POSTGRES_USER: listmonk\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U listmonk -d listmonk\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  db:\n",
@@ -422,7 +660,7 @@
 		},
 		{
 			"slug": "mattermost",
-			"revision": "d57ef68965c6",
+			"revision": "ad76fb96e1db",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Mattermost",
@@ -433,15 +671,37 @@
 				"docs": "https://docs.mattermost.com",
 				"source": "https://github.com/mattermost/mattermost",
 				"memory": 500,
-				"web": [{ "service": "mattermost", "port": 8065 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "mattermost",
+						"port": 8065
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"PUBLIC_URL": { "value": "${url}" },
-					"TIMEZONE": { "ask": "Time zone" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"TIMEZONE": {
+						"ask": "Time zone"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Chat tim dengan kanal, utas, dan panggilan.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
+						"ask": {
+							"TIMEZONE": "Zona waktu"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  mattermost:\n    image: mattermost/mattermost-team-edition:12.2.1\n    restart: always\n    environment:\n      MM_SQLSETTINGS_DRIVERNAME: postgres\n      MM_SQLSETTINGS_DATASOURCE: postgres://mattermost:${DB_PASSWORD}@db:5432/mattermost?sslmode=disable&connect_timeout=10\n      MM_SERVICESETTINGS_SITEURL: ${PUBLIC_URL}\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - config:/mattermost/config\n      - data:/mattermost/data\n      - logs:/mattermost/logs\n      - plugins:/mattermost/plugins\n      - client-plugins:/mattermost/client/plugins\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: mattermost\n      POSTGRES_USER: mattermost\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U mattermost -d mattermost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  config:\n  data:\n  logs:\n  plugins:\n  client-plugins:\n  db:\n",
@@ -459,7 +719,7 @@
 		},
 		{
 			"slug": "memos",
-			"revision": "22444fa35899",
+			"revision": "c28e4d9eb477",
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "Memos",
@@ -470,9 +730,20 @@
 				"docs": "https://usememos.com/docs",
 				"source": "https://github.com/usememos/memos",
 				"memory": 50,
-				"web": [{ "service": "memos", "port": 5230 }],
+				"web": [
+					{
+						"service": "memos",
+						"port": 5230
+					}
+				],
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Catatan pendek untuk diri sendiri atau dibaca orang lain.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  memos:\n    image: neosmemo/memos:26.11.3\n    restart: always\n    volumes:\n      - data:/var/opt/memos\n\nvolumes:\n  data:\n",
@@ -486,26 +757,48 @@
 		},
 		{
 			"slug": "metabase",
-			"revision": "dfde81325c1f",
+			"revision": "01926061e186",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Metabase",
-				"description": "Questions to your databases, answered as charts and dashboards.",
+				"description": "Questions to your databases, answered as charts.",
 				"category": "analytics",
 				"tags": ["charts", "sql", "reports"],
 				"website": "https://www.metabase.com",
 				"docs": "https://www.metabase.com/docs/latest/",
 				"source": "https://github.com/metabase/metabase",
 				"memory": 1400,
-				"web": [{ "service": "metabase", "port": 3000 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "metabase",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"SECRET_KEY": { "generate": "hex" },
-					"JAVA_OPTIONS": { "ask": "Java options" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"JAVA_OPTIONS": {
+						"ask": "Java options"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Pertanyaan ke database Anda, dijawab dengan grafik.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
+						"ask": {
+							"JAVA_OPTIONS": "Opsi Java"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  metabase:\n    image: metabase/metabase:v0.66.3.4\n    restart: always\n    environment:\n      MB_DB_TYPE: postgres\n      MB_DB_HOST: db\n      MB_DB_PORT: \"5432\"\n      MB_DB_DBNAME: metabase\n      MB_DB_USER: metabase\n      MB_DB_PASS: ${DB_PASSWORD}\n      MB_ENCRYPTION_SECRET_KEY: ${SECRET_KEY}\n      JAVA_TOOL_OPTIONS: ${JAVA_OPTIONS:--Xmx1g}\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -fsS http://localhost:3000/api/health\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n      start_period: 60s\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: metabase\n      POSTGRES_USER: metabase\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U metabase -d metabase\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
@@ -523,7 +816,7 @@
 		},
 		{
 			"slug": "miniflux",
-			"revision": "5a704ae6b2ec",
+			"revision": "7dd94fa17381",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Miniflux",
@@ -534,15 +827,42 @@
 				"docs": "https://miniflux.app/docs/",
 				"source": "https://github.com/miniflux/v2",
 				"memory": 40,
-				"web": [{ "service": "miniflux", "port": 8080 }],
-				"managed": { "db": "postgres" },
-				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"BASE_URL": { "value": "${url}" },
-					"ADMIN_USERNAME": { "ask": "Admin user name" }
+				"web": [
+					{
+						"service": "miniflux",
+						"port": 8080
+					}
+				],
+				"managed": {
+					"db": "postgres"
 				},
-				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" }
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"BASE_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_USERNAME": {
+						"ask": "Admin user name"
+					}
+				},
+				"login": {
+					"user": "${ADMIN_USERNAME}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Pembaca RSS dan Atom yang tenang.",
+						"ask": {
+							"ADMIN_USERNAME": "Nama pengguna admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  miniflux:\n    image: ghcr.io/miniflux/miniflux:2.3.7\n    restart: always\n    environment:\n      DATABASE_URL: postgres://miniflux:${DB_PASSWORD}@db/miniflux?sslmode=disable\n      RUN_MIGRATIONS: \"1\"\n      CREATE_ADMIN: \"1\"\n      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      BASE_URL: ${BASE_URL}\n    healthcheck:\n      test: [\"CMD\", \"/usr/bin/miniflux\", \"-healthcheck\", \"auto\"]\n      interval: 10s\n      timeout: 5s\n      retries: 12\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: miniflux\n      POSTGRES_USER: miniflux\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U miniflux -d miniflux\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
 			"logo": "logos/miniflux.svg",
@@ -559,7 +879,7 @@
 		},
 		{
 			"slug": "n8n",
-			"revision": "bd759187dcba",
+			"revision": "31bd7ce85d98",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "n8n",
@@ -570,16 +890,40 @@
 				"docs": "https://docs.n8n.io",
 				"source": "https://github.com/n8n-io/n8n",
 				"memory": 500,
-				"web": [{ "service": "n8n", "port": 5678 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "n8n",
+						"port": 5678
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"ENCRYPTION_KEY": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" },
-					"TIMEZONE": { "ask": "Time zone" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ENCRYPTION_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"TIMEZONE": {
+						"ask": "Time zone"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the owner's account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Menghubungkan aplikasi Anda dan mengotomatiskan kerjanya.",
+						"note": "Pengunjung pertama membuat akun pemilik. Buka aplikasinya begitu selesai dipasang.",
+						"ask": {
+							"TIMEZONE": "Zona waktu"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  n8n:\n    image: n8nio/n8n:3.8.2\n    restart: always\n    environment:\n      DB_TYPE: postgresdb\n      DB_POSTGRESDB_HOST: db\n      DB_POSTGRESDB_DATABASE: n8n\n      DB_POSTGRESDB_USER: n8n\n      DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD}\n      N8N_ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      N8N_EDITOR_BASE_URL: ${PUBLIC_URL}\n      WEBHOOK_URL: ${PUBLIC_URL}\n      N8N_PROXY_HOPS: \"1\"\n      GENERIC_TIMEZONE: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/home/node/.n8n\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: n8n\n      POSTGRES_USER: n8n\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U n8n -d n8n\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
@@ -597,7 +941,7 @@
 		},
 		{
 			"slug": "nextcloud",
-			"revision": "b2b2cb0bab29",
+			"revision": "3f0e4486375a",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Nextcloud",
@@ -608,16 +952,45 @@
 				"docs": "https://docs.nextcloud.com",
 				"source": "https://github.com/nextcloud/server",
 				"memory": 400,
-				"web": [{ "service": "nextcloud", "port": 80 }],
-				"managed": { "db": "postgres" },
-				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"DOMAIN": { "value": "${host}" },
-					"PUBLIC_URL": { "value": "${url}" },
-					"ADMIN_USER": { "ask": "Admin user name" }
+				"web": [
+					{
+						"service": "nextcloud",
+						"port": 80
+					}
+				],
+				"managed": {
+					"db": "postgres"
 				},
-				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"DOMAIN": {
+						"value": "${host}"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					}
+				},
+				"login": {
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Berkas, kalender, dan kontak di server Anda sendiri.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  nextcloud:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    environment: &environment\n      POSTGRES_HOST: db\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      REDIS_HOST: redis\n      NEXTCLOUD_ADMIN_USER: ${ADMIN_USER:-admin}\n      NEXTCLOUD_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      NEXTCLOUD_TRUSTED_DOMAINS: ${DOMAIN}\n      OVERWRITECLIURL: ${PUBLIC_URL}\n      TRUSTED_PROXIES: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  cron:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    entrypoint: [\"/cron.sh\"]\n    environment: *environment\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      - nextcloud\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nextcloud -d nextcloud\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"--save\", \"\", \"--maxmemory\", \"128mb\", \"--maxmemory-policy\", \"allkeys-lru\"]\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
 			"logo": "logos/nextcloud.svg",
@@ -638,7 +1011,7 @@
 		},
 		{
 			"slug": "nocodb",
-			"revision": "7f4c9df0412a",
+			"revision": "534101cf97ec",
 			"updated_at": "2026-12-26T13:14:25Z",
 			"settings": {
 				"name": "NocoDB",
@@ -649,15 +1022,34 @@
 				"docs": "https://docs.nocodb.com",
 				"source": "https://github.com/nocodb/nocodb",
 				"memory": 850,
-				"web": [{ "service": "nocodb", "port": 8080 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "nocodb",
+						"port": 8080
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"JWT_SECRET": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"JWT_SECRET": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Tabel seperti spreadsheet, di atas database sungguhan.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  nocodb:\n    image: nocodb/nocodb:2026.12.0\n    restart: always\n    environment:\n      NC_DB: pg://db:5432?u=nocodb&p=${DB_PASSWORD}&d=nocodb\n      NC_AUTH_JWT_SECRET: ${JWT_SECRET}\n      NC_PUBLIC_URL: ${PUBLIC_URL}\n    volumes:\n      - data:/usr/app/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nocodb\n      POSTGRES_USER: nocodb\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nocodb -d nocodb\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
@@ -675,7 +1067,7 @@
 		},
 		{
 			"slug": "ntfy",
-			"revision": "cf410fa66b6f",
+			"revision": "df22e8ec0054",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "ntfy",
@@ -686,9 +1078,16 @@
 				"docs": "https://docs.ntfy.sh",
 				"source": "https://github.com/binwiederhier/ntfy",
 				"memory": 40,
-				"web": [{ "service": "ntfy", "port": 80 }],
+				"web": [
+					{
+						"service": "ntfy",
+						"port": 80
+					}
+				],
 				"values": {
-					"PUBLIC_URL": { "value": "${url}" },
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
 					"DEFAULT_ACCESS": {
 						"ask": "Everybody may",
 						"type": "choice",
@@ -697,6 +1096,15 @@
 				},
 				"login": {
 					"note": "Everybody who knows a topic's name can read and write it. Choose names that nobody guesses, or set DEFAULT_ACCESS to deny-all."
+				},
+				"translations": {
+					"id": {
+						"description": "Kirim notifikasi ke ponsel Anda dari skrip apa pun.",
+						"note": "Siapa pun yang tahu nama topik bisa membaca dan menulisnya. Pilih nama yang sulit ditebak, atau isi DEFAULT_ACCESS dengan deny-all.",
+						"ask": {
+							"DEFAULT_ACCESS": "Semua orang boleh"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  ntfy:\n    image: binwiederhier/ntfy:v2.39.0\n    restart: always\n    command: [\"serve\"]\n    environment:\n      NTFY_BASE_URL: ${PUBLIC_URL}\n      NTFY_BEHIND_PROXY: \"true\"\n      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db\n      NTFY_AUTH_FILE: /var/lib/ntfy/user.db\n      NTFY_AUTH_DEFAULT_ACCESS: ${DEFAULT_ACCESS:-read-write}\n    volumes:\n      - data:/var/lib/ntfy\n\nvolumes:\n  data:\n",
@@ -710,7 +1118,7 @@
 		},
 		{
 			"slug": "open-webui",
-			"revision": "523111ad08e5",
+			"revision": "afa040645708",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Open WebUI",
@@ -721,15 +1129,40 @@
 				"docs": "https://docs.openwebui.com",
 				"source": "https://github.com/open-webui/open-webui",
 				"memory": 1000,
-				"web": [{ "service": "open-webui", "port": 8080 }],
+				"web": [
+					{
+						"service": "open-webui",
+						"port": 8080
+					}
+				],
 				"values": {
-					"SECRET_KEY": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" },
-					"OPENAI_API_BASE_URL": { "ask": "Address of the model API", "type": "url" },
-					"OPENAI_API_KEY": { "ask": "Key of the model API", "type": "secret" }
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"OPENAI_API_BASE_URL": {
+						"ask": "Address of the model API",
+						"type": "url"
+					},
+					"OPENAI_API_KEY": {
+						"ask": "Key of the model API",
+						"type": "secret"
+					}
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Enter your provider and its key under Admin Panel, Settings, Connections."
+				},
+				"translations": {
+					"id": {
+						"description": "Halaman chat untuk model AI pilihan Anda.",
+						"note": "Pengunjung pertama membuat akun admin. Isi penyedia dan kuncinya di Admin Panel, Settings, Connections.",
+						"ask": {
+							"OPENAI_API_BASE_URL": "Alamat API model",
+							"OPENAI_API_KEY": "Kunci API model"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  open-webui:\n    image: ghcr.io/open-webui/open-webui:v0.14.3\n    restart: always\n    environment:\n      WEBUI_URL: ${PUBLIC_URL}\n      WEBUI_SECRET_KEY: ${SECRET_KEY}\n      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}\n      OPENAI_API_KEY: ${OPENAI_API_KEY:-}\n      ENABLE_OLLAMA_API: \"false\"\n    volumes:\n      - data:/app/backend/data\n\nvolumes:\n  data:\n",
@@ -743,7 +1176,7 @@
 		},
 		{
 			"slug": "paperless-ngx",
-			"revision": "07927762f0f2",
+			"revision": "1014d2eaf211",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Paperless-ngx",
@@ -754,18 +1187,53 @@
 				"docs": "https://docs.paperless-ngx.com",
 				"source": "https://github.com/paperless-ngx/paperless-ngx",
 				"memory": 700,
-				"web": [{ "service": "paperless", "port": 8000 }],
-				"managed": { "db": "postgres" },
-				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"SECRET_KEY": { "generate": "hex" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" },
-					"ADMIN_USER": { "ask": "Admin user name" },
-					"OCR_LANGUAGE": { "ask": "Language of the documents" },
-					"TIMEZONE": { "ask": "Time zone" }
+				"web": [
+					{
+						"service": "paperless",
+						"port": 8000
+					}
+				],
+				"managed": {
+					"db": "postgres"
 				},
-				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					},
+					"OCR_LANGUAGE": {
+						"ask": "Language of the documents"
+					},
+					"TIMEZONE": {
+						"ask": "Time zone"
+					}
+				},
+				"login": {
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Hasil scan dan PDF dibaca OCR, rapi dan mudah dicari.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin",
+							"OCR_LANGUAGE": "Bahasa dokumen",
+							"TIMEZONE": "Zona waktu"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  paperless:\n    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3\n    restart: always\n    environment:\n      PAPERLESS_REDIS: redis://redis:6379\n      PAPERLESS_DBHOST: db\n      PAPERLESS_DBNAME: paperless\n      PAPERLESS_DBUSER: paperless\n      PAPERLESS_DBPASS: ${DB_PASSWORD}\n      PAPERLESS_SECRET_KEY: ${SECRET_KEY}\n      PAPERLESS_URL: ${PUBLIC_URL}\n      PAPERLESS_ADMIN_USER: ${ADMIN_USER:-admin}\n      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      PAPERLESS_OCR_LANGUAGE: ${OCR_LANGUAGE:-eng}\n      PAPERLESS_TIME_ZONE: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/usr/src/paperless/data\n      - media:/usr/src/paperless/media\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: paperless\n      POSTGRES_USER: paperless\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U paperless -d paperless\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  media:\n  db:\n  redis:\n",
 			"logo": "logos/paperless-ngx.svg",
@@ -786,7 +1254,7 @@
 		},
 		{
 			"slug": "privatebin",
-			"revision": "4c78b3b76841",
+			"revision": "46df73080c33",
 			"updated_at": "2026-12-26T13:09:21Z",
 			"settings": {
 				"name": "PrivateBin",
@@ -797,7 +1265,17 @@
 				"docs": "https://github.com/PrivateBin/PrivateBin/wiki",
 				"source": "https://github.com/PrivateBin/PrivateBin",
 				"memory": 40,
-				"web": [{ "service": "privatebin", "port": 8080 }]
+				"web": [
+					{
+						"service": "privatebin",
+						"port": 8080
+					}
+				],
+				"translations": {
+					"id": {
+						"description": "Bagikan teks yang hanya bisa dibuka oleh pembacanya."
+					}
+				}
 			},
 			"compose": "services:\n  privatebin:\n    image: privatebin/nginx-fpm-alpine:2.1.1\n    restart: always\n    volumes:\n      - data:/srv/data\n\nvolumes:\n  data:\n",
 			"logo": "logos/privatebin.svg",
@@ -810,23 +1288,44 @@
 		},
 		{
 			"slug": "stirling-pdf",
-			"revision": "26801fdca2a4",
+			"revision": "3753c2d9b4d8",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Stirling PDF",
-				"description": "Merge, split, sign, convert and read PDFs in the browser.",
+				"description": "Merge, split, sign and convert PDFs in the browser.",
 				"category": "documents",
 				"tags": ["pdf", "convert", "ocr"],
 				"website": "https://www.stirlingpdf.com",
 				"docs": "https://docs.stirlingpdf.com",
 				"source": "https://github.com/Stirling-Tools/Stirling-PDF",
 				"memory": 900,
-				"web": [{ "service": "stirling-pdf", "port": 8080 }],
+				"web": [
+					{
+						"service": "stirling-pdf",
+						"port": 8080
+					}
+				],
 				"values": {
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"ADMIN_USERNAME": { "ask": "Admin user name" }
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"ADMIN_USERNAME": {
+						"ask": "Admin user name"
+					}
 				},
-				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" }
+				"login": {
+					"user": "${ADMIN_USERNAME}",
+					"password": "${ADMIN_PASSWORD}"
+				},
+				"translations": {
+					"id": {
+						"description": "Gabung, pisah, tanda tangani, dan ubah PDF di browser.",
+						"ask": {
+							"ADMIN_USERNAME": "Nama pengguna admin"
+						}
+					}
+				}
 			},
 			"compose": "services:\n  stirling-pdf:\n    image: stirlingtools/stirling-pdf:3.6.3\n    restart: always\n    environment:\n      SECURITY_ENABLELOGIN: \"true\"\n      SECURITY_INITIALLOGIN_USERNAME: ${ADMIN_USERNAME:-admin}\n      SECURITY_INITIALLOGIN_PASSWORD: ${ADMIN_PASSWORD}\n      SYSTEM_ENABLEANALYTICS: \"false\"\n    volumes:\n      - configs:/configs\n      - storage:/storage\n\nvolumes:\n  configs:\n  storage:\n",
 			"logo": "logos/stirling-pdf.svg",
@@ -839,7 +1338,7 @@
 		},
 		{
 			"slug": "umami",
-			"revision": "4775301aa94e",
+			"revision": "bb9e5b7ff96e",
 			"updated_at": "2026-12-26T12:59:23Z",
 			"settings": {
 				"name": "Umami",
@@ -850,16 +1349,33 @@
 				"docs": "https://umami.is/docs",
 				"source": "https://github.com/umami-software/umami",
 				"memory": 300,
-				"web": [{ "service": "umami", "port": 3000 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "umami",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"APP_SECRET": { "generate": "hex" }
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_SECRET": {
+						"generate": "hex"
+					}
 				},
 				"login": {
 					"user": "admin",
 					"password": "umami",
 					"note": "Everybody knows this password. Change it right after the first sign-in."
+				},
+				"translations": {
+					"id": {
+						"description": "Statistik situs tanpa cookie.",
+						"note": "Semua orang tahu kata sandi ini. Ganti begitu Anda masuk pertama kali."
+					}
 				}
 			},
 			"compose": "services:\n  umami:\n    image: ghcr.io/umami-software/umami:3.5.1\n    restart: always\n    environment:\n      DATABASE_URL: postgresql://umami:${DB_PASSWORD}@db:5432/umami\n      APP_SECRET: ${APP_SECRET}\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: umami\n      POSTGRES_USER: umami\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U umami -d umami\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
@@ -877,20 +1393,31 @@
 		},
 		{
 			"slug": "uptime-kuma",
-			"revision": "8fcb678cc46c",
+			"revision": "c76895bca7ec",
 			"updated_at": "2026-12-26T12:59:23Z",
 			"settings": {
 				"name": "Uptime Kuma",
-				"description": "Watches your sites and services and tells you when one is down.",
+				"description": "Tells you when one of your sites or services is down.",
 				"category": "monitoring",
 				"tags": ["uptime", "status page", "alerts"],
 				"website": "https://uptime.kuma.pet",
 				"docs": "https://github.com/louislam/uptime-kuma/wiki",
 				"source": "https://github.com/louislam/uptime-kuma",
 				"memory": 200,
-				"web": [{ "service": "uptime-kuma", "port": 3001 }],
+				"web": [
+					{
+						"service": "uptime-kuma",
+						"port": 3001
+					}
+				],
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Memberi tahu saat situs atau layanan Anda mati.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  uptime-kuma:\n    image: louislam/uptime-kuma:2.5.13\n    restart: always\n    volumes:\n      - data:/app/data\n\nvolumes:\n  data:\n",
@@ -904,7 +1431,7 @@
 		},
 		{
 			"slug": "vaultwarden",
-			"revision": "544718a0b055",
+			"revision": "429781279772",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Vaultwarden",
@@ -915,9 +1442,16 @@
 				"docs": "https://github.com/dani-garcia/vaultwarden/wiki",
 				"source": "https://github.com/dani-garcia/vaultwarden",
 				"memory": 60,
-				"web": [{ "service": "vaultwarden", "port": 80 }],
+				"web": [
+					{
+						"service": "vaultwarden",
+						"port": 80
+					}
+				],
 				"values": {
-					"DOMAIN": { "value": "${url}" },
+					"DOMAIN": {
+						"value": "${url}"
+					},
 					"SIGNUPS_ALLOWED": {
 						"ask": "Everybody may sign up",
 						"type": "choice",
@@ -926,6 +1460,15 @@
 				},
 				"login": {
 					"note": "Create your account, then set SIGNUPS_ALLOWED to false so that nobody else can."
+				},
+				"translations": {
+					"id": {
+						"description": "Pengelola kata sandi yang cocok dengan aplikasi Bitwarden.",
+						"note": "Buat akun Anda, lalu isi SIGNUPS_ALLOWED dengan false supaya orang lain tidak bisa mendaftar.",
+						"ask": {
+							"SIGNUPS_ALLOWED": "Semua orang boleh mendaftar"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  vaultwarden:\n    image: vaultwarden/server:1.38.0\n    restart: always\n    environment:\n      DOMAIN: ${DOMAIN}\n      SIGNUPS_ALLOWED: ${SIGNUPS_ALLOWED:-true}\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
@@ -939,23 +1482,36 @@
 		},
 		{
 			"slug": "vikunja",
-			"revision": "bf11ee99b034",
+			"revision": "3f6a43b3496f",
 			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Vikunja",
-				"description": "Tasks and projects as lists, boards, tables and a timeline.",
+				"description": "Tasks and projects as lists, boards and a timeline.",
 				"category": "business",
 				"tags": ["tasks", "kanban", "gantt"],
 				"website": "https://vikunja.io",
 				"docs": "https://vikunja.io/docs/",
 				"source": "https://github.com/go-vikunja/vikunja",
 				"memory": 40,
-				"web": [{ "service": "vikunja", "port": 3456 }],
-				"managed": { "db": "postgres" },
+				"web": [
+					{
+						"service": "vikunja",
+						"port": 3456
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
 				"values": {
-					"DB_PASSWORD": { "generate": "password" },
-					"SECRET": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" },
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					},
 					"ENABLE_REGISTRATION": {
 						"ask": "Everybody may sign up",
 						"type": "choice",
@@ -964,6 +1520,15 @@
 				},
 				"login": {
 					"note": "Create your account, then set ENABLE_REGISTRATION to false so that nobody else can."
+				},
+				"translations": {
+					"id": {
+						"description": "Tugas dan proyek dalam daftar, papan, dan lini masa.",
+						"note": "Buat akun Anda, lalu isi ENABLE_REGISTRATION dengan false supaya orang lain tidak bisa mendaftar.",
+						"ask": {
+							"ENABLE_REGISTRATION": "Semua orang boleh mendaftar"
+						}
+					}
 				}
 			},
 			"compose": "services:\n  vikunja:\n    image: vikunja/vikunja:2.9.1\n    restart: always\n    # The image brings no folder for the files, so the volume belongs to root.\n    user: \"0:0\"\n    environment:\n      VIKUNJA_SERVICE_PUBLICURL: ${PUBLIC_URL}\n      VIKUNJA_SERVICE_SECRET: ${SECRET}\n      VIKUNJA_SERVICE_ENABLEREGISTRATION: ${ENABLE_REGISTRATION:-true}\n      # The visitor's own address, not the router's: Vikunja counts sign-ins by address.\n      VIKUNJA_SERVICE_IPEXTRACTIONMETHOD: xff\n      VIKUNJA_DATABASE_TYPE: postgres\n      VIKUNJA_DATABASE_HOST: db\n      VIKUNJA_DATABASE_DATABASE: vikunja\n      VIKUNJA_DATABASE_USER: vikunja\n      VIKUNJA_DATABASE_PASSWORD: ${DB_PASSWORD}\n      VIKUNJA_DATABASE_MAXOPENCONNECTIONS: \"10\"\n      VIKUNJA_DATABASE_MAXIDLECONNECTIONS: \"2\"\n    volumes:\n      - files:/app/vikunja/files\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: vikunja\n      POSTGRES_USER: vikunja\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U vikunja -d vikunja\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  files:\n  db:\n",
@@ -981,7 +1546,7 @@
 		},
 		{
 			"slug": "wordpress",
-			"revision": "d81aab34ba86",
+			"revision": "de4e391ba7d1",
 			"updated_at": "2026-12-26T12:59:23Z",
 			"settings": {
 				"name": "WordPress",
@@ -992,10 +1557,25 @@
 				"docs": "https://wordpress.org/documentation/",
 				"source": "https://github.com/WordPress/WordPress",
 				"memory": 400,
-				"web": [{ "service": "wordpress", "port": 80 }],
-				"values": { "DB_PASSWORD": { "generate": "password" } },
+				"web": [
+					{
+						"service": "wordpress",
+						"port": 80
+					}
+				],
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					}
+				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
+				},
+				"translations": {
+					"id": {
+						"description": "Situs atau blog, dengan tema dan plugin.",
+						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
+					}
 				}
 			},
 			"compose": "services:\n  wordpress:\n    image: wordpress:7.2.0-apache\n    restart: always\n    environment:\n      WORDPRESS_DB_HOST: db\n      WORDPRESS_DB_NAME: wordpress\n      WORDPRESS_DB_USER: wordpress\n      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: wordpress\n      MARIADB_USER: wordpress\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  html:\n  db:\n",
