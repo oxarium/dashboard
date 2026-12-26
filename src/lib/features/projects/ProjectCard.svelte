@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Project } from '#lib/api/types.js';
-	import Monogram from '#lib/components/common/Monogram.svelte';
 	import StatePill from '#lib/components/common/StatePill.svelte';
+	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
 	 * A project in the workspace's grid: its name and slug, what needs someone (alerts that fire,
-	 * approvals that wait), and its numbers when it has any. The whole card opens the project.
+	 * approvals that wait), and its numbers when it has any. An installed app has its own logo. The
+	 * whole card opens the project.
 	 */
 	let {
 		project,
@@ -15,7 +16,7 @@
 		firing = 0,
 		figures = []
 	}: {
-		project: Pick<Project, 'id' | 'name' | 'slug'>;
+		project: Pick<Project, 'id' | 'name' | 'slug' | 'app'>;
 		href: string;
 		/** Approvals waiting in it. */
 		waiting?: number;
@@ -32,7 +33,7 @@
 	data-testid="project-card"
 >
 	<div class="flex items-start gap-3">
-		<Monogram name={project.name} seed={project.id} class="size-10 text-base" />
+		<AppLogo name={project.name} src={project.app?.logo_url ?? null} seed={project.id} />
 		<div class="grid min-w-0 flex-1 gap-0.5">
 			<a
 				{href}

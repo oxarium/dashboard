@@ -8,6 +8,8 @@
 	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import EmptyGuide from '#lib/components/common/EmptyGuide.svelte';
+	import AppCard from '#lib/features/apps/AppCard.svelte';
+	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import FirstDeploy from '#lib/features/compute/FirstDeploy.svelte';
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
@@ -161,6 +163,8 @@
 	const compute = $derived(summary.data?.compute ?? null);
 	// The address is there from the first deploy on, an app only once a release went live.
 	const appUrl = $derived(compute?.active_deployment ? compute.url : null);
+	/** The app from the store, or the compose file, that this project is. */
+	const app = $derived(shell.has('apps') ? (project.app ?? null) : null);
 
 	/** Where a need that is not a decision is looked at. */
 	function place(need: Need): ResolvedPathname {
@@ -203,7 +207,8 @@
 
 	/** The first step of a project that has nothing yet: an invitation, not a state. */
 	const start = $derived.by<{ text: string; href: ResolvedPathname; action: string } | null>(() => {
-		if (!env || !developer || !summary.data) return null;
+		// An app from the store arrived with everything it needs.
+		if (!env || !developer || !summary.data || app) return null;
 		if (summary.data.compute?.services === 0)
 			return {
 				text: m.overview_next_deploy({ env: env.name }),
@@ -319,6 +324,9 @@
 	class="flex flex-wrap items-center gap-x-4 gap-y-3 pt-2 pb-6 sm:pt-6"
 	aria-labelledby="today-title"
 >
+	{#if app?.logo_url}
+		<AppLogo name={app.name} src={app.logo_url} class="size-11 rounded-lg p-1.5" />
+	{/if}
 	<h1 id="today-title" class="font-display text-[34px] leading-10 tracking-[-0.02em]">
 		{project.name}
 	</h1>
@@ -540,8 +548,21 @@
 	{/if}
 {/snippet}
 
+{#snippet appCard()}
+	{#if env && app && summary.data}
+		<AppCard
+			{project}
+			environmentId={env.id}
+			live={Boolean(compute?.active_deployment)}
+			latest={compute?.latest_deployment ?? null}
+			deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet servicesCard()}
-	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0}
+	<!-- While an app is installed its own card lists them as they come up. -->
+	{#if env && shell.has('compute') && (compute?.services ?? 0) > 0 && !(app && !compute?.active_deployment)}
 		<Services
 			environmentId={env.id}
 			environmentName={env.name}
@@ -577,6 +598,7 @@
 	     columns dissolve so what waits on you comes first. -->
 	<div class="grid min-w-0 gap-6 max-lg:contents">
 		{@render firstDeployCard()}
+		{@render appCard()}
 		{@render deployCard()}
 		{@render trafficCard()}
 		{@render servicesCard()}
