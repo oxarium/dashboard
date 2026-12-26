@@ -2,8 +2,8 @@ import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	backupTrouble,
+	comingBack,
 	disksLost,
-	notIn,
 	problemText,
 	restoreText,
 	restoreUnderWay,
@@ -28,6 +28,7 @@ const backup = (over: Partial<AppBackup> = {}): AppBackup => ({
 	whole: true,
 	stood_still_ms: 310,
 	disks: [],
+	databases: [],
 	files: 10,
 	bytes: GIB,
 	new_bytes: 1024,
@@ -43,6 +44,7 @@ const restore = (over: Partial<AppRestore> = {}): AppRestore => ({
 	state: 'running',
 	deployment_id: 'd2',
 	disks: ['html'],
+	databases: [],
 	created_at: '2026-12-27T03:00:00Z',
 	finished_at: null,
 	progress: null,
@@ -60,6 +62,7 @@ const page = (over: Partial<AppBackups> = {}): AppBackups => ({
 	check: { on: true, last_at: null, ok: null, bytes: null },
 	stop_app: false,
 	disks: [],
+	databases: [],
 	restore: null,
 	undo_until: null,
 	...over
@@ -111,6 +114,7 @@ describe('what is wrong with the backups', () => {
 			'storage_refused',
 			'storage_unreachable',
 			'disk',
+			'database',
 			'damaged',
 			'later_format',
 			'wrong_key',
@@ -137,16 +141,47 @@ describe('what is wrong with the backups', () => {
 	});
 });
 
-describe('the disks', () => {
-	it('that a backup does not have are named as they are called now', () => {
-		const disks = [
-			{ id: '1', key: 'html', name: 'html', backed_up: true },
-			{ id: '2', key: 'media', name: 'Pictures', backed_up: false }
-		];
-		const one = backup({ disks: [{ key: 'html', name: 'html' }] });
-		expect(notIn(one, disks)).toEqual(['Pictures']);
-		expect(notIn(backup({ disks: null }), disks)).toEqual(['html', 'Pictures']);
+describe('what a restore brings back', () => {
+	const html = { id: '1', key: 'html', name: 'html', backed_up: true };
+	const media = { id: '2', key: 'media', name: 'Pictures', backed_up: false };
+	const service = (name: string) => ({ service: name, backed_up: true, reason: null });
+	const files = [{ key: 'html', name: 'html' }];
+
+	it('names the disks that it does not have as they are called now', () => {
+		const now = { disks: [html, media], databases: [] };
+		expect(comingBack(backup({ disks: files }), now)).toEqual({
+			what: 'files',
+			kept: ['Pictures'],
+			databaseStays: false
+		});
+		expect(comingBack(backup({ disks: null }), now).kept).toEqual(['html', 'Pictures']);
 	});
+	it('says whether the database comes with the files', () => {
+		const now = { disks: [html], databases: [service('db')] };
+		const whole = backup({ disks: files, databases: [{ service: 'db' }] });
+		const comes = { what: 'files and database', kept: [], databaseStays: false };
+		expect(comingBack(whole, now)).toEqual(comes);
+		const before = comingBack(backup({ disks: files }), now);
+		expect(before).toEqual({ what: 'files', kept: [], databaseStays: true });
+		// The app has one of its own by now, on a disk.
+		const own = comingBack(whole, { ...now, databases: [] });
+		expect(own).toEqual({ what: 'files', kept: [], databaseStays: false });
+		overwriteGetLocale(() => 'id');
+		expect(comingBack(whole, now).what).toBe('berkas dan database');
+	});
+	it('of an app without disks is the database, and of two databases names the one that stays', () => {
+		const one = backup({ databases: [{ service: 'db' }] });
+		expect(comingBack(one, { disks: [], databases: [service('db')] }).what).toBe('database');
+		const two = { disks: [], databases: [service('db'), service('stats')] };
+		expect(comingBack(one, two)).toEqual({
+			what: 'database',
+			kept: ['Database stats'],
+			databaseStays: false
+		});
+	});
+});
+
+describe('the disks', () => {
 	it('are lost when a service says so', () => {
 		expect(disksLost(undefined)).toBe(false);
 		expect(disksLost([{ status_message: null }, { status_message: 'image_lost' }])).toBe(false);

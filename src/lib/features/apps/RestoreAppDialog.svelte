@@ -8,25 +8,25 @@
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import {
-		notIn,
+		comingBack,
 		restoreProblem,
 		type AppBackup,
-		type AppBackups,
+		type AppData,
 		type DiskHolder,
 		type RestoreVersion
 	} from './backups';
 
 	/**
-	 * Back to one of the app's backups. Nothing is typed to confirm it: the disks of now stay for a
-	 * day. Which version of the app runs with them is asked only when it is another one by now, and
-	 * what does not come back with the disks is said before, not after.
+	 * Back to one of the app's backups. Nothing is typed to confirm it: what the app has now stays
+	 * for a day. Which version of it runs then is asked only when it is another one by now, and what
+	 * does not come back is said before, not after.
 	 */
 	let {
 		open = $bindable(false),
 		holder,
 		name,
 		backup,
-		disks,
+		now,
 		serving,
 		lost = false,
 		database,
@@ -36,20 +36,20 @@
 		holder: DiskHolder;
 		name: string;
 		backup: AppBackup;
-		/** The app's disks as they are now. */
-		disks: AppBackups['disks'];
+		/** The app's disks and databases as they are now. */
+		now: AppData;
 		/** The deployment that serves. */
 		serving: string | null;
 		/** The disks went with a lost server: there are none of now to keep. */
 		lost?: boolean;
-		/** Where the shared database of the app has backups of its own; absent without one. */
-		database?: ResolvedPathname | undefined;
+		/** Where the shared Postgres has backups of its own. */
+		database: ResolvedPathname | undefined;
 		onstarted: () => unknown;
 	} = $props();
 
 	const time = $derived(dateTime(backup.moment ?? backup.created_at));
 	const other = $derived(backup.deployment_id !== null && backup.deployment_id !== serving);
-	const kept = $derived(notIn(backup, disks));
+	const coming = $derived(comingBack(backup, now));
 	const VERSIONS: { value: RestoreVersion; label: () => string }[] = [
 		{ value: 'then', label: m.app_restore_version_then },
 		{ value: 'now', label: m.app_restore_version_now }
@@ -90,7 +90,7 @@
 			<Dialog.Header>
 				<Dialog.Title>{m.app_restore_title({ name })}</Dialog.Title>
 				<Dialog.Description>
-					{lost ? m.app_restore_text_lost({ time }) : m.app_restore_text({ time })}
+					{(lost ? m.app_restore_text_lost : m.app_restore_text)({ what: coming.what, time })}
 				</Dialog.Description>
 			</Dialog.Header>
 
@@ -119,20 +119,22 @@
 				</fieldset>
 			{/if}
 
-			{#if database || backup.whole === false || kept.length > 0}
+			{#if coming.databaseStays || backup.whole === false || coming.kept.length > 0}
 				<div class="notice grid gap-1 text-sm">
 					{#if backup.whole === false}<p>{m.app_backup_not_whole_note()}</p>{/if}
-					{#if kept.length > 0}
+					{#if coming.kept.length > 0}
 						<p>
-							{(kept.length === 1 ? m.app_restore_kept_one : m.app_restore_kept)({
-								disks: listOf(kept)
+							{(coming.kept.length === 1 ? m.app_restore_kept_one : m.app_restore_kept)({
+								disks: listOf(coming.kept)
 							})}
 						</p>
 					{/if}
-					{#if database}
+					{#if coming.databaseStays}
 						<p>
 							{m.app_restore_database()}
-							<Button variant="link" href={database}>{m.app_restore_database_go()}</Button>
+							{#if database}
+								<Button variant="link" href={database}>{m.app_restore_database_go()}</Button>
+							{/if}
 						</p>
 					{/if}
 				</div>
