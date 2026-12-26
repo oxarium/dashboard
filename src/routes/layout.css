@@ -958,6 +958,8 @@
 		@apply border-border;
 	}
 	html {
+		/* Radios and ticks are the browser's own, and blue unless told otherwise. */
+		accent-color: var(--accent-9);
 		-webkit-text-size-adjust: 100%;
 		text-rendering: optimizeLegibility;
 		-webkit-font-smoothing: antialiased;
