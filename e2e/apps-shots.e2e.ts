@@ -66,27 +66,33 @@ const RUNS = [
 	['en', 'dark', 390]
 ] as const;
 
-for (const [locale, theme, width] of RUNS)
-	test(`app store, ${locale} ${theme} ${width}`, async ({ page }) => {
+/** Opens the demo in that language, theme and width; what comes back takes a picture. */
+async function begin(page: Page, [locale, theme, width]: (typeof RUNS)[number]) {
+	await page.setViewportSize({ width, height: 900 });
+	await page.addInitScript(
+		([theme, locale]) => {
+			localStorage.setItem('theme', theme);
+			localStorage.setItem('locale', locale);
+			sessionStorage.setItem('oxarium-mock-latency', '0');
+		},
+		[theme, locale]
+	);
+	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	return (name: string, full = true) =>
+		page.screenshot({
+			path: `${DIR}/apps-${name}-${locale}-${theme}-${width}.png`,
+			fullPage: full
+		});
+}
+
+for (const run of RUNS) {
+	const [locale] = run;
+	test(`app store, ${run.join(' ')}`, async ({ page }) => {
 		test.setTimeout(120_000);
 		const t = TEXT[locale];
-		const shot = (name: string, full = true) =>
-			page.screenshot({
-				path: `${DIR}/apps-${name}-${locale}-${theme}-${width}.png`,
-				fullPage: full
-			});
-		await page.setViewportSize({ width, height: 900 });
-		await page.addInitScript(
-			([theme, locale]) => {
-				localStorage.setItem('theme', theme);
-				localStorage.setItem('locale', locale);
-				sessionStorage.setItem('oxarium-mock-latency', '0');
-			},
-			[theme, locale]
-		);
-		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-		await page.goto('/?mock=demo');
-		await expect(page).toHaveURL(/\/w\/acme$/);
+		const shot = await begin(page, run);
 		await settle(page, '/w/acme');
 		await shot('0-home', false);
 
@@ -151,3 +157,50 @@ for (const [locale, theme, width] of RUNS)
 		await settle(page, '/w/acme');
 		await shot('8-home-with-app');
 	});
+
+	test(`backups of an app, ${run.join(' ')}`, async ({ page }) => {
+		test.setTimeout(120_000);
+		const t = TEXT[locale];
+		const shot = await begin(page, run);
+		const set = (key: string, value: string) =>
+			page.evaluate(([key, value]) => sessionStorage.setItem(key, value), [key, value] as const);
+		await set('oxarium-mock-app-nights', '9');
+		await settle(page, '/w/acme/apps/nextcloud');
+		await page.getByRole('button', { name: t.install, exact: true }).click();
+		await expect(page.getByRole('link', { name: t.open })).toBeVisible({ timeout: 30_000 });
+		const project = new URL(page.url()).pathname;
+		await settle(page, project);
+		await shot('9-card');
+		await settle(page, `${project}/backups`);
+		await shot('9b-backups');
+		// One with an older version of the app, and with a shared Postgres that stays as it is.
+		await page.getByTestId('app-backup').nth(5).getByRole('button').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.waitForTimeout(300);
+		await shot('9c-restore', false);
+		await page.getByRole('dialog').locator('button[type="submit"]').click();
+		await page.waitForTimeout(2_500);
+		await shot('9d-restoring', false);
+		await expect(page.getByTestId('app-restored')).toBeVisible({ timeout: 30_000 });
+		await shot('9e-restored', false);
+
+		// Before an update they are backed up; here that fails.
+		await set('oxarium-mock-app-update', '1');
+		await set('oxarium-mock-app-backup-fails', '1');
+		await settle(page, project);
+		await page.getByRole('button', { name: t.update, exact: true }).click();
+		await page.getByRole('alertdialog').getByRole('button', { name: t.update }).click();
+		await expect(page.getByTestId('app-updating')).toBeVisible();
+		await page.waitForTimeout(2_500);
+		await shot('9f-saving', false);
+		await expect(page.getByTestId('app-update-unsaved')).toBeVisible({ timeout: 30_000 });
+		await shot('9g-unsaved', false);
+
+		await set('oxarium-mock-app-disks-lost', '1');
+		await settle(page, project);
+		await expect(page.getByTestId('app-disks-lost')).toBeVisible();
+		await shot('9h-lost', false);
+		await settle(page, `${project}/backups`);
+		await shot('9i-lost-backups', false);
+	});
+}

@@ -90,7 +90,13 @@ export async function details(
 		[`${workspace}/users`, `${workspace}/users/`]
 	])
 		found.push(await firstLink(page, list, `main a[href^="${under}"]`));
-	return found;
+	// An app from the store, with nine nights of backups.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-nights', '9'));
+	await page.goto(`${workspace}/apps/uptime-kuma`);
+	await page.locator('button[form="app-install"]').click();
+	await expect(page.getByTestId('app-backed-up')).toBeVisible({ timeout: 20_000 });
+	const app = new URL(page.url()).pathname;
+	return [...found, app, `${app}/backups`];
 }
 
 export const WORKSPACE = (workspace: string) => [
