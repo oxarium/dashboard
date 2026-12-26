@@ -17960,10 +17960,10 @@ export interface components {
             /** @description true: a database of its own on the workspace's Postgres for apps. false: the container of the file */
             shared: boolean;
             /**
-             * @description Why it is not shared
+             * @description Why it is not shared. same_login: another service of the file has the same user and the same database name
              * @enum {string|null}
              */
-            reason: "chosen" | "not_manageable" | "databases_off" | null;
+            reason: "chosen" | "not_manageable" | "same_login" | "databases_off" | null;
             bytes_used?: number | null;
         };
         AppsDatabase: {

@@ -96,6 +96,7 @@ export type MockApp = {
 	compose: string;
 	settings: AppSettings | null;
 	values: Record<string, string>;
+	/** Where the database of each service is. It stays there, also when nobody chose it. */
 	managed: Record<string, boolean>;
 	volumes: ProjectApp['volumes'];
 	databases: AppDatabase[];
@@ -502,6 +503,12 @@ const disks = (result: AppCheck, old: MockApp['volumes'] = []): MockApp['volumes
 		.map((volume) => ({ ...volume, service_names: [], in_use: false }))
 ];
 
+const places = (result: AppCheck): MockApp['managed'] =>
+	Object.fromEntries(result.databases.map((one) => [one.service, one.shared]));
+
+const databasesIn = (result: AppCheck): AppDatabase[] =>
+	result.databases.map((one) => ({ ...one, bytes_used: one.shared ? 8_912_896 : null }));
+
 /** `${NAME}` of the settings, from what was typed, generated or taken as a default. */
 function filled(app: MockApp, settings: Settings, text: string | undefined): string | null {
 	if (text === undefined) return null;
@@ -675,12 +682,9 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				compose: source.compose,
 				settings: source.slug ? null : source.settings,
 				values,
-				managed: source.managed,
+				managed: places(result),
 				volumes: disks(result),
-				databases: result.databases.map((database) => ({
-					...database,
-					bytes_used: database.shared ? 8_912_896 : null
-				}))
+				databases: databasesIn(result)
 			};
 			if (result.databases.some((one) => one.shared) && !sharedPostgres(ctx.db, ws.id))
 				createDatabase(ctx.db, {
@@ -771,7 +775,9 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				values: generated(settings, result.questions, values),
 				settings: one ? null : settings,
 				revision: one ? one.revision : null,
-				volumes: disks(result, app.volumes)
+				managed: { ...app.managed, ...places(result) },
+				volumes: disks(result, app.volumes),
+				databases: databasesIn(result)
 			});
 			// The newest there is: nothing to update to until the switch is set again.
 			if (one) used('oxarium-mock-app-update');
