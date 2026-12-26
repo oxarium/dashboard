@@ -2275,6 +2275,455 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The catalogue of apps that install with one click
+         * @description The newest catalogue this server has. Answers with an `ETag`; `If-None-Match` gives `304`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppList"];
+                    };
+                };
+                /** @description Not changed */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{app_slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_slug: components["parameters"]["AppSlug"];
+            };
+            cookie?: never;
+        };
+        /** One app of the catalogue with its compose file and its questions */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app_slug: components["parameters"]["AppSlug"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["App"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{app_slug}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_slug: components["parameters"]["AppSlug"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The app's logo
+         * @description Sent with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and `nosniff`: strangers draw these files.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    app_slug: components["parameters"]["AppSlug"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/svg+xml": string;
+                        "image/png": string;
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/apps/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What an install would create, and what the file asks for and would not get
+         * @description Creates nothing. Errors are part of the answer; only a file that Docker Compose would not read either is a `422`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CheckAppRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppCheck"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install an app as a project of its own
+         * @description Creates the project, its values and its first deployment. An API token's deployment stops at `awaiting_approval`, like every one of a token to production.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InstallAppRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppInstalled"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/apps/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: components["parameters"]["WorkspaceId"];
+            };
+            cookie?: never;
+        };
+        /** The Postgres that the workspace's apps share, and what each app has in it (`404` until the first app needs it) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspace_id: components["parameters"]["WorkspaceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppsDatabase"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The app that this project was installed from (`404` for every other project) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectApp"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/app/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The compose file as it was installed, to change it and send it back (developer+, people only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppSourceText"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/app/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy the catalogue's newer revision, or a changed file of one's own
+         * @description Values that exist are kept. New ones are generated, or asked for (`needs_answer`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAppRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppDeployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/app/volumes/{volume_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                volume_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a disk that the app no longer uses (admin+, people only). Requires typing its name; gone after 24 hours */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                    volume_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/summary": {
         parameters: {
             query?: never;
@@ -4263,6 +4712,45 @@ export interface paths {
                 422: components["responses"]["Problem"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instance/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspaces whose end users cannot sign in now (operators only; auth.md "Readiness")
+         * @description Those it has been so for the longest first, 50 at most. One that is being restored or moved is not in it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceSignIn"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7562,7 +8050,7 @@ export interface paths {
         };
         put?: never;
         /**
-         * Create a deployment from an upload, a commit or pushed images
+         * Create a deployment from an upload, a commit, pushed images or a compose file
          * @description Always answers 201 with the deployment. With `source.type = upload` the status is `awaiting_upload` and `upload` says where to PUT the archive; call `start` afterwards. A deployment that needs approval is built and planned first and then stops at `awaiting_approval` (compute.md, "Permissions and approvals").
          */
         post: {
@@ -14510,6 +14998,18 @@ export interface components {
             /** Format: email */
             updated_by?: string | null;
         };
+        InstanceSignIn: {
+            /** @description How many workspaces have sign-in and a database that should answer */
+            workspaces: number;
+            unavailable: {
+                /** Format: uuid */
+                workspace_id: string;
+                workspace_name: string;
+                /** Format: date-time */
+                since: string;
+                reason: components["schemas"]["SignInUnavailableReason"];
+            }[];
+        };
         /**
          * @description `state`: `ok`; `late` (a bucket is set, and there was no good backup for 24 hours or the last three attempts failed);
          *     `none` (a bucket is set, no backup was made yet); `off` (no bucket: only `oxarium-install backup --to <file>`);
@@ -15173,7 +15673,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
@@ -15186,6 +15686,8 @@ export interface components {
                  */
                 resource?: "memory" | "cpu";
             }[];
+            /** @description `compose_invalid` and `compose_not_supported` only */
+            findings?: components["schemas"]["AppFinding"][];
             request_id?: string;
             /** @description query_failed only: Postgres SQLSTATE */
             sqlstate?: string;
@@ -15214,8 +15716,8 @@ export interface components {
              * @description Where the console is (`PUBLIC_DASHBOARD_URL`, no slash at the end), for a program that sends a person to one of its pages: `oxa` names `<console_url>/w/<workspace>/approvals` for a held deployment. A server older than 0.1.0-rc.4 does not say it.
              */
             console_url?: string;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `apps` = apps from docker-compose and their catalogue (apps.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain" | "apps")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -15586,6 +16088,13 @@ export interface components {
             slug: string;
             /** @description Iteration 4: immutable; names hostnames and registry repositories */
             ref?: string;
+            /** @description The app it was installed as (apps.md); null for every other project, absent on a server without `apps` */
+            app?: {
+                /** @description null: somebody's own compose file */
+                slug: string | null;
+                name: string;
+                logo_url: string | null;
+            } | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -15780,7 +16289,7 @@ export interface components {
             approval_id?: string | null;
             error?: null | {
                 /** @enum {string} */
-                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
+                code: "source_unreachable" | "source_tls_failed" | "source_auth_failed" | "source_invalid" | "vercel_unauthorized" | "vercel_not_found" | "vercel_unavailable" | "database_not_ready" | "target_not_empty" | "data_api_changed" | "auth_disabled" | "ledger_not_enabled" | "balance_mismatch" | "restore_failed" | "interrupted" | "internal";
                 message: string;
             };
             report: components["schemas"]["ImportReport"];
@@ -15826,8 +16335,21 @@ export interface components {
                     supabase?: boolean;
                 }[];
                 rls?: {
+                    /** @description What visitors could reach at the source and cannot reach here. Clients show it as the first line of the report */
+                    lost?: {
+                        /** @description The entries of `closed` and `waiting`, views included, before the lists were cut */
+                        tables: number;
+                        /** @description Functions that are `off` here */
+                        functions: number;
+                    };
+                    /** @description Row level security, policies and grants came over (migration.md, "Rules for visitors"). `false` while the project's Data API is off: then they are only listed */
+                    carried?: boolean;
+                    /** @description The schemas that the project's Data API exposed when this was restored; while it is off, those that it would expose */
+                    exposed?: string[];
                     /** @description schema.table with row level security enabled at the source */
                     tables?: string[];
+                    /** @description schema.table with `FORCE ROW LEVEL SECURITY` at the source, which does not come */
+                    forced?: string[];
                     policies?: {
                         schema?: string;
                         table?: string;
@@ -15837,13 +16359,82 @@ export interface components {
                         roles?: string[];
                         using?: string | null;
                         with_check?: string | null;
+                        /**
+                         * @description Only when `carried`. `not_needed`: it speaks of nobody who exists here
+                         * @enum {string}
+                         */
+                        status?: "created" | "failed" | "not_needed";
+                        /** @description `failed`: the server's message */
+                        error?: string | null;
                     }[];
+                    /** @description Tables without row level security first */
+                    closed?: {
+                        schema: string;
+                        name: string;
+                        /** @enum {string} */
+                        kind: "table" | "view" | "materialized_view";
+                        /**
+                         * @description `narrower_wins`: open, but only the columns that were granted by themselves; the source had granted the whole table as well. `api_off`: it would open with the Data API on
+                         * @enum {string}
+                         */
+                        reason: "rls_off" | "policy_failed" | "not_security_invoker" | "kind_not_supported" | "narrower_wins" | "api_off";
+                        /** @description What it could do at the source, on the whole or on a column */
+                        anon: components["schemas"]["DataApiPrivilege"][];
+                        authenticated: components["schemas"]["DataApiPrivilege"][];
+                        /** @description The SQL that opens it with what it had at the source. For `rls_off` it switches row level security on: without a policy nobody sees a row then */
+                        open_with?: string | null;
+                    }[];
+                    /** @description Tables that opened and answer every request with an error until what they need is open */
+                    waiting?: {
+                        schema: string;
+                        name: string;
+                        /** @description `schema.table`, or a function with its argument types */
+                        needs: string[];
+                    }[];
+                    /** @description Those that visitors could call at the source, and those that a table or view needs. The ones that are off first */
+                    functions?: {
+                        schema: string;
+                        name: string;
+                        /** @example uuid, date */
+                        signature: string;
+                        /** @enum {string} */
+                        state: "on" | "off";
+                        /** @enum {string|null} */
+                        reason?: "not_switched_on" | "search_path_not_fixed" | null;
+                        /** @description It runs with the rights of its owner: read it before it is switched on */
+                        security_definer?: boolean;
+                        /** @description The tables and views that call it */
+                        used_by: string[];
+                        /** @description The `GRANT` that switches it on for whom it was on at the source */
+                        open_with?: string | null;
+                    }[];
+                    /** @description Schemas where visitors hold something and that this project's Data API does not expose */
+                    schemas_closed?: string[];
                 };
                 roles?: {
                     source?: string;
                     /** @enum {string} */
-                    mapped_to?: "migration" | "app" | "readonly";
+                    mapped_to?: "migration" | "app" | "readonly" | "anon" | "authenticated" | "service_role";
                     grants?: number;
+                }[];
+                /** @description What does not work here without a change although no statement failed (migration.md) */
+                unmet?: {
+                    /**
+                     * @description `auth_trigger`: a trigger on `auth.users`, which does not come
+                     * @enum {string}
+                     */
+                    kind: "auth_trigger" | "function";
+                    /** @description The trigger, or `schema.function(argument types)` */
+                    name: string;
+                    /** @description `auth_trigger`: the function that nothing calls here */
+                    calls?: string | null;
+                    /**
+                     * @example [
+                     *       "auth.users",
+                     *       "storage.objects"
+                     *     ]
+                     */
+                    names: string[];
                 }[];
                 skipped?: {
                     kind?: string;
@@ -15906,13 +16497,13 @@ export interface components {
                 passed?: boolean;
                 checks?: {
                     /** @enum {string} */
-                    name?: "rows" | "objects" | "extensions" | "rls" | "users" | "variables" | "domains" | "balances" | "history" | "app";
+                    name?: "rls" | "rows" | "objects" | "extensions" | "users" | "variables" | "domains" | "balances" | "history" | "app";
                     /** @enum {string} */
                     status?: "passed" | "warning" | "failed";
                     detail?: string;
                 }[];
             };
-            /** @description Steps done: database, users (inserted, existing), variables, domains; with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
+            /** @description Steps done: users (inserted by all runs together, existing), database, variables, domains; with biome also biome_users, consents, ledger (entries, accounts, total), entitlements, history; each skipped when a job is retried */
             cutover?: Record<string, never>;
             /** @description MG-01, counted at import time (migration.md "MG-01 Biome") */
             biome?: {
@@ -16590,6 +17181,7 @@ export interface components {
                         type: string;
                         nullable: boolean;
                         primary_key: boolean;
+                        /** @description At most 500 characters, then … */
                         default?: string | null;
                     }[];
                 }[];
@@ -16611,8 +17203,9 @@ export interface components {
                 type: string;
             }[];
             rows: (string | number | boolean | null)[][];
-            /** @description Rows returned or affected */
+            /** @description Rows returned; of INSERT, UPDATE, DELETE and MERGE all rows written, however many are in rows */
             row_count: number;
+            /** @description There were more rows than max_rows, 4 MiB or, with read_only false, the server's room hold */
             truncated: boolean;
             /** @example SELECT 20 */
             command_tag: string;
@@ -17204,10 +17797,233 @@ export interface components {
             data: components["schemas"]["CronRun"][];
         };
         /** @enum {string} */
+        AppCategory: "ai" | "analytics" | "automation" | "business" | "chat" | "database" | "development" | "documents" | "email" | "files" | "media" | "monitoring" | "reading" | "security" | "website" | "other";
+        AppSummary: {
+            /** @example umami */
+            slug: string;
+            name: string;
+            description: string;
+            category: components["schemas"]["AppCategory"];
+            tags: string[];
+            /** @description What the whole app takes in normal use, without what Oxarium provides */
+            memory_mb: number;
+            /** @description Services that Oxarium provides itself */
+            managed: "postgres"[];
+            /** @example /v1/apps/umami/logo?v=3f0c1a2b4d5e */
+            logo_url: string;
+            revision: string;
+        };
+        AppList: {
+            data: components["schemas"]["AppSummary"][];
+            /**
+             * Format: date-time
+             * @description When this catalogue was made
+             */
+            generated_at: string;
+        };
+        AppQuestion: {
+            /** @description The `${NAME}` of the compose file */
+            name: string;
+            label: string;
+            /** @enum {string} */
+            type: "text" | "email" | "url" | "number" | "secret" | "choice";
+            choices: string[];
+            default: string | null;
+            optional: boolean;
+        };
+        App: components["schemas"]["AppSummary"] & {
+            website: string;
+            docs: string | null;
+            source: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            compose: string;
+            /** @description Its oxarium.json. With `compose` it is what somebody changes and installs as an own file */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** @description The images together, compressed, as a server without any of them loads them */
+            download_bytes: number;
+            questions: components["schemas"]["AppQuestion"][];
+        };
+        /** @description One of `slug` and `compose` */
+        AppSource: {
+            /** @description An app of the catalogue */
+            slug?: string;
+            /** @description The text of somebody's own docker-compose.yml */
+            compose?: string;
+            /** @description Only with `compose`: the content of oxarium.json, 64 KiB at most */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** @description Answers, and values that replace a generated one or a default: `${NAME}` → value */
+            values?: {
+                [key: string]: string;
+            };
+            /** @description Compose service → whether Oxarium provides it. Left out: as the app says, and for a plain `postgres` in an own file yes */
+            managed?: {
+                [key: string]: boolean;
+            };
+        };
+        CheckAppRequest: components["schemas"]["AppSource"] & {
+            /**
+             * Format: uuid
+             * @description As an update of this project: values that exist are not asked again
+             */
+            project_id?: string;
+        };
+        /** @description A name that the file mentions with a default and that nobody has set */
+        AppVariable: {
+            name: string;
+            default: string;
+        };
+        AppPort: {
+            /** @description Its name in the compose file */
+            service: string;
+            port: number;
+        };
+        /** @description In a `422 compose_invalid` exactly one, with the code `invalid`: what Docker Compose itself would refuse */
+        AppFinding: {
+            /** @description Its name in the compose file */
+            service: string | null;
+            /** @example volumes */
+            key: string | null;
+            line: number | null;
+            column: number | null;
+            /** @enum {string} */
+            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
+            message: string;
+        };
+        AppCheck: {
+            services: {
+                name: string;
+                compose_name: string;
+                /** @enum {string} */
+                kind: "web" | "api" | "worker";
+                image: string;
+                /** @description It runs once to its end and others wait for it */
+                job: boolean;
+                waits_for: string[];
+            }[];
+            volumes: {
+                name: string;
+                services: string[];
+            }[];
+            databases: components["schemas"]["AppDatabase"][];
+            /** @description The first is the app's address */
+            web: components["schemas"]["AppPort"][];
+            /** @description An own file with several services that publish a port: which one is the web page? The answer comes back as `settings.web`; until then `errors` has `needs_answer` with the key `web` */
+            web_choices: components["schemas"]["AppPort"][];
+            questions: components["schemas"]["AppQuestion"][];
+            variables: components["schemas"]["AppVariable"][];
+            /** @description What is done differently from the file */
+            notes: components["schemas"]["AppFinding"][];
+            /** @description What stands in the way of an install */
+            errors: components["schemas"]["AppFinding"][];
+            /** @description null: the file does not say it */
+            memory_mb: number | null;
+            /** @description What the servers for apps have left */
+            memory_free_mb: number | null;
+            download_bytes: number | null;
+        };
+        AppDatabase: {
+            /** @description Its name in the compose file */
+            service: string;
+            /** @enum {string} */
+            type: "postgres";
+            /** @description true: a database of its own on the workspace's Postgres for apps. false: the container of the file */
+            shared: boolean;
+            /**
+             * @description Why it is not shared
+             * @enum {string|null}
+             */
+            reason: "chosen" | "not_manageable" | "databases_off" | null;
+            bytes_used?: number | null;
+        };
+        AppsDatabase: {
+            database: components["schemas"]["Database"];
+            apps: {
+                /** Format: uuid */
+                project_id: string;
+                project_name: string;
+                /** @description Its name in the app's compose file */
+                service: string;
+                bytes_used: number | null;
+            }[];
+        };
+        InstallAppRequest: components["schemas"]["AppSource"] & {
+            /** @description The project's name */
+            name: string;
+        };
+        AppSourceText: {
+            compose: string;
+            settings: {
+                [key: string]: unknown;
+            } | null;
+        };
+        UpdateAppRequest: {
+            /** @description An own file: the changed text. Not for an app of the catalogue */
+            compose?: string;
+            settings?: {
+                [key: string]: unknown;
+            };
+            values?: {
+                [key: string]: string;
+            };
+        };
+        AppDeployment: {
+            /** Format: uuid */
+            deployment_id: string;
+        };
+        AppInstalled: {
+            project: components["schemas"]["Project"];
+            /** Format: uuid */
+            deployment_id: string;
+        };
+        ProjectApp: {
+            /** @description null: somebody's own file */
+            slug: string | null;
+            name: string;
+            revision: string | null;
+            /** @description A newer revision in the catalogue */
+            update: {
+                revision: string;
+                /** Format: date-time */
+                updated_at: string;
+            } | null;
+            /** Format: date-time */
+            installed_at: string;
+            web: {
+                /** Format: uuid */
+                service_id: string;
+                service_name: string;
+                /** @description With the path that `Open` opens; null until the first deployment runs */
+                url: string | null;
+            }[];
+            volumes: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                service_names: string[];
+                bytes_used: number | null;
+                /** @description false: the newest file no longer names it */
+                in_use: boolean;
+            }[];
+            databases: components["schemas"]["AppDatabase"][];
+            variables: components["schemas"]["AppVariable"][];
+            notes: components["schemas"]["AppFinding"][];
+            /** @description How to get in the first time. It has a password in it: developer+ who are signed in themselves; null for everybody else and for every token */
+            login: {
+                user?: string | null;
+                password?: string | null;
+                note?: string | null;
+            } | null;
+        };
+        /** @enum {string} */
         DeploymentStatus: "awaiting_upload" | "queued" | "building" | "planned" | "awaiting_approval" | "migrating" | "releasing" | "ready" | "failed" | "canceled" | "superseded";
         DeploymentSource: {
             /** @enum {string} */
-            type: "git" | "upload" | "images" | "deployment";
+            type: "git" | "upload" | "images" | "compose" | "deployment";
             /**
              * Format: uuid
              * @description deployment: the one whose images are reused
@@ -17275,6 +18091,7 @@ export interface components {
             /** @description The online form to use instead */
             suggestion: string;
         };
+        /** @description findings and warnings list the first 100 of each in a plan; in a list of deployments they are empty */
         PlannedMigration: {
             name: string;
             sha256: string;
@@ -17282,6 +18099,10 @@ export interface components {
             transactional: boolean;
             findings: components["schemas"]["MigrationFinding"][];
             warnings: components["schemas"]["MigrationWarning"][];
+            /** @description How many there are */
+            findings_count: number;
+            /** @description How many there are */
+            warnings_count: number;
         };
         MigrationPlan: {
             /**
@@ -17383,7 +18204,7 @@ export interface components {
         CreateDeploymentRequest: {
             source: {
                 /** @enum {string} */
-                type: "git" | "upload" | "images";
+                type: "git" | "upload" | "images" | "compose";
                 /** @description git: commit of the linked repository (or use branch) */
                 sha?: string;
                 /** @description git: deploy the head of this branch */
@@ -17402,6 +18223,20 @@ export interface components {
                 migrations?: components["schemas"]["MigrationFile"][];
                 /** @description images: the seed SQL for preview databases */
                 seed?: string;
+                /** @description compose: the text of docker-compose.yml */
+                compose?: string;
+                /** @description compose: the content of oxarium.json, 64 KiB at most */
+                settings?: {
+                    [key: string]: unknown;
+                };
+                /** @description compose: as in AppSource */
+                values?: {
+                    [key: string]: string;
+                };
+                /** @description compose: as in AppSource */
+                managed?: {
+                    [key: string]: boolean;
+                };
             };
             git?: components["schemas"]["DeploymentGit"];
             /** @description Send to the project's production environment id together with a branch to deploy to that branch's preview environment, creating it when missing (the answer's environment_id is the preview's). */
@@ -17677,7 +18512,19 @@ export interface components {
              * @enum {string|null}
              */
             state_reason: "creating_database" | "unschedulable" | "database_busy" | "applying_schema" | "database_failed" | "schema_failed" | null;
+            unavailable: components["schemas"]["SignInUnavailable"];
         };
+        /**
+         * @description `database`: it does not answer (it does not run, it is full, or it says nothing in time). `router`: no database router runs, or none can be reached. `refused`: the platform's login is refused.
+         * @enum {string}
+         */
+        SignInUnavailableReason: "database" | "router" | "refused";
+        /** @description Since when nobody can sign in although `state` is `ready`, because the Workspace DB does not answer the platform (auth.md "Readiness"); `null` when it answers, and while `state` is not `ready`. */
+        SignInUnavailable: {
+            /** Format: date-time */
+            since: string;
+            reason: components["schemas"]["SignInUnavailableReason"];
+        } | null;
         SenderDns: {
             /** @example kopi.example */
             domain: string | null;
@@ -17867,6 +18714,7 @@ export interface components {
             state: "preparing" | "ready" | "failed" | null;
             /** @description As `WorkspaceAuth.state_reason` */
             state_reason: string | null;
+            unavailable: components["schemas"]["SignInUnavailable"];
             /** Format: uri */
             login_url: string | null;
             /** @description What an app passes to supabase-js: `createClient(url, publishable_key)` (auth.md "The project's API host") */
@@ -19067,10 +19915,10 @@ export interface components {
             detail: Record<string, never>;
         };
         /**
-         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on
+         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on, sign_in_unavailable only when the server has sign-in
          * @enum {string}
          */
-        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "credit_low";
+        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "sign_in_unavailable" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "credit_low";
         AlertRule: {
             rule: components["schemas"]["AlertRuleName"];
             enabled: boolean;
@@ -19180,6 +20028,11 @@ export interface components {
                 region: string | null;
                 /** @enum {string} */
                 status: "operational" | "degraded" | "outage";
+                /**
+                 * Format: date-time
+                 * @description When it became so; null while operational
+                 */
+                since: string | null;
                 /** @description One entry per day, oldest first, 90 days */
                 history: {
                     /** Format: date */
@@ -19206,6 +20059,7 @@ export interface components {
         SettingsGroup: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
         WorkspaceId: string;
         ProjectId: string;
+        AppSlug: string;
         EnvironmentId: string;
         AccountId: string;
         ImportId: string;
