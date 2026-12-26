@@ -544,9 +544,19 @@
 			box-shadow: var(--elev-xl);
 		}
 	}
+	/* Toasts stand beside it, on a phone above its actions: one that lies on the button that was
+	   just pressed stays for as long as the pointer rests there. */
 	@media (width >= 64rem) {
 		.shell:has(.inspector) .shell-body {
 			margin-right: 25rem;
+		}
+		:root:has(.inspector) {
+			--toast-right: calc(25rem + 24px);
+		}
+	}
+	@media (width < 64rem) {
+		:root:has(.inspector > footer) {
+			--toast-bottom: calc(3.75rem + 1rem);
 		}
 	}
 	.hang {
