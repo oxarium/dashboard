@@ -20,6 +20,7 @@
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
+	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
@@ -29,6 +30,7 @@
 	import { toast } from 'svelte-sonner';
 	import Findings from './Findings.svelte';
 	import { deleteAppVolume, projectAppQuery, updateApp, type ProjectApp } from './api';
+	import { textsIn } from './model';
 	import { databaseText } from './words';
 
 	/**
@@ -232,7 +234,7 @@
 						</dl>
 						{#if app.login.note}
 							<p class={['text-sm text-gray-11', (app.login.user || app.login.password) && 'mt-3']}>
-								{app.login.note}
+								{textsIn(app.translations, getLocale()).note ?? app.login.note}
 							</p>
 						{/if}
 					</div>

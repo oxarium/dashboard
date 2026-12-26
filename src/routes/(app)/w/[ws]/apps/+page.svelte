@@ -11,11 +11,12 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import { appQuery, appsQuery, type AppCategory } from '#lib/features/apps/api.js';
-	import { categoriesOf, findApps } from '#lib/features/apps/model.js';
+	import { categoriesOf, findApps, textsIn } from '#lib/features/apps/model.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { CATEGORIES, CATEGORY } from '#lib/features/apps/words.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
+	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
@@ -138,7 +139,7 @@
 									{app.name}
 								</a>
 								<p class="mt-0.5 line-clamp-2 text-[13px] leading-[1.125rem] text-gray-11">
-									{app.description}
+									{textsIn(app.translations, getLocale()).description ?? app.description}
 								</p>
 							</div>
 						</li>

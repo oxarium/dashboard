@@ -1,6 +1,13 @@
 // What the app store's screens work out by themselves: finding an app, a free name for a project,
 // which answers are still missing, which of the dropped files is which. Pure, so it is tested alone.
-import type { AppCategory, AppFinding, AppQuestion, AppSettings, AppSummary } from './api';
+import type {
+	AppCategory,
+	AppFinding,
+	AppQuestion,
+	AppSettings,
+	AppSummary,
+	AppTranslations
+} from './api';
 
 /** Lower case, without accents or marks: "Uptime-Kuma" is found by "uptime kuma". */
 const plain = (text: string): string =>
@@ -13,7 +20,8 @@ const plain = (text: string): string =>
 
 /**
  * The apps that hold every word of `query`, the best first: a name that starts with it, a name that
- * holds it, a tag, then the description. Without a query all of them, by name.
+ * holds it, a tag, then the description, in whichever language it has one. Without a query all of
+ * them, by name.
  */
 export function findApps(
 	apps: readonly AppSummary[],
@@ -27,7 +35,11 @@ export function findApps(
 		if (category && app.category !== category) continue;
 		const name = plain(app.name);
 		const tags = app.tags.map(plain);
-		const rest = `${plain(app.slug)} ${tags.join(' ')} ${plain(app.description)} ${app.category}`;
+		const texts = [
+			app.description,
+			...Object.values(app.translations).map((one) => one.description)
+		];
+		const rest = `${plain(app.slug)} ${tags.join(' ')} ${plain(texts.join(' '))} ${app.category}`;
 		if (!words.every((word) => name.includes(word) || rest.includes(word))) continue;
 		const rank = !whole
 			? 0
@@ -62,6 +74,25 @@ export function freeName(name: string, taken: readonly string[]): string {
 	const base = name.trim().slice(0, PROJECT_NAME_MAX - 4);
 	if (!used.has(base.toLowerCase())) return base;
 	for (let i = 2; ; i += 1) if (!used.has(`${base.toLowerCase()} ${i}`)) return `${base} ${i}`;
+}
+
+/**
+ * What the catalogue says of an app in `locale`; whatever is missing there is said in English. Takes
+ * the settings somebody is still typing too, so it trusts nothing about their shape.
+ */
+export const textsIn = (
+	translations: AppTranslations | null | undefined,
+	locale: string
+): AppTranslations[string] => translations?.[locale] ?? {};
+
+/** The questions of a form, asked in `locale` where the settings know how. */
+export function questionsIn(
+	questions: readonly AppQuestion[],
+	translations: AppTranslations | null | undefined,
+	locale: string
+): AppQuestion[] {
+	const { ask } = textsIn(translations, locale);
+	return questions.map((one) => ({ ...one, label: ask?.[one.name] ?? one.label }));
 }
 
 /** Who has to be asked: a question with neither an answer nor a default, unless it is optional. */

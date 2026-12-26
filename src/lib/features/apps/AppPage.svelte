@@ -11,6 +11,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { projectNamesQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -20,7 +21,7 @@
 	import Findings from './Findings.svelte';
 	import { appQuery, checkQuery, installApp } from './api';
 	import { openInstalled } from './install';
-	import { answers, freeName, unanswered } from './model';
+	import { answers, freeName, questionsIn, textsIn, unanswered } from './model';
 
 	/**
 	 * One app of the catalogue: what it is, what an install makes, and the one button. Nothing has
@@ -32,6 +33,7 @@
 	const ws = $derived(shell.workspace!);
 	const canInstall = $derived(shell.can('developer'));
 	const app = createQuery(() => appQuery(slug));
+	const texts = $derived(textsIn(app.data?.translations, getLocale()));
 	const projects = createQuery(() => ({ ...projectNamesQuery(ws.id), enabled: canInstall }));
 
 	let typed = $state<string | null>(null);
@@ -102,7 +104,7 @@
 {:else}
 	<PageHeader
 		title={app.data?.name ?? m.nav_apps()}
-		{...app.data ? { lead: app.data.description } : {}}
+		{...app.data ? { lead: texts.description ?? app.data.description } : {}}
 		back={{ href: to.apps(ws.slug), label: m.nav_apps() }}
 	>
 		{#snippet mark()}
@@ -147,7 +149,7 @@
 							bind:name={() => name, (value) => (typed = value)}
 							bind:values
 							bind:managed
-							questions={app.data.questions}
+							questions={questionsIn(app.data.questions, app.data.translations, getLocale())}
 							check={check.data}
 							{form}
 						/>

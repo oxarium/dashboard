@@ -9,7 +9,9 @@ import {
 	isSettingsFile,
 	lineRange,
 	nameOf,
+	questionsIn,
 	readSettings,
+	textsIn,
 	unanswered
 } from './model';
 
@@ -23,6 +25,7 @@ const app = (name: string, extra: Partial<AppSummary> = {}): AppSummary => ({
 	managed: [],
 	logo_url: '',
 	revision: '1',
+	translations: {},
 	...extra
 });
 const APPS = [
@@ -45,6 +48,13 @@ describe('finding an app', () => {
 		expect(names('blog')).toEqual(['Ghost', 'WordPress']);
 		expect(names('press word')).toEqual(['WordPress']);
 		expect(names('nothing')).toEqual([]);
+	});
+	it('searches the descriptions in every language', () => {
+		const translations = { id: { description: 'Berkas, kalender, dan kontak.' } };
+		const files = app('Nextcloud', { description: 'Files, calendars.', translations });
+		for (const word of ['calendar', 'kalender', 'Berkas'])
+			expect(findApps([files], word), word).toHaveLength(1);
+		expect(findApps([files], 'Kalendar')).toEqual([]);
 	});
 	it('puts a name before a tag and a tag before the description', () => {
 		const found = findApps(
@@ -105,6 +115,32 @@ describe('questions', () => {
 	it('sends what was typed and is not the default', () => {
 		expect(answers(ALL, { A: 'y', B: 'x', C: '' })).toEqual({ A: 'y' });
 		expect(answers(ALL, { B: 'z', C: 'c', D: 'not asked' })).toEqual({ B: 'z', C: 'c' });
+	});
+});
+
+describe('the texts in a language', () => {
+	const QUESTION: AppQuestion = {
+		name: 'TIMEZONE',
+		label: 'Time zone',
+		type: 'text',
+		choices: [],
+		default: 'UTC',
+		optional: false,
+		generated: false
+	};
+	const ID = { id: { description: 'Berkas.', ask: { TIMEZONE: 'Zona waktu' } } };
+	it('takes what is there, and leaves the rest to the original', () => {
+		expect(textsIn(ID, 'id').description).toBe('Berkas.');
+		expect(textsIn(ID, 'id').note).toBeUndefined();
+		expect(textsIn(ID, 'en')).toEqual({});
+		expect(textsIn(undefined, 'id')).toEqual({});
+	});
+	it('asks in that language, and in English what it has no words for', () => {
+		const other = { ...QUESTION, name: 'REGION', label: 'Region' };
+		const labels = (locale: string) =>
+			questionsIn([QUESTION, other], ID, locale).map((one) => one.label);
+		expect(labels('id')).toEqual(['Zona waktu', 'Region']);
+		expect(labels('en')).toEqual(['Time zone', 'Region']);
 	});
 });
 

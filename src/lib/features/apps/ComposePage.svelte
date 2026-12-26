@@ -10,6 +10,7 @@
 	import Choice from '#lib/features/ledger/Choice.svelte';
 	import { projectNamesQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -24,10 +25,19 @@
 		updateApp,
 		type AppCheck,
 		type AppSettings,
-		type AppSource
+		type AppSource,
+		type AppTranslations
 	} from './api';
 	import { openInstalled, openUpdated } from './install';
-	import { answers, freeName, isSettingsFile, nameOf, readSettings, unanswered } from './model';
+	import {
+		answers,
+		freeName,
+		isSettingsFile,
+		nameOf,
+		questionsIn,
+		readSettings,
+		unanswered
+	} from './model';
 
 	/**
 	 * Somebody's own docker-compose.yml: pasted, dropped or chosen, looked at while it is written,
@@ -108,6 +118,14 @@
 		enabled: asked !== null
 	}));
 	const answer = $derived(asked === null ? undefined : check.data);
+	/** The server's answer has the labels in English; the settings may know them in other languages. */
+	const questions = $derived(
+		questionsIn(
+			answer?.questions ?? [],
+			settings.ok ? (settings.settings?.translations as AppTranslations | undefined) : undefined,
+			getLocale()
+		)
+	);
 
 	// Which service is the web page: asked while the file leaves it open, and shown until the file
 	// is one that does not. Of one service with several ports it is the first, unless changed.
@@ -179,7 +197,6 @@
 		// The first thing in the way is where the caret goes; without a file, its first line.
 		const first = errors.find((one) => one.line)?.line;
 		if (first || !source) return void go(first ?? 1);
-		const questions = answer?.questions ?? [];
 		const missing: Record<string, string> = Object.fromEntries(
 			unanswered(questions, values).map((one) => [`values.${one.name}`, m.field_required()])
 		);
@@ -336,7 +353,7 @@
 							bind:name={() => name, (value) => (typed = value)}
 							bind:values
 							bind:managed
-							questions={answer?.questions ?? []}
+							{questions}
 							check={answer}
 							named={!project}
 							own
