@@ -29,7 +29,8 @@ export type ProjectPage = S['ProjectPage'];
 export type ProjectSummary = S['ProjectSummary'];
 export type Environment = S['Environment'];
 export type EnvironmentKind = S['EnvironmentKind'];
-export type Variable = S['Variable'];
+/** `addon` is in the contract's draft: which add-on of the environment set it. */
+export type Variable = S['Variable'] & { addon?: { id: string; name: string } | null };
 export type TokenScope = S['TokenScope'];
 export type ApiToken = S['ApiToken'];
 export type ApiTokenCreated = S['ApiTokenCreated'];
@@ -68,7 +69,9 @@ export type ProposedFeature =
 	| 'auth_accounts'
 	| 'auth_custom_domain'
 	// Apps from docker-compose (contract apps.md).
-	| 'apps';
+	| 'apps'
+	// Redis, MySQL and others added to a project (contract addons.md).
+	| 'addons';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature
