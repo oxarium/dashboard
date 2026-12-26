@@ -5,9 +5,12 @@
  * level security, a view `security_invoker`, a function an `EXECUTE` grant of its own).
  */
 import type { components } from '#lib/api/schema-draft.js';
+import type { MetricsRange } from '#lib/api/types.js';
 import { fail, json, projectById, requireRole, type Ctx, type Handler } from './context';
 import type { MockDatabase, MockDb } from './db';
 import { catalogFor, type ColumnType, type SampleSchema } from './catalog';
+import { dataApiMetricsOf } from './data-api-metrics';
+import { METRICS_STEP } from './database-metrics';
 import { hosts } from './hosts';
 import { projectRef } from './ref';
 
@@ -628,6 +631,28 @@ export const dataApiRoutes: [method: string, pattern: string, handler: Handler][
 				api.max_rows = body.max_rows;
 			}
 			return json(200, view(ctx.db, project.id));
+		}
+	],
+	[
+		'GET',
+		'/v1/projects/:project/data-api/metrics',
+		(ctx) => {
+			const project = projectById(ctx, ctx.params.project ?? '');
+			const environmentId = ctx.url.searchParams.get('environment_id') ?? '';
+			const range = ctx.url.searchParams.get('range') ?? '24h';
+			if (!(range in METRICS_STEP))
+				fail(422, 'validation_failed', [{ field: 'range', code: 'invalid' }]);
+			const { enabled_at } = dataApiOf(ctx.db, project.id);
+			return json(
+				200,
+				dataApiMetricsOf(
+					databaseOf(ctx, project.id, environmentId),
+					environmentId,
+					range as MetricsRange,
+					// In the preview it was on for as long as anybody looks back.
+					enabled_at ? 0 : Infinity
+				)
+			);
 		}
 	],
 	[

@@ -4,6 +4,8 @@
 	import AreaChart from '#lib/components/charts/AreaChart.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import { dataApiMetricsQuery, dataApiQuery } from '#lib/features/data-api/api.js';
+	import { apiGraphs } from '#lib/features/data-api/metrics.js';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { compactNumber, formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -28,19 +30,21 @@
 		pointsOf,
 		stateBands,
 		timeLabels,
+		type HealthGraph,
 		type HealthNote
 	} from './metrics';
 
 	/**
 	 * How a database is doing (OB-01): a sentence or two first, then small graphs over one time
 	 * axis (one crosshair moves them all), each against its limit where it has one, with asleep
-	 * and down stretches shaded and what changed marked; the same changes listed below.
+	 * and down stretches shaded and what changed marked; the same changes listed below. A project's
+	 * Data API answers from this database, so its graphs follow while it is on.
 	 */
 	let {
 		db,
 		sizeHref
 	}: {
-		db: Pick<Database, 'id'>;
+		db: Pick<Database, 'id' | 'kind' | 'project_id' | 'environment_id'>;
 		/** A self-hosted server: where its operator gives the database more memory. */
 		sizeHref?: string;
 	} = $props();
@@ -62,6 +66,15 @@
 	let range = $state<MetricsRange>('24h');
 	let active = $state<number>();
 	const metrics = createQuery(() => ({ ...metricsQuery(db.id, range), placeholderData: (p) => p }));
+	const api = createQuery(() => ({
+		...dataApiQuery(db.project_id ?? ''),
+		enabled: db.kind === 'project' && Boolean(db.project_id)
+	}));
+	const calls = createQuery(() => ({
+		...dataApiMetricsQuery(db.project_id ?? '', db.environment_id ?? '', range),
+		enabled: api.data?.enabled === true && Boolean(db.environment_id),
+		placeholderData: (p) => p
+	}));
 
 	const view = $derived.by(() => {
 		const data = metrics.data;
@@ -69,68 +82,67 @@
 		const { limits, at } = data;
 		const percent = (value: number) => `${formatNumber(Math.round(value))}%`;
 		const wakes = data.wake_p95_ms.some((v) => v !== null);
+		const charts: HealthGraph[] = [
+			{
+				key: 'cpu',
+				name: m.db_graph_cpu(),
+				hint: m.db_graph_cpu_hint({ cpu: formatNumber(limits.cpu_millis / 1000) }),
+				points: pointsOf(at, data.cpu_millis, (v) => (100 * v) / limits.cpu_millis),
+				format: percent,
+				ceiling: { value: 100, label: m.db_graph_limit() }
+			},
+			{
+				key: 'memory',
+				name: m.db_graph_memory(),
+				hint: m.db_graph_memory_hint({ limit: bytes(limits.memory_bytes) }),
+				points: pointsOf(at, data.memory_bytes),
+				format: (v) => bytes(v),
+				binary: true,
+				ceiling: { value: limits.memory_bytes, label: m.db_graph_limit() }
+			},
+			{
+				key: 'connections',
+				name: m.db_graph_connections(),
+				hint: m.db_graph_connections_hint(),
+				points: pointsOf(at, data.connections),
+				format: formatNumber,
+				tick: compactNumber,
+				integer: true
+			},
+			{
+				key: 'transactions',
+				name: m.db_graph_transactions(),
+				hint: m.db_graph_transactions_hint(),
+				points: pointsOf(at, data.transactions, perMinute(data)),
+				format: (v) => formatNumber(Math.round(v * 10) / 10),
+				tick: compactNumber
+			}
+		];
+		if (wakes)
+			charts.push({
+				key: 'wake',
+				name: m.db_graph_wake(),
+				hint: m.db_graph_wake_hint(),
+				points: pointsOf(at, data.wake_p95_ms),
+				format: (v) => `${formatNumber(Math.round(v / 100) / 10)} s`
+			});
+		charts.push({
+			key: 'storage',
+			name: m.db_graph_storage(),
+			hint: m.db_graph_storage_hint({ quota: bytes(limits.quota_bytes) }),
+			points: pointsOf(at, data.size_bytes),
+			format: (v) => bytes(v),
+			binary: true,
+			ceiling: { value: limits.quota_bytes, label: m.db_graph_quota() }
+		});
+		if (api.data?.enabled && calls.data) charts.push(...apiGraphs(calls.data));
 		return {
 			data,
 			notes: healthNotes(data),
 			bands: stateBands(data),
 			markers: annotationMarkers(data),
 			...timeLabels(data.range),
-			charts: [
-				{
-					key: 'cpu',
-					name: m.db_graph_cpu(),
-					hint: m.db_graph_cpu_hint({ cpu: formatNumber(limits.cpu_millis / 1000) }),
-					points: pointsOf(at, data.cpu_millis, (v) => (100 * v) / limits.cpu_millis),
-					format: percent,
-					ceiling: { value: 100, label: m.db_graph_limit() }
-				},
-				{
-					key: 'memory',
-					name: m.db_graph_memory(),
-					hint: m.db_graph_memory_hint({ limit: bytes(limits.memory_bytes) }),
-					points: pointsOf(at, data.memory_bytes),
-					format: (v: number) => bytes(v),
-					binary: true,
-					ceiling: { value: limits.memory_bytes, label: m.db_graph_limit() }
-				},
-				{
-					key: 'connections',
-					name: m.db_graph_connections(),
-					hint: m.db_graph_connections_hint(),
-					points: pointsOf(at, data.connections),
-					format: formatNumber,
-					tick: compactNumber,
-					integer: true
-				},
-				{
-					key: 'transactions',
-					name: m.db_graph_transactions(),
-					hint: m.db_graph_transactions_hint(),
-					points: pointsOf(at, data.transactions, perMinute(data)),
-					format: (v: number) => formatNumber(Math.round(v * 10) / 10),
-					tick: compactNumber
-				},
-				...(wakes
-					? [
-							{
-								key: 'wake',
-								name: m.db_graph_wake(),
-								hint: m.db_graph_wake_hint(),
-								points: pointsOf(at, data.wake_p95_ms),
-								format: (v: number) => `${formatNumber(Math.round(v / 100) / 10)} s`
-							}
-						]
-					: []),
-				{
-					key: 'storage',
-					name: m.db_graph_storage(),
-					hint: m.db_graph_storage_hint({ quota: bytes(limits.quota_bytes) }),
-					points: pointsOf(at, data.size_bytes),
-					format: (v: number) => bytes(v),
-					binary: true,
-					ceiling: { value: limits.quota_bytes, label: m.db_graph_quota() }
-				}
-			]
+			charts
 		};
 	});
 </script>
@@ -218,7 +230,10 @@
 					{/each}
 				</ul>
 
-				<div class="grid gap-3 md:grid-cols-2" class:opacity-60={metrics.isPlaceholderData}>
+				<div
+					class="grid gap-3 md:grid-cols-2"
+					class:opacity-60={metrics.isPlaceholderData || calls.isPlaceholderData}
+				>
 					{#each view.charts as chart (chart.key)}
 						<div data-testid="db-graph-{chart.key}">
 							<AreaChart
@@ -245,6 +260,10 @@
 						</div>
 					{/each}
 				</div>
+
+				{#if calls.isError}
+					<QueryError error={calls.error} retry={() => calls.refetch()} />
+				{/if}
 
 				{#key range}
 					<ChangesTimeline annotations={view.data.annotations ?? []} />

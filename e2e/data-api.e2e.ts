@@ -128,6 +128,23 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	await page.reload();
 	await expect(reason).toHaveCount(0);
 
+	// How much it is asked and how fast it answers stands among its database's graphs, over the
+	// same time: one crosshair moves them all.
+	await page.goto(`${project}/env/production/database`);
+	const health = page.getByTestId('db-health');
+	await expect(page.getByTestId('db-graph-api-requests')).toContainText(
+		/Per minute, [\d,]+ in all/
+	);
+	await expect(page.getByTestId('db-graph-api-time')).toContainText(/95% within \d+ ms/);
+	await health.getByRole('slider', { name: 'API response time' }).focus();
+	await page.keyboard.press('Home');
+	for (const name of ['CPU', 'API requests', 'API response time'])
+		await expect(health.getByRole('slider', { name, exact: true })).toHaveAttribute(
+			'aria-valuenow',
+			'0'
+		);
+	await page.goto(`${project}/env/production/database/settings`);
+
 	// The answer is a setting of its own; obeying RLS warns first and asks for no sign-in.
 	const bypass = card(page).getByRole('switch', { name: 'App server skips RLS' });
 	await expect(bypass).toBeChecked();
@@ -144,6 +161,9 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Turn off' }).click();
 	await expect(recent(page)).toHaveCount(0);
 	await expect(card(page).getByTestId('data-api-state')).toContainText('Off');
+	await page.goto(`${project}/env/production/database`);
+	await expect(page.getByTestId('db-graph-storage')).toBeVisible();
+	await expect(page.getByTestId('db-graph-api-requests')).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
 

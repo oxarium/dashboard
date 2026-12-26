@@ -79,6 +79,10 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 		await settle(page, settings);
 		await shot('3-on-advice');
+		// How much it is asked and how fast it answers, below its database's own graphs.
+		await settle(page, `${project}/env/production/database`);
+		await expect(page.getByTestId('db-graph-api-time')).toBeVisible();
+		await shot('3a-graphs');
 		// On, with the last change not applied yet: one quiet line in production's row.
 		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-data-api-pending', '1'));
 		await settle(page, settings);
