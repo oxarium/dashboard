@@ -96,7 +96,7 @@
 			{/if}
 		</div>
 		{#if actions}
-			<div class="flex min-h-10 items-center gap-2">{@render actions()}</div>
+			<div class="flex min-h-10 flex-wrap items-center gap-2">{@render actions()}</div>
 		{/if}
 	</div>
 </header>
