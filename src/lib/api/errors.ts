@@ -228,6 +228,8 @@ export function doesNotFitMessage(item: unknown): string | null {
 			return m.field_does_not_fit_cores({ limit: num(limit / 1000, 2) });
 		case 'memory_bytes':
 			return m.field_does_not_fit_database({ limit: size(limit) });
+		case 'backup_id':
+			return m.field_does_not_fit_restore({ limit: size(limit) });
 		default:
 			return null;
 	}

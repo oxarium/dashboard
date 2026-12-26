@@ -142,6 +142,10 @@ export function duration(ms: number): string {
 	return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
 }
 
+/** "html, db and uploads", in the reader's language. */
+export const listOf = (names: string[], locale = tag()): string =>
+	new Intl.ListFormat(locale).format(names);
+
 /** Time of day ("14:03"), for something that happens within the day. */
 export function timeOfDay(iso: string, locale = tag()): string {
 	return new Intl.DateTimeFormat(locale, {

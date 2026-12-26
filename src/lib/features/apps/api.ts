@@ -4,8 +4,10 @@
 import { PUBLIC_API_URL } from '$app/env/public';
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { addErrorCopy, hasCode } from '#lib/api/errors.js';
+import { queryClient } from '#lib/api/query-client.js';
 import type { components } from '#lib/api/schema-draft.js';
 import type { Database } from '#lib/api/types.js';
+import { computeKeys } from '#lib/features/compute/api.js';
 import { isTransitional } from '#lib/features/databases/status.js';
 import { m } from '#lib/paraglide/messages.js';
 import { keepPreviousData, queryOptions } from '@tanstack/svelte-query';
@@ -46,7 +48,8 @@ export const appKeys = {
 	database: (workspaceId: string) => ['workspace', workspaceId, 'apps', 'database'] as const,
 	/** Under the project, so that what refreshes the project refreshes this. */
 	project: (projectId: string) => ['project', projectId, 'app'] as const,
-	source: (projectId: string) => ['project', projectId, 'app', 'source'] as const
+	source: (projectId: string) => ['project', projectId, 'app', 'source'] as const,
+	backups: (projectId: string) => ['project', projectId, 'app', 'backups'] as const
 };
 
 export const appsQuery = () =>
@@ -142,6 +145,13 @@ export const appSourceQuery = (projectId: string) =>
 		// There may be a password in it: gone when the page is.
 		gcTime: 0
 	});
+
+/** What runs, and what the project knows of its app, asked for once more. */
+export const refreshApp = (projectId: string, environmentId: string) =>
+	Promise.all([
+		queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
+		queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
+	]);
 
 /** The newer revision of the catalogue, or an own file as somebody changed it. */
 export async function updateApp(

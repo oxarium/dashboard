@@ -2681,6 +2681,232 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/app/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The backups of the app's disks, the newest first, and when the next one is made */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackups"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Back up the app's disks now (admin+)
+         * @description Made as soon as its server has the time; one that waits already is the one. `409 conflict` when the app has no disk, or its server's agent is too old for it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asked for */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackup"];
+                    };
+                };
+                /** @description Held for approval (API token) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Which disks are backed up, and how (admin+). What is left out stays as it is */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The app ends for each backup and starts again, instead of standing still for a moment: some seconds to a minute without it, and always whole */
+                        stop_app?: boolean;
+                        /** @description Once a month everything in the newest backup is read */
+                        check?: boolean;
+                        disks?: {
+                            /** Format: uuid */
+                            id: string;
+                            backed_up: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackups"];
+                    };
+                };
+                /** @description Held for approval (API token) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/app/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put the disks of a backup in the place of the app's disks (admin+)
+         * @description New disks are filled while the app goes on (its deployment waits in `planned` and can be canceled there), then the app restarts with them. Those from before are kept for 24 hours, and `DELETE` brings them back. An app that uses the shared Postgres gets its files back, not its database. `409 no_rollback_target`: the version of that time cannot be started any more. `422` with `does_not_fit` for `backup_id`: `limit` is the room there is, in bytes. When a restore fails the app was never away.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        backup_id: string;
+                        /**
+                         * @description `then`: with the version of the app that ran at that time, because old files want the old images
+                         * @default then
+                         * @enum {string}
+                         */
+                        version?: "then" | "now";
+                    };
+                };
+            };
+            responses: {
+                /** @description Started */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppRestoreStarted"];
+                    };
+                };
+                /** @description Held for approval (API token) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        /**
+         * Take the last restore back, within 24 hours (admin+)
+         * @description The app restarts with the disks and the version from before the restore. `409 no_rollback_target`: there is none to take back.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Started */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppRestoreStarted"];
+                    };
+                };
+                /** @description Held for approval (API token) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/app/volumes/{volume_id}": {
         parameters: {
             query?: never;
@@ -16023,18 +16249,18 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
                 code: string;
-                /** @description With tier_limit: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free). With does_not_fit: the largest value of this field the server has room for now (bytes per instance, instances, or millicores) */
+                /** @description With tier_limit: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free). With does_not_fit: the largest value of this field the server has room for now (bytes per instance, instances, or millicores); for a restore the bytes that are free */
                 limit?: number | null;
                 /**
                  * @description does_not_fit only: what the server is short of
                  * @enum {string}
                  */
-                resource?: "memory" | "cpu";
+                resource?: "memory" | "cpu" | "disk";
             }[];
             /** @description `compose_invalid` and `compose_not_supported` only */
             findings?: components["schemas"]["AppFinding"][];
@@ -16543,7 +16769,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "auth.passkeys" | "data_api.update";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "app.backup" | "app.backup_settings" | "app.restore" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "auth.passkeys" | "data_api.update";
             /** @description A workspace-level `ledger.adjust` or `billing.connection` has no project: its project and environment fields are null. Every other approval names both (billing actions of a project: its production environment). */
             resource: {
                 /** Format: uuid */
@@ -17092,7 +17318,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_link_sent, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -18582,6 +18808,155 @@ export interface components {
             values?: {
                 [key: string]: string;
             };
+            /**
+             * @description Do not back up the disks first. For an app whose backup fails
+             * @default false
+             */
+            without_backup: boolean;
+            /**
+             * @description For an app whose disks went with a lost server and are in no backup: start it with empty ones. Without this it answers `409 disks_lost`
+             * @default false
+             */
+            empty_disks: boolean;
+        };
+        AppBackups: {
+            data: components["schemas"]["AppBackup"][];
+            /**
+             * @description Why none are made
+             * @enum {string|null}
+             */
+            reason: "no_storage" | "no_disks" | "agent_too_old" | null;
+            /**
+             * Format: date-time
+             * @description The next night's
+             */
+            next_at: string | null;
+            /** @description Whether the platform's own backup has the key of these backups, so that a lost server does not take it along. null: there is none yet, or it is not yours to care about */
+            key_saved: boolean | null;
+            /** @description All of it in the storage */
+            bytes_stored: number | null;
+            /** @description They are on the app's own server, and lost with it */
+            on_this_server: boolean;
+            /** @description Once a month everything in the newest backup is read */
+            check: {
+                on: boolean;
+                /** Format: date-time */
+                last_at: string | null;
+                /** @description false: something in it is damaged */
+                ok: boolean | null;
+                /** @description So much it read */
+                bytes: number | null;
+            };
+            stop_app: boolean;
+            disks: {
+                /** Format: uuid */
+                id: string;
+                /** @description Its name in the compose file */
+                key: string;
+                name: string;
+                backed_up: boolean;
+            }[];
+            /** @description The newest restore */
+            restore: {
+                /**
+                 * Format: uuid
+                 * @description null: the backup is gone, or `undo`
+                 */
+                backup_id: string | null;
+                /** @description It takes the restore before it back */
+                undo: boolean;
+                /**
+                 * @description `waiting`: its server has not begun. `running`: the disks are filled, the app goes on. `filled`: the app starts with them
+                 * @enum {string}
+                 */
+                state: "waiting" | "running" | "filled" | "done" | "failed";
+                /** Format: uuid */
+                deployment_id: string | null;
+                /** @description Names */
+                disks: string[];
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                finished_at: string | null;
+                progress: components["schemas"]["DisksProgress"] | null;
+                /** @description As of a backup */
+                problem: string | null;
+                problem_detail: string | null;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Until then `DELETE …/app/restore` brings the disks from before the last restore back
+             */
+            undo_until: string | null;
+        };
+        AppRestoreStarted: {
+            /** Format: uuid */
+            deployment_id: string;
+            /** @description Not in the backup, but in use before: they stay as they are */
+            kept_disks: string[];
+            /** @description Neither in the backup nor in use before */
+            empty_disks: string[];
+        };
+        DisksProgress: {
+            /** @enum {string} */
+            phase: "reading" | "standing_still" | "sending" | "deleting" | "restoring" | "checking";
+            done_bytes: number;
+            bytes: number;
+        };
+        AppBackup: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            why: "night" | "update" | "asked";
+            /** @enum {string} */
+            state: "waiting" | "running" | "done" | "failed";
+            /**
+             * Format: uuid
+             * @description What ran at that time: a restore can bring this version of the app along
+             */
+            deployment_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description The time of which the disks are
+             */
+            moment: string | null;
+            /** @description false: made while the app was writing, so files that belong together may not fit each other */
+            whole: boolean | null;
+            /** @description So long the app stood still */
+            stood_still_ms: number | null;
+            disks: {
+                key: string;
+                name: string;
+                files?: number;
+                /** @description The sizes of its files, holes counted */
+                bytes?: number;
+                /** @description About what it takes on the server's disk */
+                disk_bytes?: number;
+                /** @description Sockets, devices and attributes that a backup does not hold */
+                left_out?: number;
+            }[] | null;
+            files: number | null;
+            /** @description What the disks had */
+            bytes: number | null;
+            /** @description What was sent for it */
+            new_bytes: number | null;
+            /** @description Only while it runs */
+            progress: components["schemas"]["DisksProgress"] | null;
+            /**
+             * Format: date-time
+             * @description Nothing is added to these any more (another server, another bucket): then they go
+             */
+            delete_after: string | null;
+            /** @description A word, with `failed`: no_room, storage_refused, storage_unreachable, too_deep, late, damaged, later_format, wrong_key, not_empty, disk, no_disks, moved, server_away, unknown. More may come. */
+            problem: string | null;
+            /** @description What its server said, in English */
+            problem_detail: string | null;
         };
         AppDeployment: {
             /** Format: uuid */
@@ -18770,7 +19145,7 @@ export interface components {
             /** Format: uuid */
             environment_id: string;
             status: components["schemas"]["DeploymentStatus"];
-            status_message: null | ("config_invalid" | "detection_failed" | "start_command_required" | "source_fetch_failed" | "build_failed" | "build_out_of_memory" | "build_timeout" | "image_pull_failed" | "migration_failed" | "migration_changed" | "release_command_failed" | "unhealthy" | "insufficient_capacity" | "approval_rejected" | "approval_expired" | "internal");
+            status_message: null | ("config_invalid" | "detection_failed" | "start_command_required" | "source_fetch_failed" | "build_failed" | "build_out_of_memory" | "build_timeout" | "image_pull_failed" | "migration_failed" | "migration_changed" | "release_command_failed" | "unhealthy" | "insufficient_capacity" | "approval_rejected" | "approval_expired" | "internal" | "backup_failed" | "restore_failed");
             /** @description Human-readable detail of a failure (offending key, last log lines, SQL error); never secrets */
             status_detail: string | null;
             source: components["schemas"]["DeploymentSource"];
@@ -20632,10 +21007,10 @@ export interface components {
             detail: Record<string, never>;
         };
         /**
-         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on, sign_in_unavailable only when the server has sign-in, server_disk_low only for a workspace of the installation's operators
+         * @description credit_low (prepaid credit at or below 20 % of the last top-up) is listed only when platform billing is on, sign_in_unavailable only when the server has sign-in, server_disk_low only for a workspace of the installation's operators, app_backup_late and app_backup_damaged only with apps
          * @enum {string}
          */
-        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "sign_in_unavailable" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "cron_failed" | "server_disk_low" | "credit_low";
+        AlertRuleName: "deploy_failed" | "error_spike" | "webhook_failing" | "crash_loop" | "database_failed" | "sign_in_unavailable" | "payment_connection_error" | "domain_certificate" | "ledger_integrity_failed" | "cron_failed" | "app_backup_late" | "app_backup_damaged" | "server_disk_low" | "credit_low";
         AlertRule: {
             rule: components["schemas"]["AlertRuleName"];
             enabled: boolean;

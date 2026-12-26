@@ -29,6 +29,7 @@ const deployment = (over: Partial<Deployment>): Deployment => ({
 	status: 'ready',
 	status_message: null,
 	status_detail: null,
+	awaited_images: null,
 	source: { type: 'git' },
 	trigger: 'api',
 	git: null,
@@ -67,10 +68,10 @@ describe('a service whose image was lost with the old server', () => {
 	it('says so and asks for a deployment, in both languages', () => {
 		overwriteGetLocale(() => 'en');
 		expect(serviceProblem('image_lost')).toBe('The image was on the old server. Deploy again.');
-		expect(serviceProblem('disk_lost')).toMatch(/starts it empty/);
+		expect(serviceProblem('disk_lost')).toMatch(/start empty/);
 		overwriteGetLocale(() => 'id');
 		expect(serviceProblem('image_lost')).toBe('Image-nya ada di server lama. Deploy lagi.');
-		expect(serviceProblem('disk_lost')).toMatch(/mulai dari kosong/);
+		expect(serviceProblem('disk_lost')).toMatch(/mulai kosong/);
 		overwriteGetLocale(() => 'en');
 	});
 });
