@@ -48,6 +48,7 @@ type Settings = {
 	managed?: Record<string, string>;
 	values?: Record<string, Value>;
 	login?: { user?: string; password?: string; note?: string };
+	translations?: AppSummary['translations'];
 };
 type Value = {
 	generate?: string;
@@ -126,7 +127,8 @@ const summary = (one: Listed): AppSummary => ({
 	memory_mb: one.settings.memory,
 	managed: Object.values(one.settings.managed ?? {}).length > 0 ? ['postgres'] : [],
 	logo_url: logo(one),
-	revision: one.revision
+	revision: one.revision,
+	translations: one.settings.translations ?? {}
 });
 
 const downloadOf = (images: Listed['images'], used: string[]): number | null => {
@@ -556,7 +558,8 @@ function view(ctx: Ctx, project: MockProject): ProjectApp {
 						password: filled(app, settings, login.password),
 						note: login.note ?? null
 					}
-				: null
+				: null,
+		translations: settings.translations ?? {}
 	};
 }
 

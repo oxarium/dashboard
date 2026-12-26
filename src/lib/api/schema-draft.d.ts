@@ -17812,9 +17812,26 @@ export interface components {
             memory_mb: number;
             /** @description Services that Oxarium provides itself */
             managed: "postgres"[];
-            /** @example /v1/apps/umami/logo?v=3f0c1a2b4d5e */
+            /**
+             * @description `v` changes with the picture, not with `revision`
+             * @example /v1/apps/umami/logo?v=9c41d7e0a2b6
+             */
             logo_url: string;
+            /** @description Changes when an install would become something else: not with a text, a link or the logo */
             revision: string;
+            translations: components["schemas"]["AppTranslations"];
+        };
+        /** @description What a person reads of the app in other languages, by language code, such as `id`. English stands in the fields themselves; what is missing here stays English */
+        AppTranslations: {
+            [key: string]: {
+                description?: string;
+                /** @description `login.note` */
+                note?: string;
+                /** @description The label of a question, by its `name` */
+                ask?: {
+                    [key: string]: string;
+                };
+            };
         };
         AppList: {
             data: components["schemas"]["AppSummary"][];
@@ -18027,6 +18044,7 @@ export interface components {
                 password?: string | null;
                 note?: string | null;
             } | null;
+            translations: components["schemas"]["AppTranslations"];
         };
         /** @enum {string} */
         DeploymentStatus: "awaiting_upload" | "queued" | "building" | "planned" | "awaiting_approval" | "migrating" | "releasing" | "ready" | "failed" | "canceled" | "superseded";

@@ -22,6 +22,7 @@ export type AppDatabase = S['AppDatabase'];
 export type AppInstalled = S['AppInstalled'];
 export type ProjectApp = S['ProjectApp'];
 export type AppSourceText = S['AppSourceText'];
+export type AppTranslations = S['AppTranslations'];
 /** The released types do not know the database's kind yet; no page reads it. */
 export type AppsDatabase = Omit<S['AppsDatabase'], 'database'> & { database: Database };
 /** The content of `oxarium.json`, as somebody wrote it. */
