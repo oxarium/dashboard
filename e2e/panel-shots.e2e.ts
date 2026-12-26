@@ -1,45 +1,40 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { open } from './screens';
 
 const DIR = process.env.SHOTS!;
+const last = async (page: Page) => page.locator('main [data-row]:visible').last().click();
 for (const width of [1280, 1440, 1680]) {
 	test(`panel ${width}`, async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width, height: 900 });
 		const { workspace, project } = await open(page, 'light', 'en');
-		const pages: [string, string][] = [
-			['today', project],
-			['alerts', `${workspace}/alerts`],
-			['channels', `${workspace}/alerts/channels`],
-			['deployments', `${project}/env/production/compute/deployments`],
-			['payments', `${project}/billing/payments`],
-			['tables', `${project}/env/production/database/tables`],
-			['sign-in', `${workspace}/sign-in`],
-			['status', '/servers/status']
+		const pages: [string, string, (page: Page) => Promise<void>][] = [
+			['today', project, last],
+			[
+				'tables',
+				`${project}/env/production/database/tables`,
+				async (page) => {
+					await page.getByRole('button', { name: /^orders(\s|$)/ }).click();
+					const grid = page.getByRole('grid', { name: 'public.orders' });
+					await expect(grid).toBeVisible();
+					await grid.focus();
+					await page.keyboard.press('Enter');
+				}
+			],
+			['sign-in', `${workspace}/sign-in?open=sign-in-state`, async () => {}],
+			['status', '/servers/status', last]
 		];
-		for (const [name, path] of pages) {
+		for (const [name, path, show] of pages) {
 			await page.goto(path);
-			const row = page.locator('main [data-row]:visible').first();
+			await page.waitForLoadState('networkidle');
 			try {
-				await expect(row).toBeVisible({ timeout: 6000 });
-				await row.click();
+				await show(page);
 				await expect(page.locator('.inspector')).toBeVisible({ timeout: 6000 });
-			} catch {
-				console.log(`${name}: no panel`);
+			} catch (error) {
+				console.log(`${name}: no panel ${String(error).slice(0, 200)}`);
 			}
 			await page.waitForTimeout(500);
-			const wide = await page.evaluate(() => {
-				const out: string[] = [];
-				const body = document.querySelector('.shell-body')!.getBoundingClientRect();
-				for (const el of document.querySelectorAll('main *')) {
-					const box = el.getBoundingClientRect();
-					if (box.width > 0 && box.right > body.right + 1 && !el.closest('[data-slot=table-container], .overflow-x-auto, .overflow-auto'))
-						out.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`);
-				}
-				return out.slice(0, 5);
-			});
-			console.log(`${width} ${name}: over the edge ${JSON.stringify(wide)}`);
-			await page.screenshot({ path: `${DIR}/panel-${name}-${width}.png` });
+			await page.screenshot({ path: `${DIR}/more-${name}-${width}.png` });
 		}
 	});
 }
