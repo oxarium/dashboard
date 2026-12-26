@@ -320,7 +320,7 @@ test('auth: sign-in methods, branding with preview, redirect URLs, secret key', 
 
 	// Sign-up: open, and the address confirmed first, until someone changes it.
 	await expect(page.getByRole('heading', { name: 'Sign-up', level: 2 })).toBeVisible();
-	const method = (name: string) => page.getByRole('switch', { name });
+	const method = (name: string) => page.getByRole('switch', { name, exact: true });
 	const accounts = page.getByLabel('New accounts');
 	await expect(accounts).toHaveText('As the workspace: anyone can sign up');
 	await expect(method('Confirm the email address first')).toBeChecked();
@@ -629,7 +629,7 @@ test('auth: the workspace turns sign-in on, chooses the ways in and the sender',
 	await expect(page.getByText('https://acme.auth.example.com').first()).toBeVisible();
 
 	// Every way in is a row with its state in a word.
-	const method = (name: string) => page.getByRole('switch', { name });
+	const method = (name: string) => page.getByRole('switch', { name, exact: true });
 	const ways = page.getByRole('region', { name: 'Ways to sign in' });
 	await expect(page.getByTestId('way-github')).toContainText('Off');
 	await expect(page.getByTestId('way-apple')).toContainText('Not set up');
