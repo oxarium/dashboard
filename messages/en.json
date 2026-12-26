@@ -456,6 +456,7 @@
 	"app_restore_starting": "Starting the app",
 	"app_restore_failed": "The restore failed",
 	"app_restore_canceled": "Restore canceled.",
+	"app_restore_progress": "{done} of {all}",
 	"app_restored": "Restored",
 	"app_restoring": "Restoring",
 	"app_lost_disks": "Its disks were on the lost server.",

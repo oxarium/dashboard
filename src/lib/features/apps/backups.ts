@@ -158,8 +158,16 @@ export const progressText = ({ phase, done_bytes, bytes: all }: DisksProgress): 
 export const wayText = (one: Pick<AppBackup, 'progress'>): string =>
 	one.progress ? progressText(one.progress) : m.app_backup_waiting();
 
+/** The same of a restore, whose first word stands before it already. */
 export const restoreText = (one: Pick<AppRestore, 'state' | 'progress'>): string =>
-	one.state === 'filled' ? m.app_restore_starting() : wayText(one);
+	one.state === 'filled'
+		? m.app_restore_starting()
+		: one.progress?.phase === 'restoring' && one.progress.bytes > 0
+			? m.app_restore_progress({
+					done: bytes(one.progress.done_bytes),
+					all: bytes(one.progress.bytes)
+				})
+			: wayText(one);
 
 /** So long that somebody may have noticed it; shorter is not worth a word. */
 const NOTICED_MS = 1_000;

@@ -82,6 +82,8 @@ describe('how far a backup or a restore is', () => {
 	});
 	it('says that the app starts, once its disks are filled', () => {
 		expect(restoreText(restore({ state: 'filled' }))).toBe('Starting the app');
+		const progress = { phase: 'restoring' as const, done_bytes: 1_048_576, bytes: 4_194_304 };
+		expect(restoreText(restore({ state: 'running', progress }))).toBe('1 MiB of 4 MiB');
 		expect(restoreUnderWay(page({ restore: restore({ state: 'filled' }) }))).not.toBeNull();
 		for (const state of ['done', 'failed'] as const)
 			expect(restoreUnderWay(page({ restore: restore({ state }) })), state).toBeNull();

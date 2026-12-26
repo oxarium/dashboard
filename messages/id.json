@@ -456,6 +456,7 @@
 	"app_restore_starting": "Menyalakan aplikasi",
 	"app_restore_failed": "Pemulihan gagal",
 	"app_restore_canceled": "Pemulihan dibatalkan.",
+	"app_restore_progress": "{done} dari {all}",
 	"app_restored": "Dipulihkan",
 	"app_restoring": "Memulihkan",
 	"app_lost_disks": "Disk-nya ada di server yang hilang.",
