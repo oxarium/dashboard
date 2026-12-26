@@ -28,12 +28,15 @@
 	import { STATE_DOT, setByLabel, stateLabel, wayLabel, type AccountSession } from './accounts';
 	import AttributesCard from './AttributesCard.svelte';
 	import BanDialog from './BanDialog.svelte';
+	import SecondStepCard from './SecondStepCard.svelte';
+	import SecondStepReset from './SecondStepReset.svelte';
 	import {
 		banPerson,
 		deletePerson,
 		exportPerson,
 		peopleKeys,
 		personQuery,
+		resetPersonStep,
 		setPersonAttributes,
 		signOutPerson,
 		unbanPerson,
@@ -89,6 +92,11 @@
 		await signOutPerson(ref);
 		void refresh();
 		toast.success(m.enduser_signed_out_toast({ email }));
+	}
+	async function resetStep(keepPassword: boolean) {
+		const done = await resetPersonStep(ref, keepPassword);
+		void refresh();
+		return done;
 	}
 	async function saveAttributes(changes: Record<string, AttributeValue>) {
 		queryClient.setQueryData(peopleKeys.one(ref), await setPersonAttributes(ref, changes));
@@ -285,6 +293,8 @@
 				{/if}
 			</Card>
 
+			{#if data.factors.length > 0}<SecondStepCard factors={data.factors} />{/if}
+
 			{#if admin}
 				<!-- These reach every project of the workspace at once, and the ones they join later. -->
 				<Card title={m.acct_last_group()} danger class="min-w-0 max-[1099px]:order-last">
@@ -297,6 +307,14 @@
 							<Button variant="outline" onclick={() => (banOpen = true)}>
 								{m.people_ban_all()}
 							</Button>
+						{/if}
+						{#if data.factors.length > 0 || data.ways_in.some((way) => way.kind === 'passkey')}
+							<SecondStepReset
+								{email}
+								hasPassword={data.ways_in.some((way) => way.kind === 'password')}
+								recoverable={data.recoverable}
+								reset={resetStep}
+							/>
 						{/if}
 						<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
 							{m.people_delete()}

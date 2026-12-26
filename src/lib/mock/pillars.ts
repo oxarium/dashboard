@@ -111,6 +111,8 @@ export type MockPillars = {
 	attributes: Attribute[];
 	/** People signed out everywhere since they were last seen. */
 	signed_out?: string[];
+	/** Accounts whose second step and passkeys an admin took away. */
+	step_reset?: string[];
 	/** Sessions ended one by one, by account (draft). */
 	ended_sessions?: Record<string, string[]>;
 	/** Attribute values by user id, then attribute name. Missing = the attribute's default. */
@@ -1248,7 +1250,9 @@ function accountDetailView(
 		created_at: user.created_at,
 		last_used_at: user.last_seen_at
 	}));
-	if (index % 7 === 3)
+	// Every seventh account has a passkey and a second step, until an admin resets them.
+	const stepped = index % 7 === 3 && !state.step_reset?.includes(user.id);
+	if (stepped)
 		ways.push({
 			id: `${user.id}-passkey`,
 			kind: 'passkey',
@@ -1312,7 +1316,30 @@ function accountDetailView(
 	return {
 		...accountView(db, project, user),
 		ways_in: ways,
-		factors: [],
+		factors: stepped
+			? [
+					{
+						id: `${user.id}-totp`,
+						kind: 'totp',
+						name: 'iPhone',
+						set_by: 'user',
+						created_at: between(0.6),
+						last_used_at: user.last_seen_at,
+						codes_left: null,
+						before_proof: false
+					},
+					{
+						id: `${user.id}-codes`,
+						kind: 'recovery_code',
+						name: null,
+						set_by: 'user',
+						created_at: between(0.6),
+						last_used_at: null,
+						codes_left: 8,
+						before_proof: false
+					}
+				]
+			: [],
 		recoverable: user.email_verified || user.methods.includes('google'),
 		sessions,
 		events,
@@ -2114,6 +2141,22 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 			const { state, user } = projectAccount(ctx);
 			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
 			return empty();
+		}
+	],
+	[
+		'POST',
+		'/v1/projects/:project/users/:user/second-step/reset',
+		(ctx) => {
+			const { state, user } = projectAccount(ctx);
+			const index = state.users.findIndex((u) => u.id === user.id);
+			if (index % 7 !== 3 || state.step_reset?.includes(user.id)) fail(409, 'conflict');
+			state.step_reset = [...(state.step_reset ?? []), user.id];
+			state.signed_out = [...new Set([...(state.signed_out ?? []), user.id])];
+			if (ctx.body.keep_password !== true)
+				user.methods = user.methods.filter((method) => method !== 'password');
+			return json(200, {
+				way_left: user.email_verified || user.methods.length > 0
+			});
 		}
 	],
 	[

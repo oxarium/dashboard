@@ -17,6 +17,8 @@ export type AccountState = Schemas['EndUserAccountStatus'];
 export type EndUserBan = Schemas['EndUserBan'];
 export type WayIn = Schemas['EndUserWayIn'];
 export type AccountSession = Schemas['EndUserSession'];
+/** A second step that is set up: an authenticator app, or the recovery codes. */
+export type SecondStep = Schemas['EndUserFactor'];
 export type AccountEvent = Schemas['EndUserEvent'];
 
 export const ACCOUNT_STATES = ['active', 'unconfirmed', 'anonymous', 'banned'] as const;
@@ -243,6 +245,18 @@ export const sendPasswordLink = (ref: AccountRef): Promise<unknown> =>
 	unwrap(
 		draftApi.POST('/v1/projects/{project_id}/users/{user_id}/password-link', {
 			params: { path: path(ref) }
+		})
+	);
+
+/** Takes the second step, the codes and the passkeys away, and the password unless it is kept. */
+export const resetSecondStep = (
+	ref: AccountRef,
+	keepPassword: boolean
+): Promise<{ way_left: boolean }> =>
+	unwrap(
+		draftApi.POST('/v1/projects/{project_id}/users/{user_id}/second-step/reset', {
+			params: { path: path(ref) },
+			body: { keep_password: keepPassword }
 		})
 	);
 

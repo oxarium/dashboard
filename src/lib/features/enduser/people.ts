@@ -88,6 +88,18 @@ export const signOutPerson = (ref: PersonRef): Promise<unknown> =>
 		})
 	);
 
+/** Takes the second step of the sign-in pages, its codes and the passkeys there away. */
+export const resetPersonStep = (
+	ref: PersonRef,
+	keepPassword: boolean
+): Promise<{ way_left: boolean }> =>
+	unwrap(
+		draftApi.POST('/v1/workspaces/{workspace_id}/users/{user_id}/second-step/reset', {
+			params: { path: path(ref) },
+			body: { keep_password: keepPassword }
+		})
+	);
+
 /** Sets (or with `null` clears) shared attribute values: every project reads them. */
 export const setPersonAttributes = (
 	ref: PersonRef,

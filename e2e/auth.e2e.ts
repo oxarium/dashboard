@@ -258,6 +258,25 @@ test('auth: a server without the list of people links to no page of theirs', asy
 	expect(problems).toEqual([]);
 });
 
+test('auth: an admin resets the second step of somebody who lost their phone', async ({ page }) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await page.getByRole('row').nth(4).getByRole('link').first().click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	const step = page.getByRole('region', { name: 'Second step' });
+	await expect(step.getByTestId('second-step')).toHaveCount(2);
+	await expect(step).toContainText('8 left');
+	await page.getByRole('button', { name: 'Reset second step and passkeys' }).click();
+	const dialog = page.getByRole('alertdialog', { name: /^Reset the second step of / });
+	await expect(dialog).toContainText('They get an email about it.');
+	await dialog.getByRole('button', { name: 'Reset' }).click();
+	await expect(page.getByText(/^Second step of .+ reset$/)).toBeVisible();
+	await expect(step).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Ways in' })).not.toContainText('Passkey');
+	await expect(page.getByText('Not signed in anywhere')).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
 test('auth: passkeys in the app, and on the sign-in page', async ({ page }) => {
 	const problems = watch(page);
 	await openAuth(page);

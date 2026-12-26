@@ -40,6 +40,7 @@
 		eventText,
 		exportAccount,
 		invitationOf,
+		resetSecondStep,
 		sendPasswordLink,
 		setAccountAttributes,
 		setByLabel,
@@ -51,6 +52,8 @@
 	} from './accounts';
 	import AttributesCard from './AttributesCard.svelte';
 	import BanDialog from './BanDialog.svelte';
+	import SecondStepCard from './SecondStepCard.svelte';
+	import SecondStepReset from './SecondStepReset.svelte';
 
 	/**
 	 * One account of this project: its state, the ways in and who set them, what happened to it,
@@ -79,6 +82,13 @@
 	// The workspace's ban is lifted on the person's page only.
 	const everywhere = $derived(data?.ban?.everywhere === true);
 	const hasPassword = $derived(ways.some((way) => way.kind === 'password'));
+	const factors = $derived(data?.factors ?? []);
+	const hasStep = $derived(factors.length > 0 || ways.some((way) => way.kind === 'passkey'));
+	async function resetStep(keepPassword: boolean) {
+		const done = await resetSecondStep(account, keepPassword);
+		void refresh();
+		return done;
+	}
 
 	async function saveAttributes(changes: Record<string, AttributeValue>) {
 		queryClient.setQueryData(
@@ -289,8 +299,10 @@
 									<Table.Cell>
 										<div class="grid min-w-0 leading-tight">
 											<span class="font-medium">{wayLabel(way.kind)}</span>
-											{#if way.detail}
-												<span class="truncate text-sm text-gray-11">{way.detail}</span>
+											{#if way.detail || way.id === 'person_password'}
+												<span class="truncate text-sm text-gray-11">
+													{way.detail ?? m.acct_way_person()}
+												</span>
 											{/if}
 										</div>
 									</Table.Cell>
@@ -313,6 +325,8 @@
 					</Table.Root>
 				{/if}
 			</Card>
+
+			{#if factors.length > 0}<SecondStepCard {factors} />{/if}
 
 			{#if data.events && data.events.length > 0}
 				<Card title={m.acct_events()} flush>
@@ -418,6 +432,17 @@
 							<Button variant="outline" disabled={busy} onclick={unban}>{m.enduser_unban()}</Button>
 						{:else}
 							<Button variant="outline" onclick={() => (banOpen = true)}>{m.enduser_ban()}</Button>
+						{/if}
+						{#if hasStep}
+							<!-- Set on the workspace's sign-in page, it opens this project as well. -->
+							<SecondStepReset
+								email={address}
+								hasPassword={ways.some((w) => w.kind === 'password' && w.id !== 'person_password')}
+								personPassword={ways.some((w) => w.id === 'person_password') &&
+									data.person?.second_step === false}
+								recoverable={data.recoverable}
+								reset={resetStep}
+							/>
 						{/if}
 						<Button variant="outline" class="text-danger-text" onclick={() => (deleteOpen = true)}>
 							{m.acct_delete()}
