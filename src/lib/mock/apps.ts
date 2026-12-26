@@ -699,7 +699,8 @@ const pageOf = (ctx: Ctx, project: MockProject): AppBackups =>
 		ctx.db,
 		appOf(ctx.db, project),
 		computeOf(ctx.db, project).deployments,
-		serving(ctx.db, project)
+		serving(ctx.db, project),
+		lost(ctx.db, project)
 	);
 
 export const appRoutes: [method: string, pattern: string, handler: Handler][] = [

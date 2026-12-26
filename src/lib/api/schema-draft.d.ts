@@ -4981,7 +4981,7 @@ export interface paths {
                         "application/json": {
                             /** @enum {boolean} */
                             ok: true;
-                            /** @description What was checked */
+                            /** @description What was checked, e.g. "test mail sent to owner@example.com" */
                             detail: string;
                         };
                     };
@@ -14538,7 +14538,7 @@ export interface paths {
                                     minor?: number;
                                 }[];
                             }[];
-                            /** @description Users matching */
+                            /** @description Users matching, before limit and offset */
                             total: number;
                             estimated: boolean;
                         };
@@ -15561,7 +15561,7 @@ export interface components {
             /** @enum {string} */
             source: "environment" | "api" | "server" | "unset";
             applied: boolean;
-            /** @description Only on a PUT */
+            /** @description Only on a PUT, true - the backend restarts to apply it */
             restart?: boolean;
             values: {
                 [key: string]: unknown;
@@ -15598,7 +15598,7 @@ export interface components {
             state: "ok" | "late" | "none" | "off" | "superseded";
             last_good: null | components["schemas"]["InstanceBackup"];
             recovery_key: {
-                /** @description Id of the key in use */
+                /** @description Id of the key in use, null before the first backup */
                 id: string | null;
                 /**
                  * Format: date-time
@@ -15845,7 +15845,7 @@ export interface components {
              * @enum {string|null}
              */
             currency?: "IDR" | "USD" | null;
-            /** @description Prepaid credit for usage above the plan */
+            /** @description Prepaid credit for usage above the plan, in the workspace's currency */
             credit?: number;
             /**
              * @deprecated
@@ -16113,7 +16113,7 @@ export interface components {
         AnalyticsAnnotation: {
             /**
              * Format: uuid
-             * @description The note's id
+             * @description The note's id, or the deployment's
              */
             id: string;
             /** @enum {string} */
@@ -16127,7 +16127,7 @@ export interface components {
             text: string;
             /**
              * Format: date-time
-             * @description When the release went live
+             * @description When the release went live, or when the note was written
              */
             at: string;
             created_by: {
@@ -17284,9 +17284,9 @@ export interface components {
                     negative?: number;
                     /** @description Active wallet grants (not carried over) */
                     grants?: number;
-                    /** @description Entries of accounts that are not imported (deleted */
+                    /** @description Entries of accounts that are not imported (deleted, invalid email) */
                     left_out_entries?: number;
-                    /** @description Their sum (IDR) */
+                    /** @description Their sum (IDR), which stays behind */
                     left_out_total?: number;
                 };
                 /** @description Running plan tiers of the Aplikasi's plan group */
@@ -17299,7 +17299,7 @@ export interface components {
                 ledger_enabled?: boolean;
                 not_carried?: {
                     item: string;
-                    /** @description The value to set up by hand */
+                    /** @description The value to set up by hand, when it is not a secret */
                     value?: string | null;
                     reason: string;
                 }[];
@@ -18133,12 +18133,12 @@ export interface components {
             reason: string;
         };
         AdminSuspendRequest: {
-            /** @description The project's ref */
+            /** @description The project's ref, typed by the operator */
             confirm_name: string;
             reason: string;
         };
         AdminDisableAccountRequest: {
-            /** @description The account's email */
+            /** @description The account's email, typed by the operator */
             confirm_name: string;
             reason: string;
         };
@@ -18161,7 +18161,7 @@ export interface components {
             status: "pending" | "paid" | "expired";
             /** @description A manual transfer with a proof, waiting for an operator */
             review: boolean;
-            /** @description Paid for an item already paid; credited */
+            /** @description Paid for an item already paid; credited, not applied */
             duplicate: boolean;
             /** Format: date-time */
             created_at: string;
@@ -18228,7 +18228,7 @@ export interface components {
              * @description The service in one environment (its runtime), or the database
              */
             id: string;
-            /** @description The service name */
+            /** @description The service name, or the database ref */
             name: string;
             workspace: components["schemas"]["AdminRef"];
             /** @description Null for a workspace database */
@@ -18587,7 +18587,7 @@ export interface components {
             state: "waiting" | "running" | "ended" | "failed";
             /** @description With ended. 128 + n when signal n ended it */
             exit_code: number | null;
-            /** @description With failed. not_found: the container has no such program. not_started: it has not run and never will. unknown_end: it may have run, or run still; when its server speaks again, that takes the place of this */
+            /** @description With failed. not_found: the container has no such program that can be started. not_started: it has not run and never will. unknown_end: it may have run, or run still; when its server speaks again, that takes the place of this */
             problem: null | ("not_found" | "not_started" | "timed_out" | "container_ended" | "unknown_end");
             /** @description The last 64 KiB, as text */
             stdout: string;
@@ -18816,10 +18816,10 @@ export interface components {
         AppBackups: {
             data: components["schemas"]["AppBackup"][];
             /**
-             * @description Why none are made
+             * @description Why none are made. `disks_lost`: the disks went with their server and are not back yet
              * @enum {string|null}
              */
-            reason: "no_storage" | "no_disks" | "agent_too_old" | null;
+            reason: "no_storage" | "no_disks" | "agent_too_old" | "disks_lost" | null;
             /**
              * Format: date-time
              * @description The next night's
@@ -20048,7 +20048,7 @@ export interface components {
             id: string;
             /** @description `password`, `email_code`, `passkey`, `phone_code`, or the key of a provider (`google`, `github`, a custom one) */
             kind: string;
-            /** @description The address at the provider */
+            /** @description The address at the provider, or the name of a passkey */
             detail: string | null;
             /**
              * @description Who set it; null: not known (set before 0.1.0), or nobody had to (`email_code`)
@@ -20192,7 +20192,7 @@ export interface components {
             person: {
                 /** Format: uuid */
                 id: string;
-                /** @description Their accounts in the workspace */
+                /** @description Their accounts in the workspace, this one included */
                 accounts: number;
                 /** @description They have a second step of their own for the sign-in pages */
                 second_step: boolean;
@@ -20842,7 +20842,7 @@ export interface components {
             payment_id: string | null;
             /**
              * Format: uuid
-             * @description The project that made the entry; null for a workspace admin
+             * @description The project that made the entry; null for a workspace admin, and in the server API for an entry that this project did not make
              */
             project_id: string | null;
             /** @description project backend, payment, or the admin's display name; null in the server API for an entry that this project did not make */
@@ -21063,7 +21063,7 @@ export interface components {
             last_error: null | {
                 /** @enum {string} */
                 code: "gone" | "refused" | "busy" | "no_answer" | "not_public" | "no_sender";
-                /** @description The HTTP status */
+                /** @description The HTTP status, if there was an answer */
                 status: number | null;
                 /** Format: date-time */
                 at: string;

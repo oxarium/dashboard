@@ -235,20 +235,29 @@ export function backupsPage(
 	db: MockDb,
 	app: MockApp,
 	deployments: Deployment[],
-	serving: string | null
+	serving: string | null,
+	/** The disks went with their server, and nothing brings them back by itself. */
+	gone: boolean
 ): AppBackups {
 	const saves = savesOf(app, serving);
 	const data = saves.rows.map(backupView);
 	const restore = restoreView(saves, deployments);
 	const place = instanceOf(db);
-	const none = !place.storage && !place.on_server;
 	const disks = app.volumes.filter((disk) => disk.in_use);
+	const reason =
+		!place.storage && !place.on_server
+			? 'no_storage'
+			: disks.length === 0
+				? 'no_disks'
+				: gone
+					? 'disks_lost'
+					: null;
 	const newest = data.find((one) => one.state === 'done' && one.whole);
 	const checked = data.length >= 9 ? (newest?.bytes ?? null) : null;
 	return {
 		data,
-		reason: none ? 'no_storage' : disks.length === 0 ? 'no_disks' : null,
-		next_at: none || disks.length === 0 ? null : iso(nightly(Date.now())),
+		reason,
+		next_at: reason ? null : iso(nightly(Date.now())),
 		key_saved: true,
 		bytes_stored: data.reduce((all, one) => all + (one.new_bytes ?? 0), 0),
 		on_this_server: Boolean(place.on_server) && !place.storage,

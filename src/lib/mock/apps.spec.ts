@@ -302,6 +302,10 @@ describe('the app store in the mock', () => {
 		for (const one of db.compute![env.project_id].runtimes)
 			Object.assign(one, { status: 'stopped', status_message: 'disk_lost' });
 		expect((await services())[0]).toMatchObject({ status_message: 'disk_lost' });
+		expect((await call(db, 'GET', `${at}/backups`)).body).toMatchObject({
+			reason: 'disks_lost',
+			next_at: null
+		});
 		expect((await call(db, 'POST', `${at}/update`, {})).body.code).toBe('disks_lost');
 		const empty = await call(db, 'POST', `${at}/update`, { empty_disks: true });
 		expect(empty.status).toBe(201);
