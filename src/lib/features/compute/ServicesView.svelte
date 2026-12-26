@@ -14,7 +14,7 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
-	import { to } from '#lib/routes.js';
+	import { to, withQuery } from '#lib/routes.js';
 	import { dateTime, formatNumber, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { patient } from '#lib/patient.js';
@@ -35,6 +35,7 @@
 	import StaleServices from './StaleServices.svelte';
 	import {
 		canScale,
+		hasTerminal,
 		imageLost,
 		KIND,
 		memoryLimit,
@@ -129,6 +130,17 @@
 		} finally {
 			busy = null;
 		}
+	}
+
+	/** A shell in its container, which opens by itself there. */
+	function terminal(service: ServiceRuntime) {
+		const [ws, project] = [shell.workspace, shell.project];
+		if (!ws || !project) return;
+		void goto(
+			withQuery(to.compute(ws.slug, project.id, environmentName, 'terminal'), {
+				service: service.service_name
+			})
+		);
 	}
 
 	const host = (url: string) => url.replace(/^https?:\/\//, '');
@@ -389,6 +401,11 @@
 										}}
 									>
 										{m.compute_scale()}
+									</DropdownMenu.Item>
+								{/if}
+								{#if mayScale && hasTerminal(service)}
+									<DropdownMenu.Item onSelect={() => terminal(service)}>
+										{m.compute_tab_terminal()}
 									</DropdownMenu.Item>
 								{/if}
 								<DropdownMenu.Separator />

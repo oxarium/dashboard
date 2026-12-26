@@ -6,7 +6,8 @@
 	const VIEWS = {
 		deployments: () => import('#lib/features/compute/DeploymentsView.svelte'),
 		domains: () => import('#lib/features/compute/DomainsView.svelte'),
-		logs: () => import('#lib/features/compute/LogsView.svelte')
+		logs: () => import('#lib/features/compute/LogsView.svelte'),
+		terminal: () => import('#lib/features/compute/TerminalView.svelte')
 	};
 	const onintent = tabIntent(VIEWS);
 </script>
@@ -43,7 +44,8 @@
 		services: m.compute_tab_services,
 		deployments: m.compute_tab_deployments,
 		domains: m.compute_tab_domains,
-		logs: m.compute_tab_logs
+		logs: m.compute_tab_logs,
+		terminal: m.compute_tab_terminal
 	};
 	const production = $derived(env?.kind === 'production');
 
@@ -117,6 +119,12 @@
 		{:else if tab === 'logs'}
 			<Lazy load={VIEWS.logs}>
 				{#snippet children(LogsView)}<LogsView environmentId={env.id} />{/snippet}
+			</Lazy>
+		{:else if tab === 'terminal'}
+			<Lazy load={VIEWS.terminal}>
+				{#snippet children(TerminalView)}
+					<TerminalView environmentId={env.id} environmentName={env.name} {production} />
+				{/snippet}
 			</Lazy>
 		{:else}
 			<!-- Overview: what runs, and what was shipped, lead; what serves and where it answers

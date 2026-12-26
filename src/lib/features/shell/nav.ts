@@ -362,7 +362,12 @@ export function projectNav(shell: Shell): NavItem[] {
 								href: compute('deployments')
 							},
 							{ id: 'compute-domains', label: m.compute_tab_domains(), href: compute('domains') },
-							{ id: 'compute-logs', label: m.compute_tab_logs(), href: compute('logs') }
+							{ id: 'compute-logs', label: m.compute_tab_logs(), href: compute('logs') },
+							{
+								id: 'compute-terminal',
+								label: m.compute_tab_terminal(),
+								href: compute('terminal')
+							}
 						]
 					}
 				: {})

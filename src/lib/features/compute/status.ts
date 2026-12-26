@@ -14,6 +14,7 @@ import type {
 	ServiceRuntime,
 	ServiceStatus
 } from './api';
+import type { TerminalEnd, TerminalProblem } from './terminal';
 
 export const KIND: Record<ServiceKind, () => string> = {
 	web: m.compute_kind_web,
@@ -260,6 +261,34 @@ export function memoryLimit(
 	const { memory_bytes: size, memory_max_bytes: limit = size } = runtime.resources;
 	return limit === null ? null : limit * Math.max(1, runtime.instances.length);
 }
+
+const NOTHING_RUNS: ReadonlySet<ServiceStatus> = new Set(['not_deployed', 'stopped', 'paused']);
+/** Whether a shell can be opened in it: its container runs, or wakes up for it (exec.md). */
+export const hasTerminal = (
+	runtime: Pick<ServiceRuntime, 'kind' | 'runtime' | 'status' | 'deployment_id'>
+): boolean =>
+	runtime.kind !== 'cron' &&
+	runtime.runtime !== 'static' &&
+	runtime.deployment_id !== null &&
+	!NOTHING_RUNS.has(runtime.status);
+
+const TERMINAL_PROBLEM: Record<TerminalProblem, () => string> = {
+	not_found: m.compute_terminal_end_no_shell,
+	no_shell: m.compute_terminal_end_no_shell,
+	not_started: m.compute_terminal_end_not_started,
+	container_ended: m.compute_terminal_end_container,
+	idle: m.compute_terminal_end_idle,
+	access_ended: m.compute_terminal_end_access,
+	unknown_end: m.compute_terminal_end_unknown,
+	lost: m.compute_terminal_end_lost
+};
+/** Why the terminal is over, in one sentence. */
+export const terminalEnd = ({ exitCode, problem }: TerminalEnd): string =>
+	problem
+		? (TERMINAL_PROBLEM[problem] ?? m.compute_terminal_end_unknown)()
+		: exitCode
+			? m.compute_terminal_end_code({ code: exitCode })
+			: m.compute_terminal_end();
 
 /** The short form people recognise: the first seven characters of a commit. */
 export const shortSha = (sha: string | null | undefined): string | null =>
