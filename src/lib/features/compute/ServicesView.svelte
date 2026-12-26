@@ -223,7 +223,7 @@
 								{/if}
 							</p>
 							{#if service.last_run}
-								<p class="flex items-center gap-1.5 text-xs text-gray-11">
+								<p class="flex flex-wrap items-center gap-x-1.5 text-xs text-gray-11">
 									{m.compute_last_run()}
 									<StatusBadge view={runView(service.last_run)} class="text-xs" />
 									{#if service.last_run.started_at}
