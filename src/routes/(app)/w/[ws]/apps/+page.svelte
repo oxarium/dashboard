@@ -11,12 +11,13 @@
 	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import { appQuery, appsQuery, type AppCategory } from '#lib/features/apps/api.js';
 	import { categoriesOf, findApps } from '#lib/features/apps/model.js';
+	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { CATEGORIES, CATEGORY } from '#lib/features/apps/words.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	/**
 	 * The app store: every app of the catalogue on one sheet, found by name, by what it is for or
@@ -33,6 +34,15 @@
 	const categories = $derived(categoriesOf(apps.data ?? [], CATEGORIES));
 	const canInstall = $derived(shell.can('developer'));
 
+	// The Postgres they share has a page as soon as there is an app that could be in it.
+	const projects = createInfiniteQuery(() => ({
+		...projectsQuery(ws.id),
+		enabled: shell.has('apps')
+	}));
+	const installed = $derived(
+		projects.data?.pages.some((page) => page.data.some((project) => project.app)) ?? false
+	);
+
 	// Cells between hairlines, however many fit a row: each draws its right and lower line, and the
 	// sheet cuts the outermost ones.
 	const CELLS = '-mr-px -mb-px grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))]';
@@ -47,6 +57,9 @@
 {:else}
 	<PageHeader title={m.nav_apps()}>
 		{#snippet actions()}
+			{#if installed}
+				<Button variant="outline" href={to.appsDatabase(ws.slug)}>{m.apps_postgres()}</Button>
+			{/if}
 			{#if canInstall}
 				<Button variant="outline" href={to.appsCompose(ws.slug)}>{m.apps_own_file()}</Button>
 			{/if}

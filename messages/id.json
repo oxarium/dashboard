@@ -3703,6 +3703,9 @@
 	"apps_find_not_started": "Service dengan profile tidak dijalankan.",
 	"apps_find_too_much_memory": "Memori server yang kosong kurang dari kebutuhan aplikasi ini.",
 	"compute_deploy_source_compose": "docker-compose.yml",
+	"apps_postgres": "Postgres untuk aplikasi",
+	"apps_postgres_empty": "Belum ada aplikasi yang memakai Postgres bersama.",
+	"apps_postgres_restore": "Semua aplikasi di dalamnya ikut kembali ke saat itu.",
 	"error_compose_invalid": "Berkas ini tidak terbaca sebagai docker-compose.yml.",
 	"error_compose_not_supported": "Berkas ini meminta sesuatu yang tidak diizinkan Oxarium.",
 	"error_volume_in_use": "Disk ini masih dipakai."

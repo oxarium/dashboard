@@ -3703,6 +3703,9 @@
 	"apps_find_not_started": "A service with a profile is not started.",
 	"apps_find_too_much_memory": "The server has less memory free than this app needs.",
 	"compute_deploy_source_compose": "docker-compose.yml",
+	"apps_postgres": "Postgres for apps",
+	"apps_postgres_empty": "No app uses the shared Postgres yet.",
+	"apps_postgres_restore": "Every app in it goes back to that moment.",
 	"error_compose_invalid": "This file cannot be read as docker-compose.yml.",
 	"error_compose_not_supported": "This file asks for something Oxarium does not allow.",
 	"error_volume_in_use": "This disk is still in use."

@@ -5,6 +5,8 @@ import { PUBLIC_API_URL } from '$app/env/public';
 import { draftApi, unwrap } from '#lib/api/client.js';
 import { addErrorCopy, hasCode } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema-draft.js';
+import type { Database } from '#lib/api/types.js';
+import { isTransitional } from '#lib/features/databases/status.js';
 import { m } from '#lib/paraglide/messages.js';
 import { keepPreviousData, queryOptions } from '@tanstack/svelte-query';
 
@@ -20,6 +22,8 @@ export type AppDatabase = S['AppDatabase'];
 export type AppInstalled = S['AppInstalled'];
 export type ProjectApp = S['ProjectApp'];
 export type AppSourceText = S['AppSourceText'];
+/** The released types do not know the database's kind yet; no page reads it. */
+export type AppsDatabase = Omit<S['AppsDatabase'], 'database'> & { database: Database };
 /** The content of `oxarium.json`, as somebody wrote it. */
 export type AppSettings = Record<string, unknown>;
 
@@ -38,6 +42,7 @@ export const appKeys = {
 	app: (slug: string) => ['apps', slug] as const,
 	check: (workspaceId: string, source: AppSource, projectId?: string) =>
 		['workspace', workspaceId, 'apps', 'check', projectId ?? '', source] as const,
+	database: (workspaceId: string) => ['workspace', workspaceId, 'apps', 'database'] as const,
 	/** Under the project, so that what refreshes the project refreshes this. */
 	project: (projectId: string) => ['project', projectId, 'app'] as const,
 	source: (projectId: string) => ['project', projectId, 'app', 'source'] as const
@@ -91,6 +96,25 @@ export function installApp(
 		})
 	);
 }
+
+/** The Postgres that the workspace's apps share, or null until the first app needs it (404). */
+export const appsDatabaseQuery = (workspaceId: string) =>
+	queryOptions({
+		queryKey: appKeys.database(workspaceId),
+		queryFn: async (): Promise<AppsDatabase | null> => {
+			try {
+				return (await unwrap(
+					draftApi.GET('/v1/workspaces/{workspace_id}/apps/database', {
+						params: { path: { workspace_id: workspaceId } }
+					})
+				)) as AppsDatabase;
+			} catch (error) {
+				if (hasCode(error, 'not_found')) return null;
+				throw error;
+			}
+		},
+		refetchInterval: (query) => (isTransitional(query.state.data?.database.status) ? 5_000 : false)
+	});
 
 export const projectAppQuery = (projectId: string) =>
 	queryOptions({

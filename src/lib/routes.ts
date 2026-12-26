@@ -20,6 +20,7 @@ export const to = {
 	apps: (ws: string) => resolve('/(app)/w/[ws]/apps', { ws }),
 	app: (ws: string, app: string) => resolve('/(app)/w/[ws]/apps/[app]', { ws, app }),
 	appsCompose: (ws: string) => resolve('/(app)/w/[ws]/apps/compose', { ws }),
+	appsDatabase: (ws: string) => resolve('/(app)/w/[ws]/apps/database', { ws }),
 	members: (ws: string) => resolve('/(app)/w/[ws]/members', { ws }),
 	tokens: (ws: string) => resolve('/(app)/w/[ws]/tokens', { ws }),
 	approvals: (ws: string) => resolve('/(app)/w/[ws]/approvals', { ws }),

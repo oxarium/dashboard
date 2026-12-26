@@ -219,7 +219,13 @@
 						{#each app.databases as database (database.service)}
 							<dt class={TERM}>{m.apps_database()}</dt>
 							<dd>
-								{databaseText(database)}
+								{#if database.shared}
+									<Button variant="link" href={to.appsDatabase(ws.slug)}>
+										{databaseText(database)}
+									</Button>
+								{:else}
+									{databaseText(database)}
+								{/if}
 								{#if database.bytes_used != null}
 									<span class="text-gray-11 tabular-nums">{bytes(database.bytes_used)}</span>
 								{/if}
