@@ -133,10 +133,15 @@ export async function updateApp(
 }
 
 /** A disk that the newest file no longer names. It is gone after a day. */
-export async function deleteAppVolume(projectId: string, volumeId: string): Promise<void> {
+export async function deleteAppVolume(
+	projectId: string,
+	volumeId: string,
+	confirmName: string
+): Promise<void> {
 	await unwrap(
 		draftApi.DELETE('/v1/projects/{project_id}/app/volumes/{volume_id}', {
-			params: { path: { project_id: projectId, volume_id: volumeId } }
+			params: { path: { project_id: projectId, volume_id: volumeId } },
+			body: { confirm_name: confirmName }
 		})
 	);
 }

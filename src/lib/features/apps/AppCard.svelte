@@ -6,6 +6,7 @@
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
+	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		computeKeys,
@@ -94,9 +95,9 @@
 			queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
 		]);
 	}
-	async function drop() {
+	async function drop(typed: string) {
 		if (!dropping) return;
-		await deleteAppVolume(project.id, dropping.id);
+		await deleteAppVolume(project.id, dropping.id, typed);
 		toast.success(m.apps_disk_deleted());
 		await query.refetch();
 	}
@@ -277,10 +278,11 @@
 	confirmLabel={m.apps_update()}
 	onConfirm={update}
 />
-<ConfirmDialog
+<TypeToConfirm
 	bind:open={dropOpen}
 	title={m.apps_disk_delete_title({ name: dropping?.name ?? '' })}
 	description={m.apps_disk_delete_text()}
+	name={dropping?.name ?? ''}
 	confirmLabel={m.action_delete()}
 	onConfirm={drop}
 />
