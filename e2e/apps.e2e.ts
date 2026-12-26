@@ -54,6 +54,26 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	expect(problems).toEqual([]);
 });
 
+test('in Indonesian the apps speak it too', async ({ page }) => {
+	const problems = watch(page);
+	await page.addInitScript(() => localStorage.setItem('locale', 'id'));
+	await page.goto('/w/acme/apps');
+	const list = page.getByTestId('apps');
+	const search = page.getByRole('searchbox');
+	// Found by a word of either language, described in the one that is chosen.
+	for (const word of ['Menghubungkan', 'connects']) {
+		await search.fill(word);
+		await expect(list.getByRole('listitem').filter({ hasText: 'n8n' })).toContainText(
+			'Menghubungkan aplikasi Anda'
+		);
+	}
+	await list.getByRole('link', { name: 'n8n' }).click();
+	await expect(page.getByText('Menghubungkan aplikasi Anda')).toBeVisible();
+	await page.getByText('Pengaturan lain').click();
+	await expect(page.getByLabel('Zona waktu')).toHaveAttribute('placeholder', 'UTC');
+	expect(problems).toEqual([]);
+});
+
 test('an app that needs Postgres shares one, or brings its own', async ({ page }) => {
 	const problems = watch(page);
 	await page.goto('/w/acme/apps/nextcloud');
