@@ -12,7 +12,7 @@ const TEXT = {
 	id: {
 		install: 'Pasang',
 		update: 'Perbarui',
-		open: 'Buka app',
+		open: 'Buka aplikasi',
 		nothing: 'Tidak ada aplikasi yang cocok.'
 	}
 } as const;
