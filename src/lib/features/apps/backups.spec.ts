@@ -103,7 +103,9 @@ describe('what is wrong with the backups', () => {
 		expect(backupTrouble(page({ data: [backup(), failed] }))).toBeNull();
 		expect(backupTrouble(page({ data: [backup({ state: 'running' }), failed] }))).not.toBeNull();
 		const check = { on: true, last_at: '2026-12-01T00:00:00Z', ok: false, bytes: GIB };
-		expect(backupTrouble(page({ check }))).toBe('Something in the newest backup is damaged.');
+		expect(backupTrouble(page({ check }))).toBe(
+			'The newest backup is damaged. A new one is being made.'
+		);
 	});
 	it('has words of its own for each word of the server', () => {
 		const words = [
