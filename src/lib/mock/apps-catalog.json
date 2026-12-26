@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"generated_at": "2026-12-26T13:58:53Z",
+	"generated_at": "2026-12-26T14:15:39Z",
 	"apps": [
 		{
 			"slug": "actual",
@@ -97,8 +97,8 @@
 		},
 		{
 			"slug": "directus",
-			"revision": "3a03e792d66a",
-			"updated_at": "2026-12-26T13:09:20Z",
+			"revision": "9d5b5eb769c6",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Directus",
 				"description": "A content and data platform on top of a SQL database.",
@@ -114,7 +114,8 @@
 					"DB_PASSWORD": { "generate": "password" },
 					"SECRET": { "generate": "hex" },
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_EMAIL": { "ask": "Admin e-mail address", "type": "email" }
 				},
 				"login": { "user": "${ADMIN_EMAIL}", "password": "${ADMIN_PASSWORD}" }
 			},
@@ -211,8 +212,8 @@
 		},
 		{
 			"slug": "freshrss",
-			"revision": "393ea963f73e",
-			"updated_at": "2026-12-26T13:09:20Z",
+			"revision": "da048eb71ae7",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "FreshRSS",
 				"description": "A feed reader for you or for many people, with apps for the phone.",
@@ -223,6 +224,7 @@
 				"source": "https://github.com/FreshRSS/FreshRSS",
 				"memory": 80,
 				"web": [{ "service": "freshrss", "port": 80 }],
+				"values": { "TIMEZONE": { "ask": "Time zone" } },
 				"login": { "note": "The first visitor sets it up. Choose SQLite there." }
 			},
 			"compose": "services:\n  freshrss:\n    image: freshrss/freshrss:1.31.1\n    restart: always\n    environment:\n      CRON_MIN: \"3,33\"\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/var/www/FreshRSS/data\n      - extensions:/var/www/FreshRSS/extensions\n\nvolumes:\n  data:\n  extensions:\n",
@@ -269,8 +271,8 @@
 		},
 		{
 			"slug": "grafana",
-			"revision": "9c396d0e959d",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "715541496ca7",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Grafana",
 				"description": "Dashboards for metrics, logs and everything with a time.",
@@ -283,9 +285,10 @@
 				"web": [{ "service": "grafana", "port": 3000 }],
 				"values": {
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  grafana:\n    image: grafana/grafana-oss:13.0.2\n    restart: always\n    environment:\n      GF_SECURITY_ADMIN_USER: ${ADMIN_USER:-admin}\n      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      GF_SERVER_ROOT_URL: ${PUBLIC_URL}\n    volumes:\n      - data:/var/lib/grafana\n\nvolumes:\n  data:\n",
 			"logo": "logos/grafana.svg",
@@ -350,8 +353,8 @@
 		},
 		{
 			"slug": "linkding",
-			"revision": "1c5e0cf806c3",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"revision": "2be2e55489be",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "linkding",
 				"description": "Bookmarks with tags, search and a browser extension.",
@@ -364,9 +367,10 @@
 				"web": [{ "service": "linkding", "port": 9090 }],
 				"values": {
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  linkding:\n    image: sissbruecker/linkding:1.47.0\n    restart: always\n    environment:\n      LD_SUPERUSER_NAME: ${ADMIN_USER:-admin}\n      LD_SUPERUSER_PASSWORD: ${ADMIN_PASSWORD}\n      LD_CSRF_TRUSTED_ORIGINS: ${PUBLIC_URL}\n    volumes:\n      - data:/etc/linkding/data\n\nvolumes:\n  data:\n",
 			"logo": "logos/linkding.svg",
@@ -379,8 +383,8 @@
 		},
 		{
 			"slug": "listmonk",
-			"revision": "00c7bed0eccd",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"revision": "a9c704040c22",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "listmonk",
 				"description": "Newsletters and mailing lists, sent through your own SMTP server.",
@@ -394,10 +398,11 @@
 				"managed": { "db": "postgres" },
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
-					"ADMIN_PASSWORD": { "generate": "password", "length": 24 }
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
 				"login": {
-					"user": "admin",
+					"user": "${ADMIN_USER}",
 					"password": "${ADMIN_PASSWORD}",
 					"note": "Enter your SMTP server under Settings before the first campaign."
 				}
@@ -417,8 +422,8 @@
 		},
 		{
 			"slug": "mattermost",
-			"revision": "67202aadd7a6",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "d57ef68965c6",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Mattermost",
 				"description": "Team chat with channels, threads and calls.",
@@ -432,7 +437,8 @@
 				"managed": { "db": "postgres" },
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -480,8 +486,8 @@
 		},
 		{
 			"slug": "metabase",
-			"revision": "80801855fb6b",
-			"updated_at": "2026-12-26T13:14:25Z",
+			"revision": "dfde81325c1f",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Metabase",
 				"description": "Questions to your databases, answered as charts and dashboards.",
@@ -495,7 +501,8 @@
 				"managed": { "db": "postgres" },
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
-					"SECRET_KEY": { "generate": "hex" }
+					"SECRET_KEY": { "generate": "hex" },
+					"JAVA_OPTIONS": { "ask": "Java options" }
 				},
 				"login": {
 					"note": "The first visitor creates the admin account. Open the app right after the install."
@@ -516,8 +523,8 @@
 		},
 		{
 			"slug": "miniflux",
-			"revision": "7d7e9ab9e770",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"revision": "5a704ae6b2ec",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Miniflux",
 				"description": "A quiet feed reader for RSS and Atom.",
@@ -532,9 +539,10 @@
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"BASE_URL": { "value": "${url}" }
+					"BASE_URL": { "value": "${url}" },
+					"ADMIN_USERNAME": { "ask": "Admin user name" }
 				},
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  miniflux:\n    image: ghcr.io/miniflux/miniflux:2.3.7\n    restart: always\n    environment:\n      DATABASE_URL: postgres://miniflux:${DB_PASSWORD}@db/miniflux?sslmode=disable\n      RUN_MIGRATIONS: \"1\"\n      CREATE_ADMIN: \"1\"\n      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      BASE_URL: ${BASE_URL}\n    healthcheck:\n      test: [\"CMD\", \"/usr/bin/miniflux\", \"-healthcheck\", \"auto\"]\n      interval: 10s\n      timeout: 5s\n      retries: 12\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: miniflux\n      POSTGRES_USER: miniflux\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U miniflux -d miniflux\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
 			"logo": "logos/miniflux.svg",
@@ -551,8 +559,8 @@
 		},
 		{
 			"slug": "n8n",
-			"revision": "0ba3042f964f",
-			"updated_at": "2026-12-26T13:02:42Z",
+			"revision": "bd759187dcba",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "n8n",
 				"description": "Connects your apps and automates work between them.",
@@ -567,7 +575,8 @@
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
 					"ENCRYPTION_KEY": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
 				"login": {
 					"note": "The first visitor creates the owner's account. Open the app right after the install."
@@ -588,8 +597,8 @@
 		},
 		{
 			"slug": "nextcloud",
-			"revision": "8bc0f1a00e24",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "b2b2cb0bab29",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Nextcloud",
 				"description": "Files, calendars and contacts on your own server.",
@@ -605,9 +614,10 @@
 					"DB_PASSWORD": { "generate": "password" },
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
 					"DOMAIN": { "value": "${host}" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" }
 				},
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  nextcloud:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    environment: &environment\n      POSTGRES_HOST: db\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      REDIS_HOST: redis\n      NEXTCLOUD_ADMIN_USER: ${ADMIN_USER:-admin}\n      NEXTCLOUD_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      NEXTCLOUD_TRUSTED_DOMAINS: ${DOMAIN}\n      OVERWRITECLIURL: ${PUBLIC_URL}\n      TRUSTED_PROXIES: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  cron:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    entrypoint: [\"/cron.sh\"]\n    environment: *environment\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      - nextcloud\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nextcloud -d nextcloud\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"--save\", \"\", \"--maxmemory\", \"128mb\", \"--maxmemory-policy\", \"allkeys-lru\"]\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
 			"logo": "logos/nextcloud.svg",
@@ -665,8 +675,8 @@
 		},
 		{
 			"slug": "ntfy",
-			"revision": "e30d9d572bb0",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "cf410fa66b6f",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "ntfy",
 				"description": "Push messages to your phone from any script.",
@@ -677,7 +687,14 @@
 				"source": "https://github.com/binwiederhier/ntfy",
 				"memory": 40,
 				"web": [{ "service": "ntfy", "port": 80 }],
-				"values": { "PUBLIC_URL": { "value": "${url}" } },
+				"values": {
+					"PUBLIC_URL": { "value": "${url}" },
+					"DEFAULT_ACCESS": {
+						"ask": "Everybody may",
+						"type": "choice",
+						"choices": ["read-write", "read-only", "write-only", "deny-all"]
+					}
+				},
 				"login": {
 					"note": "Everybody who knows a topic's name can read and write it. Choose names that nobody guesses, or set DEFAULT_ACCESS to deny-all."
 				}
@@ -693,8 +710,8 @@
 		},
 		{
 			"slug": "open-webui",
-			"revision": "2958d904b3c1",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "523111ad08e5",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Open WebUI",
 				"description": "A chat page for the AI models you choose.",
@@ -705,7 +722,12 @@
 				"source": "https://github.com/open-webui/open-webui",
 				"memory": 1000,
 				"web": [{ "service": "open-webui", "port": 8080 }],
-				"values": { "SECRET_KEY": { "generate": "hex" }, "PUBLIC_URL": { "value": "${url}" } },
+				"values": {
+					"SECRET_KEY": { "generate": "hex" },
+					"PUBLIC_URL": { "value": "${url}" },
+					"OPENAI_API_BASE_URL": { "ask": "Address of the model API", "type": "url" },
+					"OPENAI_API_KEY": { "ask": "Key of the model API", "type": "secret" }
+				},
 				"login": {
 					"note": "The first visitor creates the admin account. Enter your provider and its key under Admin Panel, Settings, Connections."
 				}
@@ -721,8 +743,8 @@
 		},
 		{
 			"slug": "paperless-ngx",
-			"revision": "79da7de3c82b",
-			"updated_at": "2026-12-26T13:09:21Z",
+			"revision": "07927762f0f2",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Paperless-ngx",
 				"description": "Scans and PDFs, read by OCR, sorted and easy to find again.",
@@ -738,9 +760,12 @@
 					"DB_PASSWORD": { "generate": "password" },
 					"SECRET_KEY": { "generate": "hex" },
 					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ADMIN_USER": { "ask": "Admin user name" },
+					"OCR_LANGUAGE": { "ask": "Language of the documents" },
+					"TIMEZONE": { "ask": "Time zone" }
 				},
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"login": { "user": "${ADMIN_USER}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  paperless:\n    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3\n    restart: always\n    environment:\n      PAPERLESS_REDIS: redis://redis:6379\n      PAPERLESS_DBHOST: db\n      PAPERLESS_DBNAME: paperless\n      PAPERLESS_DBUSER: paperless\n      PAPERLESS_DBPASS: ${DB_PASSWORD}\n      PAPERLESS_SECRET_KEY: ${SECRET_KEY}\n      PAPERLESS_URL: ${PUBLIC_URL}\n      PAPERLESS_ADMIN_USER: ${ADMIN_USER:-admin}\n      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      PAPERLESS_OCR_LANGUAGE: ${OCR_LANGUAGE:-eng}\n      PAPERLESS_TIME_ZONE: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/usr/src/paperless/data\n      - media:/usr/src/paperless/media\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: paperless\n      POSTGRES_USER: paperless\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U paperless -d paperless\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  media:\n  db:\n  redis:\n",
 			"logo": "logos/paperless-ngx.svg",
@@ -785,8 +810,8 @@
 		},
 		{
 			"slug": "stirling-pdf",
-			"revision": "126673aee6fc",
-			"updated_at": "2026-12-26T13:44:04Z",
+			"revision": "26801fdca2a4",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Stirling PDF",
 				"description": "Merge, split, sign, convert and read PDFs in the browser.",
@@ -797,8 +822,11 @@
 				"source": "https://github.com/Stirling-Tools/Stirling-PDF",
 				"memory": 900,
 				"web": [{ "service": "stirling-pdf", "port": 8080 }],
-				"values": { "ADMIN_PASSWORD": { "generate": "password", "length": 24 } },
-				"login": { "user": "admin", "password": "${ADMIN_PASSWORD}" }
+				"values": {
+					"ADMIN_PASSWORD": { "generate": "password", "length": 24 },
+					"ADMIN_USERNAME": { "ask": "Admin user name" }
+				},
+				"login": { "user": "${ADMIN_USERNAME}", "password": "${ADMIN_PASSWORD}" }
 			},
 			"compose": "services:\n  stirling-pdf:\n    image: stirlingtools/stirling-pdf:3.6.3\n    restart: always\n    environment:\n      SECURITY_ENABLELOGIN: \"true\"\n      SECURITY_INITIALLOGIN_USERNAME: ${ADMIN_USERNAME:-admin}\n      SECURITY_INITIALLOGIN_PASSWORD: ${ADMIN_PASSWORD}\n      SYSTEM_ENABLEANALYTICS: \"false\"\n    volumes:\n      - configs:/configs\n      - storage:/storage\n\nvolumes:\n  configs:\n  storage:\n",
 			"logo": "logos/stirling-pdf.svg",
@@ -876,8 +904,8 @@
 		},
 		{
 			"slug": "vaultwarden",
-			"revision": "9395aaaf7fde",
-			"updated_at": "2026-12-26T12:59:23Z",
+			"revision": "544718a0b055",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Vaultwarden",
 				"description": "A password manager that works with the Bitwarden apps.",
@@ -888,7 +916,14 @@
 				"source": "https://github.com/dani-garcia/vaultwarden",
 				"memory": 60,
 				"web": [{ "service": "vaultwarden", "port": 80 }],
-				"values": { "DOMAIN": { "value": "${url}" } },
+				"values": {
+					"DOMAIN": { "value": "${url}" },
+					"SIGNUPS_ALLOWED": {
+						"ask": "Everybody may sign up",
+						"type": "choice",
+						"choices": ["true", "false"]
+					}
+				},
 				"login": {
 					"note": "Create your account, then set SIGNUPS_ALLOWED to false so that nobody else can."
 				}
@@ -904,8 +939,8 @@
 		},
 		{
 			"slug": "vikunja",
-			"revision": "50d597490596",
-			"updated_at": "2026-12-26T13:53:16Z",
+			"revision": "bf11ee99b034",
+			"updated_at": "2026-12-26T14:04:20Z",
 			"settings": {
 				"name": "Vikunja",
 				"description": "Tasks and projects as lists, boards, tables and a timeline.",
@@ -920,7 +955,12 @@
 				"values": {
 					"DB_PASSWORD": { "generate": "password" },
 					"SECRET": { "generate": "hex" },
-					"PUBLIC_URL": { "value": "${url}" }
+					"PUBLIC_URL": { "value": "${url}" },
+					"ENABLE_REGISTRATION": {
+						"ask": "Everybody may sign up",
+						"type": "choice",
+						"choices": ["true", "false"]
+					}
 				},
 				"login": {
 					"note": "Create your account, then set ENABLE_REGISTRATION to false so that nobody else can."
