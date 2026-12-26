@@ -152,7 +152,7 @@ describe('what a restore brings back', () => {
 	it('names the disks that it does not have as they are called now', () => {
 		const now = { disks: [html, media], databases: [] };
 		expect(comingBack(backup({ disks: files }), now)).toEqual({
-			what: 'files',
+			what: 'data',
 			kept: ['Pictures'],
 			databaseStays: false
 		});
@@ -167,7 +167,7 @@ describe('what a restore brings back', () => {
 		expect(before).toEqual({ what: 'files', kept: [], databaseStays: true });
 		// The app has one of its own by now, on a disk.
 		const own = comingBack(whole, { ...now, databases: [] });
-		expect(own).toEqual({ what: 'files', kept: [], databaseStays: false });
+		expect(own).toEqual({ what: 'data', kept: [], databaseStays: false });
 		overwriteGetLocale(() => 'id');
 		expect(comingBack(whole, now).what).toBe('berkas dan database');
 	});

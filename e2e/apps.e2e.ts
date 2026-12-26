@@ -313,7 +313,7 @@ test('the nights of an app: what went wrong, an older version, what is backed up
 	const dialog = page.getByRole('dialog', { name: 'Restore WordPress?' });
 	await expect(dialog.getByRole('radio', { name: 'From that time' })).toBeChecked();
 	// Its database is a service of its own, on a disk like the rest.
-	await expect(dialog).toContainText('with its files from');
+	await expect(dialog).toContainText('with its data from');
 	await expect(dialog).not.toContainText('database');
 	await dialog.getByRole('radio', { name: 'Current' }).check();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();

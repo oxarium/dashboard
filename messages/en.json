@@ -445,6 +445,7 @@
 	"app_restore_title": "Restore {name}?",
 	"app_restore_text": "It restarts with its {what} from {time}. What it has now is kept for 24 hours, so you can go back.",
 	"app_restore_text_lost": "It starts with its {what} from {time}.",
+	"app_restore_data": "data",
 	"app_restore_files": "files",
 	"app_restore_a_database": "database",
 	"app_restore_version": "Version",

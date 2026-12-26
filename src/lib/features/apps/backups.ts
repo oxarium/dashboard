@@ -193,7 +193,8 @@ export const stoodStill = ({ stood_still_ms }: Pick<AppBackup, 'stood_still_ms'>
 export type AppData = Pick<AppBackups, 'disks' | 'databases'>;
 /** What a restore does with it. */
 export type Coming = {
-	/** What it brings, in words: "files and database". */
+	/** What it brings, in words: "files and database". "data" of an app that has no database in the
+	 * shared Postgres, because one of its own lies on a disk with the rest. */
 	what: string;
 	/** What the backup does not have, by its name: it stays as it is. */
 	kept: string[];
@@ -209,10 +210,13 @@ export function comingBack(backup: Pick<AppBackup, 'disks' | 'databases'>, now: 
 	const comes = databases.length < now.databases.length;
 	const files = !comes || Boolean(backup.disks?.length);
 	return {
-		what: listOf([
-			...(files ? [m.app_restore_files()] : []),
-			...(comes ? [m.app_restore_a_database()] : [])
-		]),
+		what:
+			now.databases.length === 0
+				? m.app_restore_data()
+				: listOf([
+						...(files ? [m.app_restore_files()] : []),
+						...(comes ? [m.app_restore_a_database()] : [])
+					]),
 		// One sentence says it when there is nothing of a database in it, whatever its name.
 		kept: [
 			...disks.map((disk) => disk.name),
