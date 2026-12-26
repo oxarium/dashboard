@@ -1,11 +1,11 @@
 /**
- * A box that scrolls sideways can be reached by keyboard (WCAG 2.1.1): while its content is wider
+ * A box that scrolls can be reached by keyboard (WCAG 2.1.1): while its content is wider or taller
  * than the box, it takes focus and is named as a region, and the arrow keys then scroll it. A box
  * whose content fits stays out of the tab order.
  */
 export function scrollFocus(node: HTMLElement, label: string) {
 	const check = () => {
-		if (node.scrollWidth > node.clientWidth + 1) {
+		if (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1) {
 			node.tabIndex = 0;
 			node.setAttribute('role', 'region');
 			node.setAttribute('aria-label', label);
