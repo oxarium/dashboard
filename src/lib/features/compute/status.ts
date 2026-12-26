@@ -121,10 +121,14 @@ const STAGE_OF: Partial<Record<DeploymentStatus, Stage>> = {
 	releasing: 'releasing',
 	ready: 'ready'
 };
+/** An app from a compose file: its images are finished and it brings no migrations. */
+const APP_STAGES: readonly Stage[] = ['queued', 'releasing', 'ready'];
+export const stagesOf = (source: Deployment['source']['type']): readonly Stage[] =>
+	source === 'compose' ? APP_STAGES : STAGES;
 /** Index of the stage a deployment is in; -1 once it ended without becoming ready. */
-export const stageIndex = (status: DeploymentStatus): number => {
+export const stageIndex = (status: DeploymentStatus, stages: readonly Stage[] = STAGES): number => {
 	const stage = STAGE_OF[status];
-	return stage ? STAGES.indexOf(stage) : -1;
+	return stage ? stages.indexOf(stage) : -1;
 };
 export const STAGE_LABEL: Record<Stage, () => string> = {
 	queued: m.compute_deploy_status_queued,
@@ -156,6 +160,7 @@ export function deploymentTitle(deployment: Deployment, numberOf: (id: string) =
 		if (source.kind === 'restart') return m.compute_deploy_source_restart();
 	}
 	if (deployment.git?.message) return deployment.git.message;
+	if (source.type === 'compose') return m.compute_deploy_source_compose();
 	return source.type === 'upload'
 		? m.compute_deploy_source_upload()
 		: m.compute_deploy_source_images();

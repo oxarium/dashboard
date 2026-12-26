@@ -1,21 +1,31 @@
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
-	import type { DeploymentStatus } from './api';
-	import { STAGE_LABEL, STAGES, stageIndex } from './status';
+	import type { Deployment, DeploymentStatus } from './api';
+	import { STAGE_LABEL, stageIndex, stagesOf } from './status';
 
-	/** Where a deployment is on its way: queued → building → migrating → releasing → ready. */
+	/**
+	 * Where a deployment is on its way: queued → building → migrating → releasing → ready. An app
+	 * from a compose file has nothing to build and nothing to migrate.
+	 */
 	let {
 		status,
+		source,
 		labels = false,
 		class: className = ''
-	}: { status: DeploymentStatus; labels?: boolean; class?: string } = $props();
+	}: {
+		status: DeploymentStatus;
+		source: Deployment['source']['type'];
+		labels?: boolean;
+		class?: string;
+	} = $props();
 
-	const at = $derived(stageIndex(status));
+	const stages = $derived(stagesOf(source));
+	const at = $derived(stageIndex(status, stages));
 	const waiting = $derived(status === 'awaiting_approval' || status === 'awaiting_upload');
 </script>
 
 <ol class={cn('flex gap-1', className)} aria-hidden={labels ? undefined : 'true'}>
-	{#each STAGES as stage, i (stage)}
+	{#each stages as stage, i (stage)}
 		{@const done = at > i || status === 'ready'}
 		{@const current = at === i && status !== 'ready'}
 		<li class="grid min-w-0 flex-1 gap-1.5" aria-current={current ? 'step' : undefined}>

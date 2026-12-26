@@ -149,7 +149,11 @@
 							{/if}
 						</span>
 						{#if active}
-							<DeployStages status={deployment.status} class="w-full max-w-xs pt-1 pl-12" />
+							<DeployStages
+								status={deployment.status}
+								source={deployment.source.type}
+								class="w-full max-w-xs pt-1 pl-12"
+							/>
 						{:else if failure}
 							<span class="w-full pl-12 text-danger-text">{failure}</span>
 						{/if}

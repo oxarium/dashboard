@@ -113,7 +113,7 @@
 		</dl>
 
 		{#if staged}
-			<DeployStages status={current.status} labels />
+			<DeployStages status={current.status} source={current.source.type} labels />
 		{/if}
 
 		{#if current.status === 'failed'}
