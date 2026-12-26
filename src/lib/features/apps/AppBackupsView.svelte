@@ -193,7 +193,7 @@
 			{#if lost}
 				<LostDisks projectId={project.id} {name} may={shell.can('developer')} onstarted={refresh} />
 			{/if}
-			<RestoreRow projectId={project.id} {name} {backups} may={admin} onchange={refresh} />
+			<RestoreRow projectId={project.id} {name} {backups} {lost} may={admin} onchange={refresh} />
 			{#if backups.reason === 'agent_too_old'}
 				<div
 					class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-5 py-2.5 text-sm"
@@ -210,13 +210,13 @@
 				<Table.Root>
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
-							<Table.Head>{m.db_restore_time()}</Table.Head>
+							<Table.Head class="max-sm:w-full">{m.db_restore_time()}</Table.Head>
 							<Table.Head class="hidden sm:table-cell">{m.app_backup_why()}</Table.Head>
 							<Table.Head class="text-right">{m.field_size()}</Table.Head>
 							<Table.Head class="hidden text-right md:table-cell">
 								{m.app_backup_added()}
 							</Table.Head>
-							<Table.Head class="w-24">
+							<Table.Head class="sm:w-24">
 								<span class="sr-only">{m.field_actions()}</span>
 							</Table.Head>
 						</Table.Row>

@@ -125,7 +125,11 @@
 		newer ? backups?.data.find((one) => one.why === 'update' && underWay(one)) : undefined
 	);
 	const unsaved = $derived(
-		live && !coming && latest?.status === 'failed' && latest.status_message === 'backup_failed'
+		live &&
+			!coming &&
+			!lost &&
+			latest?.status === 'failed' &&
+			latest.status_message === 'backup_failed'
 	);
 	const lastTry = $derived(backups?.data.find((one) => one.why === 'update' && !underWay(one)));
 	const good = $derived(backups ? lastGood(backups) : undefined);
@@ -328,7 +332,14 @@
 					/>
 				{/if}
 				{#if backups}
-					<RestoreRow projectId={project.id} {name} {backups} may={admin} onchange={refresh} />
+					<RestoreRow
+						projectId={project.id}
+						{name}
+						{backups}
+						{lost}
+						may={admin}
+						onchange={refresh}
+					/>
 				{/if}
 				{#if unsaved}
 					<div

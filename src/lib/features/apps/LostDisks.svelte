@@ -35,14 +35,16 @@
 	data-testid="app-disks-lost"
 >
 	<p class="min-w-0 flex-1 basis-48 font-medium text-danger-text">{m.app_lost_disks()}</p>
-	{#if backups}
-		<Button size="sm" variant="outline" href={backups}>{m.db_restore()}</Button>
-	{/if}
-	{#if may}
-		<Button size="sm" variant={backups ? 'ghost' : 'outline'} onclick={() => (asking = true)}>
-			{m.app_lost_empty()}
-		</Button>
-	{/if}
+	<div class="flex flex-wrap gap-2">
+		{#if backups}
+			<Button size="sm" variant="outline" href={backups}>{m.db_restore()}</Button>
+		{/if}
+		{#if may}
+			<Button size="sm" variant={backups ? 'ghost' : 'outline'} onclick={() => (asking = true)}>
+				{m.app_lost_empty()}
+			</Button>
+		{/if}
+	</div>
 </div>
 
 <ConfirmDialog

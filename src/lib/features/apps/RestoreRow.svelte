@@ -24,12 +24,15 @@
 		projectId,
 		name,
 		backups,
+		lost = false,
 		may,
 		onchange
 	}: {
 		projectId: string;
 		name: string;
 		backups: AppBackups;
+		/** Its disks are gone with their server, and those from before the restore with them. */
+		lost?: boolean;
 		/** Whoever sees this may restore. */
 		may: boolean;
 		onchange: () => unknown;
@@ -46,7 +49,7 @@
 			: null
 	);
 	const undoable = $derived(
-		!moving && backups.undo_until !== null && Date.parse(backups.undo_until) > now.current
+		!moving && !lost && backups.undo_until !== null && Date.parse(backups.undo_until) > now.current
 	);
 
 	let canceling = $state(false);
@@ -105,10 +108,10 @@
 {/if}
 {#if undoable}
 	<div class={ROW} data-testid="app-restored">
-		<span>
-			{m.app_restored()}
-			{#if last?.state === 'done' && last.finished_at}<RelativeTime iso={last.finished_at} />{/if}
-		</span>
+		<span class="font-medium">{m.app_restored()}</span>
+		{#if last?.state === 'done' && last.finished_at}
+			<RelativeTime iso={last.finished_at} class="text-gray-11" />
+		{/if}
 		{#if may}
 			<Button size="sm" variant="outline" class="ml-auto" onclick={() => (going = true)}>
 				{m.app_restore_undo()}
