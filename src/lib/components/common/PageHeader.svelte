@@ -40,6 +40,15 @@
 	const own = $derived(Boolean(area && tabs && !tabs.some((tab) => tab.href === area.href)));
 	/** A page under a section (one user, one import): it names itself under the row. */
 	const below = $derived(Boolean(current && pathname !== current.href));
+
+	/** On a phone the row is wider than the screen: the section that is open stands in it, whole. */
+	function showCurrent(row: HTMLElement) {
+		const tab = current && row.querySelector('[aria-current]');
+		if (!tab) return;
+		const [seen, own] = [row.getBoundingClientRect(), tab.getBoundingClientRect()];
+		if (own.right > seen.right) row.scrollLeft += own.right - seen.right;
+		else if (own.left < seen.left) row.scrollLeft -= seen.left - own.left;
+	}
 </script>
 
 <svelte:head>
@@ -96,6 +105,7 @@
 		<nav
 			aria-label={area.pagesLabel ?? area.label}
 			class="min-w-0 [scrollbar-width:none] overflow-x-auto max-sm:flex-1"
+			{@attach showCurrent}
 		>
 			<ul class="flex gap-5">
 				{#each tabs as tab (tab.id)}
