@@ -9,6 +9,11 @@ import { AREAS, INSTALLED_AREAS, open } from './screens';
 async function spills(page: Page, path: string): Promise<string[]> {
 	await page.goto(path);
 	await expect(page.locator('main h1').first(), path).toBeVisible({ timeout: 15_000 });
+	return measured(page, path);
+}
+
+/** The same for the page as it stands. */
+async function measured(page: Page, path: string): Promise<string[]> {
 	await page.waitForLoadState('networkidle');
 	await expect(page.locator('main [aria-busy="true"]:visible'), path).toHaveCount(0);
 	const found = await page.evaluate(() => {
@@ -56,4 +61,37 @@ for (const width of [1280, 1440]) {
 			});
 		}
 	}
+}
+
+// What is selected stands beside its list: the list gives it the room, and stays whole.
+for (const width of [1280, 1440, 1680]) {
+	test(`rows keep their content in beside the panel (id, ${width})`, async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width, height: 900 });
+		const { workspace, project } = await open(page, 'light', 'id');
+		const found: string[] = [];
+		for (const path of [
+			project,
+			`${workspace}/alerts`,
+			`${workspace}/alerts/channels`,
+			`${project}/env/production/compute/deployments`,
+			`${project}/billing/payments`
+		]) {
+			await page.goto(path);
+			const row = page.locator('main [data-row]:visible').last();
+			await expect(row, path).toBeVisible();
+			await row.click();
+			const panel = page.locator('.inspector');
+			await expect(panel, path).toBeVisible();
+			await expect(async () => {
+				const list = await page.locator('.shell-body').boundingBox();
+				const beside = await panel.boundingBox();
+				expect(Math.round((list?.x ?? 0) + (list?.width ?? width)), path).toBeLessThanOrEqual(
+					Math.round(beside?.x ?? 0)
+				);
+			}).toPass({ timeout: 5_000 });
+			found.push(...(await measured(page, path)));
+		}
+		expect(found).toEqual([]);
+	});
 }

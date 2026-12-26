@@ -168,7 +168,7 @@
 	{/if}
 	<!-- The page: a panel of lighter paper beside the sidebar's deeper one. -->
 	<div
-		class="shell-body flex min-w-0 flex-1 flex-col paper lg:my-2 lg:mr-2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-(--elev-sm)"
+		class="shell-body flex min-w-0 flex-1 flex-col paper lg:my-2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-(--elev-sm)"
 	>
 		<AppHeader
 			ontogglesidebar={toggleSidebar}
