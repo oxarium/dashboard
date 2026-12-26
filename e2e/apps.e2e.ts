@@ -54,7 +54,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 
 	// What its services may take stands in the compose file, and the database with its disk runs once:
 	// there is nothing of it to scale.
-	await page.goto('/w/acme/p/wordpress/env/production/compute/services');
+	await page.goto(page.url() + '/env/production/compute/services');
 	const actions = (name: string) => page.getByRole('button', { name: `Actions: ${name}` });
 	await actions('wordpress').click();
 	await page.getByRole('menuitem', { name: 'Scale' }).click();
