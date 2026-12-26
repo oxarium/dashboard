@@ -2,6 +2,7 @@
 // mock "server" state (development only; this module is never part of a production build).
 import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
+import type { MockApp } from './apps';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
 import type { MockCreatedTable, MockDataApi, MockTableSecurity } from './data-api';
@@ -98,6 +99,8 @@ export type MockProject = {
 	slug: string;
 	created_at: string;
 	updated_at: string;
+	/** The app it is, when it came from the app store or a compose file (./apps). */
+	app?: { slug: string | null; name: string; logo_url: string | null };
 };
 export type MockEnvironment = {
 	id: string;
@@ -382,6 +385,8 @@ export type MockDb = {
 	/** End-user sign-in settings and workspace attributes, by workspace id. */
 	workspace_auth?: Record<string, MockWorkspaceAuth>;
 	data_api?: Record<string, MockDataApi>;
+	/** What a project that is an app was installed from, by project id (see ./apps). */
+	apps?: Record<string, MockApp>;
 	/** Default payment connections by workspace id. */
 	workspace_connections?: Record<string, Connection[]>;
 	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */

@@ -1,0 +1,157 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AppCheck, AppInstalled, AppSummary, ProjectApp } from '#lib/features/apps/api.js';
+import { CATEGORIES } from '#lib/features/apps/words.js';
+import type { ServiceRuntime } from '#lib/features/compute/api.js';
+import catalogue from './apps-catalog.json';
+import { demoDb, uuid, type MockDb } from './db';
+import { handle } from './handlers';
+
+/** Signs in as a demo person by first name: Rani (owner), Budi (viewer). */
+function as(db: MockDb, first: string): void {
+	const account = db.accounts.find((a) => a.name.startsWith(first))!;
+	const at = new Date().toISOString();
+	const session = {
+		id: uuid(),
+		account_id: account.id,
+		created_at: at,
+		last_seen_at: at,
+		ip: '127.0.0.1',
+		user_agent: 'vitest'
+	};
+	db.sessions.push(session);
+	db.current_session = session.id;
+}
+
+async function call<T>(db: MockDb, method: string, path: string, body?: unknown) {
+	const req = new Request(`http://localhost${path}`, {
+		method,
+		headers: body === undefined ? {} : { 'content-type': 'application/json' },
+		body: body === undefined ? undefined : JSON.stringify(body)
+	});
+	const res = await handle(db, req, new URL(req.url));
+	const text = await res.text();
+	return {
+		status: res.status,
+		body: (text ? JSON.parse(text) : {}) as T & { code?: string; findings?: AppCheck['errors'] }
+	};
+}
+
+const workspace = (db: MockDb) => db.workspaces.find((w) => w.slug === 'acme')!.id;
+function demo(first = 'Rani') {
+	const db = demoDb();
+	as(db, first);
+	return { db, ws: `/v1/workspaces/${workspace(db)}/apps` };
+}
+
+const FILE = `services:
+  web:
+    image: nginx:1.29
+    ports: ["8080:80", "8443:443"]
+    volumes:
+      - ./site:/usr/share/nginx/html
+    environment:
+      TITLE: \${TITLE}
+      LANG: \${LANG:-en}
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - data:/var/lib/postgresql
+volumes:
+  data:
+`;
+
+afterEach(() => vi.useRealTimers());
+
+describe('the app store in the mock', () => {
+	it('checks every app of the catalogue without a complaint', async () => {
+		const { db, ws } = demo();
+		const list = await call<{ data: AppSummary[] }>(db, 'GET', '/v1/apps');
+		expect(list.body.data).toHaveLength(catalogue.apps.length);
+		for (const app of list.body.data) {
+			expect(CATEGORIES, app.slug).toContain(app.category);
+			expect(app.logo_url, app.slug).not.toBe('');
+			const { body } = await call<AppCheck>(db, 'POST', `${ws}/check`, { slug: app.slug });
+			expect(body.errors, app.slug).toEqual([]);
+			expect(body.services.filter((one) => one.kind === 'web').length, app.slug).toBe(1);
+			expect(body.download_bytes, app.slug).toBeGreaterThan(0);
+			expect(body.databases.length > 0, app.slug).toBe(app.managed.includes('postgres'));
+		}
+	});
+
+	it('installs one: its services come up one after the other, then it says how to sign in', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const { db, ws } = demo();
+		const made = await call<AppInstalled>(db, 'POST', ws, { slug: 'nextcloud', name: 'Files' });
+		expect(made.status).toBe(201);
+		const { project } = made.body;
+		expect(project.app).toMatchObject({ slug: 'nextcloud', name: 'Nextcloud' });
+		const env = db.environments.find((e) => e.project_id === project.id)!;
+		const services = async () =>
+			(
+				await call<{ data: ServiceRuntime[] }>(db, 'GET', `/v1/environments/${env.id}/services`)
+			).body.data.map((one) => one.status);
+		vi.setSystemTime(Date.now() + 1_500);
+		expect((await services()).filter((one) => one === 'starting')).toHaveLength(1);
+		vi.setSystemTime(Date.now() + 30_000);
+		expect(new Set(await services())).toEqual(new Set(['running']));
+		const { body } = await call<ProjectApp>(db, 'GET', `/v1/projects/${project.id}/app`);
+		expect(body.databases).toMatchObject([{ service: 'db', shared: true }]);
+		expect(body.volumes.length).toBeGreaterThan(0);
+		expect(body.web[0]?.url).toMatch(/^https?:/);
+		expect(body.login?.user).toBe('admin');
+		expect(body.login?.password).toMatch(/\w{12,}/);
+		// Somebody who only looks does not see a password.
+		as(db, 'Budi');
+		expect(
+			(await call<ProjectApp>(db, 'GET', `/v1/projects/${project.id}/app`)).body.login
+		).toBeNull();
+	});
+
+	it('starts the Postgres of the file when asked to', async () => {
+		const { db, ws } = demo();
+		const shared = await call<AppCheck>(db, 'POST', `${ws}/check`, { slug: 'umami' });
+		const own = await call<AppCheck>(db, 'POST', `${ws}/check`, {
+			slug: 'umami',
+			managed: { db: false }
+		});
+		expect(shared.body.services.map((one) => one.compose_name)).toEqual(['umami']);
+		expect(own.body.services.map((one) => one.compose_name)).toEqual(['umami', 'db']);
+		expect(own.body.databases).toMatchObject([{ shared: false, reason: 'chosen' }]);
+	});
+
+	it('says what an own file cannot have, asks what it leaves open, and installs the rest', async () => {
+		const { db, ws } = demo();
+		const first = await call<AppCheck>(db, 'POST', `${ws}/check`, { compose: FILE });
+		expect(first.body.errors.map((one) => [one.code, one.line])).toEqual([
+			['host_path', 6],
+			['needs_answer', 8]
+		]);
+		expect(first.body.questions).toMatchObject([{ name: 'TITLE' }]);
+		expect(first.body.variables).toEqual([{ name: 'LANG', default: 'en' }]);
+		expect(first.body.notes.map((one) => one.code)).toEqual(['port_not_opened']);
+		expect(first.body.databases).toMatchObject([{ service: 'db', shared: true }]);
+
+		const refused = await call(db, 'POST', ws, { compose: FILE, name: 'Shop' });
+		expect(refused.status).toBe(422);
+		expect(refused.body.code).toBe('compose_not_supported');
+		expect(refused.body.findings).toHaveLength(2);
+
+		const compose = FILE.replace('./site:', 'site:');
+		const values = { TITLE: 'Shop' };
+		const made = await call<AppInstalled>(db, 'POST', ws, { compose, name: 'Shop', values });
+		expect(made.status).toBe(201);
+		expect(made.body.project.app).toEqual({ slug: null, name: 'Shop', logo_url: null });
+	});
+
+	it('names the line of a file nobody can read', async () => {
+		const { db, ws } = demo();
+		const { status, body } = await call(db, 'POST', `${ws}/check`, {
+			compose: 'services:\n  web:\n    image: a\n      ports: b\n'
+		});
+		expect(status).toBe(422);
+		expect(body.code).toBe('compose_invalid');
+		expect(body.findings).toMatchObject([{ code: 'invalid', line: 4 }]);
+	});
+});

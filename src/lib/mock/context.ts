@@ -1,6 +1,7 @@
 // Shared pieces of the mock API (development only): the request context, problem responses,
 // validation, and the authorization and lookup helpers that every group of routes uses.
 import type { Actor, Role, TokenScope } from '#lib/api/types.js';
+import type { AppFinding } from '#lib/features/apps/api.js';
 import { hasRole } from '#lib/api/types.js';
 import {
 	slugify,
@@ -42,7 +43,13 @@ export class Problem extends Error {
 			resource?: string;
 		}[],
 		/** Extra members, e.g. for query_failed: the Postgres message as `detail`, sqlstate, position. */
-		readonly extra?: { detail?: string; sqlstate?: string; position?: number },
+		readonly extra?: {
+			detail?: string;
+			sqlstate?: string;
+			position?: number;
+			/** What stands in the way of a compose file (./apps). */
+			findings?: AppFinding[];
+		},
 		/** Response headers beyond the usual, e.g. `retry-after` of a 429. */
 		readonly headers?: Record<string, string>
 	) {

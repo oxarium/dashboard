@@ -1,0 +1,1216 @@
+{
+	"format": 1,
+	"generated_at": "2026-12-26T13:19:15Z",
+	"apps": [
+		{
+			"slug": "actual",
+			"revision": "9b95877f8c4f",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "Actual Budget",
+				"description": "Your household budget, one envelope for every purpose.",
+				"category": "business",
+				"tags": ["budget", "money"],
+				"website": "https://actualbudget.org",
+				"docs": "https://actualbudget.org/docs/",
+				"source": "https://github.com/actualbudget/actual",
+				"memory": 300,
+				"web": [
+					{
+						"service": "actual",
+						"port": 5006
+					}
+				],
+				"login": {
+					"note": "The first visitor sets the password. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  actual:\n    image: actualbudget/actual-server:26.12.0\n    restart: always\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/actual.svg",
+			"images": {
+				"actualbudget/actual-server:26.12.0": {
+					"digest": "sha256:01c6e43e806705c96289b46b8ce91cfc1536766585483d4240517906dea5a366",
+					"bytes": 122078340
+				}
+			}
+		},
+		{
+			"slug": "bookstack",
+			"revision": "627653b5c0c3",
+			"updated_at": "2026-12-26T13:09:20Z",
+			"settings": {
+				"name": "BookStack",
+				"description": "Documentation in shelves, books and pages.",
+				"category": "documents",
+				"tags": ["wiki", "manual"],
+				"website": "https://www.bookstackapp.com",
+				"docs": "https://www.bookstackapp.com/docs/",
+				"source": "https://codeberg.org/bookstack/bookstack",
+				"memory": 250,
+				"web": [
+					{
+						"service": "bookstack",
+						"port": 80
+					}
+				],
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_KEY": {
+						"generate": "base64"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin@admin.com",
+					"password": "password",
+					"note": "Everybody knows this password. Change it right after the first sign-in."
+				}
+			},
+			"compose": "services:\n  bookstack:\n    image: linuxserver/bookstack:26.12.1\n    restart: always\n    environment:\n      APP_URL: ${PUBLIC_URL}\n      APP_KEY: base64:${APP_KEY}\n      DB_HOST: db\n      DB_PORT: \"3306\"\n      DB_DATABASE: bookstack\n      DB_USERNAME: bookstack\n      DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - config:/config\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: bookstack\n      MARIADB_USER: bookstack\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  config:\n  db:\n",
+			"logo": "logos/bookstack.svg",
+			"images": {
+				"linuxserver/bookstack:26.12.1": {
+					"digest": "sha256:01146669b0bcbb48a804e75e2ab9fbf385173c741ec289bc2e814cde84608d61",
+					"bytes": 96749694
+				},
+				"mariadb:12.3.4": {
+					"digest": "sha256:535cf0cf5ce7a526af8f544d8ec92f75c4ca349e40fa9ef6a3d69cee7d7c098c",
+					"bytes": 105731012
+				}
+			}
+		},
+		{
+			"slug": "changedetection",
+			"revision": "80acbf1f62f6",
+			"updated_at": "2026-12-26T13:09:20Z",
+			"settings": {
+				"name": "changedetection.io",
+				"description": "Tells you when a web page changes.",
+				"category": "monitoring",
+				"tags": ["watch", "alerts"],
+				"website": "https://changedetection.io",
+				"docs": "https://github.com/dgtlmoon/changedetection.io/wiki",
+				"source": "https://github.com/dgtlmoon/changedetection.io",
+				"memory": 200,
+				"web": [
+					{
+						"service": "changedetection",
+						"port": 5000
+					}
+				],
+				"values": {
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "There is no password at first. Set one under Settings right after the install."
+				}
+			},
+			"compose": "services:\n  changedetection:\n    image: ghcr.io/dgtlmoon/changedetection.io:0.71.5\n    restart: always\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      USE_X_SETTINGS: \"1\"\n    volumes:\n      - data:/datastore\n\nvolumes:\n  data:\n",
+			"logo": "logos/changedetection.svg",
+			"images": {
+				"ghcr.io/dgtlmoon/changedetection.io:0.71.5": {
+					"digest": "sha256:87bd00dd0f53a7ae4d6b333f1ead976fd8ee7f091f46ed42f9302b76b4928015",
+					"bytes": 424504419
+				}
+			}
+		},
+		{
+			"slug": "directus",
+			"revision": "3a03e792d66a",
+			"updated_at": "2026-12-26T13:09:20Z",
+			"settings": {
+				"name": "Directus",
+				"description": "A content and data platform on top of a SQL database.",
+				"category": "website",
+				"tags": ["cms", "headless", "api"],
+				"website": "https://directus.io",
+				"docs": "https://directus.io/docs",
+				"source": "https://github.com/directus/directus",
+				"memory": 350,
+				"web": [
+					{
+						"service": "directus",
+						"port": 8055
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET": {
+						"generate": "hex"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "${ADMIN_EMAIL}",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  directus:\n    image: directus/directus:12.8.0\n    restart: always\n    environment:\n      SECRET: ${SECRET}\n      DB_CLIENT: pg\n      DB_HOST: db\n      DB_PORT: \"5432\"\n      DB_DATABASE: directus\n      DB_USER: directus\n      DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      PUBLIC_URL: ${PUBLIC_URL}\n    volumes:\n      - uploads:/directus/uploads\n      - extensions:/directus/extensions\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: directus\n      POSTGRES_USER: directus\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U directus -d directus\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  extensions:\n  db:\n",
+			"logo": "logos/directus.svg",
+			"images": {
+				"directus/directus:12.8.0": {
+					"digest": "sha256:b01399001f6cd1307dc8e0777bc8d90c09e9328bd9e22f3b2bf9ab64e51679a1",
+					"bytes": 217979000
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "docmost",
+			"revision": "0621e3082e55",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "Docmost",
+				"description": "A wiki that a team writes together.",
+				"category": "documents",
+				"tags": ["wiki", "notes", "team"],
+				"website": "https://docmost.com",
+				"docs": "https://docmost.com/docs/",
+				"source": "https://github.com/docmost/docmost",
+				"memory": 400,
+				"web": [
+					{
+						"service": "docmost",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_SECRET": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  docmost:\n    image: docmost/docmost:0.98.2\n    restart: always\n    environment:\n      APP_URL: ${PUBLIC_URL}\n      APP_SECRET: ${APP_SECRET}\n      DATABASE_URL: postgresql://docmost:${DB_PASSWORD}@db:5432/docmost?schema=public\n      REDIS_URL: redis://redis:6379\n    volumes:\n      - storage:/app/data/storage\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: docmost\n      POSTGRES_USER: docmost\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U docmost -d docmost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  storage:\n  db:\n  redis:\n",
+			"logo": "logos/docmost.png",
+			"images": {
+				"docmost/docmost:0.98.2": {
+					"digest": "sha256:ce9729e5da0b074670014b9874d0fd9981e803bb0400538cbb1de26b90f68c23",
+					"bytes": 134436171
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				},
+				"redis:8.12.2-alpine": {
+					"digest": "sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d",
+					"bytes": 45424905
+				}
+			}
+		},
+		{
+			"slug": "forgejo",
+			"revision": "153c706d5510",
+			"updated_at": "2026-12-26T13:09:20Z",
+			"settings": {
+				"name": "Forgejo",
+				"description": "Your own place for Git repositories, issues and pull requests.",
+				"category": "development",
+				"tags": ["git", "code"],
+				"website": "https://forgejo.org",
+				"docs": "https://forgejo.org/docs/",
+				"source": "https://codeberg.org/forgejo/forgejo",
+				"memory": 200,
+				"web": [
+					{
+						"service": "forgejo",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "Whoever registers first is the admin. Repositories are cloned over HTTPS."
+				}
+			},
+			"compose": "services:\n  forgejo:\n    image: codeberg.org/forgejo/forgejo:17.0.5\n    restart: always\n    environment:\n      FORGEJO__database__DB_TYPE: postgres\n      FORGEJO__database__HOST: db:5432\n      FORGEJO__database__NAME: forgejo\n      FORGEJO__database__USER: forgejo\n      FORGEJO__database__PASSWD: ${DB_PASSWORD}\n      FORGEJO__server__ROOT_URL: ${PUBLIC_URL}/\n      FORGEJO__server__DISABLE_SSH: \"true\"\n      FORGEJO__security__INSTALL_LOCK: \"true\"\n      FORGEJO__security__SECRET_KEY: ${SECRET_KEY}\n    volumes:\n      - data:/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: forgejo\n      POSTGRES_USER: forgejo\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U forgejo -d forgejo\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/forgejo.svg",
+			"images": {
+				"codeberg.org/forgejo/forgejo:17.0.5": {
+					"digest": "sha256:f9b2824c98d77bbd65cc1c59e21d1534e6781f51dfdea0122414f44aa23401a5",
+					"bytes": 82851029
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "freshrss",
+			"revision": "393ea963f73e",
+			"updated_at": "2026-12-26T13:09:20Z",
+			"settings": {
+				"name": "FreshRSS",
+				"description": "A feed reader for you or for many people, with apps for the phone.",
+				"category": "reading",
+				"tags": ["rss", "news"],
+				"website": "https://freshrss.org",
+				"docs": "https://freshrss.github.io/FreshRSS/",
+				"source": "https://github.com/FreshRSS/FreshRSS",
+				"memory": 80,
+				"web": [
+					{
+						"service": "freshrss",
+						"port": 80
+					}
+				],
+				"login": {
+					"note": "The first visitor sets it up. Choose SQLite there."
+				}
+			},
+			"compose": "services:\n  freshrss:\n    image: freshrss/freshrss:1.31.1\n    restart: always\n    environment:\n      CRON_MIN: \"3,33\"\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/var/www/FreshRSS/data\n      - extensions:/var/www/FreshRSS/extensions\n\nvolumes:\n  data:\n  extensions:\n",
+			"logo": "logos/freshrss.svg",
+			"images": {
+				"freshrss/freshrss:1.31.1": {
+					"digest": "sha256:35dd4bff603b3a356b950537f4d168edc7347ba39b096d1375ebd091f7e0135d",
+					"bytes": 88167312
+				}
+			}
+		},
+		{
+			"slug": "ghost",
+			"revision": "2835e2bd3f57",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "Ghost",
+				"description": "A site for writers, with newsletters and paid members.",
+				"category": "website",
+				"tags": ["blog", "newsletter"],
+				"website": "https://ghost.org",
+				"docs": "https://ghost.org/docs/",
+				"source": "https://github.com/TryGhost/Ghost",
+				"memory": 700,
+				"web": [
+					{
+						"service": "ghost",
+						"port": 2368
+					}
+				],
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "Create the admin account at /ghost right after the install."
+				}
+			},
+			"compose": "services:\n  ghost:\n    image: ghost:6.85.1-alpine\n    restart: always\n    environment:\n      url: ${PUBLIC_URL}\n      database__client: mysql\n      database__connection__host: db\n      database__connection__user: ghost\n      database__connection__password: ${DB_PASSWORD}\n      database__connection__database: ghost\n    volumes:\n      - content:/var/lib/ghost/content\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mysql:8.4.13\n    restart: always\n    environment:\n      MYSQL_DATABASE: ghost\n      MYSQL_USER: ghost\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"mysql -h 127.0.0.1 -u ghost -p$$MYSQL_PASSWORD -e 'SELECT 1' ghost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nvolumes:\n  content:\n  db:\n",
+			"logo": "logos/ghost.png",
+			"images": {
+				"ghost:6.85.1-alpine": {
+					"digest": "sha256:2a552013de23e0a361ab37d1d98ef1a4cda23259b5157bec85ce2c17d88e0b9f",
+					"bytes": 200450041
+				},
+				"mysql:8.4.13": {
+					"digest": "sha256:5f6879400661ce93f2d9080c9855cb8b3e2a65b1a509986abb21e78f44268b00",
+					"bytes": 231008502
+				}
+			}
+		},
+		{
+			"slug": "grafana",
+			"revision": "9c396d0e959d",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Grafana",
+				"description": "Dashboards for metrics, logs and everything with a time.",
+				"category": "monitoring",
+				"tags": ["dashboards", "metrics"],
+				"website": "https://grafana.com/oss/grafana/",
+				"docs": "https://grafana.com/docs/grafana/latest/",
+				"source": "https://github.com/grafana/grafana",
+				"memory": 250,
+				"web": [
+					{
+						"service": "grafana",
+						"port": 3000
+					}
+				],
+				"values": {
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  grafana:\n    image: grafana/grafana-oss:13.0.2\n    restart: always\n    environment:\n      GF_SECURITY_ADMIN_USER: ${ADMIN_USER:-admin}\n      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      GF_SERVER_ROOT_URL: ${PUBLIC_URL}\n    volumes:\n      - data:/var/lib/grafana\n\nvolumes:\n  data:\n",
+			"logo": "logos/grafana.svg",
+			"images": {
+				"grafana/grafana-oss:13.0.2": {
+					"digest": "sha256:b8f6abae513b839b2f3487343fa5e44d9c9d7871271fdd17689c4c452cb8098e",
+					"bytes": 352046068
+				}
+			}
+		},
+		{
+			"slug": "it-tools",
+			"revision": "cec7d615b700",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "IT Tools",
+				"description": "Small helpers for developers: hashes, tokens, converters.",
+				"category": "development",
+				"tags": ["tools", "converter"],
+				"website": "https://it-tools.tech",
+				"source": "https://github.com/CorentinTh/it-tools",
+				"memory": 20,
+				"web": [
+					{
+						"service": "it-tools",
+						"port": 80
+					}
+				]
+			},
+			"compose": "services:\n  it-tools:\n    image: corentinth/it-tools:2024.10.22-7ca5933\n    restart: always\n",
+			"logo": "logos/it-tools.svg",
+			"images": {
+				"corentinth/it-tools:2024.10.22-7ca5933": {
+					"digest": "sha256:6f177c156b9466610e0f2093e24668b78da501c66f0054f98bccb582b74ab26b",
+					"bytes": 22560297
+				}
+			}
+		},
+		{
+			"slug": "kanboard",
+			"revision": "4a7ea7a1a863",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Kanboard",
+				"description": "A plain Kanban board for projects.",
+				"category": "business",
+				"tags": ["kanban", "projects", "tasks"],
+				"website": "https://kanboard.org",
+				"docs": "https://docs.kanboard.org",
+				"source": "https://github.com/kanboard/kanboard",
+				"memory": 60,
+				"web": [
+					{
+						"service": "kanboard",
+						"port": 80
+					}
+				],
+				"login": {
+					"user": "admin",
+					"password": "admin",
+					"note": "Everybody knows this password. Change it right after the first sign-in."
+				}
+			},
+			"compose": "services:\n  kanboard:\n    image: kanboard/kanboard:v1.2.60\n    restart: always\n    volumes:\n      - data:/var/www/app/data\n      - plugins:/var/www/app/plugins\n\nvolumes:\n  data:\n  plugins:\n",
+			"logo": "logos/kanboard.svg",
+			"images": {
+				"kanboard/kanboard:v1.2.60": {
+					"digest": "sha256:73d574f7c21ea41e6880a47614521eee5cb661729d94bc70da5fd7c9e7b692c3",
+					"bytes": 32974732
+				}
+			}
+		},
+		{
+			"slug": "linkding",
+			"revision": "1c5e0cf806c3",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "linkding",
+				"description": "Bookmarks with tags, search and a browser extension.",
+				"category": "reading",
+				"tags": ["bookmarks", "links"],
+				"website": "https://linkding.link",
+				"docs": "https://linkding.link/installation/",
+				"source": "https://github.com/sissbruecker/linkding",
+				"memory": 250,
+				"web": [
+					{
+						"service": "linkding",
+						"port": 9090
+					}
+				],
+				"values": {
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  linkding:\n    image: sissbruecker/linkding:1.47.0\n    restart: always\n    environment:\n      LD_SUPERUSER_NAME: ${ADMIN_USER:-admin}\n      LD_SUPERUSER_PASSWORD: ${ADMIN_PASSWORD}\n      LD_CSRF_TRUSTED_ORIGINS: ${PUBLIC_URL}\n    volumes:\n      - data:/etc/linkding/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/linkding.svg",
+			"images": {
+				"sissbruecker/linkding:1.47.0": {
+					"digest": "sha256:b44256a4ff37e4cb1a39c40d3a5b560337f1477a55428b3320e813d6004d8001",
+					"bytes": 142320437
+				}
+			}
+		},
+		{
+			"slug": "listmonk",
+			"revision": "00c7bed0eccd",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "listmonk",
+				"description": "Newsletters and mailing lists, sent through your own SMTP server.",
+				"category": "email",
+				"tags": ["newsletter", "mailing list"],
+				"website": "https://listmonk.app",
+				"docs": "https://listmonk.app/docs/",
+				"source": "https://github.com/knadh/listmonk",
+				"memory": 60,
+				"web": [
+					{
+						"service": "listmonk",
+						"port": 9000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}",
+					"note": "Enter your SMTP server under Settings before the first campaign."
+				}
+			},
+			"compose": "services:\n  listmonk:\n    image: listmonk/listmonk:v6.2.0\n    restart: always\n    command:\n      - sh\n      - -c\n      - ./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && ./listmonk --config ''\n    environment:\n      LISTMONK_app__address: 0.0.0.0:9000\n      LISTMONK_db__host: db\n      LISTMONK_db__port: \"5432\"\n      LISTMONK_db__user: listmonk\n      LISTMONK_db__password: ${DB_PASSWORD}\n      LISTMONK_db__database: listmonk\n      LISTMONK_db__ssl_mode: disable\n      LISTMONK_ADMIN_USER: ${ADMIN_USER:-admin}\n      LISTMONK_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - uploads:/listmonk/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: listmonk\n      POSTGRES_USER: listmonk\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U listmonk -d listmonk\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  db:\n",
+			"logo": "logos/listmonk.svg",
+			"images": {
+				"listmonk/listmonk:v6.2.0": {
+					"digest": "sha256:3089042a786beddb096410da3818b98ce9fe35bdc0a4ad4550f92be674b17291",
+					"bytes": 14804936
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "mattermost",
+			"revision": "67202aadd7a6",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Mattermost",
+				"description": "Team chat with channels, threads and calls.",
+				"category": "chat",
+				"tags": ["team", "messages"],
+				"website": "https://mattermost.com",
+				"docs": "https://docs.mattermost.com",
+				"source": "https://github.com/mattermost/mattermost",
+				"memory": 500,
+				"web": [
+					{
+						"service": "mattermost",
+						"port": 8065
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  mattermost:\n    image: mattermost/mattermost-team-edition:12.2.1\n    restart: always\n    environment:\n      MM_SQLSETTINGS_DRIVERNAME: postgres\n      MM_SQLSETTINGS_DATASOURCE: postgres://mattermost:${DB_PASSWORD}@db:5432/mattermost?sslmode=disable&connect_timeout=10\n      MM_SERVICESETTINGS_SITEURL: ${PUBLIC_URL}\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - config:/mattermost/config\n      - data:/mattermost/data\n      - logs:/mattermost/logs\n      - plugins:/mattermost/plugins\n      - client-plugins:/mattermost/client/plugins\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: mattermost\n      POSTGRES_USER: mattermost\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U mattermost -d mattermost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  config:\n  data:\n  logs:\n  plugins:\n  client-plugins:\n  db:\n",
+			"logo": "logos/mattermost.svg",
+			"images": {
+				"mattermost/mattermost-team-edition:12.2.1": {
+					"digest": "sha256:e278ae5ebdd97100ecd56631b9009d23d2aad1770398e1df1ce843c4e1573d26",
+					"bytes": 541022433
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "memos",
+			"revision": "22444fa35899",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Memos",
+				"description": "Short notes in one stream, for yourself or for others to read.",
+				"category": "documents",
+				"tags": ["notes", "markdown"],
+				"website": "https://usememos.com",
+				"docs": "https://usememos.com/docs",
+				"source": "https://github.com/usememos/memos",
+				"memory": 50,
+				"web": [
+					{
+						"service": "memos",
+						"port": 5230
+					}
+				],
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  memos:\n    image: neosmemo/memos:26.11.3\n    restart: always\n    volumes:\n      - data:/var/opt/memos\n\nvolumes:\n  data:\n",
+			"logo": "logos/memos.svg",
+			"images": {
+				"neosmemo/memos:26.11.3": {
+					"digest": "sha256:5466b9cc0b652b7f93bba3a3e5f4d77fd8552420c6e98ea07508a04d4bcef86a",
+					"bytes": 30628977
+				}
+			}
+		},
+		{
+			"slug": "metabase",
+			"revision": "80801855fb6b",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "Metabase",
+				"description": "Questions to your databases, answered as charts and dashboards.",
+				"category": "analytics",
+				"tags": ["charts", "sql", "reports"],
+				"website": "https://www.metabase.com",
+				"docs": "https://www.metabase.com/docs/latest/",
+				"source": "https://github.com/metabase/metabase",
+				"memory": 1400,
+				"web": [
+					{
+						"service": "metabase",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  metabase:\n    image: metabase/metabase:v0.66.3.4\n    restart: always\n    environment:\n      MB_DB_TYPE: postgres\n      MB_DB_HOST: db\n      MB_DB_PORT: \"5432\"\n      MB_DB_DBNAME: metabase\n      MB_DB_USER: metabase\n      MB_DB_PASS: ${DB_PASSWORD}\n      MB_ENCRYPTION_SECRET_KEY: ${SECRET_KEY}\n      JAVA_TOOL_OPTIONS: ${JAVA_OPTIONS:--Xmx1g}\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -fsS http://localhost:3000/api/health\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n      start_period: 60s\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: metabase\n      POSTGRES_USER: metabase\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U metabase -d metabase\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
+			"logo": "logos/metabase.svg",
+			"images": {
+				"metabase/metabase:v0.66.3.4": {
+					"digest": "sha256:ec639f58fbcc6f7883e7b20d4ace29b9abe466a3527fd56007b222cf7f8cbca4",
+					"bytes": 866541769
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "miniflux",
+			"revision": "7d7e9ab9e770",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "Miniflux",
+				"description": "A quiet feed reader for RSS and Atom.",
+				"category": "reading",
+				"tags": ["rss", "news"],
+				"website": "https://miniflux.app",
+				"docs": "https://miniflux.app/docs/",
+				"source": "https://github.com/miniflux/v2",
+				"memory": 40,
+				"web": [
+					{
+						"service": "miniflux",
+						"port": 8080
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"BASE_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  miniflux:\n    image: ghcr.io/miniflux/miniflux:2.3.7\n    restart: always\n    environment:\n      DATABASE_URL: postgres://miniflux:${DB_PASSWORD}@db/miniflux?sslmode=disable\n      RUN_MIGRATIONS: \"1\"\n      CREATE_ADMIN: \"1\"\n      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      BASE_URL: ${BASE_URL}\n    healthcheck:\n      test: [\"CMD\", \"/usr/bin/miniflux\", \"-healthcheck\", \"auto\"]\n      interval: 10s\n      timeout: 5s\n      retries: 12\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: miniflux\n      POSTGRES_USER: miniflux\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U miniflux -d miniflux\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
+			"logo": "logos/miniflux.svg",
+			"images": {
+				"ghcr.io/miniflux/miniflux:2.3.7": {
+					"digest": "sha256:ee4a9ad6abe58d01adcd750093064e39de6754c4a07166aa8f8d373696bcd04f",
+					"bytes": 14413096
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "n8n",
+			"revision": "0ba3042f964f",
+			"updated_at": "2026-12-26T13:02:42Z",
+			"settings": {
+				"name": "n8n",
+				"description": "Connects your apps and automates work between them.",
+				"category": "automation",
+				"tags": ["workflows", "integrations", "ai"],
+				"website": "https://n8n.io",
+				"docs": "https://docs.n8n.io",
+				"source": "https://github.com/n8n-io/n8n",
+				"memory": 500,
+				"web": [
+					{
+						"service": "n8n",
+						"port": 5678
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ENCRYPTION_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the owner's account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  n8n:\n    image: n8nio/n8n:3.8.2\n    restart: always\n    environment:\n      DB_TYPE: postgresdb\n      DB_POSTGRESDB_HOST: db\n      DB_POSTGRESDB_DATABASE: n8n\n      DB_POSTGRESDB_USER: n8n\n      DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD}\n      N8N_ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      N8N_EDITOR_BASE_URL: ${PUBLIC_URL}\n      WEBHOOK_URL: ${PUBLIC_URL}\n      N8N_PROXY_HOPS: \"1\"\n      GENERIC_TIMEZONE: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/home/node/.n8n\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: n8n\n      POSTGRES_USER: n8n\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U n8n -d n8n\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/n8n.svg",
+			"images": {
+				"n8nio/n8n:3.8.2": {
+					"digest": "sha256:1d40ed22e240b2d726956de2cc038297e3c8f3e524184aa127ecc44a9505abcb",
+					"bytes": 261695189
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "nextcloud",
+			"revision": "8bc0f1a00e24",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Nextcloud",
+				"description": "Files, calendars and contacts on your own server.",
+				"category": "files",
+				"tags": ["cloud", "calendar", "sync"],
+				"website": "https://nextcloud.com",
+				"docs": "https://docs.nextcloud.com",
+				"source": "https://github.com/nextcloud/server",
+				"memory": 400,
+				"web": [
+					{
+						"service": "nextcloud",
+						"port": 80
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"DOMAIN": {
+						"value": "${host}"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  nextcloud:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    environment: &environment\n      POSTGRES_HOST: db\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      REDIS_HOST: redis\n      NEXTCLOUD_ADMIN_USER: ${ADMIN_USER:-admin}\n      NEXTCLOUD_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      NEXTCLOUD_TRUSTED_DOMAINS: ${DOMAIN}\n      OVERWRITECLIURL: ${PUBLIC_URL}\n      TRUSTED_PROXIES: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  cron:\n    image: nextcloud:35.0.4-apache\n    restart: always\n    entrypoint: [\"/cron.sh\"]\n    environment: *environment\n    volumes:\n      - data:/var/www/html\n    depends_on:\n      - nextcloud\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nextcloud\n      POSTGRES_USER: nextcloud\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nextcloud -d nextcloud\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"--save\", \"\", \"--maxmemory\", \"128mb\", \"--maxmemory-policy\", \"allkeys-lru\"]\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/nextcloud.svg",
+			"images": {
+				"nextcloud:35.0.4-apache": {
+					"digest": "sha256:83198f8963964ecc32e373af91b18f3b19600c51afd9d3ec908d52099c22def8",
+					"bytes": 517260017
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				},
+				"redis:8.12.2-alpine": {
+					"digest": "sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d",
+					"bytes": 45424905
+				}
+			}
+		},
+		{
+			"slug": "nocodb",
+			"revision": "7f4c9df0412a",
+			"updated_at": "2026-12-26T13:14:25Z",
+			"settings": {
+				"name": "NocoDB",
+				"description": "Tables like a spreadsheet, on a real database.",
+				"category": "database",
+				"tags": ["spreadsheet", "no-code"],
+				"website": "https://nocodb.com",
+				"docs": "https://docs.nocodb.com",
+				"source": "https://github.com/nocodb/nocodb",
+				"memory": 850,
+				"web": [
+					{
+						"service": "nocodb",
+						"port": 8080
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"JWT_SECRET": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  nocodb:\n    image: nocodb/nocodb:2026.12.0\n    restart: always\n    environment:\n      NC_DB: pg://db:5432?u=nocodb&p=${DB_PASSWORD}&d=nocodb\n      NC_AUTH_JWT_SECRET: ${JWT_SECRET}\n      NC_PUBLIC_URL: ${PUBLIC_URL}\n    volumes:\n      - data:/usr/app/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nocodb\n      POSTGRES_USER: nocodb\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nocodb -d nocodb\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
+			"logo": "logos/nocodb.svg",
+			"images": {
+				"nocodb/nocodb:2026.12.0": {
+					"digest": "sha256:d2ff0fd837b0605eff31995001302cdb3a11ad1501dd92b5ca92f0fdba6273b7",
+					"bytes": 256568970
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "ntfy",
+			"revision": "e30d9d572bb0",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "ntfy",
+				"description": "Push messages to your phone from any script.",
+				"category": "chat",
+				"tags": ["push", "notifications"],
+				"website": "https://ntfy.sh",
+				"docs": "https://docs.ntfy.sh",
+				"source": "https://github.com/binwiederhier/ntfy",
+				"memory": 40,
+				"web": [
+					{
+						"service": "ntfy",
+						"port": 80
+					}
+				],
+				"values": {
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "Everybody who knows a topic's name can read and write it. Choose names that nobody guesses, or set DEFAULT_ACCESS to deny-all."
+				}
+			},
+			"compose": "services:\n  ntfy:\n    image: binwiederhier/ntfy:v2.39.0\n    restart: always\n    command: [\"serve\"]\n    environment:\n      NTFY_BASE_URL: ${PUBLIC_URL}\n      NTFY_BEHIND_PROXY: \"true\"\n      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db\n      NTFY_AUTH_FILE: /var/lib/ntfy/user.db\n      NTFY_AUTH_DEFAULT_ACCESS: ${DEFAULT_ACCESS:-read-write}\n    volumes:\n      - data:/var/lib/ntfy\n\nvolumes:\n  data:\n",
+			"logo": "logos/ntfy.svg",
+			"images": {
+				"binwiederhier/ntfy:v2.39.0": {
+					"digest": "sha256:7d9f1d01c0e353e0e562f70e3551a61552057aa4c7353500d6c506e636caadb4",
+					"bytes": 37546786
+				}
+			}
+		},
+		{
+			"slug": "open-webui",
+			"revision": "2958d904b3c1",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Open WebUI",
+				"description": "A chat page for the AI models you choose.",
+				"category": "ai",
+				"tags": ["chat", "llm"],
+				"website": "https://openwebui.com",
+				"docs": "https://docs.openwebui.com",
+				"source": "https://github.com/open-webui/open-webui",
+				"memory": 1000,
+				"web": [
+					{
+						"service": "open-webui",
+						"port": 8080
+					}
+				],
+				"values": {
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Enter your provider and its key under Admin Panel, Settings, Connections."
+				}
+			},
+			"compose": "services:\n  open-webui:\n    image: ghcr.io/open-webui/open-webui:v0.14.3\n    restart: always\n    environment:\n      WEBUI_URL: ${PUBLIC_URL}\n      WEBUI_SECRET_KEY: ${SECRET_KEY}\n      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}\n      OPENAI_API_KEY: ${OPENAI_API_KEY:-}\n      ENABLE_OLLAMA_API: \"false\"\n    volumes:\n      - data:/app/backend/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/open-webui.svg",
+			"images": {
+				"ghcr.io/open-webui/open-webui:v0.14.3": {
+					"digest": "sha256:ae2ef439620b3f3b1feeddcbf2ef153710788b7a0092b97095358518bff0851f",
+					"bytes": 1587153468
+				}
+			}
+		},
+		{
+			"slug": "paperless-ngx",
+			"revision": "79da7de3c82b",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "Paperless-ngx",
+				"description": "Scans and PDFs, read by OCR, sorted and easy to find again.",
+				"category": "documents",
+				"tags": ["scan", "archive", "ocr"],
+				"website": "https://docs.paperless-ngx.com",
+				"docs": "https://docs.paperless-ngx.com",
+				"source": "https://github.com/paperless-ngx/paperless-ngx",
+				"memory": 700,
+				"web": [
+					{
+						"service": "paperless",
+						"port": 8000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"SECRET_KEY": {
+						"generate": "hex"
+					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
+				}
+			},
+			"compose": "services:\n  paperless:\n    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3\n    restart: always\n    environment:\n      PAPERLESS_REDIS: redis://redis:6379\n      PAPERLESS_DBHOST: db\n      PAPERLESS_DBNAME: paperless\n      PAPERLESS_DBUSER: paperless\n      PAPERLESS_DBPASS: ${DB_PASSWORD}\n      PAPERLESS_SECRET_KEY: ${SECRET_KEY}\n      PAPERLESS_URL: ${PUBLIC_URL}\n      PAPERLESS_ADMIN_USER: ${ADMIN_USER:-admin}\n      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      PAPERLESS_OCR_LANGUAGE: ${OCR_LANGUAGE:-eng}\n      PAPERLESS_TIME_ZONE: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/usr/src/paperless/data\n      - media:/usr/src/paperless/media\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: paperless\n      POSTGRES_USER: paperless\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U paperless -d paperless\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  media:\n  db:\n  redis:\n",
+			"logo": "logos/paperless-ngx.svg",
+			"images": {
+				"ghcr.io/paperless-ngx/paperless-ngx:3.6.3": {
+					"digest": "sha256:b89a80ab0557f69a9cb8c99d2cc410654761cc7c39015fad16f1a2546fe0e801",
+					"bytes": 964402617
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				},
+				"redis:8.12.2-alpine": {
+					"digest": "sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d",
+					"bytes": 45424905
+				}
+			}
+		},
+		{
+			"slug": "privatebin",
+			"revision": "4c78b3b76841",
+			"updated_at": "2026-12-26T13:09:21Z",
+			"settings": {
+				"name": "PrivateBin",
+				"description": "Share a text that only the reader can decrypt.",
+				"category": "security",
+				"tags": ["paste", "encryption"],
+				"website": "https://privatebin.info",
+				"docs": "https://github.com/PrivateBin/PrivateBin/wiki",
+				"source": "https://github.com/PrivateBin/PrivateBin",
+				"memory": 40,
+				"web": [
+					{
+						"service": "privatebin",
+						"port": 8080
+					}
+				]
+			},
+			"compose": "services:\n  privatebin:\n    image: privatebin/nginx-fpm-alpine:2.1.1\n    restart: always\n    volumes:\n      - data:/srv/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/privatebin.svg",
+			"images": {
+				"privatebin/nginx-fpm-alpine:2.1.1": {
+					"digest": "sha256:3549d6f9bf7cde8ad86e25dfdd61774ae0c2f829e8ab454d235be1c6334ee051",
+					"bytes": 43139237
+				}
+			}
+		},
+		{
+			"slug": "umami",
+			"revision": "4775301aa94e",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "Umami",
+				"description": "Website statistics without cookies.",
+				"category": "analytics",
+				"tags": ["statistics", "privacy"],
+				"website": "https://umami.is",
+				"docs": "https://umami.is/docs",
+				"source": "https://github.com/umami-software/umami",
+				"memory": 300,
+				"web": [
+					{
+						"service": "umami",
+						"port": 3000
+					}
+				],
+				"managed": {
+					"db": "postgres"
+				},
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					},
+					"APP_SECRET": {
+						"generate": "hex"
+					}
+				},
+				"login": {
+					"user": "admin",
+					"password": "umami",
+					"note": "Everybody knows this password. Change it right after the first sign-in."
+				}
+			},
+			"compose": "services:\n  umami:\n    image: ghcr.io/umami-software/umami:3.5.1\n    restart: always\n    environment:\n      DATABASE_URL: postgresql://umami:${DB_PASSWORD}@db:5432/umami\n      APP_SECRET: ${APP_SECRET}\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: umami\n      POSTGRES_USER: umami\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U umami -d umami\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
+			"logo": "logos/umami.svg",
+			"images": {
+				"ghcr.io/umami-software/umami:3.5.1": {
+					"digest": "sha256:1a925990b31b11674af0236bc8ce3bc7a43606327a756a59208942f2f92f99ad",
+					"bytes": 319504288
+				},
+				"postgres:18.7-alpine": {
+					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
+					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "uptime-kuma",
+			"revision": "8fcb678cc46c",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "Uptime Kuma",
+				"description": "Watches your sites and services and tells you when one is down.",
+				"category": "monitoring",
+				"tags": ["uptime", "status page", "alerts"],
+				"website": "https://uptime.kuma.pet",
+				"docs": "https://github.com/louislam/uptime-kuma/wiki",
+				"source": "https://github.com/louislam/uptime-kuma",
+				"memory": 200,
+				"web": [
+					{
+						"service": "uptime-kuma",
+						"port": 3001
+					}
+				],
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  uptime-kuma:\n    image: louislam/uptime-kuma:2.5.13\n    restart: always\n    volumes:\n      - data:/app/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/uptime-kuma.svg",
+			"images": {
+				"louislam/uptime-kuma:2.5.13": {
+					"digest": "sha256:42cb991ea7745dfe700576731794746bc625b7a694ebd2eb0c7e75cd3c120a2f",
+					"bytes": 618894870
+				}
+			}
+		},
+		{
+			"slug": "vaultwarden",
+			"revision": "9395aaaf7fde",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "Vaultwarden",
+				"description": "A password manager that works with the Bitwarden apps.",
+				"category": "security",
+				"tags": ["passwords", "bitwarden"],
+				"website": "https://github.com/dani-garcia/vaultwarden",
+				"docs": "https://github.com/dani-garcia/vaultwarden/wiki",
+				"source": "https://github.com/dani-garcia/vaultwarden",
+				"memory": 60,
+				"web": [
+					{
+						"service": "vaultwarden",
+						"port": 80
+					}
+				],
+				"values": {
+					"DOMAIN": {
+						"value": "${url}"
+					}
+				},
+				"login": {
+					"note": "Create your account, then set SIGNUPS_ALLOWED to false so that nobody else can."
+				}
+			},
+			"compose": "services:\n  vaultwarden:\n    image: vaultwarden/server:1.38.0\n    restart: always\n    environment:\n      DOMAIN: ${DOMAIN}\n      SIGNUPS_ALLOWED: ${SIGNUPS_ALLOWED:-true}\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
+			"logo": "logos/vaultwarden.svg",
+			"images": {
+				"vaultwarden/server:1.38.0": {
+					"digest": "sha256:95bb647cb333f6f7dfa6732532368f837fd857eb64410c63308dc5364dbf82ab",
+					"bytes": 102386474
+				}
+			}
+		},
+		{
+			"slug": "wordpress",
+			"revision": "d81aab34ba86",
+			"updated_at": "2026-12-26T12:59:23Z",
+			"settings": {
+				"name": "WordPress",
+				"description": "A website or a blog, with themes and plugins.",
+				"category": "website",
+				"tags": ["cms", "blog"],
+				"website": "https://wordpress.org",
+				"docs": "https://wordpress.org/documentation/",
+				"source": "https://github.com/WordPress/WordPress",
+				"memory": 400,
+				"web": [
+					{
+						"service": "wordpress",
+						"port": 80
+					}
+				],
+				"values": {
+					"DB_PASSWORD": {
+						"generate": "password"
+					}
+				},
+				"login": {
+					"note": "The first visitor creates the admin account. Open the app right after the install."
+				}
+			},
+			"compose": "services:\n  wordpress:\n    image: wordpress:7.2.0-apache\n    restart: always\n    environment:\n      WORDPRESS_DB_HOST: db\n      WORDPRESS_DB_NAME: wordpress\n      WORDPRESS_DB_USER: wordpress\n      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: wordpress\n      MARIADB_USER: wordpress\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  html:\n  db:\n",
+			"logo": "logos/wordpress.svg",
+			"images": {
+				"wordpress:7.2.0-apache": {
+					"digest": "sha256:71ccb7bfefe5f619dfc6180cb5b4ac4815bc76c039207ae12554ae6e06b94493",
+					"bytes": 282241738
+				},
+				"mariadb:12.3.4": {
+					"digest": "sha256:535cf0cf5ce7a526af8f544d8ec92f75c4ca349e40fa9ef6a3d69cee7d7c098c",
+					"bytes": 105731012
+				}
+			}
+		}
+	]
+}

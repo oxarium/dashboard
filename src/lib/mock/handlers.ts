@@ -89,6 +89,7 @@ import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
+import { appRoutes, appsOn } from './apps';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
 import { adminConsoleRoutes } from './admin';
@@ -165,6 +166,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 											: (['people'] as const)),
 										// Calls no released server answers yet (types.ts).
 										...(['instance_backups', 'auth_accounts', 'auth_custom_domain'] as const),
+										// The app store (./apps).
+										...(appsOn() ? (['apps'] as const) : []),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
 										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 										// default (overview and realtime only) with 'embedded'.
@@ -925,6 +928,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			dropDatabases(ctx.db, (d) => d.project_id === project.id);
 			dropCompute(ctx.db, project.id);
 			dropPillars(ctx.db, project.id);
+			if (ctx.db.apps) delete ctx.db.apps[project.id];
 			ctx.db.projects = ctx.db.projects.filter((p) => p !== project);
 			ctx.db.environments = ctx.db.environments.filter((e) => !envIds.has(e.id));
 			ctx.db.variables = ctx.db.variables.filter((v) => !envIds.has(v.environment_id));
@@ -1040,7 +1044,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const key = decodeURIComponent(ctx.params.key);
 			const value = ctx.body.value;
 			validate([
-				['key', /^[A-Z_][A-Z0-9_]{0,127}$/.test(key), 'invalid_format'],
+				['key', /^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(key), 'invalid_format'],
 				['value', typeof value === 'string', 'required'],
 				['value', typeof value !== 'string' || value.length <= 32768, 'too_long']
 			]);
@@ -1733,7 +1737,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 
 	// ------------------------------------------- imports from Supabase and Vercel (./imports)
 	...importRoutes,
-	...instanceRoutes
+	...instanceRoutes,
+
+	// ------------------------------------------- apps from docker-compose (./apps)
+	...appRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {

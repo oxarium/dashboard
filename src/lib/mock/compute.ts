@@ -709,12 +709,97 @@ const MOVING = new Set<DeploymentStatus>([
 	'releasing'
 ]);
 const START_MS = 6 * SEC;
+/** An app's services come up one after the other; each takes this long. */
+const APP_SERVICE_MS = 3 * SEC;
+/** The app deployment whose last service will not come up (./apps). */
+const APP_FAILS = 'mock: does not come up';
+
+/**
+ * An app from a compose file: nothing is built, its images are downloaded and started in the
+ * order of `depends_on`.
+ */
+export function deployApp(
+	db: MockDb,
+	project: MockProject,
+	env: MockEnvironment,
+	services: { name: string; kind: ServiceKind; image: string }[],
+	actor: Actor,
+	fails = false
+): Deployment {
+	const state = computeOf(db, project);
+	const rand = random(Date.now() % 100_000);
+	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
+	for (const definition of definitions)
+		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
+			runtimeFor(state, env, definition);
+	return deploy(state, rand, {
+		env,
+		project,
+		definitions,
+		ago: 0,
+		status: 'queued',
+		actor,
+		extra: {
+			source: { type: 'compose' },
+			git: null,
+			migrations: null,
+			status_detail: fails ? APP_FAILS : null,
+			builds: definitions.map((definition, i) =>
+				build(state, definition, rand, {
+					state: 'pending',
+					builder: null,
+					image: `${services[i]!.image}@sha256:${hex(rand, 64)}`,
+					duration_ms: null,
+					strategy: null
+				})
+			),
+			started_at: now(),
+			finished_at: null
+		}
+	});
+}
+
+function tickApp(state: MockCompute, item: Deployment): void {
+	const age = Date.now() - Date.parse(item.created_at) - SEC;
+	if (age < 0) return;
+	item.status = 'releasing';
+	const fails = item.status_detail === APP_FAILS;
+	for (const [i, entry] of item.builds.entries()) {
+		const since = age - i * APP_SERVICE_MS;
+		const runtime = state.runtimes.find(
+			(r) => r.environment_id === item.environment_id && r.service_id === entry.service_id
+		);
+		if (since < 0 || !runtime) continue;
+		const up = since >= APP_SERVICE_MS;
+		if (up && fails && i === item.builds.length - 1) {
+			runtime.status = 'failed';
+			runtime.status_message = 'unhealthy';
+			entry.state = 'failed';
+			item.status = 'failed';
+			item.status_message = 'unhealthy';
+			item.status_detail = `${entry.service_name}: no answer on its port after 120 s`;
+			item.finished_at = now();
+			return;
+		}
+		entry.state = 'succeeded';
+		entry.strategy = 'recreate';
+		if (runtime.deployment_id !== item.id) runtime.status = up ? 'running' : 'starting';
+	}
+	if (age < item.builds.length * APP_SERVICE_MS) return;
+	item.status = 'ready';
+	item.finished_at = now();
+	activate(state, item);
+}
 
 /** Moves deployments, restarts, cron runs and domain checks along. Called before every request. */
 export function tickCompute(db: MockDb): void {
 	for (const state of Object.values(db.compute ?? {})) {
 		for (const item of state.deployments) {
 			if (!MOVING.has(item.status)) continue;
+			if (item.source.type === 'compose') {
+				tickApp(state, item);
+				continue;
+			}
 			const age = Date.now() - Date.parse(item.started_at ?? item.created_at);
 			const stage = STAGES.find(([, until]) => age < until)?.[0];
 			const built = age >= 14 * SEC || item.source.type === 'deployment';
