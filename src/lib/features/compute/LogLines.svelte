@@ -2,7 +2,7 @@
 	import { clock, dateTime } from '#lib/i18n/format.js';
 	import { cn } from '#lib/utils.js';
 	import type { LogLine } from './api';
-	import { STREAM } from './status';
+	import { lineKeys, STREAM } from './status';
 
 	/**
 	 * Log lines as the app printed them. Errors carry a word as well as a colour; platform and
@@ -13,10 +13,11 @@
 		showService = false,
 		class: className = ''
 	}: { lines: LogLine[]; showService?: boolean; class?: string } = $props();
+	const keys = $derived(lineKeys(lines));
 </script>
 
 <ol class={cn('font-mono text-[12.5px] leading-5', className)}>
-	{#each lines as line, i (`${line.ts}-${i}`)}
+	{#each lines as line, i (keys[i])}
 		<li
 			class={cn(
 				'flex gap-3 px-(--log-edge,1rem) py-px hover:bg-gray-3',

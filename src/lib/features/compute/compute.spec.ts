@@ -7,6 +7,7 @@ import {
 	deploymentFailure,
 	deploymentTitle,
 	idleDuration,
+	lineKeys,
 	memoryLimit,
 	memoryUsed,
 	needsRecords,
@@ -109,6 +110,17 @@ describe('deployment stages', () => {
 	});
 	it("offers cancel while an app's update only waits for its images", () => {
 		expect(canCancel({ status: 'releasing', awaited_images: { held: 1, needed: 3 } })).toBe(true);
+	});
+});
+
+describe("a deployment's output", () => {
+	it('has a key for each line, also for those of one moment', () => {
+		expect(lineKeys([{ ts: 'a' }, { ts: 'b' }, { ts: 'b' }])).toEqual(['a-0', 'b-0', 'b-1']);
+	});
+	it('keeps the keys when lines come in before and after', () => {
+		const some = [{ ts: 'b' }, { ts: 'c' }];
+		const more = lineKeys([{ ts: 'a' }, ...some, { ts: 'd' }]);
+		expect(more.slice(1, 3)).toEqual(lineKeys(some));
 	});
 });
 

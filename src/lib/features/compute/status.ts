@@ -10,6 +10,7 @@ import type {
 	DeploymentStatus,
 	Domain,
 	DomainStatus,
+	LogLine,
 	LogStream,
 	ServiceKind,
 	ServiceRuntime,
@@ -236,6 +237,16 @@ export const STREAM: Record<LogStream, () => string> = {
 	system: m.compute_logs_stream_system,
 	build: m.compute_logs_stream_build
 };
+
+/** One key a line, the same when others come in before or after it. Lines of one moment are counted. */
+export function lineKeys(lines: readonly Pick<LogLine, 'ts'>[]): string[] {
+	const seen = new Map<string, number>();
+	return lines.map(({ ts }) => {
+		const n = seen.get(ts) ?? 0;
+		seen.set(ts, n + 1);
+		return `${ts}-${n}`;
+	});
+}
 
 /** 300 → "5 min", 3600 → "1 h" ("5 menit", "1 jam"): idle time before a service sleeps. */
 export function idleDuration(seconds: number): string {
