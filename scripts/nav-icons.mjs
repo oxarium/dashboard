@@ -24,6 +24,7 @@ const ICONS = [
 	'database',
 	'folders',
 	'gauge',
+	'rotate-ccw-clock',
 	'house',
 	'key-round',
 	'layout-grid',

@@ -35,6 +35,8 @@ const FEATURES = [
 function shell(
 	at: {
 		project?: boolean;
+		/** The project is an app from the store. */
+		app?: boolean;
 		operator?: boolean;
 		workspace?: boolean;
 		cloud?: boolean;
@@ -42,14 +44,19 @@ function shell(
 		also?: string[];
 	} = {}
 ): Shell {
+	const open = at.app
+		? { ...project, app: { name: 'WordPress' } as Project['app'] }
+		: at.project
+			? project
+			: undefined;
 	return new Shell(() => ({
 		account: { operator: at.operator ?? false } as Account,
 		workspaces: [workspace],
 		workspace: at.workspace === false ? undefined : workspace,
-		project: at.project ? project : undefined,
+		project: open,
 		projectGone: false,
-		environments: at.project ? [production] : [],
-		environment: at.project ? production : undefined,
+		environments: open ? [production] : [],
+		environment: open ? production : undefined,
 		features: new Set([...FEATURES, ...(at.also ?? [])]),
 		cloud: at.cloud ?? false
 	}));
@@ -155,6 +162,14 @@ describe('sections of an area', () => {
 	it('has no sections for a one-page area', () => {
 		expect(activeItem(place, `${base}/analytics`)?.pages).toBeUndefined();
 		expect(activeItem(place, base)?.id).toBe('today');
+	});
+
+	it('lists the backups of the disks for a project that is an app', () => {
+		const ids = (of: Shell) => placeNav(of, base)!.items.map((item) => item.id);
+		expect(ids(shell({ project: true, also: ['apps'] }))).not.toContain('backups');
+		expect(ids(shell({ app: true, also: ['apps'] }))).toContain('backups');
+		// A server without the store has none, whatever a project says.
+		expect(ids(shell({ app: true }))).not.toContain('backups');
 	});
 
 	it('keeps variables and imports under the settings', () => {

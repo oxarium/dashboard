@@ -57,6 +57,8 @@ export const to = {
 			project,
 			...(tab ? { tab } : {})
 		}),
+	projectBackups: (ws: string, project: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/backups', { ws, project }),
 	projectImports: (ws: string, project: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/imports', { ws, project }),
 	projectImport: (ws: string, project: string, id: string) =>

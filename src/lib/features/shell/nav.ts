@@ -386,6 +386,18 @@ export function projectNav(shell: Shell): NavItem[] {
 					}
 				: {})
 		},
+		// An app from the store keeps what it knows on disks, and each night they are backed up.
+		...(shell.has('apps') && project.app
+			? [
+					{
+						id: 'backups',
+						icon: 'rotate-ccw-clock' as const,
+						tone: 'sea' as const,
+						label: m.nav_backups(),
+						href: to.projectBackups(ws.slug, project.id)
+					}
+				]
+			: []),
 		{
 			id: 'auth',
 			icon: 'user-round',
