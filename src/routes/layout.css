@@ -527,8 +527,9 @@
 			margin-left: 0.5rem;
 		}
 	}
-	/* The third surface: what is selected, beside the page. It takes its room from the page, so
-	   the list stays in view; on a phone it is a full sheet over it. */
+	/* The third surface: what is selected, beside the page. Where there is room for both it takes
+	   its own from the page, so the list stays whole; on a small screen it lies over the page's
+	   right side, and on a phone it is a full sheet. */
 	.inspector {
 		position: fixed;
 		inset: 0;
@@ -547,8 +548,13 @@
 	/* Toasts stand beside it, on a phone above its actions: one that lies on the button that was
 	   just pressed stays for as long as the pointer rests there. */
 	@media (width >= 64rem) {
-		.shell:has(.inspector) .shell-body {
-			margin-right: 25rem;
+		.shell-body {
+			margin-right: 0.5rem;
+		}
+		@media (width >= 80rem) {
+			.shell:has(.inspector) .shell-body {
+				margin-right: calc(25rem + 0.5rem);
+			}
 		}
 		:root:has(.inspector) {
 			--toast-right: calc(25rem + 24px);
