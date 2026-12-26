@@ -295,12 +295,12 @@
 						aria-live="polite"
 					>
 						<StatusBadge view={{ label: m.apps_updating(), tone: 'progress' }} />
-						{#if saving}
+						{#if awaited}
+							<span class="text-gray-11 tabular-nums">{imagesText(awaited)}</span>
+						{:else if saving}
 							<span class="text-gray-11 tabular-nums">
 								{m.app_backup_first()} · {wayText(saving)}
 							</span>
-						{:else if awaited}
-							<span class="text-gray-11 tabular-nums">{imagesText(awaited)}</span>
 						{/if}
 						{#if developer && next.data && canCancel(next.data)}
 							<Button
