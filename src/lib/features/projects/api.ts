@@ -72,14 +72,14 @@ export async function deleteProject(projectId: string, confirmName: string): Pro
 }
 
 /**
- * Every project of a workspace as id → name, for lists that name projects by id (a shared
- * attribute's writers). Pages through the list; 20 pages of 50 cover the 500 a list may name.
+ * Every project of a workspace, to choose one of them. Pages through the list; 20 pages of 50 cover
+ * the 500 that a list may name.
  */
-export const projectNamesQuery = (workspaceId: string) =>
+export const allProjectsQuery = (workspaceId: string) =>
 	queryOptions({
-		queryKey: [...keys.projects(workspaceId), 'names'] as const,
+		queryKey: [...keys.projects(workspaceId), 'all'] as const,
 		queryFn: async () => {
-			const names = new Map<string, string>();
+			const projects: Project[] = [];
 			let cursor = '';
 			for (let page = 0; page < 20; page++) {
 				const answer = await unwrap(
@@ -90,11 +90,18 @@ export const projectNamesQuery = (workspaceId: string) =>
 						}
 					})
 				);
-				for (const project of answer.data) names.set(project.id, project.name);
+				projects.push(...answer.data);
 				if (!answer.next_cursor) break;
 				cursor = answer.next_cursor;
 			}
-			return names;
+			return projects;
 		},
 		staleTime: 30_000
+	});
+
+/** As id → name, for lists that name projects by id (a shared attribute's writers). */
+export const projectNamesQuery = (workspaceId: string) =>
+	queryOptions({
+		...allProjectsQuery(workspaceId),
+		select: (projects) => new Map(projects.map((one) => [one.id, one.name]))
 	});

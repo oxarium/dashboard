@@ -9,6 +9,8 @@
 	import { scrollFocus } from '#lib/components/common/scroll-focus.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import AddToProject from '#lib/features/addons/AddToProject.svelte';
+	import { bytes } from '#lib/features/fleet/units.js';
 	import { projectNamesQuery } from '#lib/features/projects/api.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { getLocale } from '#lib/i18n/locale.js';
@@ -25,14 +27,19 @@
 
 	/**
 	 * One app of the catalogue: what it is, what an install makes, and the one button. Nothing has
-	 * to be typed for most apps, so the button works from the first moment.
+	 * to be typed for most apps, so the button works from the first moment. What gives a project
+	 * something, such as Redis, is added to one instead, and only that when it has no page of its
+	 * own.
 	 */
 	let { slug }: { slug: string } = $props();
 
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
-	const canInstall = $derived(shell.can('developer'));
 	const app = createQuery(() => appQuery(slug));
+	const canInstall = $derived(shell.can('developer') && app.data?.alone !== false);
+	const canAdd = $derived(
+		shell.has('addons') && shell.can('admin') && (app.data?.gives.length ?? 0) > 0
+	);
 	const texts = $derived(textsIn(app.data?.translations, getLocale()));
 	const projects = createQuery(() => ({ ...projectNamesQuery(ws.id), enabled: canInstall }));
 
@@ -45,7 +52,7 @@
 	const name = $derived(typed ?? proposed);
 	const check = createQuery(() => ({
 		...checkQuery(ws.id, { slug, managed: { ...managed } }),
-		enabled: canInstall
+		enabled: canInstall && app.data !== undefined
 	}));
 	// The memory has its own place among the facts, and an answer is asked for by the form.
 	const notes = $derived(
@@ -86,6 +93,8 @@
 		);
 	}
 
+	const MIB = 1024 * 1024;
+	const TERM = 'text-[13px] leading-5 text-gray-11';
 	const LINK =
 		'rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 </script>
@@ -132,6 +141,7 @@
 			{/if}
 		{/snippet}
 		{#snippet actions()}
+			{#if canAdd}<AddToProject {slug} primary={!canInstall} />{/if}
 			{#if canInstall}
 				<Button type="submit" form="app-install" disabled={!app.data || form.pending}>
 					{form.pending ? m.state_working() : m.apps_install()}
@@ -140,8 +150,32 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid items-start gap-6 lg:grid-cols-2">
-		{#if canInstall}
+	{#snippet composeFile()}
+		{#if app.data}
+			{@const file = app.data.compose}
+			<Card title="docker-compose.yml" flush class="min-w-0 lg:col-span-full">
+				{#snippet actions()}
+					<div class="flex items-center gap-2">
+						{#if canInstall}
+							<Button
+								size="sm"
+								variant="outline"
+								href={withQuery(to.appsCompose(ws.slug), { from: slug })}
+							>
+								{m.apps_change_first()}
+							</Button>
+						{/if}
+						<CopyButton value={file} />
+					</div>
+				{/snippet}
+				<pre
+					use:scrollFocus={'docker-compose.yml'}
+					class="max-h-[28rem] overflow-auto rounded-b-lg px-5 py-4 font-mono text-[13px] leading-5 [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">{file}</pre>
+			</Card>
+		{/if}
+	{/snippet}
+	{#if canInstall}
+		<div class="grid items-start gap-6 lg:grid-cols-2">
 			<Card title={m.nav_settings()}>
 				{#if app.data}
 					<form id="app-install" bind:this={formEl} onsubmit={submit} novalidate>
@@ -181,28 +215,29 @@
 					</Card>
 				{/if}
 			</div>
-		{/if}
-		{#if app.data}
-			{@const file = app.data.compose}
-			<Card title="docker-compose.yml" flush class="min-w-0 lg:col-span-2">
-				{#snippet actions()}
-					<div class="flex items-center gap-2">
-						{#if canInstall}
-							<Button
-								size="sm"
-								variant="outline"
-								href={withQuery(to.appsCompose(ws.slug), { from: slug })}
-							>
-								{m.apps_change_first()}
-							</Button>
+			{@render composeFile()}
+		</div>
+	{:else}
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+			<div class="grid min-w-0">{@render composeFile()}</div>
+			{#if app.data}
+				<Card title={m.apps_creates()}>
+					<dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
+						{#if app.data.gives.length > 0}
+							<dt class={TERM}>{m.nav_variables()}</dt>
+							<dd class="grid gap-1 font-mono text-[13px]" data-testid="app-gives">
+								{#each app.data.gives as key (key)}<span class="truncate">{key}</span>{/each}
+							</dd>
 						{/if}
-						<CopyButton value={file} />
-					</div>
-				{/snippet}
-				<pre
-					use:scrollFocus={'docker-compose.yml'}
-					class="max-h-[28rem] overflow-auto rounded-b-lg px-5 py-4 font-mono text-[13px] leading-5 [tab-size:2] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">{file}</pre>
-			</Card>
-		{/if}
-	</div>
+						<dt class={TERM}>{m.compute_memory()}</dt>
+						<dd class="tabular-nums">{bytes(app.data.memory_mb * MIB)}</dd>
+						{#if app.data.download_bytes !== null}
+							<dt class={TERM}>{m.apps_download()}</dt>
+							<dd class="tabular-nums">{bytes(app.data.download_bytes)}</dd>
+						{/if}
+					</dl>
+				</Card>
+			{/if}
+		</div>
+	{/if}
 {/if}
