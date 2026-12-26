@@ -32,7 +32,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
-	await expect(list.getByRole('listitem')).toHaveCount(43);
+	await expect(list.getByRole('listitem')).toHaveCount(51);
 
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');
 	await expect(list.getByRole('link').first()).toHaveText('Ghost');

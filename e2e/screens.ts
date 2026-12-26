@@ -96,7 +96,13 @@ export async function details(
 	await page.locator('button[form="app-install"]').click();
 	await expect(page.getByTestId('app-backed-up')).toBeVisible({ timeout: 20_000 });
 	const app = new URL(page.url()).pathname;
-	return [...found, app, `${app}/backups`];
+	// Something from the catalogue that was added to the project.
+	const services = `${project}/env/production/compute/services`;
+	await page.goto(`${services}?add=redis`);
+	await page.getByRole('dialog').locator('button[type="submit"]').click();
+	await expect(page.getByTestId('addons')).toBeVisible();
+	const addon = `${services}/redis`;
+	return [...found, app, `${app}/backups`, `${workspace}/apps/redis`, addon, `${addon}/backups`];
 }
 
 export const WORKSPACE = (workspace: string) => [
