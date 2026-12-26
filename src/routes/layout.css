@@ -957,6 +957,10 @@
 		color: var(--placeholder);
 		opacity: 1;
 	}
+	/* The browser's own cross in a search field is blue. */
+	::-webkit-search-cancel-button {
+		filter: grayscale(1);
+	}
 	::selection {
 		background: color-mix(in oklab, var(--ink) 16%, transparent);
 	}
