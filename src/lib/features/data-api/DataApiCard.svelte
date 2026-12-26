@@ -21,6 +21,7 @@
 		type DataApiUpdate
 	} from './api';
 	import EnableDialog from './EnableDialog.svelte';
+	import LimitsDialog from './LimitsDialog.svelte';
 	import { ENV_STATE } from './labels';
 
 	/**
@@ -34,6 +35,7 @@
 	let enableOpen = $state(false);
 	let offOpen = $state(false);
 	let obeyOpen = $state(false);
+	let limitsOpen = $state(false);
 	let saving = $state<keyof DataApiUpdate>();
 
 	function settled(next: DataApi) {
@@ -158,6 +160,23 @@
 					<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
 				</div>
 				<div class="row gap-3">
+					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_time_limits()}</dt>
+					<dd class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+						<span class="tabular-nums">
+							{m.data_api_time_limits_each({
+								anon: formatNumber(data.anon_timeout_ms / 1000),
+								user: formatNumber(data.user_timeout_ms / 1000),
+								server: formatNumber(data.server_timeout_ms / 1000)
+							})}
+						</span>
+						{#if admin}
+							<Button variant="outline" size="sm" onclick={() => (limitsOpen = true)}>
+								{m.data_api_limits_edit()}
+							</Button>
+						{/if}
+					</dd>
+				</div>
+				<div class="row gap-3">
 					<dt id="data-api-auto-rls" class="flex-1 text-gray-11">{m.data_api_auto_rls()}</dt>
 					<dd>
 						<Switch
@@ -213,6 +232,8 @@
 
 {#if api.data && !api.data.enabled}
 	<EnableDialog bind:open={enableOpen} {projectId} api={api.data} onenabled={settled} />
+{:else if api.data}
+	<LimitsDialog bind:open={limitsOpen} {projectId} api={api.data} onsaved={settled} />
 {/if}
 <ConfirmDialog
 	bind:open={offOpen}
