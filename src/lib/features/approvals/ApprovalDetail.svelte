@@ -9,7 +9,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { approvalQuery } from './api';
 	import { hasMore } from './actions';
-	import { commandLine } from './command';
+	import { commandLine, visible } from './command';
 
 	/**
 	 * What will happen when it is approved, from the server: plain text, and all of it, for this is
@@ -28,9 +28,11 @@
 	const FACTS = 'mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]';
 	const onOff = (on: boolean) => (on ? m.data_api_state_on() : m.data_api_state_off());
 	const text = $derived(
-		exec
-			? commandLine(exec.command)
-			: ((long ? one.data?.resource.sql : null) ?? approval.resource.detail)
+		visible(
+			exec
+				? commandLine(exec.command)
+				: ((long ? one.data?.resource.sql : null) ?? approval.resource.detail ?? '')
+		)
 	);
 </script>
 
