@@ -10,12 +10,18 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
+		cancelDeployment,
 		computeKeys,
+		deploymentQuery,
 		IN_FLIGHT,
 		servicesQuery,
 		type DeploymentStatus
 	} from '#lib/features/compute/api.js';
-	import { deploymentFailure, serviceStatusView } from '#lib/features/compute/status.js';
+	import {
+		deploymentFailure,
+		imagesText,
+		serviceStatusView
+	} from '#lib/features/compute/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -75,14 +81,33 @@
 	const running = $derived((services.data ?? []).filter((one) => one.status === 'running').length);
 	const failed = $derived(!live && latest?.status === 'failed');
 
-	// The install is over: the disks, the addresses and the services are asked for once more.
-	let wasLive: boolean | undefined;
+	// While a newer version comes the app says so itself, and until its images are there it can be
+	// called off: nothing was stopped yet. The project's summary may still be a few seconds old.
+	let started = $state<string | null>(null);
+	const newest = $derived(
+		!live ? null : latest && IN_FLIGHT.has(latest.status) ? latest.id : started
+	);
+	const next = createQuery(() => ({
+		...deploymentQuery(newest ?? ''),
+		enabled: newest !== null
+	}));
+	const coming = $derived(
+		newest !== null && next.data && !IN_FLIGHT.has(next.data.status) ? null : newest
+	);
+	const awaited = $derived(coming ? (next.data?.awaited_images ?? null) : null);
+
+	const refresh = () =>
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: ['project', project.id] }),
+			queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
+		]);
+	// An install or an update is over: the disks, the addresses and the services are asked for
+	// once more.
+	let moving: boolean | undefined;
 	$effect(() => {
-		if (wasLive === false && live) {
-			void query.refetch();
-			void queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) });
-		}
-		wasLive = live;
+		const now = !live || coming !== null;
+		if (moving && !now) void refresh();
+		moving = now;
 	});
 
 	let shown = $state(false);
@@ -92,12 +117,8 @@
 	let dropOpen = $state(false);
 
 	async function update() {
-		await updateApp(project.id);
-		if (live) toast.success(m.apps_updating());
-		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: ['project', project.id] }),
-			queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) })
-		]);
+		started = await updateApp(project.id);
+		await refresh();
 	}
 	/** The same install once more, with the variables as they are now. */
 	async function retry() {
@@ -109,6 +130,21 @@
 		} finally {
 			retrying = false;
 		}
+	}
+	let canceling = $state(false);
+	async function cancel() {
+		if (!coming) return;
+		canceling = true;
+		try {
+			const { id } = await cancelDeployment(coming);
+			toast.success(m.apps_update_canceled());
+			await queryClient.invalidateQueries({ queryKey: computeKeys.deployment(id) });
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			canceling = false;
+		}
+		await refresh();
 	}
 	async function drop(typed: string) {
 		if (!dropping) return;
@@ -198,7 +234,7 @@
 {#if live || app?.login}
 	<Card title={project.app?.name ?? project.name} flush>
 		{#snippet actions()}
-			{#if live && developer && app}
+			{#if live && developer && app && !coming}
 				{#if app.update}
 					<Button size="sm" variant="outline" onclick={() => (updating = true)}>
 						{m.apps_update()}
@@ -220,6 +256,29 @@
 			<div class="px-5"><RowsSkeleton rows={3} columns={1} /></div>
 		{:else}
 			<div class="divide-y divide-line" data-testid="app-card">
+				{#if coming}
+					<div
+						class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm"
+						data-testid="app-updating"
+						aria-live="polite"
+					>
+						<StatusBadge view={{ label: m.apps_updating(), tone: 'progress' }} />
+						{#if awaited}
+							<span class="text-gray-11 tabular-nums">{imagesText(awaited)}</span>
+							{#if developer}
+								<Button
+									size="sm"
+									variant="outline"
+									class="ml-auto"
+									disabled={canceling}
+									onclick={cancel}
+								>
+									{m.apps_update_cancel()}
+								</Button>
+							{/if}
+						{/if}
+					</div>
+				{/if}
 				{#if app.login}
 					<div class="px-5 py-4">
 						<dl class={FACTS} aria-label={m.apps_login()}>

@@ -8394,7 +8394,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel before migrations start */
+        /** Cancel before migrations start, or an app's update while it waits for its images */
         post: {
             parameters: {
                 query?: never;
@@ -18785,6 +18785,16 @@ export interface components {
                 service_name: string;
                 /** @enum {string} */
                 state: "pending" | "running" | "succeeded" | "failed" | "skipped";
+            } | null;
+            /**
+             * @description An app's update whose server still fetches images: nothing of it was started, the version before serves, and it
+             *     can be canceled. null for every other deployment, and from the first container on.
+             */
+            awaited_images: {
+                /** @description Images that are on the server */
+                held: number;
+                /** @description Different images that the update has to start */
+                needed: number;
             } | null;
             /** Format: uuid */
             approval_id: string | null;

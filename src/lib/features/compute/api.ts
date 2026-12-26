@@ -33,14 +33,19 @@ export const IN_FLIGHT: ReadonlySet<DeploymentStatus> = new Set([
 	'migrating',
 	'releasing'
 ]);
-/** `cancel` works until migrations start (compute.md, "One at a time"). */
-export const CANCELLABLE: ReadonlySet<DeploymentStatus> = new Set([
+const BEFORE_RELEASE: ReadonlySet<DeploymentStatus> = new Set([
 	'awaiting_upload',
 	'queued',
 	'building',
 	'planned',
 	'awaiting_approval'
 ]);
+/**
+ * `cancel` works until migrations start, and for an app's update as long as it only waits for its
+ * images (compute.md, "One at a time").
+ */
+export const canCancel = (one: Pick<Deployment, 'status' | 'awaited_images'>): boolean =>
+	BEFORE_RELEASE.has(one.status) || Boolean(one.awaited_images);
 
 export const computeKeys = {
 	all: (environmentId: string) => ['environment', environmentId, 'compute'] as const,

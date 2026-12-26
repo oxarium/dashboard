@@ -1,6 +1,7 @@
 // Words and tones for what compute reports. Tone is never the only signal: StatusBadge pairs it
 // with text and a shape.
 import type { StatusView } from '#lib/features/fleet/status.js';
+import { formatNumber } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import type {
 	CronRun,
@@ -83,6 +84,12 @@ const DEPLOYMENT: Record<DeploymentStatus, () => StatusView> = {
 	superseded: () => ({ label: m.compute_deploy_status_superseded(), tone: 'neutral' })
 };
 export const deploymentStatusView = (status: DeploymentStatus): StatusView => DEPLOYMENT[status]();
+/** An app's update stops nothing before every image of it is on the server. */
+export const imagesText = (images: NonNullable<Deployment['awaited_images']>): string =>
+	m.compute_deploy_images({
+		held: formatNumber(images.held),
+		needed: formatNumber(images.needed)
+	});
 
 const FAILURE: Record<NonNullable<Deployment['status_message']>, () => string> = {
 	config_invalid: m.compute_deploy_failure_config_invalid,

@@ -208,12 +208,27 @@ test('a newer version is one confirmed click', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-update', '1'));
 	await page.reload();
-	await page.getByTestId('app-card').waitFor();
-	await page.getByRole('button', { name: 'Update' }).click();
+	const card = page.getByTestId('app-card');
+	await card.waitFor();
+	const update = page.getByRole('button', { name: 'Update', exact: true });
 	const dialog = page.getByRole('alertdialog', { name: 'Update Memos?' });
+	await update.click();
 	await dialog.getByRole('button', { name: 'Update' }).click();
 	await expect(dialog).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Update' })).toHaveCount(0, { timeout: 20_000 });
+
+	// Nothing stops before its images are there: until then it can be called off.
+	const coming = page.getByTestId('app-updating');
+	await expect(coming).toContainText('0 of 1 images');
+	await expect(update).toHaveCount(0);
+	await coming.getByRole('button', { name: 'Cancel update' }).click();
+	await expect(page.getByText('Update canceled.')).toBeVisible();
+	await expect(coming).toHaveCount(0);
+
+	await update.click();
+	await dialog.getByRole('button', { name: 'Update' }).click();
+	await expect(coming).toContainText('Updating');
+	await expect(coming).toHaveCount(0, { timeout: 20_000 });
+	await expect(update).toHaveCount(0);
 });
 
 test('an install that fails is tried again from its page', async ({ page }) => {

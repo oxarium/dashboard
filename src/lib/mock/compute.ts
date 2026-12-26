@@ -317,6 +317,7 @@ function deploy(state: MockCompute, rand: () => number, input: DeploymentInput):
 		builds: definitions.map((d) => build(state, d, rand)),
 		migrations: { database_id: null, pending: [], applied_count: 0, destructive: false },
 		release_command: null,
+		awaited_images: null,
 		approval_id: null,
 		schema_newer: false,
 		created_by: actor,
@@ -715,6 +716,8 @@ const MOVING = new Set<DeploymentStatus>([
 const START_MS = 6 * SEC;
 /** An app's services come up one after the other; each takes this long. */
 const APP_SERVICE_MS = 3 * SEC;
+/** An app's update has every image fetched before it stops anything; each takes this long. */
+const APP_IMAGE_MS = 3 * SEC;
 /** The app deployment whose last service will not come up (./apps). */
 const APP_FAILS = 'mock: does not come up';
 
@@ -774,9 +777,16 @@ export function deployApp(
 }
 
 function tickApp(state: MockCompute, item: Deployment): void {
-	const age = Date.now() - Date.parse(item.created_at) - SEC;
-	if (age < 0) return;
+	const update = state.deployments.some(
+		(one) => one.environment_id === item.environment_id && one.status === 'ready'
+	);
+	const needed = new Set(item.builds.map((entry) => entry.image)).size;
+	const waited = Date.now() - Date.parse(item.created_at) - SEC;
+	if (waited < 0) return;
 	item.status = 'releasing';
+	const age = update ? waited - needed * APP_IMAGE_MS : waited;
+	item.awaited_images = age < 0 ? { held: Math.floor(waited / APP_IMAGE_MS), needed } : null;
+	if (age < 0) return;
 	const fails = item.status_detail === APP_FAILS;
 	for (const [i, entry] of item.builds.entries()) {
 		const since = age - i * APP_SERVICE_MS;
@@ -1653,6 +1663,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { item } = owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'developer');
 			if (
+				!item.awaited_images &&
 				!['awaiting_upload', 'queued', 'building', 'planned', 'awaiting_approval'].includes(
 					item.status
 				)
@@ -1664,6 +1675,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 						: 'conflict'
 				);
 			item.status = 'canceled';
+			item.awaited_images = null;
 			item.finished_at = now();
 			for (const entry of item.builds) if (entry.state !== 'succeeded') entry.state = 'skipped';
 			return json(200, item);

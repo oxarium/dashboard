@@ -12,7 +12,7 @@
 	import { to } from '#lib/routes.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
-		CANCELLABLE,
+		canCancel,
 		deploymentLogsQuery,
 		deploymentQuery,
 		IN_FLIGHT,
@@ -21,7 +21,13 @@
 	import DeployStages from './DeployStages.svelte';
 	import LogLines from './LogLines.svelte';
 	import MigrationPlanView from './MigrationPlanView.svelte';
-	import { buildView, deploymentFailure, deploymentStatusView, shortSha } from './status';
+	import {
+		buildView,
+		deploymentFailure,
+		deploymentStatusView,
+		imagesText,
+		shortSha
+	} from './status';
 
 	/**
 	 * One deployment beside the list: how far it got, what it built, what it will do to the
@@ -70,8 +76,7 @@
 	const staged = $derived(moving || current.status === 'awaiting_approval');
 	const failure = $derived(deploymentFailure(current.status_message, shell.cloud));
 	const acts = $derived(
-		developer &&
-			(CANCELLABLE.has(current.status) || canRollback || canPromote || Boolean(current.approval_id))
+		developer && (canCancel(current) || canRollback || canPromote || Boolean(current.approval_id))
 	);
 	const TERM = 'text-[13px] text-gray-11';
 </script>
@@ -89,6 +94,9 @@
 					</span>
 				{:else}
 					<StatusBadge view={deploymentStatusView(current.status)} class="text-sm" />
+				{/if}
+				{#if current.awaited_images}
+					<span class="text-gray-11 tabular-nums">{imagesText(current.awaited_images)}</span>
 				{/if}
 			</dd>
 			{#if current.git?.sha}
@@ -216,7 +224,7 @@
 			{m.compute_deploy_rollback()}
 		</Button>
 	{/if}
-	{#if CANCELLABLE.has(current.status)}
+	{#if canCancel(current)}
 		<Button variant="outline" onclick={() => oncancel(current)}>
 			{m.compute_deploy_cancel()}
 		</Button>

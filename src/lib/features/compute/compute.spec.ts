@@ -1,7 +1,7 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { describe, expect, it } from 'vitest';
 import type { Deployment, Domain, ServiceRuntime } from './api';
-import { CANCELLABLE, IN_FLIGHT } from './api';
+import { canCancel, IN_FLIGHT } from './api';
 import {
 	canScale,
 	deploymentFailure,
@@ -101,10 +101,13 @@ describe('deployment stages', () => {
 	});
 	it('never offers cancel once migrations started', () => {
 		for (const status of ['migrating', 'releasing', 'ready', 'failed'] as const)
-			expect(CANCELLABLE.has(status)).toBe(false);
+			expect(canCancel({ status, awaited_images: null })).toBe(false);
 		// Waiting for approval is not moving (no polling), but can still be cancelled.
-		expect(CANCELLABLE.has('awaiting_approval')).toBe(true);
+		expect(canCancel({ status: 'awaiting_approval', awaited_images: null })).toBe(true);
 		expect(IN_FLIGHT.has('awaiting_approval')).toBe(false);
+	});
+	it("offers cancel while an app's update only waits for its images", () => {
+		expect(canCancel({ status: 'releasing', awaited_images: { held: 1, needed: 3 } })).toBe(true);
 	});
 });
 

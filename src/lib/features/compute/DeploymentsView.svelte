@@ -32,7 +32,13 @@
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import DeploymentInspector from './DeploymentInspector.svelte';
 	import DeployStages from './DeployStages.svelte';
-	import { deploymentFailure, deploymentStatusView, deploymentTitle, shortSha } from './status';
+	import {
+		deploymentFailure,
+		deploymentStatusView,
+		deploymentTitle,
+		imagesText,
+		shortSha
+	} from './status';
 
 	/**
 	 * Every deployment of the environment, newest first; the one that runs is marked. The open
@@ -154,6 +160,11 @@
 								source={deployment.source.type}
 								class="w-full max-w-xs pt-1 pl-12"
 							/>
+							{#if deployment.awaited_images}
+								<span class="text-gray-11 tabular-nums">
+									{imagesText(deployment.awaited_images)}
+								</span>
+							{/if}
 						{:else if failure}
 							<span class="w-full pl-12 text-danger-text">{failure}</span>
 						{/if}

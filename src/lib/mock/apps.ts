@@ -100,6 +100,8 @@ export type MockApp = {
 	managed: Record<string, boolean>;
 	volumes: ProjectApp['volumes'];
 	databases: AppDatabase[];
+	/** What it was before the update that is on its way: a canceled one leaves nothing behind. */
+	before?: { deployment: string; state: Partial<MockApp> } | undefined;
 };
 
 const on = (key: string) =>
@@ -473,8 +475,21 @@ function allowed(source: Source): AppCheck {
 
 // ------------------------------------------------------------------ an installed app
 
-const appOf = (db: MockDb, project: MockProject): MockApp =>
-	db.apps?.[project.id] ?? fail(404, 'not_found');
+function appOf(db: MockDb, project: MockProject): MockApp {
+	const app = db.apps?.[project.id] ?? fail(404, 'not_found');
+	const { before } = app;
+	const update = before
+		? computeOf(db, project).deployments.find((one) => one.id === before.deployment)
+		: undefined;
+	if (!before || !update) return app;
+	if (update.status === 'canceled') Object.assign(app, before.state, { before: undefined });
+	if (update.status === 'ready') {
+		app.before = undefined;
+		// The newest there is: nothing to update to until the switch is set again.
+		if (app.slug) used('oxarium-mock-app-update');
+	}
+	return app;
+}
 
 /** The one Postgres of the workspace's apps. The first app that needs it brings it. */
 const sharedPostgres = (db: MockDb, workspaceId: string) =>
@@ -538,7 +553,8 @@ function view(ctx: Ctx, project: MockProject): ProjectApp {
 		own: one === null && settings.managed === undefined
 	});
 	const state = computeOf(ctx.db, project);
-	const old = one !== null && on('oxarium-mock-app-update') && app.revision === one.revision;
+	const old =
+		one !== null && !app.before && on('oxarium-mock-app-update') && app.revision === one.revision;
 	const login = settings.login;
 	return {
 		slug: app.slug,
@@ -775,6 +791,15 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				images: {},
 				own: one === null && settings.managed === undefined
 			});
+			const state = {
+				compose: app.compose,
+				values: app.values,
+				settings: app.settings,
+				revision: app.revision,
+				managed: app.managed,
+				volumes: app.volumes,
+				databases: app.databases
+			};
 			Object.assign(app, {
 				compose,
 				values: generated(settings, result.questions, values),
@@ -784,13 +809,11 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				volumes: disks(result, app.volumes),
 				databases: databasesIn(result)
 			});
-			// The newest there is: nothing to update to until the switch is set again.
-			if (one) used('oxarium-mock-app-update');
 			const env = ctx.db.environments.find((e) => e.project_id === project.id)!;
 			const actor = actorOf(ctx.principal!);
-			return json(201, {
-				deployment_id: deployApp(ctx.db, project, env, services(result), actor).id
-			});
+			const deployment = deployApp(ctx.db, project, env, services(result), actor);
+			app.before = { deployment: deployment.id, state };
+			return json(201, { deployment_id: deployment.id });
 		}
 	],
 	[
