@@ -136,7 +136,9 @@ for (const locale of ['en', 'id'] as const) {
 		];
 		await expect(rail.getByRole('link').first()).toBeVisible();
 		const links = (await rail.getByRole('link').allTextContents()).map((text) => text.trim());
-		expect(links.slice(0, 6)).toEqual(six);
+		// The app store stands second among them.
+		expect(links[1]?.startsWith(w.nav_apps!)).toBe(true);
+		expect(links.filter((_, i) => i !== 1).slice(0, 6)).toEqual(six);
 		// Users never see servers.
 		await expect(rail.getByRole('link', { name: w.nav_servers!, exact: true })).toHaveCount(0);
 

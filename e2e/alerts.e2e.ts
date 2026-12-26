@@ -158,7 +158,7 @@ test('alerts: what fired, acknowledge one, rules and channels', async ({ page })
 		.getByRole('button', { name: 'Remove' })
 		.click();
 	await expect(page.getByText('Channel removed.')).toBeVisible();
-	await expect(channels).toHaveCount(2);
+	await expect(channels).toHaveCount(3);
 	await expect(details(page)).toHaveCount(0);
 	expect(await axe(page, 'main')).toEqual([]);
 
@@ -171,7 +171,7 @@ test('alerts: too many messages is a calm note with when to try again', async ({
 	await expect(page).toHaveURL(/\/w\/[^/]+$/);
 	await page.goto(page.url() + '/alerts/channels');
 	const channels = page.getByTestId('alert-channels').getByRole('listitem');
-	await expect(channels).toHaveCount(2);
+	await expect(channels).toHaveCount(3);
 	// The workspace has two messages left: three addresses need three confirmations.
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-alert-messages', '2'));
 	await page.getByRole('button', { name: 'Add channel' }).click();
