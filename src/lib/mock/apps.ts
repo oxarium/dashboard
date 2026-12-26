@@ -563,9 +563,17 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			requireRole(ctx, ws.id, 'developer');
 			const source = sourceOf(ctx);
 			const { project_id: projectId } = ctx.body as Body;
-			// As an update: what the project has answered already is not asked again.
+			// As an update: what the project has answered already is not asked again. It is a
+			// variable of the project now, and changed there.
 			const known = projectId ? appOf(ctx.db, projectById(ctx, projectId)).values : {};
-			return json(200, checked({ ...source, values: { ...known, ...source.values } }));
+			const result = checked({ ...source, values: { ...known, ...source.values } });
+			const open = <T extends { name: string }>(list: T[]) =>
+				list.filter((one) => !(one.name in known));
+			return json(200, {
+				...result,
+				questions: open(result.questions),
+				variables: open(result.variables)
+			});
 		}
 	],
 	[

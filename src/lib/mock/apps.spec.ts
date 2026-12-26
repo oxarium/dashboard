@@ -165,6 +165,14 @@ describe('the app store in the mock', () => {
 		const made = await call<AppInstalled>(db, 'POST', ws, { compose, name: 'Shop', values });
 		expect(made.status).toBe(201);
 		expect(made.body.project.app).toEqual({ slug: null, name: 'Shop', logo_url: null });
+
+		// Changed where it runs: what was answered is not asked again, a new name is.
+		const changed = await call<AppCheck>(db, 'POST', `${ws}/check`, {
+			project_id: made.body.project.id,
+			compose: compose.replace('LANG:', 'COLOR: ${COLOR}\n      LANG:')
+		});
+		expect(changed.body.questions.map((one) => one.name)).toEqual(['COLOR']);
+		expect(changed.body.errors.map((one) => one.code)).toEqual(['needs_answer']);
 	});
 
 	it('names the line of a file nobody can read', async () => {
