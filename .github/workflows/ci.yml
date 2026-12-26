@@ -112,11 +112,11 @@ jobs:
         env:
           SHOTS: ${{ runner.temp }}/shots
       # Installs take their time: on a runner of its own the app store holds up no other test.
-      - name: The app store and the terminal in the browser
+      - name: The app store, the terminal and the alerts in the browser
         if: ${{ matrix.shard == 'apps' }}
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          npx playwright test e2e/apps e2e/terminal
+          npx playwright test e2e/apps e2e/terminal e2e/alerts
         env:
           SHOTS: ${{ runner.temp }}/shots
       # The console with its sample data, to click through: node scripts/serve.mjs <folder> <port>.

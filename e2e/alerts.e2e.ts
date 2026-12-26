@@ -1,5 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const DIR = process.env.SHOTS;
+const words = (locale: string) =>
+	JSON.parse(readFileSync(join(process.cwd(), 'messages', `${locale}.json`), 'utf8')) as Record<
+		string,
+		string
+	>;
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -337,3 +346,62 @@ test('alerts go to Discord or any webhook, with news beside them', async ({ page
 	await expect(page.getByText('Rule saved.')).toBeVisible();
 	expect(problems).toEqual([]);
 });
+
+for (const [locale, theme, width] of [
+	['en', 'light', 1440],
+	['id', 'dark', 1440],
+	['id', 'light', 390]
+] as const)
+	test(`pictures of the alert channels, ${locale} ${theme} ${width}`, async ({ page }) => {
+		test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
+		await page.setViewportSize({ width, height: 900 });
+		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+		await page.addInitScript(
+			([theme, locale]) => {
+				localStorage.setItem('theme', theme);
+				localStorage.setItem('locale', locale);
+			},
+			[theme, locale]
+		);
+		const add = words(locale).alert_channel_add!;
+		const shot = async (name: string) => {
+			await page.waitForTimeout(300);
+			await page.screenshot({ path: `${DIR}/alerts-${name}-${locale}-${theme}-${width}.png` });
+		};
+		await page.goto('/?mock=demo');
+		await expect(page).toHaveURL(/\/w\/acme$/);
+		await page.goto('/w/acme/alerts/rules');
+		await expect(page.getByTestId('alert-rules').getByRole('listitem')).toHaveCount(10);
+		await shot('rules');
+		await page.goto('/w/acme/alerts/channels');
+		const channels = page.getByTestId('alert-channels').getByRole('listitem');
+		await expect(channels).toHaveCount(3);
+		await shot('channels');
+
+		const dialog = page.getByRole('dialog', { name: add });
+		const choose = (type: string) =>
+			dialog.locator('label').filter({ has: page.locator(`input[value=${type}]`) });
+		await page.getByRole('button', { name: add }).click();
+		await choose('discord').click();
+		await dialog.locator('#channel-url').fill('https://discord.com/channels/1/2');
+		await dialog.getByRole('button', { name: add }).click();
+		await expect(dialog.locator('#channel-url')).toHaveAttribute('aria-invalid', 'true');
+		await shot('add');
+		await dialog.locator('#channel-url').fill('https://discord.com/api/webhooks/123/Token_gone');
+		await dialog.getByRole('button', { name: add }).click();
+		const panel = page.locator('.inspector');
+		await expect(panel).toBeVisible();
+		await panel.getByRole('button', { name: words(locale).alert_test_send! }).click();
+		await expect(panel.locator('.text-danger-text').first()).toBeVisible();
+		await page.locator('[data-sonner-toast]').first().waitFor({ state: 'visible' });
+		await shot('gone');
+		await page.keyboard.press('Escape');
+		await expect(panel).toHaveCount(0);
+
+		await page.getByRole('button', { name: add }).click();
+		await choose('webhook').click();
+		await dialog.locator('#channel-url').fill('https://status.example.com/hooks/oxarium');
+		await dialog.getByRole('button', { name: add }).click();
+		await expect(page.getByText(/^whsec_/).first()).toBeVisible();
+		await shot('key');
+	});
