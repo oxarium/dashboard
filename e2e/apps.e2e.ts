@@ -89,9 +89,11 @@ const FILE = `services:
     image: nginx:1.29
     ports: ["8080:80"]
     volumes:
-      - ./site:/usr/share/nginx/html
+      - /srv/site:/usr/share/nginx/html
     environment:
-      TITLE: \${TITLE}
+      TITLE: \${TITLE:?Title of the page}
+      SUBTITLE: \${SUBTITLE}
+      SESSION_SECRET: \${SESSION_SECRET}
 `;
 
 test('an own docker-compose.yml: looked at while it is written, then installed', async ({
@@ -112,17 +114,27 @@ test('an own docker-compose.yml: looked at while it is written, then installed',
 		await editor.evaluate((el: HTMLTextAreaElement) =>
 			el.value.slice(el.selectionStart, el.selectionEnd).trim()
 		)
-	).toBe('- ./site:/usr/share/nginx/html');
+	).toBe('- /srv/site:/usr/share/nginx/html');
 
-	await editor.fill(FILE.replace('./site', 'site'));
+	// A folder beside the file is a disk, and the page says so.
+	await editor.fill(FILE.replace('/srv/site', './site'));
 	await expect(errors).toHaveCount(0);
 	await expect(page.getByTestId('app-plan')).toContainText('nginx:1.29');
+	await expect(page.getByTestId('app-notes')).toContainText('This folder becomes a disk');
 
 	// What the file leaves open is asked, and pressing the button first says so.
 	await page.getByRole('button', { name: 'Install' }).click();
 	await expect(page.getByLabel('Name')).toBeFocused();
 	await page.getByLabel('Name').fill('Site');
-	await page.getByLabel('TITLE').fill('Hello');
+	// Who wrote the file knows whether a name may stay empty; a secret is made when it does.
+	await expect(page.getByLabel('SUBTITLE')).toHaveAttribute('placeholder', 'Can stay empty');
+	await page.getByLabel('SUBTITLE').fill('And below it');
+	await expect(page.getByLabel('SESSION_SECRET')).toBeHidden();
+	await page.getByText('More settings').click();
+	await expect(page.getByLabel('SESSION_SECRET')).toHaveAttribute('placeholder', 'Made for you');
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByLabel('Title of the page')).toBeFocused();
+	await page.getByLabel('Title of the page').fill('Hello');
 	await page.getByRole('button', { name: 'Install' }).click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
@@ -130,10 +142,10 @@ test('an own docker-compose.yml: looked at while it is written, then installed',
 	// It is changed where it runs.
 	await page.getByRole('link', { name: 'Change the file' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Change Site' })).toBeVisible();
-	await expect(editor).toHaveValue(/site:\/usr\/share\/nginx\/html/);
+	await expect(editor).toHaveValue(/\.\/site:\/usr\/share\/nginx\/html/);
 	// What was answered at the install is not asked again.
 	await expect(page.getByTestId('app-plan')).toContainText('nginx:1.29');
-	await expect(page.getByLabel('TITLE')).toHaveCount(0);
+	await expect(page.getByLabel('Title of the page')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Update' }).click();
 	await expect(page).toHaveURL(/\/p\/[^/]+$/);

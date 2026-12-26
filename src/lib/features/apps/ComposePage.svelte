@@ -110,8 +110,12 @@
 	const answer = $derived(asked === null ? undefined : check.data);
 
 	// Which service is the web page: asked while the file leaves it open, and shown until the file
-	// is one that does not.
+	// is one that does not. Of one service with several ports it is the first, unless changed.
 	let offered = $state.raw<AppCheck['web_choices']>([]);
+	const page = $derived.by(() => {
+		const first = answer?.web[0];
+		return web || (first ? `${first.service}:${first.port}` : '');
+	});
 	$effect(() => {
 		if (!answer) return;
 		if (answer.web_choices.length > 0) offered = answer.web_choices;
@@ -180,7 +184,7 @@
 			unanswered(questions, values).map((one) => [`values.${one.name}`, m.field_required()])
 		);
 		if (!project && !name.trim()) missing.name = m.field_required();
-		if (offered.length > 0 && !web) missing.web = m.apps_web_required();
+		if (offered.length > 0 && !page) missing.web = m.apps_web_required();
 		if (!form.setFields(missing)) return;
 		const sent = {
 			compose,
@@ -337,6 +341,7 @@
 							questions={answer?.questions ?? []}
 							check={answer}
 							named={!project}
+							own
 							{form}
 						/>
 						{#if offered.length > 0}
@@ -349,7 +354,7 @@
 										label: `${one.service}:${one.port}`
 									}))}
 									bind:value={
-										() => web,
+										() => page,
 										(value) => {
 											web = value;
 											form.clear('web');

@@ -13,7 +13,9 @@
 
 	/**
 	 * What an install wants to know: the project's name (filled in already), whose Postgres, and
-	 * the app's questions. What has a default waits closed under "More settings".
+	 * the app's questions. What has a default, may stay empty or is made by itself waits closed
+	 * under "More settings". In somebody's own file a name without any value is always in sight:
+	 * nobody but them knows whether it may stay empty.
 	 */
 	let {
 		name = $bindable(),
@@ -22,7 +24,8 @@
 		questions,
 		check,
 		form,
-		named = true
+		named = true,
+		own = false
 	}: {
 		name: string;
 		/** `${NAME}` → what was typed. */
@@ -34,6 +37,8 @@
 		form: FormController;
 		/** An app that is changed has its name already. */
 		named?: boolean;
+		/** Somebody's own file. */
+		own?: boolean;
 	} = $props();
 
 	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question, and
@@ -41,11 +46,11 @@
 	const databases = $derived(
 		named ? (check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen') : []
 	);
-	const asked = $derived(questions.filter((one) => !one.optional && one.default === null));
+	const inSight = (one: AppQuestion) =>
+		one.default === null && !one.generated && (own || !one.optional);
+	const asked = $derived(questions.filter(inSight));
 	const more = $derived([
-		...questions
-			.filter((one) => one.optional || one.default !== null)
-			.map((one) => ({ ...one, known: true })),
+		...questions.filter((one) => !inSight(one)),
 		// A name of the file that has a default: called by its own name, there is no other.
 		...(check?.variables ?? []).map((one) => ({
 			name: one.name,
@@ -54,9 +59,17 @@
 			choices: [] as string[],
 			default: one.default,
 			optional: true,
-			known: false
+			generated: false
 		}))
 	]);
+	/** What an empty field means: its default, one that is made, or nothing at all. */
+	const empty = (one: AppQuestion): string | undefined =>
+		one.default ??
+		(one.generated
+			? m.apps_generated()
+			: own && one.optional
+				? m.apps_may_stay_empty()
+				: undefined);
 	const uid = $props.id();
 </script>
 
@@ -86,6 +99,7 @@
 				<PasswordInput
 					{...props}
 					autocomplete="new-password"
+					placeholder={empty(one)}
 					bind:value={() => values[one.name] ?? '', (value) => (values[one.name] = value)}
 					oninput={() => form.clear(field)}
 				/>
@@ -97,7 +111,7 @@
 					autocomplete="off"
 					autocapitalize="off"
 					spellcheck={false}
-					placeholder={one.default ?? undefined}
+					placeholder={empty(one)}
 					bind:value={() => values[one.name] ?? '', (value) => (values[one.name] = value)}
 					oninput={() => form.clear(field)}
 				/>
