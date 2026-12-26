@@ -112,6 +112,17 @@ export function computeOf(db: MockDb, project: MockProject): MockCompute {
 	});
 }
 
+/** What was added to an environment: each has services and deployments of its own (./addons). */
+const addedTo = (db: MockDb, environmentId: string): MockCompute[] =>
+	(db.addons ?? [])
+		.filter((one) => one.environment_id === environmentId)
+		.flatMap((one) => db.compute?.[one.id] ?? []);
+/** Whose services stand under `id`: a project's own, or those of something added to it. */
+const projectBehind = (db: MockDb, id: string): MockProject | undefined => {
+	const addon = db.addons?.find((one) => one.id === id);
+	return db.projects.find((p) => p.id === (addon?.project_id ?? id));
+};
+
 export function dropCompute(db: MockDb, projectId: string): void {
 	if (db.compute) delete db.compute[projectId];
 }
@@ -739,7 +750,7 @@ export function deployApp(
 	db: MockDb,
 	project: MockProject,
 	env: MockEnvironment,
-	services: { name: string; kind: ServiceKind; image: string; disk: boolean }[],
+	services: { name: string; kind: ServiceKind; image: string; disk: boolean; memory?: number }[],
 	actor: Actor,
 	fails = false,
 	hold?: Hold
@@ -755,7 +766,7 @@ export function deployApp(
 				max_replicas: services[i].disk ? 1 : 10,
 				resources: {
 					cpu_millis: 250,
-					memory_bytes: 256 * MIB,
+					memory_bytes: (services[i].memory ?? 256) * MIB,
 					cpu_max_millis: null,
 					memory_max_bytes: null
 				}
@@ -928,10 +939,19 @@ const RUNTIME_LINES: [stream: LogStream, line: string][] = [
 	['stderr', 'warn: slow query 812ms SELECT * FROM orders WHERE status = $1'],
 	['system', 'instance woke in 1.4 s']
 ];
+/** What a database or a queue that was added to the project says of its day. */
+const ADDED_LINES: typeof RUNTIME_LINES = [
+	['stdout', 'ready to accept connections'],
+	['stdout', 'connection accepted'],
+	['stdout', 'connection closed'],
+	['stdout', 'data written to disk'],
+	['stderr', 'warn: a client left without saying goodbye'],
+	['system', 'instance started']
+];
 
 /** One line per slot of absolute time, so the same moment shows the same line on every request. */
-function runtimeLogs(state: MockCompute, environmentId: string, since: number, until: number) {
-	const runtimes = state.runtimes.filter(
+function runtimeLogs(all: ServiceRuntime[], environmentId: string, since: number, until: number) {
+	const runtimes = all.filter(
 		(r) => r.environment_id === environmentId && r.deployment_id && r.kind !== 'cron'
 	);
 	const lines: LogLine[] = [];
@@ -946,7 +966,9 @@ function runtimeLogs(state: MockCompute, environmentId: string, since: number, u
 			// Mostly ordinary output; errors and platform notes are the exception.
 			const roll = rand();
 			const kind = roll < 0.05 ? 'stderr' : roll < 0.07 ? 'system' : 'stdout';
-			const pool = RUNTIME_LINES.filter(([stream]) => stream === kind);
+			const pool = (runtime.addon ? ADDED_LINES : RUNTIME_LINES).filter(
+				([stream]) => stream === kind
+			);
 			const [stream, line] = pool[Math.floor(rand() * pool.length)] ?? ['stdout', ''];
 			const ts = slot * SLOT + Math.floor(rand() * SLOT);
 			if (ts < since || ts > until) continue;
@@ -1077,7 +1099,7 @@ function owning<T extends { id: string }>(
 ): { item: T; state: MockCompute; project: MockProject } {
 	for (const [projectId, state] of Object.entries(ctx.db.compute ?? {})) {
 		const item = pick(state).find((candidate) => candidate.id === id);
-		const project = ctx.db.projects.find((p) => p.id === projectId);
+		const project = projectBehind(ctx.db, projectId);
 		if (item && project) {
 			requireRole(ctx, project.workspace_id, min);
 			return { item, state, project };
@@ -1088,11 +1110,13 @@ function owning<T extends { id: string }>(
 
 function runtimeOf(ctx: Ctx, min: 'viewer' | 'developer' | 'admin') {
 	const found = scope(ctx, min);
-	const runtime = found.state.runtimes.find(
-		(r) => r.environment_id === found.env.id && r.service_id === ctx.params.service
-	);
-	if (!runtime) return fail(404, 'not_found');
-	return { ...found, runtime };
+	for (const state of [found.state, ...addedTo(ctx.db, found.env.id)]) {
+		const runtime = state.runtimes.find(
+			(r) => r.environment_id === found.env.id && r.service_id === ctx.params.service
+		);
+		if (runtime) return { ...found, state, runtime };
+	}
+	return fail(404, 'not_found');
 }
 
 /** A new deployment that reuses the images of `from` (rollback, promote). */
@@ -1400,7 +1424,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const { env, project, state } = scope(ctx);
 			loseImages(state, env.id);
 			return json(200, {
-				data: state.runtimes
+				data: [state, ...addedTo(ctx.db, env.id)]
+					.flatMap((one) => one.runtimes)
 					.filter((r) => r.environment_id === env.id)
 					.map((r) => withSize(ctx.db, project.workspace_id, r))
 			});
@@ -1591,7 +1616,11 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { env, state } = scope(ctx, 'developer');
 			const only = Array.isArray(ctx.body.service_ids) ? (ctx.body.service_ids as unknown[]) : null;
-			for (const runtime of state.runtimes) {
+			// Without a choice it is the project's own code that restarts, and nothing added to it.
+			const all = only
+				? [state, ...addedTo(ctx.db, env.id)].flatMap((one) => one.runtimes)
+				: state.runtimes;
+			for (const runtime of all) {
 				if (runtime.environment_id !== env.id || !runtime.deployment_id) continue;
 				if (only && !only.includes(runtime.service_id)) continue;
 				runtime.config_stale = false;
@@ -1612,11 +1641,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'POST',
 		'/v1/environments/:environment/services/:service/pause',
 		(ctx) => {
-			const { env, state } = scope(ctx, 'developer');
-			const runtime = state.runtimes.find(
-				(r) => r.environment_id === env.id && r.service_id === ctx.params.service
-			);
-			if (!runtime) return fail(404, 'not_found');
+			const { runtime } = runtimeOf(ctx, 'developer');
 			if (!runtime.deployment_id) return fail(409, 'conflict');
 			Object.assign(runtime, {
 				status: 'paused',
@@ -1632,11 +1657,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'POST',
 		'/v1/environments/:environment/services/:service/resume',
 		(ctx) => {
-			const { env, project, state } = scope(ctx, 'developer');
-			const runtime = state.runtimes.find(
-				(r) => r.environment_id === env.id && r.service_id === ctx.params.service
-			);
-			if (!runtime) return fail(404, 'not_found');
+			const { project, runtime } = runtimeOf(ctx, 'developer');
 			if (runtime.status === 'paused') {
 				freeActiveLimit(ctx.db, project);
 				const used = Math.round(runtime.resources.memory_bytes * 0.3);
@@ -1661,11 +1682,13 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { env, state } = scope(ctx);
 			const status = ctx.url.searchParams.get('status');
+			const addon = ctx.url.searchParams.get('addon_id');
+			const of = addon ? ctx.db.compute?.[addon] : state;
 			return json(
 				200,
 				paginate(
 					ctx,
-					state.deployments.filter(
+					(of?.deployments ?? []).filter(
 						(d) => d.environment_id === env.id && (!status || d.status === status)
 					)
 				)
@@ -1771,7 +1794,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const stream = query.get('stream');
 			const limit = Math.min(1000, Math.max(1, Number(query.get('limit')) || 200));
 			const offset = Number(query.get('cursor')) || 0;
-			const lines = runtimeLogs(state, env.id, since, until).filter(
+			const all = [state, ...addedTo(ctx.db, env.id)].flatMap((one) => one.runtimes);
+			const lines = runtimeLogs(all, env.id, since, until).filter(
 				(line) =>
 					(!service || line.service_id === service) &&
 					(!stream || line.stream === stream) &&
@@ -1821,7 +1845,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		(ctx) => {
 			const { env, state } = scope(ctx, 'developer');
 			const service = ctx.url.searchParams.get('service_id');
-			const runtimes = state.runtimes.filter(
+			const all = [state, ...addedTo(ctx.db, env.id)].flatMap((one) => one.runtimes);
+			const runtimes = all.filter(
 				(r) =>
 					r.environment_id === env.id &&
 					r.deployment_id &&

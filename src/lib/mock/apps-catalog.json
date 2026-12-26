@@ -160,6 +160,35 @@
 			}
 		},
 		{
+			"slug": "clickhouse",
+			"revision": "5dd1bcb4eacb",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "ClickHouse",
+				"description": "Sums over billions of rows, for reports and events.",
+				"category": "database",
+				"tags": ["analytics", "sql", "columns"],
+				"website": "https://clickhouse.com",
+				"docs": "https://clickhouse.com/docs",
+				"source": "https://github.com/ClickHouse/ClickHouse",
+				"memory": 400,
+				"oxarium": "0.3.0",
+				"gives": { "CLICKHOUSE_URL": "http://app:${CLICKHOUSE_PASSWORD}@${name}:8123/app" },
+				"values": { "CLICKHOUSE_PASSWORD": { "generate": "password" } },
+				"translations": {
+					"id": { "description": "Hitungan atas miliaran baris, untuk laporan dan event." }
+				}
+			},
+			"compose": "services:\n  clickhouse:\n    image: clickhouse/clickhouse-server:26.8.77.10-alpine\n    restart: always\n    environment:\n      CLICKHOUSE_DB: app\n      CLICKHOUSE_USER: app\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: \"1\"\n    configs:\n      - source: small\n        target: /etc/clickhouse-server/config.d/small.xml\n    volumes:\n      - data:/var/lib/clickhouse\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-qO\", \"/dev/null\", \"http://127.0.0.1:8123/ping\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nconfigs:\n  # For a small server: smaller caches, half of its memory at most, and no tables that watch ClickHouse itself.\n  small:\n    content: |\n      <clickhouse>\n        <logger><level>warning</level><console>1</console></logger>\n        <max_server_memory_usage_to_ram_ratio>0.5</max_server_memory_usage_to_ram_ratio>\n        <mark_cache_size>67108864</mark_cache_size>\n        <mysql_port remove=\"1\"/>\n        <postgresql_port remove=\"1\"/>\n        <asynchronous_metric_log remove=\"1\"/>\n        <error_log remove=\"1\"/>\n        <latency_log remove=\"1\"/>\n        <metric_log remove=\"1\"/>\n        <part_log remove=\"1\"/>\n        <processors_profile_log remove=\"1\"/>\n        <query_log remove=\"1\"/>\n        <query_metric_log remove=\"1\"/>\n        <query_thread_log remove=\"1\"/>\n        <query_views_log remove=\"1\"/>\n        <text_log remove=\"1\"/>\n        <trace_log remove=\"1\"/>\n      </clickhouse>\n\nvolumes:\n  data:\n",
+			"logo": "logos/clickhouse.svg",
+			"images": {
+				"clickhouse/clickhouse-server:26.8.77.10-alpine": {
+					"digest": "sha256:750b8dfaa20a56abca608bf0e6078d70a762b46490c114abcc11f942c228c746",
+					"bytes": 250879034
+				}
+			}
+		},
+		{
 			"slug": "code-server",
 			"revision": "6c6440670e43",
 			"updated_at": "2026-12-26T14:50:17Z",
@@ -781,6 +810,53 @@
 			}
 		},
 		{
+			"slug": "mariadb",
+			"revision": "2a07a094fc19",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "MariaDB",
+				"description": "A free relative of MySQL that takes less memory.",
+				"category": "database",
+				"tags": ["sql", "mysql", "laravel", "php"],
+				"website": "https://mariadb.org",
+				"docs": "https://mariadb.com/docs/server/",
+				"source": "https://github.com/MariaDB/server",
+				"memory": 120,
+				"oxarium": "0.3.0",
+				"gives": {
+					"MYSQL_URL": "mysql://app:${MARIADB_PASSWORD}@${name}:3306/app",
+					"MYSQL_HOST": "${name}",
+					"MYSQL_PORT": "3306",
+					"MYSQL_DATABASE": "app",
+					"MYSQL_USER": "app",
+					"MYSQL_PASSWORD": "${MARIADB_PASSWORD}"
+				},
+				"values": {
+					"MARIADB_PASSWORD": { "generate": "password" },
+					"MARIADB_ROOT_PASSWORD": { "generate": "password" },
+					"BUFFER_POOL": {
+						"ask": "Memory for tables that are read often",
+						"type": "choice",
+						"choices": ["64M", "128M", "512M", "2G"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Kerabat MySQL yang bebas dan lebih hemat memori.",
+						"ask": { "BUFFER_POOL": "Memori untuk tabel yang sering dibaca" }
+					}
+				}
+			},
+			"compose": "services:\n  mariadb:\n    image: mariadb:12.3.4\n    restart: always\n    command:\n      - --innodb-buffer-pool-size=${BUFFER_POOL:-128M}\n      - --max-connections=100\n    environment:\n      MARIADB_DATABASE: app\n      MARIADB_USER: app\n      MARIADB_PASSWORD: ${MARIADB_PASSWORD}\n      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}\n      MARIADB_AUTO_UPGRADE: \"1\"\n    volumes:\n      - data:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n",
+			"logo": "logos/mariadb.svg",
+			"images": {
+				"mariadb:12.3.4": {
+					"digest": "sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021",
+					"bytes": 105722269
+				}
+			}
+		},
+		{
 			"slug": "mattermost",
 			"revision": "ad76fb96e1db",
 			"updated_at": "2026-12-26T14:35:07Z",
@@ -821,6 +897,48 @@
 				"postgres:18.7-alpine": {
 					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
 					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "meilisearch",
+			"revision": "2a88f4caa1d3",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "Meilisearch",
+				"description": "Search for your app that forgives typing mistakes.",
+				"category": "database",
+				"tags": ["search", "laravel", "full text"],
+				"website": "https://www.meilisearch.com",
+				"docs": "https://www.meilisearch.com/docs",
+				"source": "https://github.com/meilisearch/meilisearch",
+				"memory": 60,
+				"oxarium": "0.3.0",
+				"gives": {
+					"MEILISEARCH_HOST": "http://${name}:7700",
+					"MEILISEARCH_KEY": "${MEILISEARCH_KEY}"
+				},
+				"values": {
+					"MEILISEARCH_KEY": { "generate": "password", "length": 40 },
+					"INDEXING_MEMORY": {
+						"ask": "Memory while it takes in documents, at most",
+						"type": "choice",
+						"choices": ["128MiB", "256MiB", "1GiB", "4GiB"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Pencarian untuk aplikasi Anda yang memaklumi salah ketik.",
+						"ask": { "INDEXING_MEMORY": "Memori saat memasukkan dokumen, paling banyak" }
+					}
+				}
+			},
+			"compose": "services:\n  meilisearch:\n    image: getmeili/meilisearch:v1.60.2\n    restart: always\n    environment:\n      MEILI_ENV: production\n      MEILI_MASTER_KEY: ${MEILISEARCH_KEY}\n      MEILI_NO_ANALYTICS: \"true\"\n      MEILI_MAX_INDEXING_MEMORY: ${INDEXING_MEMORY:-256MiB}\n    volumes:\n      - data:/meili_data\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"-o\", \"/dev/null\", \"http://127.0.0.1:7700/health\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n",
+			"logo": "logos/meilisearch.svg",
+			"images": {
+				"getmeili/meilisearch:v1.60.2": {
+					"digest": "sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64",
+					"bytes": 108250723
 				}
 			}
 		},
@@ -940,6 +1058,94 @@
 				"postgres:18.7-alpine": {
 					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
 					"bytes": 123022093
+				}
+			}
+		},
+		{
+			"slug": "mongodb",
+			"revision": "939d9c350889",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "MongoDB",
+				"description": "A document database. Needs a processor with AVX.",
+				"category": "database",
+				"tags": ["documents", "nosql", "mongoose"],
+				"website": "https://www.mongodb.com",
+				"docs": "https://www.mongodb.com/docs/manual/",
+				"source": "https://github.com/mongodb/mongo",
+				"memory": 200,
+				"oxarium": "0.3.0",
+				"gives": {
+					"MONGODB_URI": "mongodb://app:${MONGODB_PASSWORD}@${name}:27017/app?authSource=admin"
+				},
+				"values": {
+					"MONGODB_PASSWORD": { "generate": "password" },
+					"CACHE_GB": {
+						"ask": "Memory for documents that are read often, in GB",
+						"type": "choice",
+						"choices": ["0.25", "0.5", "1", "4"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Database dokumen. Butuh prosesor dengan AVX.",
+						"ask": { "CACHE_GB": "Memori untuk dokumen yang sering dibaca, dalam GB" }
+					}
+				}
+			},
+			"compose": "services:\n  mongodb:\n    image: mongo:8.0.40-noble\n    restart: always\n    command: [\"--wiredTigerCacheSizeGB\", \"${CACHE_GB:-0.25}\"]\n    environment:\n      MONGO_INITDB_ROOT_USERNAME: app\n      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD}\n    volumes:\n      - data:/data/db\n    healthcheck:\n      test: [\"CMD\", \"bash\", \"-c\", \"</dev/tcp/127.0.0.1/27017\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n",
+			"logo": "logos/mongodb.svg",
+			"images": {
+				"mongo:8.0.40-noble": {
+					"digest": "sha256:6fe1fa3359df93c70add59458a3b799dfb9bed3354909ce77d8026227986248e",
+					"bytes": 320791177
+				}
+			}
+		},
+		{
+			"slug": "mysql",
+			"revision": "c671bb3d4dc3",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "MySQL",
+				"description": "The database that PHP and many other apps ask for.",
+				"category": "database",
+				"tags": ["sql", "laravel", "php"],
+				"website": "https://www.mysql.com",
+				"docs": "https://dev.mysql.com/doc/refman/8.4/en/",
+				"source": "https://github.com/mysql/mysql-server",
+				"memory": 250,
+				"oxarium": "0.3.0",
+				"gives": {
+					"MYSQL_URL": "mysql://app:${MYSQL_PASSWORD}@${name}:3306/app",
+					"MYSQL_HOST": "${name}",
+					"MYSQL_PORT": "3306",
+					"MYSQL_DATABASE": "app",
+					"MYSQL_USER": "app",
+					"MYSQL_PASSWORD": "${MYSQL_PASSWORD}"
+				},
+				"values": {
+					"MYSQL_PASSWORD": { "generate": "password" },
+					"MYSQL_ROOT_PASSWORD": { "generate": "password" },
+					"BUFFER_POOL": {
+						"ask": "Memory for tables that are read often",
+						"type": "choice",
+						"choices": ["64M", "128M", "512M", "2G"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Database yang diminta PHP dan banyak aplikasi lain.",
+						"ask": { "BUFFER_POOL": "Memori untuk tabel yang sering dibaca" }
+					}
+				}
+			},
+			"compose": "services:\n  mysql:\n    image: mysql:8.4.13\n    restart: always\n    # For a small server: no tables that watch MySQL itself, and no log for copies of it on other servers.\n    command:\n      - --performance-schema=OFF\n      - --skip-log-bin\n      - --mysqlx=OFF\n      - --innodb-buffer-pool-size=${BUFFER_POOL:-128M}\n      - --table-definition-cache=400\n      - --table-open-cache=400\n      - --max-connections=100\n    environment:\n      MYSQL_DATABASE: app\n      MYSQL_USER: app\n      MYSQL_PASSWORD: ${MYSQL_PASSWORD}\n      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}\n    volumes:\n      - data:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"mysql -h 127.0.0.1 -u app -p$$MYSQL_PASSWORD -e 'SELECT 1' app\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n",
+			"logo": "logos/mysql.svg",
+			"images": {
+				"mysql:8.4.13": {
+					"digest": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+					"bytes": 231001828
 				}
 			}
 		},
@@ -1339,6 +1545,7 @@
 				"source": "https://github.com/qdrant/qdrant",
 				"memory": 100,
 				"web": [{ "service": "qdrant", "port": 6333, "path": "/dashboard" }],
+				"gives": { "QDRANT_URL": "http://${name}:6333", "QDRANT_API_KEY": "${API_KEY}" },
 				"values": { "API_KEY": { "generate": "hex", "length": 48 } },
 				"login": {
 					"password": "${API_KEY}",
@@ -1357,6 +1564,80 @@
 				"qdrant/qdrant:v1.21.0": {
 					"digest": "sha256:0aac489847fb389eb8577cab31db64958ccac6a619f3d5946fbd2afaf16ff68b",
 					"bytes": 75125718
+				}
+			}
+		},
+		{
+			"slug": "rabbitmq",
+			"revision": "64288d9e1202",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "RabbitMQ",
+				"description": "Queues that pass messages from one service to another.",
+				"category": "database",
+				"tags": ["queue", "amqp", "messages"],
+				"website": "https://www.rabbitmq.com",
+				"docs": "https://www.rabbitmq.com/docs",
+				"source": "https://github.com/rabbitmq/rabbitmq-server",
+				"memory": 130,
+				"oxarium": "0.3.0",
+				"gives": { "RABBITMQ_URL": "amqp://app:${RABBITMQ_PASSWORD}@${name}:5672" },
+				"values": { "RABBITMQ_PASSWORD": { "generate": "password" } },
+				"translations": { "id": { "description": "Antrean yang meneruskan pesan antarlayanan." } }
+			},
+			"compose": "services:\n  rabbitmq:\n    image: rabbitmq:4.4.2-alpine\n    restart: always\n    # Its data lies in a folder of this name.\n    hostname: rabbitmq\n    environment:\n      RABBITMQ_DEFAULT_USER: app\n      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}\n    volumes:\n      - data:/var/lib/rabbitmq\n    healthcheck:\n      test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"5672\"]\n      interval: 10s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  data:\n",
+			"logo": "logos/rabbitmq.svg",
+			"images": {
+				"rabbitmq:4.4.2-alpine": {
+					"digest": "sha256:7238c0fb55d0f18f338b675113e8d09222a2bf9749cd3bccc74e88a8fae99151",
+					"bytes": 90564101
+				}
+			}
+		},
+		{
+			"slug": "redis",
+			"revision": "66fc2e727dc7",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "Redis",
+				"description": "A fast store in memory: cache, queues and sessions.",
+				"category": "database",
+				"tags": ["cache", "queue", "sessions"],
+				"website": "https://redis.io",
+				"docs": "https://redis.io/docs/latest/",
+				"source": "https://github.com/redis/redis",
+				"memory": 20,
+				"oxarium": "0.3.0",
+				"gives": { "REDIS_URL": "redis://default:${REDIS_PASSWORD}@${name}:6379" },
+				"values": {
+					"REDIS_PASSWORD": { "generate": "password" },
+					"MEMORY": {
+						"ask": "Memory for the data, at most",
+						"type": "choice",
+						"choices": ["64mb", "256mb", "1gb", "4gb"]
+					},
+					"WHEN_FULL": {
+						"ask": "When it is full: refuse (noeviction) or forget the least used (allkeys-lru)",
+						"type": "choice",
+						"choices": ["noeviction", "allkeys-lru"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Penyimpanan cepat di memori: cache, antrean, dan sesi.",
+						"ask": {
+							"MEMORY": "Memori untuk datanya, paling banyak",
+							"WHEN_FULL": "Kalau penuh: tolak (noeviction) atau lupakan yang jarang dipakai (allkeys-lru)"
+						}
+					}
+				}
+			},
+			"compose": "services:\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"/etc/redis.conf\"]\n    environment:\n      REDISCLI_AUTH: ${REDIS_PASSWORD}\n    configs:\n      - source: redis\n        target: /etc/redis.conf\n    volumes:\n      - data:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"-e\", \"ping\"]\n      interval: 10s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  redis:\n    content: |\n      requirepass ${REDIS_PASSWORD}\n      maxmemory ${MEMORY:-256mb}\n      maxmemory-policy ${WHEN_FULL:-noeviction}\n      appendonly yes\n      dir /data\n\nvolumes:\n  data:\n",
+			"logo": "logos/redis.svg",
+			"images": {
+				"redis:8.12.2-alpine": {
+					"digest": "sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2",
+					"bytes": 45418002
 				}
 			}
 		},
@@ -1554,6 +1835,53 @@
 				"louislam/uptime-kuma:2.5.13": {
 					"digest": "sha256:42cb991ea7745dfe700576731794746bc625b7a694ebd2eb0c7e75cd3c120a2f",
 					"bytes": 618894870
+				}
+			}
+		},
+		{
+			"slug": "valkey",
+			"revision": "2c2e9252469e",
+			"updated_at": "2026-12-26T19:58:00Z",
+			"settings": {
+				"name": "Valkey",
+				"description": "The free successor of Redis, for the same clients.",
+				"category": "database",
+				"tags": ["cache", "queue", "sessions", "redis"],
+				"website": "https://valkey.io",
+				"docs": "https://valkey.io/docs/",
+				"source": "https://github.com/valkey-io/valkey",
+				"memory": 12,
+				"oxarium": "0.3.0",
+				"gives": { "REDIS_URL": "redis://default:${VALKEY_PASSWORD}@${name}:6379" },
+				"values": {
+					"VALKEY_PASSWORD": { "generate": "password" },
+					"MEMORY": {
+						"ask": "Memory for the data, at most",
+						"type": "choice",
+						"choices": ["64mb", "256mb", "1gb", "4gb"]
+					},
+					"WHEN_FULL": {
+						"ask": "When it is full: refuse (noeviction) or forget the least used (allkeys-lru)",
+						"type": "choice",
+						"choices": ["noeviction", "allkeys-lru"]
+					}
+				},
+				"translations": {
+					"id": {
+						"description": "Penerus Redis yang bebas, untuk klien yang sama.",
+						"ask": {
+							"MEMORY": "Memori untuk datanya, paling banyak",
+							"WHEN_FULL": "Kalau penuh: tolak (noeviction) atau lupakan yang jarang dipakai (allkeys-lru)"
+						}
+					}
+				}
+			},
+			"compose": "services:\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    command: [\"valkey-server\", \"/etc/valkey.conf\"]\n    environment:\n      REDISCLI_AUTH: ${VALKEY_PASSWORD}\n    configs:\n      - source: valkey\n        target: /etc/valkey.conf\n    volumes:\n      - data:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"-e\", \"ping\"]\n      interval: 10s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  valkey:\n    content: |\n      requirepass ${VALKEY_PASSWORD}\n      maxmemory ${MEMORY:-256mb}\n      maxmemory-policy ${WHEN_FULL:-noeviction}\n      appendonly yes\n      dir /data\n\nvolumes:\n  data:\n",
+			"logo": "logos/valkey.svg",
+			"images": {
+				"valkey/valkey:9.2.2-alpine": {
+					"digest": "sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c",
+					"bytes": 22220655
 				}
 			}
 		},
