@@ -301,7 +301,8 @@ function check(source: Source): AppCheck {
 				service: name,
 				type: 'postgres',
 				shared,
-				reason: shared ? null : manageable ? 'chosen' : 'not_manageable'
+				reason: shared ? null : manageable ? 'chosen' : 'not_manageable',
+				bytes_used: null
 			});
 			if (shared) continue;
 		}
