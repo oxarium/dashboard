@@ -1,0 +1,153 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
+function watch(page: Page): string[] {
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+	page.on('console', (message) => {
+		const text = message.text();
+		if (/Content Security Policy|TrustedHTML|TrustedScript|Trusted Type/i.test(text))
+			problems.push(`console: ${text}`);
+		else if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+			problems.push(`console.error: ${text}`);
+	});
+	return problems;
+}
+
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+});
+
+test('an app from the store: found, installed with one click, open', async ({ page }) => {
+	const problems = watch(page);
+	await page.getByRole('navigation').getByRole('link', { name: /^Apps/ }).first().click();
+	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
+	const list = page.getByTestId('apps');
+	await expect(list.getByRole('listitem')).toHaveCount(28);
+
+	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');
+	await expect(list.getByRole('link').first()).toHaveText('Ghost');
+	await page.getByRole('searchbox', { name: 'Search apps' }).fill('wordpress');
+	await list.getByRole('link', { name: 'WordPress' }).click();
+
+	await expect(page.getByRole('heading', { level: 1, name: 'WordPress' })).toBeVisible();
+	await expect(page.getByLabel('Name')).toHaveValue('WordPress');
+	await expect(page.getByTestId('app-plan')).toContainText('mariadb');
+	await page.getByRole('button', { name: 'Install' }).click();
+
+	// The project opens at once, its services come up, then it can be opened.
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	await expect(page.getByTestId('app-installing').getByRole('listitem')).toHaveCount(2);
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
+	const card = page.getByTestId('app-card');
+	await expect(card).toContainText('html');
+	await expect(card).toContainText('not in the backups');
+
+	// A second one gets a name that is free.
+	await page.goto('/w/acme/apps/wordpress');
+	await expect(page.getByLabel('Name')).toHaveValue('WordPress 2');
+	expect(problems).toEqual([]);
+});
+
+test('an app that needs Postgres shares one, or brings its own', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/w/acme/apps/nextcloud');
+	const plan = page.getByTestId('app-plan');
+	await expect(plan).toContainText('Shared Postgres');
+	await expect(plan).not.toContainText('postgres:');
+	await page.getByText('Its own Postgres').click();
+	await expect(plan).toContainText('postgres:');
+	await page.getByText('Shared Postgres').first().click();
+	await expect(plan).not.toContainText('postgres:');
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 30_000 });
+
+	// How to sign in: the password is there, and hidden until asked for.
+	const card = page.getByTestId('app-card');
+	await expect(card.getByTestId('app-user')).toHaveText('admin');
+	await expect(card.getByTestId('app-password')).toHaveText(/^•+$/);
+	await card.getByRole('button', { name: 'Show password' }).click();
+	await expect(card.getByTestId('app-password')).toHaveText(/^\w{12,}/);
+	expect(problems).toEqual([]);
+});
+
+const FILE = `services:
+  web:
+    image: nginx:1.29
+    ports: ["8080:80"]
+    volumes:
+      - ./site:/usr/share/nginx/html
+    environment:
+      TITLE: \${TITLE}
+`;
+
+test('an own docker-compose.yml: looked at while it is written, then installed', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await page.goto('/w/acme/apps');
+	await page.getByRole('link', { name: 'Your own docker-compose.yml' }).click();
+	const editor = page.getByRole('textbox', { name: 'docker-compose.yml' });
+	await editor.fill(FILE);
+
+	// What stands in the way, on its line, and the button leads there.
+	const errors = page.getByTestId('app-errors');
+	await expect(errors).toContainText('Use a named volume.');
+	await errors.getByRole('button', { name: 'Line 6' }).click();
+	await expect(editor).toBeFocused();
+	expect(
+		await editor.evaluate((el: HTMLTextAreaElement) =>
+			el.value.slice(el.selectionStart, el.selectionEnd).trim()
+		)
+	).toBe('- ./site:/usr/share/nginx/html');
+
+	await editor.fill(FILE.replace('./site', 'site'));
+	await expect(errors).toHaveCount(0);
+	await expect(page.getByTestId('app-plan')).toContainText('nginx:1.29');
+
+	// What the file leaves open is asked, and pressing the button first says so.
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByLabel('Name')).toBeFocused();
+	await page.getByLabel('Name').fill('Site');
+	await page.getByLabel('TITLE').fill('Hello');
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
+
+	// It is changed where it runs.
+	await page.getByRole('link', { name: 'Change the file' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Change Site' })).toBeVisible();
+	await expect(editor).toHaveValue(/site:\/usr\/share\/nginx\/html/);
+	await page.getByRole('button', { name: 'Update' }).click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+	expect(problems).toEqual([]);
+});
+
+test('a file that cannot be read names its line', async ({ page }) => {
+	await page.goto('/w/acme/apps/compose');
+	await page
+		.getByRole('textbox', { name: 'docker-compose.yml' })
+		.fill('services:\n  web:\n    image: a\n      ports: b\n');
+	await expect(
+		page.getByTestId('app-errors').getByRole('button', { name: 'Line 4' })
+	).toBeVisible();
+});
+
+test('a newer version is one confirmed click', async ({ page }) => {
+	await page.goto('/w/acme/apps/memos');
+	await page.getByRole('button', { name: 'Install' }).click();
+	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-app-update', '1'));
+	await page.reload();
+	await page.getByTestId('app-card').waitFor();
+	await page.getByRole('button', { name: 'Update' }).click();
+	const dialog = page.getByRole('alertdialog', { name: 'Update Memos?' });
+	await dialog.getByRole('button', { name: 'Update' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Update' })).toHaveCount(0, { timeout: 20_000 });
+});

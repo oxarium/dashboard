@@ -96,6 +96,9 @@ export async function details(
 export const WORKSPACE = (workspace: string) => [
 	workspace,
 	`${workspace}/projects`,
+	`${workspace}/apps`,
+	`${workspace}/apps/nextcloud`,
+	`${workspace}/apps/compose`,
 	`${workspace}/members`,
 	`${workspace}/tokens`,
 	`${workspace}/approvals`,
