@@ -3629,6 +3629,7 @@
 	"apps_website": "Website",
 	"apps_docs": "Docs",
 	"apps_source": "Source code",
+	"apps_install_one": "Install an app",
 	"apps_install": "Install",
 	"apps_creates": "What it creates",
 	"apps_becomes": "What runs afterwards",

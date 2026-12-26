@@ -25,7 +25,11 @@ test.beforeEach(async ({ page }) => {
 
 test('an app from the store: found, installed with one click, open', async ({ page }) => {
 	const problems = watch(page);
-	await page.getByRole('navigation').getByRole('link', { name: /^Apps/ }).first().click();
+	// Who begins with a new project finds the way too.
+	await page.goto('/w/acme/projects');
+	await expect(page.getByRole('link', { name: 'Install an app' })).toBeVisible();
+	await page.getByRole('button', { name: 'Create project' }).click();
+	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
 	await expect(list.getByRole('listitem')).toHaveCount(30);

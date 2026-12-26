@@ -8,6 +8,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createProject } from './api';
@@ -18,6 +19,7 @@
 		workspaceSlug
 	}: { open?: boolean; workspaceId: string; workspaceSlug: string } = $props();
 
+	const shell = useShell();
 	let name = $state('');
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
@@ -67,6 +69,17 @@
 				{/snippet}
 			</Field>
 			<Dialog.Footer>
+				{#if shell.has('apps')}
+					<!-- An app is a project too: who came for WordPress is one step away from it. -->
+					<Button
+						variant="ghost"
+						class="sm:mr-auto"
+						href={to.apps(workspaceSlug)}
+						onclick={() => (open = false)}
+					>
+						{m.apps_install_one()}
+					</Button>
+				{/if}
 				<Dialog.Close>
 					{#snippet child({ props })}
 						<Button variant="outline" {...props}>{m.action_cancel()}</Button>

@@ -12,6 +12,7 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
 	import { createInfiniteQuery } from '@tanstack/svelte-query';
 
 	const shell = useShell();
@@ -28,6 +29,9 @@
 <PageHeader title={m.nav_projects()}>
 	{#snippet actions()}
 		{#if shell.can('developer')}
+			{#if shell.has('apps')}
+				<Button variant="outline" href={to.apps(ws.slug)}>{m.apps_install_one()}</Button>
+			{/if}
 			<Button onclick={() => (creating = true)}>{m.projects_create()}</Button>
 		{/if}
 	{/snippet}
