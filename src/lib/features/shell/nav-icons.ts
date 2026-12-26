@@ -11,14 +11,6 @@ export const NAV_ICONS = {
 		['path', { d: 'M4 12h16' }],
 		['path', { d: 'M4 19h16' }]
 	],
-	search: [
-		['path', { d: 'm21 21-4.34-4.34' }],
-		['circle', { cx: '11', cy: '11', r: '8' }]
-	],
-	'panel-left': [
-		['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
-		['path', { d: 'M9 3v18' }]
-	],
 	moon: [
 		[
 			'path',
@@ -26,6 +18,14 @@ export const NAV_ICONS = {
 				d: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'
 			}
 		]
+	],
+	'panel-left': [
+		['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+		['path', { d: 'M9 3v18' }]
+	],
+	search: [
+		['path', { d: 'm21 21-4.34-4.34' }],
+		['circle', { cx: '11', cy: '11', r: '8' }]
 	],
 	'shield-exclamation-point': [
 		[
@@ -148,6 +148,12 @@ export const NAV_ICONS = {
 			}
 		],
 		['circle', { cx: '16.5', cy: '7.5', r: '.5', fill: 'currentColor' }]
+	],
+	'layout-grid': [
+		['rect', { width: '7', height: '7', x: '3', y: '3', rx: '1' }],
+		['rect', { width: '7', height: '7', x: '14', y: '3', rx: '1' }],
+		['rect', { width: '7', height: '7', x: '14', y: '14', rx: '1' }],
+		['rect', { width: '7', height: '7', x: '3', y: '14', rx: '1' }]
 	],
 	'log-in': [
 		['path', { d: 'm10 17 5-5-5-5' }],

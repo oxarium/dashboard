@@ -7,6 +7,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 const ICONS = [
 	'chevrons-up-down',
 	'menu',
+	'moon',
+	'panel-left',
 	'search',
 	'shield-exclamation-point',
 	'x',
@@ -24,6 +26,7 @@ const ICONS = [
 	'gauge',
 	'house',
 	'key-round',
+	'layout-grid',
 	'log-in',
 	'monitor-smartphone',
 	'plug',

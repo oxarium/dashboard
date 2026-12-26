@@ -50,6 +50,8 @@ type Definition = {
 	cloud?: true;
 	exact?: boolean;
 	badge?: 'approvals' | 'alerts';
+	/** New lately: a small "New" mark beside it. */
+	fresh?: true;
 	icon: NavIconName;
 	tone?: NavTone;
 	/** The titled group it belongs to. Absent: the workspace's own first group. */
@@ -72,6 +74,17 @@ const WORKSPACE_NAV: Definition[] = [
 		href: to.workspace,
 		exact: true,
 		key: 'p'
+	},
+	{
+		// Ready-made apps, and somebody's own compose file.
+		id: 'apps',
+		icon: 'layout-grid',
+		key: 'c',
+		label: m.nav_apps,
+		href: to.apps,
+		feature: 'apps',
+		role: 'developer',
+		fresh: true
 	},
 	{
 		id: 'members',
@@ -205,6 +218,7 @@ function pick(item: Definition, href: ResolvedPathname): NavItem {
 		key: item.key,
 		...(item.exact ? { exact: true } : {}),
 		...(item.badge ? { badge: item.badge } : {}),
+		...(item.fresh ? { fresh: true } : {}),
 		icon: item.icon,
 		...(item.tone ? { tone: item.tone } : {})
 	};
