@@ -23,10 +23,13 @@ export function brokenPillars(summary: Summary | undefined): ('compute' | 'datab
 }
 
 export function vitalState(summary: Summary): VitalState {
-	if (brokenPillars(summary).length > 0) return 'broken';
-	if (summaryMoving(summary)) return 'deploying';
 	const compute = summary.compute;
 	const database = summary.database;
+	const broken = brokenPillars(summary);
+	// A first deployment that failed says so in its own place. Nothing that ran is broken by it.
+	const never = compute && compute.failed === 0 && !compute.active_deployment;
+	if (broken.length > 0) return never && !broken.includes('database') ? 'empty' : 'broken';
+	if (summaryMoving(summary)) return 'deploying';
 	if ((compute?.running ?? 0) > 0) return 'alive';
 	if ((compute?.sleeping ?? 0) > 0) return 'asleep';
 	// Nothing deployed yet: the database has its own card, and does not make the project run.

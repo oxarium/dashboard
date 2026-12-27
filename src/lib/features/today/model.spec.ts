@@ -46,12 +46,23 @@ describe('vitalState', () => {
 	it('is broken as soon as one part is', () => {
 		expect(vitalState(summary({ compute: compute({ failed: 1 }) }))).toBe('broken');
 		expect(vitalState(summary({ database: database('failed') }))).toBe('broken');
-		// A first deployment that failed: nothing serves.
-		expect(
-			vitalState(
-				summary({ compute: compute({ running: 0, latest_deployment: deployment('failed') }) })
-			)
-		).toBe('broken');
+		// An app that was live, and nothing of it is left.
+		const gone = compute({
+			running: 0,
+			active_deployment: deployment('ready'),
+			latest_deployment: deployment('failed')
+		});
+		expect(vitalState(summary({ compute: gone }))).toBe('broken');
+	});
+
+	it('is not deployed when its first deployment fails, and Compute has the mark', () => {
+		const first = summary({
+			compute: compute({ running: 0, latest_deployment: deployment('failed') }),
+			database: database('ready')
+		});
+		expect(vitalState(first)).toBe('empty');
+		expect(brokenPillars(first)).toEqual(['compute']);
+		expect(vitalState({ ...first, database: database('failed') })).toBe('broken');
 	});
 
 	it('stays alive when a new deployment fails and the release before it still serves', () => {
