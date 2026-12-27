@@ -66,6 +66,22 @@ export function categoriesOf(
 	return order.filter((category) => present.has(category));
 }
 
+/**
+ * The apps by what they are for, in the order of `order`. One of a category that this console does
+ * not know yet (the catalogue is newer than it) stands under "other", never nowhere.
+ */
+export function byCategory(
+	apps: readonly AppSummary[],
+	order: readonly AppCategory[]
+): { category: AppCategory; apps: AppSummary[] }[] {
+	const known = new Set<string>(order);
+	const groups = new Map<AppCategory, AppSummary[]>(order.map((category) => [category, []]));
+	for (const app of apps) groups.get(known.has(app.category) ? app.category : 'other')?.push(app);
+	return [...groups]
+		.filter(([, inIt]) => inIt.length > 0)
+		.map(([category, inIt]) => ({ category, apps: inIt }));
+}
+
 export const PROJECT_NAME_MAX = 64;
 
 /** `name`, or "name 2", "name 3" when the workspace has a project of that name already. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppFinding, AppQuestion, AppSummary } from './api';
 import {
 	answers,
+	byCategory,
 	categoriesOf,
 	findApps,
 	freeName,
@@ -75,6 +76,19 @@ describe('finding an app', () => {
 			'files',
 			'website',
 			'monitoring'
+		]);
+	});
+	it('groups them by what they are for, and loses none of a category it does not know', () => {
+		const later = app('Doom', { category: 'games' as AppSummary['category'] });
+		const groups = byCategory(
+			[...findApps(APPS, ''), later],
+			['files', 'website', 'monitoring', 'other']
+		);
+		expect(groups.map(({ category, apps }) => [category, ...apps.map((one) => one.name)])).toEqual([
+			['files', 'Nextcloud'],
+			['website', 'Ghost', 'WordPress'],
+			['monitoring', 'Uptime Kuma'],
+			['other', 'Doom']
 		]);
 	});
 });

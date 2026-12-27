@@ -33,9 +33,12 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
 	await expect(list.getByRole('listitem')).toHaveCount(43);
+	await expect(list.getByRole('heading').first()).toHaveText('Websites');
 
+	// Looked for, the best match is the first: no groups.
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');
 	await expect(list.getByRole('link').first()).toHaveText('Ghost');
+	await expect(list.getByRole('heading')).toHaveCount(0);
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('wordpress');
 	await list.getByRole('link', { name: 'WordPress' }).click();
 

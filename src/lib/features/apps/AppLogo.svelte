@@ -36,6 +36,7 @@
 			src={logoSrc(src)}
 			alt=""
 			class="size-full object-contain"
+			loading="lazy"
 			decoding="async"
 			onerror={() => (broken = src)}
 		/>

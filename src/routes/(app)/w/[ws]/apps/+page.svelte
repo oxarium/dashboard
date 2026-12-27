@@ -11,7 +11,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import { appQuery, appsQuery, type AppCategory } from '#lib/features/apps/api.js';
-	import { categoriesOf, findApps, textsIn } from '#lib/features/apps/model.js';
+	import { byCategory, categoriesOf, findApps, textsIn } from '#lib/features/apps/model.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { CATEGORIES, CATEGORY } from '#lib/features/apps/words.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -22,8 +22,8 @@
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * The app store: every app of the catalogue on one sheet, found by name, by what it is for or
-	 * by category. An app opens on its own page, where one button installs it. The other way in is
+	 * The app store: every app of the catalogue on one sheet, by what it is for until somebody looks
+	 * for one. An app opens on its own page, where one button installs it. The other way in is
 	 * somebody's own compose file.
 	 */
 	const shell = useShell();
@@ -34,6 +34,10 @@
 	let category = $state<AppCategory | ''>('');
 	const shown = $derived(findApps(apps.data ?? [], search, category));
 	const categories = $derived(categoriesOf(apps.data ?? [], CATEGORIES));
+	// Looked for, the best match comes first: one list without groups.
+	const groups = $derived(
+		search.trim() || category ? [{ category: null, apps: shown }] : byCategory(shown, CATEGORIES)
+	);
 	const canInstall = $derived(shell.can('developer'));
 
 	// The Postgres they share has a page as soon as there is an app that could be in it.
@@ -125,26 +129,37 @@
 					{/if}
 				</div>
 			{:else}
-				<ul class={CELLS} data-testid="apps">
-					{#each shown as app (app.slug)}
-						<li class="{CELL} hover:bg-gray-2">
-							<AppLogo name={app.name} src={app.logo_url} />
-							<div class="min-w-0 flex-1">
-								<a
-									href={to.app(ws.slug, app.slug)}
-									class="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-									onpointerenter={() => prepare(app.slug)}
-									onfocus={() => prepare(app.slug)}
-								>
-									{app.name}
-								</a>
-								<p class="mt-0.5 line-clamp-2 text-[13px] leading-[1.125rem] text-gray-11">
-									{textsIn(app.translations, getLocale()).description ?? app.description}
-								</p>
-							</div>
-						</li>
+				<div data-testid="apps">
+					{#each groups as group (group.category)}
+						{#if group.category}
+							<h3
+								class="border-y border-line px-5 pt-6 pb-2.5 text-[11px] leading-4 font-medium tracking-[0.14em] text-gray-11 uppercase first:border-t-0"
+							>
+								{CATEGORY[group.category]()}
+							</h3>
+						{/if}
+						<ul class={CELLS}>
+							{#each group.apps as app (app.slug)}
+								<li class="{CELL} hover:bg-gray-2">
+									<AppLogo name={app.name} src={app.logo_url} />
+									<div class="min-w-0 flex-1">
+										<a
+											href={to.app(ws.slug, app.slug)}
+											class="block truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+											onpointerenter={() => prepare(app.slug)}
+											onfocus={() => prepare(app.slug)}
+										>
+											{app.name}
+										</a>
+										<p class="mt-0.5 line-clamp-2 text-[13px] leading-[1.125rem] text-gray-11">
+											{textsIn(app.translations, getLocale()).description ?? app.description}
+										</p>
+									</div>
+								</li>
+							{/each}
+						</ul>
 					{/each}
-				</ul>
+				</div>
 			{/if}
 		</Card>
 	{/if}
