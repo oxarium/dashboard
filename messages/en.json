@@ -2007,7 +2007,7 @@
 	"error_insufficient_balance": "The balance is too low for this.",
 	"error_internal": "Something went wrong on the server. Try again shortly.",
 	"error_invalid_credentials": "Incorrect email or password.",
-	"error_issuer_in_use": "That sign-in provider is already used by another workspace.",
+	"error_issuer_in_use": "The sign-in address cannot change while the workspace has users: their sessions and passkeys belong to it.",
 	"error_last_operator": "There must be at least one operator.",
 	"error_last_owner": "A workspace needs at least one owner.",
 	"error_ledger_not_enabled": "Balances are turned off on this server.",

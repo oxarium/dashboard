@@ -2007,7 +2007,7 @@
 	"error_insufficient_balance": "Saldonya tidak cukup untuk ini.",
 	"error_internal": "Terjadi kesalahan di server. Coba lagi sebentar lagi.",
 	"error_invalid_credentials": "Email atau kata sandi salah.",
-	"error_issuer_in_use": "Penyedia login itu sudah dipakai workspace lain.",
+	"error_issuer_in_use": "Alamat masuk tidak bisa diganti selama workspace punya pengguna: sesi dan passkey mereka terikat padanya.",
 	"error_last_operator": "Harus ada minimal satu operator.",
 	"error_last_owner": "Workspace harus punya minimal satu owner.",
 	"error_ledger_not_enabled": "Saldo dimatikan di server ini.",
