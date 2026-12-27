@@ -44,7 +44,8 @@ const FINDING: Record<Exclude<AppFinding['code'], 'invalid'>, () => string> = {
 	port_not_opened: m.apps_find_port_not_opened,
 	not_followed: m.apps_find_not_followed,
 	not_started: m.apps_find_not_started,
-	too_much_memory: m.apps_find_too_much_memory
+	too_much_memory: m.apps_find_too_much_memory,
+	disk_full: m.apps_find_disk_full
 };
 
 /**

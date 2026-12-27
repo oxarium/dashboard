@@ -4054,6 +4054,7 @@
 	"apps_find_not_followed": "This setting has no effect here.",
 	"apps_find_not_started": "A service with a profile is not started.",
 	"apps_find_too_much_memory": "The server has less memory free than this app needs.",
+	"apps_find_disk_full": "The server's disk is 80% full or more. Free some space, then try again.",
 	"compute_deploy_source_compose": "docker-compose.yml",
 	"apps_popular": "Popular",
 	"apps_postgres": "Postgres for apps",

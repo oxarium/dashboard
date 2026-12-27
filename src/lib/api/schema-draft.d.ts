@@ -18860,7 +18860,7 @@ export interface components {
             line: number | null;
             column: number | null;
             /** @enum {string} */
-            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "folder_to_disk" | "disk_added" | "env_file" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory";
+            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "folder_to_disk" | "disk_added" | "env_file" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory" | "disk_full";
             message: string;
         };
         AppCheck: {

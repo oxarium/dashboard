@@ -4054,6 +4054,7 @@
 	"apps_find_not_followed": "Pengaturan ini tidak berpengaruh di sini.",
 	"apps_find_not_started": "Service dengan profile tidak dijalankan.",
 	"apps_find_too_much_memory": "Memori server yang kosong kurang dari kebutuhan aplikasi ini.",
+	"apps_find_disk_full": "Disk server sudah terisi 80% atau lebih. Kosongkan sebagian, lalu coba lagi.",
 	"compute_deploy_source_compose": "docker-compose.yml",
 	"apps_popular": "Populer",
 	"apps_postgres": "Postgres untuk aplikasi",
