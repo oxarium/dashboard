@@ -15,6 +15,7 @@ import {
 	type MockDb
 } from './db';
 import { SYSTEM_ACTOR, TIERS, addBackup, createDatabase, newInstance } from './databases';
+import { shop } from './sample';
 
 const MIB = 1024 * 1024;
 const MIN = 60_000;
@@ -22,13 +23,14 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const iso = (ms: number) => new Date(ms).toISOString();
 
-/** The UPDATE waiting for approval in the demo: longer than what a list shows of it. */
-export const DEMO_PENDING_UPDATE =
-	"UPDATE orders SET status = 'refunded', notes = 'Refunded after the payment provider reversed " +
-	"the charge (incident 2026-12-10, ticket #4821).' WHERE status = 'paid' AND placed_at BETWEEN " +
-	"'2026-12-10 09:40:00+00' AND '2026-12-10 10:05:00+00' AND customer_id IN (SELECT customer_id " +
-	"FROM refunds_pending WHERE provider = 'midtrans' AND reversed_at IS NOT NULL) RETURNING id, " +
-	'customer_id, total;';
+/** The UPDATE waiting for approval in the demo: longer than what a list shows of it, but in the small shop. */
+export const DEMO_PENDING_UPDATE = shop()
+	? "UPDATE orders SET status = 'refunded' WHERE id = 4821"
+	: "UPDATE orders SET status = 'refunded', notes = 'Refunded after the payment provider reversed " +
+		"the charge (incident 2026-12-10, ticket #4821).' WHERE status = 'paid' AND placed_at BETWEEN " +
+		"'2026-12-10 09:40:00+00' AND '2026-12-10 10:05:00+00' AND customer_id IN (SELECT customer_id " +
+		"FROM refunds_pending WHERE provider = 'midtrans' AND reversed_at IS NOT NULL) RETURNING id, " +
+		'customer_id, total;';
 
 /** The command waiting for approval in the demo. */
 const DEMO_COMMAND = [

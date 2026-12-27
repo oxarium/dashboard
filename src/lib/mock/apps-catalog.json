@@ -1,11 +1,11 @@
 {
 	"format": 1,
-	"generated_at": "2026-12-27T00:52:31Z",
+	"generated_at": "2026-12-27T03:00:00Z",
 	"apps": [
 		{
 			"slug": "activepieces",
 			"revision": "c430d9be49ca",
-			"updated_at": "2026-12-27T00:38:10+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Activepieces",
 				"description": "Automations that join your apps, step by step.",
@@ -14,7 +14,7 @@
 				"website": "https://www.activepieces.com",
 				"docs": "https://www.activepieces.com/docs",
 				"source": "https://github.com/activepieces/activepieces",
-				"memory": 2000,
+				"memory": 2240,
 				"web": [
 					{
 						"service": "activepieces",
@@ -107,7 +107,7 @@
 		{
 			"slug": "adminer",
 			"revision": "f4939e3dd7e8",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T01:12:16+00:00",
 			"settings": {
 				"name": "Adminer",
 				"description": "One small page to manage MySQL, PostgreSQL and others.",
@@ -116,7 +116,7 @@
 				"website": "https://www.adminer.org",
 				"docs": "https://www.adminer.org/en/",
 				"source": "https://github.com/vrana/adminer",
-				"memory": 50,
+				"memory": 100,
 				"web": [
 					{
 						"service": "gate",
@@ -129,7 +129,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -142,12 +142,12 @@
 						"description": "Satu halaman kecil untuk mengelola MySQL, PostgreSQL, dll.",
 						"note": "Browser meminta kata sandi ini dulu. Setelah itu, masuk ke database Anda.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  adminer:\n    image: adminer:6.3.2-standalone\n    restart: always\n    command: [\"php\", \"-S\", \"0.0.0.0:8080\", \"-t\", \"/var/www/html\"]\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-q\", \"--spider\", \"http://127.0.0.1:8080/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: adminer:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      adminer:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
+			"compose": "services:\n  adminer:\n    image: adminer:6.3.2-standalone\n    restart: always\n    command: [\"php\", \"-S\", \"0.0.0.0:8080\", \"-t\", \"/var/www/html\"]\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-q\", \"--spider\", \"http://127.0.0.1:8080/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: adminer:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      adminer:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
 			"logo": "logos/adminer.svg",
 			"images": {
 				"adminer:6.3.2-standalone": {
@@ -163,7 +163,7 @@
 		{
 			"slug": "affine",
 			"revision": "09b95196f5e3",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "AFFiNE",
 				"description": "Notes, whiteboards and tables in one workspace.",
@@ -172,7 +172,7 @@
 				"website": "https://affine.pro",
 				"docs": "https://docs.affine.pro",
 				"source": "https://github.com/toeverything/AFFiNE",
-				"memory": 700,
+				"memory": 270,
 				"web": [
 					{
 						"service": "affine",
@@ -220,7 +220,7 @@
 		{
 			"slug": "akaunting",
 			"revision": "4bdd4f018426",
-			"updated_at": "2026-12-27T00:41:49+00:00",
+			"updated_at": "2026-12-27T01:50:15+00:00",
 			"settings": {
 				"name": "Akaunting",
 				"description": "Bookkeeping for small companies, with invoices and bills.",
@@ -229,16 +229,13 @@
 				"website": "https://akaunting.com",
 				"docs": "https://akaunting.com/hc/docs",
 				"source": "https://github.com/akaunting/akaunting",
-				"memory": 250,
+				"memory": 300,
 				"web": [
 					{
 						"service": "akaunting",
 						"port": 80
 					}
 				],
-				"managed": {
-					"db": "postgres"
-				},
 				"values": {
 					"DB_PASSWORD": {
 						"generate": "password"
@@ -292,7 +289,7 @@
 		{
 			"slug": "answer",
 			"revision": "0cf4f827f7c2",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Apache Answer",
 				"description": "Questions and answers for your team or your community.",
@@ -301,7 +298,7 @@
 				"website": "https://answer.apache.org",
 				"docs": "https://answer.apache.org/docs",
 				"source": "https://github.com/apache/answer",
-				"memory": 100,
+				"memory": 240,
 				"web": [
 					{
 						"service": "answer",
@@ -333,7 +330,7 @@
 						"ask": "Name of the site"
 					},
 					"LANGUAGE": {
-						"ask": "Language, for example en_US or id_ID"
+						"ask": "Language, for example en_US or de_DE"
 					}
 				},
 				"login": {
@@ -347,7 +344,7 @@
 							"ADMIN_EMAIL": "Alamat email admin",
 							"ADMIN_USER": "Nama pengguna admin",
 							"SITE_NAME": "Nama situs",
-							"LANGUAGE": "Bahasa, misalnya en_US atau id_ID"
+							"LANGUAGE": "Bahasa, misalnya en_US atau de_DE"
 						}
 					}
 				}
@@ -368,7 +365,7 @@
 		{
 			"slug": "anythingllm",
 			"revision": "467ebb589c4d",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T00:59:49+00:00",
 			"settings": {
 				"name": "AnythingLLM",
 				"description": "Chat with your documents, using the AI model you choose.",
@@ -377,7 +374,7 @@
 				"website": "https://anythingllm.com",
 				"docs": "https://docs.anythingllm.com",
 				"source": "https://github.com/Mintplex-Labs/anything-llm",
-				"memory": 500,
+				"memory": 250,
 				"web": [
 					{
 						"service": "anythingllm",
@@ -414,7 +411,7 @@
 		{
 			"slug": "audiobookshelf",
 			"revision": "9e42d40bbe01",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Audiobookshelf",
 				"description": "Listen to your own audiobooks and podcasts anywhere.",
@@ -423,7 +420,7 @@
 				"website": "https://www.audiobookshelf.org",
 				"docs": "https://www.audiobookshelf.org/docs",
 				"source": "https://github.com/advplyr/audiobookshelf",
-				"memory": 200,
+				"memory": 170,
 				"web": [
 					{
 						"service": "audiobookshelf",
@@ -460,10 +457,10 @@
 		{
 			"slug": "authentik",
 			"revision": "113848c55809",
-			"updated_at": "2026-12-27T00:38:09+00:00",
+			"updated_at": "2026-12-27T02:28:53+00:00",
 			"settings": {
 				"name": "authentik",
-				"description": "Sign-in, rules and user accounts for all your apps.",
+				"description": "Sign-in for your apps, with flows and rules of your own.",
 				"category": "security",
 				"tags": ["sso", "oidc", "ldap"],
 				"website": "https://goauthentik.io",
@@ -482,6 +479,9 @@
 				"values": {
 					"DB_PASSWORD": {
 						"generate": "password"
+					},
+					"PUBLIC_URL": {
+						"value": "${url}"
 					},
 					"SECRET_KEY": {
 						"generate": "password",
@@ -502,14 +502,14 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Login, aturan, dan akun pengguna untuk semua aplikasi Anda.",
+						"description": "Login untuk aplikasi Anda, dengan alur dan aturan sendiri.",
 						"ask": {
 							"ADMIN_EMAIL": "Alamat email admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  authentik:\n    image: ghcr.io/goauthentik/server:2026.11.1\n    restart: always\n    command: [\"server\"]\n    environment: &environment\n      AUTHENTIK_SECRET_KEY: ${SECRET_KEY}\n      AUTHENTIK_POSTGRESQL__HOST: db\n      AUTHENTIK_POSTGRESQL__NAME: authentik\n      AUTHENTIK_POSTGRESQL__USER: authentik\n      AUTHENTIK_POSTGRESQL__PASSWORD: ${DB_PASSWORD}\n      AUTHENTIK_BOOTSTRAP_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      AUTHENTIK_BOOTSTRAP_PASSWORD: ${ADMIN_PASSWORD}\n      AUTHENTIK_ERROR_REPORTING__ENABLED: \"false\"\n    volumes: &files\n      - data:/data\n      - templates:/templates\n    shm_size: 512mb\n    depends_on:\n      db:\n        condition: service_healthy\n\n  worker:\n    image: ghcr.io/goauthentik/server:2026.11.1\n    restart: always\n    command: [\"worker\"]\n    environment: *environment\n    volumes: *files\n    shm_size: 512mb\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: authentik\n      POSTGRES_USER: authentik\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U authentik -d authentik\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  templates:\n  db:\n",
+			"compose": "services:\n  authentik:\n    image: ghcr.io/goauthentik/server:2026.11.1\n    restart: always\n    command: [\"server\"]\n    environment: &environment\n      AUTHENTIK_SECRET_KEY: ${SECRET_KEY}\n      AUTHENTIK_WEB__BASE_URL: ${PUBLIC_URL}\n      AUTHENTIK_POSTGRESQL__HOST: db\n      AUTHENTIK_POSTGRESQL__NAME: authentik\n      AUTHENTIK_POSTGRESQL__USER: authentik\n      AUTHENTIK_POSTGRESQL__PASSWORD: ${DB_PASSWORD}\n      AUTHENTIK_BOOTSTRAP_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      AUTHENTIK_BOOTSTRAP_PASSWORD: ${ADMIN_PASSWORD}\n      AUTHENTIK_ERROR_REPORTING__ENABLED: \"false\"\n    volumes: &files\n      - data:/data\n      # Uploads: a new disk begins with what the image has in /data, and there /data/media is a link to /media.\n      - media:/media\n      - templates:/templates\n    shm_size: 512mb\n    depends_on:\n      db:\n        condition: service_healthy\n\n  worker:\n    image: ghcr.io/goauthentik/server:2026.11.1\n    restart: always\n    command: [\"worker\"]\n    environment: *environment\n    volumes: *files\n    shm_size: 512mb\n    # After the server: both begin with what the image has in /data, and only one can fill a new disk.\n    depends_on:\n      authentik:\n        condition: service_started\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: authentik\n      POSTGRES_USER: authentik\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U authentik -d authentik\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  media:\n  templates:\n  db:\n",
 			"logo": "logos/authentik.svg",
 			"images": {
 				"ghcr.io/goauthentik/server:2026.11.1": {
@@ -525,7 +525,7 @@
 		{
 			"slug": "bentopdf",
 			"revision": "47528ee072a3",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "BentoPDF",
 				"description": "Merge, split and edit PDFs without uploading them.",
@@ -534,7 +534,7 @@
 				"website": "https://www.bentopdf.com",
 				"docs": "https://github.com/alam00000/bentopdf#readme",
 				"source": "https://github.com/alam00000/bentopdf",
-				"memory": 20,
+				"memory": 50,
 				"web": [
 					{
 						"service": "bentopdf",
@@ -559,7 +559,7 @@
 		{
 			"slug": "beszel",
 			"revision": "0776b801dd40",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T01:07:48+00:00",
 			"settings": {
 				"name": "Beszel",
 				"description": "Watches the load, memory and disks of your servers.",
@@ -568,7 +568,7 @@
 				"website": "https://beszel.dev",
 				"docs": "https://beszel.dev/guide/getting-started",
 				"source": "https://github.com/henrygd/beszel",
-				"memory": 40,
+				"memory": 50,
 				"web": [
 					{
 						"service": "beszel",
@@ -670,7 +670,7 @@
 		{
 			"slug": "calcom",
 			"revision": "26e12efb9f27",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Cal.com",
 				"description": "Let people book a time in your calendar.",
@@ -679,7 +679,7 @@
 				"website": "https://cal.com",
 				"docs": "https://cal.com/docs",
 				"source": "https://github.com/calcom/cal.com",
-				"memory": 1500,
+				"memory": 2550,
 				"web": [
 					{
 						"service": "calcom",
@@ -701,26 +701,19 @@
 					},
 					"PUBLIC_URL": {
 						"value": "${url}"
-					},
-					"MAIL_FROM": {
-						"ask": "Sender of e-mails",
-						"type": "email"
 					}
 				},
 				"login": {
-					"note": "The first visitor creates the admin account. Open the app right after the install."
+					"note": "The first visitor creates the admin account. Then switch on disable-signup under Settings, Admin, Features so that nobody else can sign up."
 				},
 				"translations": {
 					"id": {
 						"description": "Biarkan orang memesan waktu di kalender Anda.",
-						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
-						"ask": {
-							"MAIL_FROM": "Pengirim email"
-						}
+						"note": "Pengunjung pertama membuat akun admin. Lalu nyalakan disable-signup di Settings, Admin, Features supaya orang lain tidak bisa mendaftar."
 					}
 				}
 			},
-			"compose": "services:\n  calcom:\n    image: calcom/cal.com:v6.2.0\n    restart: always\n    environment:\n      NEXT_PUBLIC_WEBAPP_URL: ${PUBLIC_URL}\n      NEXT_PUBLIC_WEBSITE_URL: ${PUBLIC_URL}\n      NEXTAUTH_URL: ${PUBLIC_URL}/api/auth\n      NEXTAUTH_SECRET: ${SECRET_KEY}\n      CALENDSO_ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      DATABASE_HOST: db:5432\n      DATABASE_URL: postgresql://calcom:${DB_PASSWORD}@db:5432/calcom\n      DATABASE_DIRECT_URL: postgresql://calcom:${DB_PASSWORD}@db:5432/calcom\n      NEXT_PUBLIC_LICENSE_CONSENT: agree\n      CALCOM_TELEMETRY_DISABLED: \"1\"\n      EMAIL_FROM: ${MAIL_FROM:-calendar@example.com}\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: calcom\n      POSTGRES_USER: calcom\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U calcom -d calcom\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
+			"compose": "services:\n  calcom:\n    image: calcom/cal.com:v6.2.0\n    restart: always\n    environment:\n      NEXT_PUBLIC_WEBAPP_URL: ${PUBLIC_URL}\n      NEXT_PUBLIC_WEBSITE_URL: ${PUBLIC_URL}\n      NEXTAUTH_URL: ${PUBLIC_URL}/api/auth\n      NEXTAUTH_SECRET: ${SECRET_KEY}\n      CALENDSO_ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      DATABASE_HOST: db:5432\n      DATABASE_URL: postgresql://calcom:${DB_PASSWORD}@db:5432/calcom\n      DATABASE_DIRECT_URL: postgresql://calcom:${DB_PASSWORD}@db:5432/calcom\n      NEXT_PUBLIC_LICENSE_CONSENT: agree\n      CALCOM_TELEMETRY_DISABLED: \"1\"\n      EMAIL_FROM: calendar@example.com\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: calcom\n      POSTGRES_USER: calcom\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U calcom -d calcom\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
 			"logo": "logos/calcom.svg",
 			"images": {
 				"calcom/cal.com:v6.2.0": {
@@ -779,7 +772,7 @@
 		{
 			"slug": "chatwoot",
 			"revision": "498be6a3ad44",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Chatwoot",
 				"description": "One inbox for chats, e-mail and WhatsApp from customers.",
@@ -788,7 +781,7 @@
 				"website": "https://www.chatwoot.com",
 				"docs": "https://developers.chatwoot.com",
 				"source": "https://github.com/chatwoot/chatwoot",
-				"memory": 1000,
+				"memory": 1390,
 				"web": [
 					{
 						"service": "chatwoot",
@@ -837,16 +830,16 @@
 		{
 			"slug": "cloudbeaver",
 			"revision": "5f81e8652f05",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "CloudBeaver",
 				"description": "Open and edit many kinds of databases in the browser.",
 				"category": "database",
 				"tags": ["sql", "postgres", "mysql", "dbeaver"],
-				"website": "https://dbeaver.com/cloudbeaver/",
+				"website": "https://github.com/dbeaver/cloudbeaver",
 				"docs": "https://github.com/dbeaver/cloudbeaver/wiki",
 				"source": "https://github.com/dbeaver/cloudbeaver",
-				"memory": 500,
+				"memory": 330,
 				"web": [
 					{
 						"service": "cloudbeaver",
@@ -933,7 +926,7 @@
 		{
 			"slug": "convertx",
 			"revision": "7579befe857d",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "ConvertX",
 				"description": "Converts pictures, videos, documents and e-books.",
@@ -941,7 +934,7 @@
 				"tags": ["convert", "video", "images"],
 				"website": "https://github.com/C4illin/ConvertX",
 				"source": "https://github.com/C4illin/ConvertX",
-				"memory": 100,
+				"memory": 60,
 				"web": [
 					{
 						"service": "convertx",
@@ -975,7 +968,7 @@
 		{
 			"slug": "cyberchef",
 			"revision": "1de9660cb0c4",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "CyberChef",
 				"description": "Encode, decode, encrypt and take data apart.",
@@ -984,7 +977,7 @@
 				"website": "https://gchq.github.io/CyberChef/",
 				"docs": "https://github.com/gchq/CyberChef/wiki",
 				"source": "https://github.com/gchq/CyberChef",
-				"memory": 20,
+				"memory": 90,
 				"web": [
 					{
 						"service": "cyberchef",
@@ -1009,7 +1002,7 @@
 		{
 			"slug": "dashy",
 			"revision": "4651a0bf506e",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Dashy",
 				"description": "One start page for all your apps, with their status.",
@@ -1018,7 +1011,7 @@
 				"website": "https://dashy.to",
 				"docs": "https://dashy.to/docs/",
 				"source": "https://github.com/Lissy93/dashy",
-				"memory": 150,
+				"memory": 110,
 				"web": [
 					{
 						"service": "gate",
@@ -1031,7 +1024,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -1044,12 +1037,12 @@
 						"description": "Satu halaman awal untuk semua aplikasi Anda.",
 						"note": "Browser Anda meminta login ini sebelum halamannya terbuka.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  dashy:\n    image: lissy93/dashy:4.10.10\n    restart: always\n    volumes:\n      - data:/app/user-data\n    healthcheck:\n      test: [\"CMD\", \"node\", \"services/healthcheck.js\"]\n      interval: 5s\n      timeout: 10s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: dashy:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      dashy:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  data:\n",
+			"compose": "services:\n  dashy:\n    image: lissy93/dashy:4.10.10\n    restart: always\n    volumes:\n      - data:/app/user-data\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-q\", \"--spider\", \"http://127.0.0.1:8080/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: dashy:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      dashy:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  data:\n",
 			"logo": "logos/dashy.png",
 			"images": {
 				"lissy93/dashy:4.10.10": {
@@ -1132,7 +1125,7 @@
 		{
 			"slug": "docmost",
 			"revision": "cc8808e721b2",
-			"updated_at": "2026-12-26T14:35:07+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Docmost",
 				"description": "A wiki that a team writes together.",
@@ -1141,7 +1134,7 @@
 				"website": "https://docmost.com",
 				"docs": "https://docmost.com/docs/",
 				"source": "https://github.com/docmost/docmost",
-				"memory": 400,
+				"memory": 410,
 				"web": [
 					{
 						"service": "docmost",
@@ -1192,7 +1185,7 @@
 		{
 			"slug": "docuseal",
 			"revision": "099c50c65f15",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "DocuSeal",
 				"description": "Fill in and sign documents online.",
@@ -1201,7 +1194,7 @@
 				"website": "https://www.docuseal.com",
 				"docs": "https://www.docuseal.com/docs",
 				"source": "https://github.com/docusealco/docuseal",
-				"memory": 500,
+				"memory": 270,
 				"web": [
 					{
 						"service": "docuseal",
@@ -1246,7 +1239,7 @@
 		{
 			"slug": "dokuwiki",
 			"revision": "726e85e3cc84",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "DokuWiki",
 				"description": "A wiki in plain text files, without a database.",
@@ -1255,7 +1248,7 @@
 				"website": "https://www.dokuwiki.org",
 				"docs": "https://www.dokuwiki.org/manual",
 				"source": "https://github.com/dokuwiki/dokuwiki",
-				"memory": 100,
+				"memory": 80,
 				"web": [
 					{
 						"service": "dokuwiki",
@@ -1268,12 +1261,12 @@
 					}
 				},
 				"login": {
-					"note": "Create the admin account at /install.php right after the install. Until then everybody can write in the wiki."
+					"note": "Create the admin account at /install.php right after the install, and choose there who may read and write. Until then everybody can."
 				},
 				"translations": {
 					"id": {
 						"description": "Wiki berisi berkas teks biasa, tanpa database.",
-						"note": "Buat akun admin di /install.php begitu selesai dipasang. Sebelum itu, siapa pun bisa menulis di wiki.",
+						"note": "Buat akun admin di /install.php begitu selesai dipasang, dan pilih di situ siapa yang boleh membaca dan menulis. Sebelum itu, siapa pun bisa.",
 						"ask": {
 							"TIMEZONE": "Zona waktu"
 						}
@@ -1393,7 +1386,7 @@
 		{
 			"slug": "drupal",
 			"revision": "193b260b2215",
-			"updated_at": "2026-12-27T00:41:48+00:00",
+			"updated_at": "2026-12-27T01:50:15+00:00",
 			"settings": {
 				"name": "Drupal",
 				"description": "Build large websites with your own kinds of content.",
@@ -1402,16 +1395,13 @@
 				"website": "https://www.drupal.org",
 				"docs": "https://www.drupal.org/documentation",
 				"source": "https://github.com/drupal/drupal",
-				"memory": 200,
+				"memory": 300,
 				"web": [
 					{
 						"service": "drupal",
 						"port": 80
 					}
 				],
-				"managed": {
-					"db": "postgres"
-				},
 				"values": {
 					"DB_PASSWORD": {
 						"generate": "password"
@@ -1434,12 +1424,12 @@
 				"login": {
 					"user": "${ADMIN_USER}",
 					"password": "${ADMIN_PASSWORD}",
-					"note": "Sign in at /user/login."
+					"note": "Sign in at /user/login. Visitors are refused until you set a front page under Configuration, Basic site settings."
 				},
 				"translations": {
 					"id": {
 						"description": "Buat situs web besar dengan jenis konten Anda sendiri.",
-						"note": "Masuk di /user/login.",
+						"note": "Masuk di /user/login. Pengunjung ditolak sampai Anda memilih halaman depan di Configuration, Basic site settings.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin",
 							"ADMIN_EMAIL": "Alamat email admin",
@@ -1448,7 +1438,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  drupal:\n    image: drupal:12.0.1-apache\n    restart: always\n    command:\n      - sh\n      - -c\n      - |\n        set -e\n        runuser -u www-data -- php -d memory_limit=512M /first-start.php\n        exec apache2-foreground\n    environment:\n      DB_PASSWORD: ${DB_PASSWORD}\n      SITE_NAME: ${SITE_NAME:-Drupal}\n      ADMIN_USER: ${ADMIN_USER:-admin}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: first-start\n        target: /first-start.php\n    volumes:\n      # All of it: modules that Composer brings are in vendor and composer.json too.\n      - drupal:/opt/drupal\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: drupal\n      POSTGRES_USER: drupal\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U drupal -d drupal\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  # Installs the site before the page is open, so that no visitor can do it.\n  first-start:\n    content: |\n      <?php\n      chdir('/opt/drupal/web');\n      $$site = 'sites/default';\n      if (file_exists(\"$$site/files/.installed\")) {\n        exit(0);\n      }\n\n      if (!file_exists(\"$$site/settings.php\")) {\n        copy(\"$$site/default.settings.php\", \"$$site/settings.php\");\n        file_put_contents(\"$$site/settings.php\", <<<'SETTINGS'\n\n      // Only the proxy reaches this container.\n      if (isset($$_SERVER['REMOTE_ADDR'])) {\n        $$settings['reverse_proxy'] = TRUE;\n        $$settings['reverse_proxy_addresses'] = [$$_SERVER['REMOTE_ADDR']];\n      }\n\n      SETTINGS, FILE_APPEND);\n      }\n\n      $$loader = require 'autoload.php';\n      require_once 'core/includes/install.core.inc';\n      $$driver = 'Drupal\\\\pgsql\\\\Driver\\\\Database\\\\pgsql';\n      install_drupal($$loader, [\n        'interactive' => FALSE,\n        'site_path' => $$site,\n        'parameters' => ['profile' => 'standard', 'langcode' => 'en'],\n        'forms' => [\n          'install_settings_form' => [\n            'driver' => $$driver,\n            $$driver => [\n              'host' => 'db',\n              'port' => '5432',\n              'database' => 'drupal',\n              'username' => 'drupal',\n              'password' => getenv('DB_PASSWORD'),\n              'prefix' => '',\n            ],\n          ],\n          'install_configure_form' => [\n            'site_name' => getenv('SITE_NAME'),\n            'site_mail' => getenv('ADMIN_EMAIL'),\n            'account' => [\n              'name' => getenv('ADMIN_USER'),\n              'mail' => getenv('ADMIN_EMAIL'),\n              'pass' => ['pass1' => getenv('ADMIN_PASSWORD'), 'pass2' => getenv('ADMIN_PASSWORD')],\n            ],\n            'enable_update_status_module' => TRUE,\n            'enable_update_status_emails' => NULL,\n          ],\n        ],\n      ]);\n      touch(\"$$site/files/.installed\");\n      echo \"Drupal is installed.\\n\";\n\nvolumes:\n  drupal:\n  db:\n",
+			"compose": "services:\n  drupal:\n    image: drupal:12.0.1-apache\n    restart: always\n    command:\n      - sh\n      - -c\n      - |\n        set -e\n        runuser -u www-data -- php -d memory_limit=512M /first-start.php\n        exec apache2-foreground\n    environment:\n      DB_PASSWORD: ${DB_PASSWORD}\n      SITE_NAME: ${SITE_NAME:-Drupal}\n      ADMIN_USER: ${ADMIN_USER:-admin}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: first-start\n        target: /first-start.php\n    volumes:\n      # All of it: modules that Composer brings are in vendor and composer.json too.\n      - drupal:/opt/drupal\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: drupal\n      POSTGRES_USER: drupal\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U drupal -d drupal\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  # Installs the site before the page is open, so that no visitor can do it.\n  first-start:\n    content: |\n      <?php\n      chdir('/opt/drupal/web');\n      $$site = 'sites/default';\n      if (file_exists(\"$$site/files/.installed\")) {\n        exit(0);\n      }\n\n      if (!file_exists(\"$$site/settings.php\")) {\n        copy(\"$$site/default.settings.php\", \"$$site/settings.php\");\n        file_put_contents(\"$$site/settings.php\", <<<'SETTINGS'\n\n      // Only the proxy reaches this container.\n      if (isset($$_SERVER['REMOTE_ADDR'])) {\n        $$settings['reverse_proxy'] = TRUE;\n        $$settings['reverse_proxy_addresses'] = [$$_SERVER['REMOTE_ADDR']];\n      }\n\n      SETTINGS, FILE_APPEND);\n      }\n\n      $$loader = require 'autoload.php';\n      require_once 'core/includes/install.core.inc';\n      $$driver = 'Drupal\\\\pgsql\\\\Driver\\\\Database\\\\pgsql';\n      $$answers = [\n        'interactive' => FALSE,\n        'site_path' => $$site,\n        'parameters' => ['profile' => 'standard', 'langcode' => 'en'],\n        'forms' => [\n          'install_settings_form' => [\n            'driver' => $$driver,\n            $$driver => [\n              'host' => 'db',\n              'port' => '5432',\n              'database' => 'drupal',\n              'username' => 'drupal',\n              'password' => getenv('DB_PASSWORD'),\n              'prefix' => '',\n            ],\n          ],\n          'install_configure_form' => [\n            'site_name' => getenv('SITE_NAME'),\n            'site_mail' => getenv('ADMIN_EMAIL'),\n            'account' => [\n              'name' => getenv('ADMIN_USER'),\n              'mail' => getenv('ADMIN_EMAIL'),\n              'pass' => ['pass1' => getenv('ADMIN_PASSWORD'), 'pass2' => getenv('ADMIN_PASSWORD')],\n            ],\n            'enable_update_status_module' => TRUE,\n            'enable_update_status_emails' => NULL,\n          ],\n        ],\n      ];\n      try {\n        install_drupal($$loader, $$answers);\n      }\n      catch (\\Drupal\\Core\\Installer\\Exception\\AlreadyInstalledException) {\n      }\n      touch(\"$$site/files/.installed\");\n      echo \"Drupal is installed.\\n\";\n\nvolumes:\n  drupal:\n  db:\n",
 			"logo": "logos/drupal.svg",
 			"images": {
 				"drupal:12.0.1-apache": {
@@ -1464,7 +1454,7 @@
 		{
 			"slug": "easyappointments",
 			"revision": "73ec4cb7b4da",
-			"updated_at": "2026-12-27T00:41:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Easy!Appointments",
 				"description": "Customers book an appointment with you on a page.",
@@ -1473,7 +1463,7 @@
 				"website": "https://easyappointments.org",
 				"docs": "https://easyappointments.org/docs.html",
 				"source": "https://github.com/alextselegidis/easyappointments",
-				"memory": 200,
+				"memory": 240,
 				"web": [
 					{
 						"service": "easyappointments",
@@ -1484,27 +1474,46 @@
 					"DB_PASSWORD": {
 						"generate": "password"
 					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
 					"PUBLIC_URL": {
 						"value": "${url}"
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					},
+					"ADMIN_EMAIL": {
+						"ask": "Admin e-mail address",
+						"type": "email"
+					},
+					"COMPANY_NAME": {
+						"ask": "Name of your company"
 					},
 					"LANGUAGE": {
 						"ask": "Language, for example english or german"
 					}
 				},
 				"login": {
-					"note": "The first visitor creates the admin account. Open the app right after the install."
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}",
+					"note": "The first page is the one for your customers. Sign in at /index.php/login."
 				},
 				"translations": {
 					"id": {
 						"description": "Pelanggan memesan janji temu dengan Anda lewat satu halaman.",
-						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
+						"note": "Halaman pertama adalah halaman untuk pelanggan Anda. Masuk lewat /index.php/login.",
 						"ask": {
+							"ADMIN_USER": "Nama pengguna admin",
+							"ADMIN_EMAIL": "Alamat email admin",
+							"COMPANY_NAME": "Nama perusahaan Anda",
 							"LANGUAGE": "Bahasa, misalnya english atau german"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  easyappointments:\n    image: alextselegidis/easyappointments:1.6.1\n    restart: always\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      LANGUAGE: ${LANGUAGE:-english}\n      DEBUG_MODE: \"FALSE\"\n      DB_HOST: db\n      DB_NAME: easyappointments\n      DB_USERNAME: easyappointments\n      DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: easyappointments\n      MARIADB_USER: easyappointments\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  storage:\n  db:\n",
+			"compose": "services:\n  easyappointments:\n    image: alextselegidis/easyappointments:1.6.1\n    restart: always\n    # The image's start script writes the settings and ends with `apache2-foreground`. Here the\n    # setup form is filled in before that, so that no visitor can do it.\n    entrypoint:\n      - bash\n      - -c\n      - |\n        set -e\n        apache2-foreground() {\n          answer=\"$$(runuser -u www-data -- php /setup.php)\"\n          case \"$$answer\" in *'\"success\":false'*) echo \"$$answer\" >&2; exit 1 ;; esac\n          runuser -u www-data -- php index.php console migrate\n          exec /usr/local/bin/apache2-foreground\n        }\n        . docker-entrypoint.sh\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      LANGUAGE: ${LANGUAGE:-english}\n      DEBUG_MODE: \"FALSE\"\n      DB_HOST: db\n      DB_NAME: easyappointments\n      DB_USERNAME: easyappointments\n      DB_PASSWORD: ${DB_PASSWORD}\n      COMPANY_NAME: ${COMPANY_NAME:-My Company}\n      ADMIN_USER: ${ADMIN_USER:-admin}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: setup\n        target: /setup.php\n    volumes:\n      - storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: easyappointments\n      MARIADB_USER: easyappointments\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nconfigs:\n  # Does nothing when Easy!Appointments is set up already.\n  setup:\n    content: |\n      <?php\n      chdir('/var/www/html');\n      $$_SERVER['REQUEST_METHOD'] = 'POST';\n      $$_SERVER['argv'] = ['index.php', 'installation', 'perform'];\n      $$_POST = [\n        'admin' => [\n          'first_name' => 'Admin',\n          'last_name' => 'Admin',\n          'email' => getenv('ADMIN_EMAIL'),\n          'username' => getenv('ADMIN_USER'),\n          'password' => getenv('ADMIN_PASSWORD'),\n          'language' => getenv('LANGUAGE'),\n        ],\n        'company' => [\n          'company_name' => getenv('COMPANY_NAME'),\n          'company_email' => getenv('ADMIN_EMAIL'),\n          'company_link' => getenv('BASE_URL'),\n        ],\n      ];\n      require '/var/www/html/index.php';\n\nvolumes:\n  storage:\n  db:\n",
 			"logo": "logos/easyappointments.png",
 			"images": {
 				"alextselegidis/easyappointments:1.6.1": {
@@ -1520,7 +1529,7 @@
 		{
 			"slug": "espocrm",
 			"revision": "32326851d67a",
-			"updated_at": "2026-12-26T14:46:27+00:00",
+			"updated_at": "2026-12-27T01:08:13+00:00",
 			"settings": {
 				"name": "EspoCRM",
 				"description": "Customers, deals, calls and follow-ups for a sales team.",
@@ -1554,7 +1563,7 @@
 						"ask": "Admin user name"
 					},
 					"LANGUAGE": {
-						"ask": "Language, such as en_US or id_ID"
+						"ask": "Language, for example en_US or id_ID"
 					},
 					"TIMEZONE": {
 						"ask": "Time zone"
@@ -1595,7 +1604,7 @@
 		{
 			"slug": "etherpad",
 			"revision": "4080b183808a",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Etherpad",
 				"description": "Write a text together, at the same time, in the browser.",
@@ -1604,7 +1613,7 @@
 				"website": "https://etherpad.org",
 				"docs": "https://docs.etherpad.org",
 				"source": "https://github.com/ether/etherpad",
-				"memory": 250,
+				"memory": 430,
 				"web": [
 					{
 						"service": "etherpad",
@@ -1641,12 +1650,12 @@
 				"login": {
 					"user": "admin",
 					"password": "${ADMIN_PASSWORD}",
-					"note": "People who write with you sign in as `user`. Their password is USER_PASSWORD under Variables."
+					"note": "People who write with you sign in with the name user and the password in USER_PASSWORD, under Variables."
 				},
 				"translations": {
 					"id": {
 						"description": "Menulis teks bersama-sama, pada saat yang sama, di browser.",
-						"note": "Orang yang menulis bersama Anda masuk sebagai `user`. Kata sandinya ada di USER_PASSWORD pada Variables.",
+						"note": "Orang yang menulis bersama Anda masuk dengan nama user dan kata sandi di USER_PASSWORD, pada Variabel.",
 						"ask": {
 							"SITE_NAME": "Nama situs",
 							"REQUIRE_SIGN_IN": "Pad perlu kata sandi"
@@ -1670,7 +1679,7 @@
 		{
 			"slug": "evolution-api",
 			"revision": "1670945e1e8f",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Evolution API",
 				"description": "Send and receive WhatsApp messages through an API.",
@@ -1679,7 +1688,7 @@
 				"website": "https://evolution-api.com",
 				"docs": "https://doc.evolution-api.com",
 				"source": "https://github.com/EvolutionAPI/evolution-api",
-				"memory": 300,
+				"memory": 330,
 				"web": [
 					{
 						"service": "api",
@@ -1706,12 +1715,12 @@
 				},
 				"login": {
 					"password": "${API_KEY}",
-					"note": "The password is the API key, your apps send it as `apikey`. Not made by WhatsApp, which can block numbers that send automated messages."
+					"note": "The password is the API key: your apps send it in the header apikey. Not made by WhatsApp, which can block numbers that send automated messages."
 				},
 				"translations": {
 					"id": {
 						"description": "Kirim dan terima pesan WhatsApp lewat API.",
-						"note": "Kata sandinya adalah kunci API, aplikasi Anda mengirimnya sebagai `apikey`. Bukan buatan WhatsApp, yang bisa memblokir nomor pengirim pesan otomatis.",
+						"note": "Kata sandinya adalah kunci API: aplikasi Anda mengirimnya di header apikey. Bukan buatan WhatsApp, yang bisa memblokir nomor pengirim pesan otomatis.",
 						"ask": {
 							"TIMEZONE": "Zona waktu"
 						}
@@ -1738,7 +1747,7 @@
 		{
 			"slug": "excalidraw",
 			"revision": "11e7f1a563f5",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Excalidraw",
 				"description": "Quick sketches and diagrams with a hand-drawn look.",
@@ -1747,7 +1756,7 @@
 				"website": "https://excalidraw.com",
 				"docs": "https://docs.excalidraw.com",
 				"source": "https://github.com/excalidraw/excalidraw",
-				"memory": 20,
+				"memory": 70,
 				"web": [
 					{
 						"service": "excalidraw",
@@ -1772,16 +1781,16 @@
 		{
 			"slug": "filebrowser",
 			"revision": "200a30eb2956",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T01:07:48+00:00",
 			"settings": {
 				"name": "File Browser",
 				"description": "Upload, sort and share files in the browser.",
 				"category": "files",
 				"tags": ["file manager", "upload", "sharing"],
-				"website": "https://filebrowser.org",
-				"docs": "https://filebrowser.org/",
+				"website": "https://github.com/filebrowser/filebrowser",
+				"docs": "https://github.com/filebrowser/filebrowser#readme",
 				"source": "https://github.com/filebrowser/filebrowser",
-				"memory": 30,
+				"memory": 50,
 				"web": [
 					{
 						"service": "filebrowser",
@@ -2048,7 +2057,7 @@
 		{
 			"slug": "gatus",
 			"revision": "a140a707869a",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:16:02+00:00",
 			"settings": {
 				"name": "Gatus",
 				"description": "Checks your sites and services and shows how they do.",
@@ -2057,7 +2066,7 @@
 				"website": "https://gatus.io",
 				"docs": "https://github.com/TwiN/gatus#readme",
 				"source": "https://github.com/TwiN/gatus",
-				"memory": 60,
+				"memory": 80,
 				"web": [
 					{
 						"service": "gate",
@@ -2070,7 +2079,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -2083,12 +2092,12 @@
 						"description": "Memeriksa situs dan layanan Anda, lalu menampilkan hasilnya.",
 						"note": "Yang diperiksa diatur di satu berkas. Ubah lewat Terminal layanan gate dengan: vi /gatus/config.yaml",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  gatus:\n    image: ghcr.io/twin/gatus:v5.38.0\n    restart: always\n    environment:\n      GATUS_CONFIG_PATH: /config/config.yaml\n    volumes:\n      - config:/config\n      - data:/data\n    depends_on:\n      first-config:\n        condition: service_completed_successfully\n\n  # Puts an example on the disk once. After that the file there counts.\n  first-config:\n    image: caddy:2.11.9-alpine\n    restart: \"no\"\n    command: [\"sh\", \"-c\", \"[ -s /gatus/config.yaml ] || cat /example.yaml > /gatus/config.yaml\"]\n    configs:\n      - source: example\n        target: /example.yaml\n    volumes:\n      - config:/gatus\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: gatus:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    # Gatus itself has no shell: its file is changed in the Terminal of this service.\n    volumes:\n      - config:/gatus\n    depends_on:\n      - gatus\n\nvolumes:\n  config:\n  data:\n\nconfigs:\n  example:\n    content: |\n      # All that can stand here: https://github.com/TwiN/gatus#configuration\n      # Gatus reads this file again within a minute after a change.\n      storage:\n        type: sqlite\n        path: /data/data.db\n\n      endpoints:\n        - name: Example\n          url: https://example.com\n          interval: 5m\n          conditions:\n            - \"[STATUS] == 200\"\n            - \"[RESPONSE_TIME] < 2000\"\n            - \"[CERTIFICATE_EXPIRATION] > 48h\"\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
+			"compose": "services:\n  gatus:\n    image: ghcr.io/twin/gatus:v5.38.0\n    restart: always\n    environment:\n      # Not in /config: the image has an example of its own there, and a new disk takes it over.\n      GATUS_CONFIG_PATH: /settings/config.yaml\n    volumes:\n      - config:/settings\n      - data:/data\n    depends_on:\n      first-config:\n        condition: service_completed_successfully\n\n  # Puts an example on the disk once. After that the file there counts. The second at the end is there because the exit code of a\n  # container that ends at once may be lost.\n  first-config:\n    image: caddy:2.11.9-alpine\n    restart: \"no\"\n    command: [\"sh\", \"-c\", \"[ -s /gatus/config.yaml ] || cat /example.yaml > /gatus/config.yaml && sleep 1\"]\n    configs:\n      - source: example\n        target: /example.yaml\n    volumes:\n      - config:/gatus\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: gatus:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    # Gatus itself has no shell: its file is changed in the Terminal of this service.\n    volumes:\n      - config:/gatus\n    depends_on:\n      - gatus\n\nvolumes:\n  config:\n  data:\n\nconfigs:\n  example:\n    content: |\n      # All that can stand here: https://github.com/TwiN/gatus#configuration\n      # Gatus reads this file again within a minute after a change.\n      storage:\n        type: sqlite\n        path: /data/data.db\n\n      endpoints:\n        - name: Example\n          url: https://example.com\n          interval: 5m\n          conditions:\n            - \"[STATUS] == 200\"\n            - \"[RESPONSE_TIME] < 2000\"\n            - \"[CERTIFICATE_EXPIRATION] > 48h\"\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
 			"logo": "logos/gatus.svg",
 			"images": {
 				"ghcr.io/twin/gatus:v5.38.0": {
@@ -2104,7 +2113,7 @@
 		{
 			"slug": "ghost",
 			"revision": "ac77e089e8dc",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Ghost",
 				"description": "A site for writers, with newsletters and members.",
@@ -2113,7 +2122,7 @@
 				"website": "https://ghost.org",
 				"docs": "https://ghost.org/docs/",
 				"source": "https://github.com/TryGhost/Ghost",
-				"memory": 700,
+				"memory": 760,
 				"web": [
 					{
 						"service": "ghost",
@@ -2138,7 +2147,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  ghost:\n    image: ghost:6.85.1-alpine\n    restart: always\n    environment:\n      url: ${PUBLIC_URL}\n      database__client: mysql\n      database__connection__host: db\n      database__connection__user: ghost\n      database__connection__password: ${DB_PASSWORD}\n      database__connection__database: ghost\n    volumes:\n      - content:/var/lib/ghost/content\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mysql:8.4.13\n    restart: always\n    environment:\n      MYSQL_DATABASE: ghost\n      MYSQL_USER: ghost\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"mysql -h 127.0.0.1 -u ghost -p$$MYSQL_PASSWORD -e 'SELECT 1' ghost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nvolumes:\n  content:\n  db:\n",
+			"compose": "services:\n  ghost:\n    image: ghost:6.85.1-alpine\n    restart: always\n    environment:\n      url: ${PUBLIC_URL}\n      database__client: mysql\n      database__connection__host: db\n      database__connection__user: ghost\n      database__connection__password: ${DB_PASSWORD}\n      database__connection__database: ghost\n      # Otherwise every new browser needs a code from an e-mail, and mail is not set up here.\n      security__staffDeviceVerification: \"false\"\n    volumes:\n      - content:/var/lib/ghost/content\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mysql:8.4.13\n    restart: always\n    environment:\n      MYSQL_DATABASE: ghost\n      MYSQL_USER: ghost\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"mysql -h 127.0.0.1 -u ghost -p$$MYSQL_PASSWORD -e 'SELECT 1' ghost\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nvolumes:\n  content:\n  db:\n",
 			"logo": "logos/ghost.png",
 			"images": {
 				"ghost:6.85.1-alpine": {
@@ -2154,7 +2163,7 @@
 		{
 			"slug": "ghostfolio",
 			"revision": "dbc9c9b994c0",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Ghostfolio",
 				"description": "Follow your stocks, funds and crypto in one portfolio.",
@@ -2163,7 +2172,7 @@
 				"website": "https://ghostfol.io",
 				"docs": "https://github.com/ghostfolio/ghostfolio#self-hosting",
 				"source": "https://github.com/ghostfolio/ghostfolio",
-				"memory": 400,
+				"memory": 1040,
 				"web": [
 					{
 						"service": "ghostfolio",
@@ -2197,7 +2206,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  ghostfolio:\n    image: ghostfolio/ghostfolio:3.109.0\n    restart: always\n    init: true\n    environment:\n      DATABASE_URL: postgresql://ghostfolio:${DB_PASSWORD}@db:5432/ghostfolio?connect_timeout=300&sslmode=prefer\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      ACCESS_TOKEN_SALT: ${ACCESS_TOKEN_SALT}\n      JWT_SECRET_KEY: ${JWT_SECRET_KEY}\n      ROOT_URL: ${PUBLIC_URL}\n      TRUST_PROXY: \"1\"\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: ghostfolio\n      POSTGRES_USER: ghostfolio\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U ghostfolio -d ghostfolio\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n  redis:\n",
+			"compose": "services:\n  ghostfolio:\n    image: ghostfolio/ghostfolio:3.109.0\n    restart: always\n    init: true\n    environment:\n      DATABASE_URL: postgresql://ghostfolio:${DB_PASSWORD}@db:5432/ghostfolio\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      ACCESS_TOKEN_SALT: ${ACCESS_TOKEN_SALT}\n      JWT_SECRET_KEY: ${JWT_SECRET_KEY}\n      ROOT_URL: ${PUBLIC_URL}\n      TRUST_PROXY: \"1\"\n    depends_on:\n      db:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: ghostfolio\n      POSTGRES_USER: ghostfolio\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U ghostfolio -d ghostfolio\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n  redis:\n",
 			"logo": "logos/ghostfolio.svg",
 			"images": {
 				"ghostfolio/ghostfolio:3.109.0": {
@@ -2217,7 +2226,7 @@
 		{
 			"slug": "gitea",
 			"revision": "c62df82bbdf8",
-			"updated_at": "2026-12-27T00:42:46+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Gitea",
 				"description": "Host your code with issues, reviews and packages.",
@@ -2226,7 +2235,7 @@
 				"website": "https://about.gitea.com",
 				"docs": "https://docs.gitea.com",
 				"source": "https://github.com/go-gitea/gitea",
-				"memory": 100,
+				"memory": 280,
 				"web": [
 					{
 						"service": "gitea",
@@ -2281,11 +2290,11 @@
 		{
 			"slug": "glance",
 			"revision": "bbebbc4e39f2",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Glance",
 				"description": "Feeds, news and links on one page of your own.",
-				"category": "reading",
+				"category": "other",
 				"tags": ["dashboard", "start page", "rss", "news"],
 				"website": "https://github.com/glanceapp/glance",
 				"docs": "https://github.com/glanceapp/glance/blob/main/docs/configuration.md",
@@ -2310,12 +2319,12 @@
 				"login": {
 					"user": "admin",
 					"password": "${ADMIN_PASSWORD}",
-					"note": "What the page shows stands in one file. Change it in the app's Terminal with: vi config/glance.yml"
+					"note": "What the page shows stands in one file. Change it in the app's Terminal with: vi /app/config/glance.yml"
 				},
 				"translations": {
 					"id": {
 						"description": "Feed, berita, dan tautan di satu halaman milik Anda.",
-						"note": "Isi halamannya ada di satu berkas. Ubah lewat Terminal aplikasi dengan: vi config/glance.yml"
+						"note": "Isi halamannya ada di satu berkas. Ubah lewat Terminal aplikasi dengan: vi /app/config/glance.yml"
 					}
 				}
 			},
@@ -2331,7 +2340,7 @@
 		{
 			"slug": "glitchtip",
 			"revision": "836a090ed1db",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "GlitchTip",
 				"description": "Collects the errors of your apps, works with Sentry SDKs.",
@@ -2340,7 +2349,7 @@
 				"website": "https://glitchtip.com",
 				"docs": "https://glitchtip.com/documentation",
 				"source": "https://gitlab.com/glitchtip/glitchtip-backend",
-				"memory": 500,
+				"memory": 330,
 				"web": [
 					{
 						"service": "glitchtip",
@@ -2361,10 +2370,6 @@
 						"ask": "Everybody may sign up",
 						"type": "choice",
 						"choices": ["False", "True"]
-					},
-					"MAIL_FROM": {
-						"ask": "Sender of e-mails",
-						"type": "email"
 					}
 				},
 				"login": {
@@ -2375,13 +2380,12 @@
 						"description": "Mengumpulkan error aplikasi Anda lewat SDK Sentry.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang.",
 						"ask": {
-							"ENABLE_REGISTRATION": "Semua orang boleh mendaftar",
-							"MAIL_FROM": "Pengirim email"
+							"ENABLE_REGISTRATION": "Semua orang boleh mendaftar"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  glitchtip:\n    image: glitchtip/glitchtip:7.0.3\n    restart: always\n    environment:\n      SERVER_ROLE: all_in_one\n      DATABASE_URL: postgres://glitchtip:${DB_PASSWORD}@db:5432/glitchtip\n      VALKEY_URL: redis://valkey:6379\n      SECRET_KEY: ${SECRET_KEY}\n      PORT: \"8000\"\n      GLITCHTIP_DOMAIN: ${PUBLIC_URL}\n      EMAIL_URL: consolemail://\n      DEFAULT_FROM_EMAIL: ${MAIL_FROM:-glitchtip@example.com}\n      ENABLE_USER_REGISTRATION: ${ENABLE_REGISTRATION:-False}\n    volumes:\n      - uploads:/code/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    command: [\"postgres\", \"-c\", \"max_locks_per_transaction=512\"]\n    environment:\n      POSTGRES_DB: glitchtip\n      POSTGRES_USER: glitchtip\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U glitchtip -d glitchtip\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  db:\n  valkey:\n",
+			"compose": "services:\n  glitchtip:\n    image: glitchtip/glitchtip:7.0.3\n    restart: always\n    environment:\n      SERVER_ROLE: all_in_one\n      DATABASE_URL: postgres://glitchtip:${DB_PASSWORD}@db:5432/glitchtip\n      VALKEY_URL: redis://valkey:6379\n      SECRET_KEY: ${SECRET_KEY}\n      PORT: \"8000\"\n      GLITCHTIP_DOMAIN: ${PUBLIC_URL}\n      ENABLE_USER_REGISTRATION: ${ENABLE_REGISTRATION:-False}\n    volumes:\n      - uploads:/code/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    command: [\"postgres\", \"-c\", \"max_locks_per_transaction=512\"]\n    environment:\n      POSTGRES_DB: glitchtip\n      POSTGRES_USER: glitchtip\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U glitchtip -d glitchtip\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  uploads:\n  db:\n  valkey:\n",
 			"logo": "logos/glitchtip.svg",
 			"images": {
 				"glitchtip/glitchtip:7.0.3": {
@@ -2401,7 +2405,7 @@
 		{
 			"slug": "glpi",
 			"revision": "68a8569353e7",
-			"updated_at": "2026-12-27T00:41:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "GLPI",
 				"description": "Computers, licences and support tickets of a company.",
@@ -2410,7 +2414,7 @@
 				"website": "https://glpi-project.org",
 				"docs": "https://help.glpi-project.org",
 				"source": "https://github.com/glpi-project/glpi",
-				"memory": 400,
+				"memory": 350,
 				"web": [
 					{
 						"service": "glpi",
@@ -2461,16 +2465,16 @@
 		{
 			"slug": "gotify",
 			"revision": "49e29c80cece",
-			"updated_at": "2026-12-27T00:29:48+00:00",
+			"updated_at": "2026-12-27T01:08:36+00:00",
 			"settings": {
 				"name": "Gotify",
-				"description": "Sends push messages from your scripts to your phone.",
+				"description": "Push messages from your scripts, on the web and Android.",
 				"category": "chat",
 				"tags": ["push", "notifications"],
 				"website": "https://gotify.net",
 				"docs": "https://gotify.net/docs/",
 				"source": "https://github.com/gotify/server",
-				"memory": 50,
+				"memory": 20,
 				"web": [
 					{
 						"service": "gotify",
@@ -2492,7 +2496,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Mengirim notifikasi dari skrip Anda ke ponsel.",
+						"description": "Notifikasi dari skrip Anda, di web dan ponsel Android.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin"
 						}
@@ -2564,7 +2568,7 @@
 		{
 			"slug": "grist",
 			"revision": "6924c6f52dbb",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Grist",
 				"description": "Spreadsheets that work like a database, with formulas.",
@@ -2573,7 +2577,7 @@
 				"website": "https://www.getgrist.com",
 				"docs": "https://support.getgrist.com",
 				"source": "https://github.com/gristlabs/grist-core",
-				"memory": 300,
+				"memory": 670,
 				"web": [
 					{
 						"service": "gate",
@@ -2609,7 +2613,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  grist:\n    image: gristlabs/grist:1.7.23\n    restart: always\n    environment:\n      APP_HOME_URL: ${PUBLIC_URL}\n      GRIST_SESSION_SECRET: ${SESSION_SECRET}\n      GRIST_DEFAULT_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      # The service gate asks for the password at this one path and says here who it is.\n      GRIST_FORWARD_AUTH_HEADER: X-Forwarded-User\n      GRIST_FORWARD_AUTH_LOGIN_PATH: /auth/login\n      GRIST_FORWARD_AUTH_LOGOUT_PATH: /signed-out\n      GRIST_FORCE_LOGIN: \"true\"\n      GRIST_IN_SERVICE: \"true\"\n      # Keeps the formulas of a document away from the server.\n      GRIST_SANDBOX_FLAVOR: pyodide\n    volumes:\n      - data:/persist\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"-o\", \"/dev/null\", \"http://127.0.0.1:8484/status\"]\n      interval: 5s\n      timeout: 5s\n      retries: 60\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: grist:8484\n      GATE_USER: ${ADMIN_EMAIL:-admin@example.com}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      grist:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        handle /auth/login {\n          basic_auth {\n            {$$GATE_USER} {$$GATE_HASH}\n          }\n          reverse_proxy {$$APP} {\n            header_up -Authorization\n            header_up X-Forwarded-User {$$GATE_USER}\n          }\n        }\n        handle {\n          reverse_proxy {$$APP} {\n            header_up -X-Forwarded-User\n          }\n        }\n      }\n\nvolumes:\n  data:\n",
+			"compose": "services:\n  grist:\n    image: gristlabs/grist:1.7.23\n    restart: always\n    environment:\n      APP_HOME_URL: ${PUBLIC_URL}\n      GRIST_SESSION_SECRET: ${SESSION_SECRET}\n      GRIST_DEFAULT_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      # The service gate asks for the password at this one path and says here who it is.\n      GRIST_FORWARD_AUTH_HEADER: X-Forwarded-User\n      GRIST_FORWARD_AUTH_LOGIN_PATH: /auth/login\n      GRIST_FORWARD_AUTH_LOGOUT_PATH: /signed-out\n      # Strangers see only what somebody shares with everybody.\n      GRIST_ANON_PLAYGROUND: \"false\"\n      GRIST_IN_SERVICE: \"true\"\n      # Keeps the formulas of a document away from the server.\n      GRIST_SANDBOX_FLAVOR: pyodide\n    volumes:\n      - data:/persist\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"-o\", \"/dev/null\", \"http://127.0.0.1:8484/status\"]\n      interval: 5s\n      timeout: 5s\n      retries: 60\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: grist:8484\n      GATE_USER: ${ADMIN_EMAIL:-admin@example.com}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      grist:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        handle /auth/login {\n          basic_auth {\n            \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n          }\n          reverse_proxy {$$APP} {\n            header_up -Authorization\n            header_up X-Forwarded-User \"{$$GATE_USER}\"\n          }\n        }\n        handle {\n          @asked header Authorization Basic*\n          request_header @asked -Authorization\n          reverse_proxy {$$APP} {\n            header_up -X-Forwarded-User\n          }\n        }\n      }\n\nvolumes:\n  data:\n",
 			"logo": "logos/grist.svg",
 			"images": {
 				"gristlabs/grist:1.7.23": {
@@ -2625,7 +2629,7 @@
 		{
 			"slug": "healthchecks",
 			"revision": "37a465c5e83e",
-			"updated_at": "2026-12-27T00:38:39+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Healthchecks",
 				"description": "Tells you when a cron job or a backup did not run.",
@@ -2634,7 +2638,7 @@
 				"website": "https://healthchecks.io",
 				"docs": "https://healthchecks.io/docs/self_hosted/",
 				"source": "https://github.com/healthchecks/healthchecks",
-				"memory": 300,
+				"memory": 770,
 				"web": [
 					{
 						"service": "healthchecks",
@@ -2680,7 +2684,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  healthchecks:\n    image: healthchecks/healthchecks:v5.1\n    restart: always\n    # The admin account is made once, as long as there is no other.\n    command:\n      - sh\n      - -c\n      - |\n        ./manage.py migrate --noinput\n        ./manage.py shell -c 'import sys; from django.contrib.auth.models import User; sys.exit(User.objects.exists())' \\\n          && ./manage.py createsuperuser --email \"$$ADMIN_EMAIL\" --password \"$$ADMIN_PASSWORD\"\n        exec /opt/healthchecks/run.sh\n    environment:\n      SITE_NAME: ${SITE_NAME:-Healthchecks}\n      SITE_ROOT: ${PUBLIC_URL}\n      SECRET_KEY: ${SECRET_KEY}\n      DEBUG: \"False\"\n      REGISTRATION_OPEN: \"False\"\n      SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https\n      GUNICORN_WORKERS: \"2\"\n      DB: postgres\n      DB_HOST: db\n      DB_NAME: healthchecks\n      DB_USER: healthchecks\n      DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: healthchecks\n      POSTGRES_USER: healthchecks\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U healthchecks -d healthchecks\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
+			"compose": "services:\n  healthchecks:\n    image: healthchecks/healthchecks:v5.1\n    restart: always\n    # The admin account is made once, as long as there is no other.\n    command:\n      - sh\n      - -c\n      - |\n        set -e\n        ./manage.py migrate --noinput\n        if ./manage.py shell -c 'import sys; from django.contrib.auth.models import User; sys.exit(User.objects.exists())'; then\n          ./manage.py createsuperuser --email \"$$ADMIN_EMAIL\" --password \"$$ADMIN_PASSWORD\"\n        fi\n        exec /opt/healthchecks/run.sh\n    environment:\n      SITE_NAME: ${SITE_NAME:-Healthchecks}\n      SITE_ROOT: ${PUBLIC_URL}\n      SECRET_KEY: ${SECRET_KEY}\n      DEBUG: \"False\"\n      REGISTRATION_OPEN: \"False\"\n      SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https\n      GUNICORN_WORKERS: \"2\"\n      DB: postgres\n      DB_HOST: db\n      DB_NAME: healthchecks\n      DB_USER: healthchecks\n      DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: healthchecks\n      POSTGRES_USER: healthchecks\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U healthchecks -d healthchecks\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  db:\n",
 			"logo": "logos/healthchecks.png",
 			"images": {
 				"healthchecks/healthchecks:v5.1": {
@@ -2696,7 +2700,7 @@
 		{
 			"slug": "hedgedoc",
 			"revision": "c420e913ad39",
-			"updated_at": "2026-12-27T00:38:39+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "HedgeDoc",
 				"description": "Write Markdown notes together and show them as slides.",
@@ -2705,7 +2709,7 @@
 				"website": "https://hedgedoc.org",
 				"docs": "https://docs.hedgedoc.org",
 				"source": "https://github.com/hedgedoc/hedgedoc",
-				"memory": 200,
+				"memory": 260,
 				"web": [
 					{
 						"service": "hedgedoc",
@@ -2733,7 +2737,7 @@
 						"value": "${host}"
 					},
 					"ADMIN_EMAIL": {
-						"ask": "Your e-mail address",
+						"ask": "Admin e-mail address",
 						"type": "email"
 					}
 				},
@@ -2747,7 +2751,7 @@
 						"description": "Catatan Markdown bersama yang bisa tampil sebagai slide.",
 						"note": "Orang lain tidak bisa mendaftar. Untuk mengizinkannya, ubah CMD_ALLOW_EMAIL_REGISTER menjadi true untuk sementara.",
 						"ask": {
-							"ADMIN_EMAIL": "Alamat email Anda"
+							"ADMIN_EMAIL": "Alamat email admin"
 						}
 					}
 				}
@@ -2768,7 +2772,7 @@
 		{
 			"slug": "homebox",
 			"revision": "a30ecfa18a92",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Homebox",
 				"description": "Keep track of what you own and where it is.",
@@ -2777,7 +2781,7 @@
 				"website": "https://homebox.software",
 				"docs": "https://homebox.software/en/quick-start/",
 				"source": "https://github.com/sysadminsmedia/homebox",
-				"memory": 60,
+				"memory": 40,
 				"web": [
 					{
 						"service": "homebox",
@@ -2822,7 +2826,7 @@
 		{
 			"slug": "homepage",
 			"revision": "31b5b1d9cd53",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Homepage",
 				"description": "A start page for your services and bookmarks.",
@@ -2831,7 +2835,7 @@
 				"website": "https://gethomepage.dev",
 				"docs": "https://gethomepage.dev/configs/",
 				"source": "https://github.com/gethomepage/homepage",
-				"memory": 200,
+				"memory": 210,
 				"web": [
 					{
 						"service": "homepage",
@@ -2855,12 +2859,12 @@
 				},
 				"login": {
 					"password": "${ADMIN_PASSWORD}",
-					"note": "The page is made of the files in /app/config. Change them in the app's Terminal, for example with: vi config/services.yaml"
+					"note": "The page is made of a few files. Change them in the app's Terminal, for example with: vi /app/config/services.yaml"
 				},
 				"translations": {
 					"id": {
 						"description": "Halaman awal untuk layanan dan bookmark Anda.",
-						"note": "Isi halamannya diatur lewat berkas di /app/config. Ubah lewat Terminal aplikasi, misalnya dengan: vi config/services.yaml"
+						"note": "Isi halamannya diatur lewat beberapa berkas. Ubah lewat Terminal aplikasi, misalnya dengan: vi /app/config/services.yaml"
 					}
 				}
 			},
@@ -2876,7 +2880,7 @@
 		{
 			"slug": "hoppscotch",
 			"revision": "185df8154071",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Hoppscotch",
 				"description": "Send requests to any API and look at the answers.",
@@ -2885,7 +2889,7 @@
 				"website": "https://hoppscotch.com",
 				"docs": "https://docs.hoppscotch.io",
 				"source": "https://github.com/hoppscotch/hoppscotch",
-				"memory": 700,
+				"memory": 520,
 				"web": [
 					{
 						"service": "hoppscotch",
@@ -2935,7 +2939,7 @@
 		{
 			"slug": "immich",
 			"revision": "ce43981131c0",
-			"updated_at": "2026-12-27T00:38:10+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Immich",
 				"description": "Backs up the photos and videos of your phone.",
@@ -2944,7 +2948,7 @@
 				"website": "https://immich.app",
 				"docs": "https://docs.immich.app",
 				"source": "https://github.com/immich-app/immich",
-				"memory": 1850,
+				"memory": 2250,
 				"web": [
 					{
 						"service": "immich",
@@ -2972,7 +2976,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:v4.0.1\n    restart: always\n    environment:\n      DB_HOSTNAME: db\n      DB_USERNAME: immich\n      DB_PASSWORD: ${DB_PASSWORD}\n      DB_DATABASE_NAME: immich\n      REDIS_HOSTNAME: valkey\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - photos:/data\n      - cache:/cache\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  # The name is the one that the server looks for.\n  immich-machine-learning:\n    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1\n    restart: always\n    volumes:\n      - models:/cache\n\n  db:\n    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0\n    restart: always\n    environment:\n      POSTGRES_DB: immich\n      POSTGRES_USER: immich\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      POSTGRES_INITDB_ARGS: --data-checksums\n    volumes:\n      - db:/var/lib/postgresql/data\n    shm_size: 128mb\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U immich -d immich\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  photos:\n  cache:\n  models:\n  db:\n  valkey:\n",
+			"compose": "services:\n  immich:\n    image: ghcr.io/immich-app/immich-server:v4.0.1\n    restart: always\n    environment:\n      DB_HOSTNAME: db\n      DB_USERNAME: immich\n      DB_PASSWORD: ${DB_PASSWORD}\n      DB_DATABASE_NAME: immich\n      REDIS_HOSTNAME: valkey\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - photos:/data\n      - cache:/cache\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  # The name is the one that the server looks for.\n  immich-machine-learning:\n    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1\n    restart: always\n    volumes:\n      - models:/cache\n\n  db:\n    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0\n    restart: always\n    environment:\n      POSTGRES_DB: immich\n      POSTGRES_USER: immich\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      POSTGRES_INITDB_ARGS: --data-checksums\n      # The disk is a local one. Inside gVisor it has another name, which this image takes for a network share.\n      IGNORE_DATABASE_FSTYPE: \"true\"\n    volumes:\n      - db:/var/lib/postgresql/data\n    shm_size: 128mb\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U immich -d immich\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  photos:\n  cache:\n  models:\n  db:\n  valkey:\n",
 			"logo": "logos/immich.svg",
 			"images": {
 				"ghcr.io/immich-app/immich-server:v4.0.1": {
@@ -2996,16 +3000,16 @@
 		{
 			"slug": "infisical",
 			"revision": "6be5133f751c",
-			"updated_at": "2026-12-27T00:42:46+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Infisical",
-				"description": "Keeps the secrets of your apps and teams.",
+				"description": "Keeps the keys and passwords of your apps and teams.",
 				"category": "security",
 				"tags": ["secrets", "keys", "certificates"],
 				"website": "https://infisical.com",
 				"docs": "https://infisical.com/docs",
 				"source": "https://github.com/Infisical/infisical",
-				"memory": 1000,
+				"memory": 2390,
 				"web": [
 					{
 						"service": "infisical",
@@ -3039,7 +3043,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Menyimpan rahasia aplikasi dan tim Anda.",
+						"description": "Menyimpan kunci dan kata sandi aplikasi dan tim Anda.",
 						"note": "Halaman pertama meminta token ini dan membuat akun admin. Tanpa token ini tidak ada yang bisa."
 					}
 				}
@@ -3064,7 +3068,7 @@
 		{
 			"slug": "invoice-ninja",
 			"revision": "484c5134731e",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Invoice Ninja",
 				"description": "Invoices, quotes and payments for your business.",
@@ -3073,7 +3077,7 @@
 				"website": "https://invoiceninja.com",
 				"docs": "https://invoiceninja.github.io",
 				"source": "https://github.com/invoiceninja/invoiceninja",
-				"memory": 900,
+				"memory": 940,
 				"web": [
 					{
 						"service": "web",
@@ -3136,7 +3140,7 @@
 		{
 			"slug": "it-tools",
 			"revision": "e45569cc025e",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "IT Tools",
 				"description": "Small developer tools: hashes, tokens, converters.",
@@ -3144,7 +3148,7 @@
 				"tags": ["tools", "converter"],
 				"website": "https://it-tools.tech",
 				"source": "https://github.com/CorentinTh/it-tools",
-				"memory": 20,
+				"memory": 50,
 				"web": [
 					{
 						"service": "it-tools",
@@ -3169,7 +3173,7 @@
 		{
 			"slug": "joomla",
 			"revision": "e9fa6994d4a7",
-			"updated_at": "2026-12-27T00:41:48+00:00",
+			"updated_at": "2026-12-27T01:20:45+00:00",
 			"settings": {
 				"name": "Joomla",
 				"description": "Build a website and change its pages in the browser.",
@@ -3221,7 +3225,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  joomla:\n    image: joomla:6.2.2-php8.4-apache\n    restart: always\n    environment:\n      JOOMLA_DB_HOST: db\n      JOOMLA_DB_NAME: joomla\n      JOOMLA_DB_USER: joomla\n      JOOMLA_DB_PASSWORD: ${DB_PASSWORD}\n      # The first start sets the site up with these.\n      JOOMLA_SITE_NAME: ${SITE_NAME:-Joomla}\n      JOOMLA_ADMIN_USER: Admin\n      JOOMLA_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n      JOOMLA_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      JOOMLA_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      JOOMLA_CLI_COMMANDS: config:set behind_loadbalancer=true\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: joomla\n      MARIADB_USER: joomla\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  html:\n  db:\n",
+			"compose": "services:\n  joomla:\n    image: joomla:6.2.2-php8.4-apache\n    restart: always\n    environment:\n      JOOMLA_DB_HOST: db\n      JOOMLA_DB_NAME: joomla\n      JOOMLA_DB_USER: joomla\n      JOOMLA_DB_PASSWORD: ${DB_PASSWORD}\n      # The first start sets the site up with these.\n      JOOMLA_SITE_NAME: ${SITE_NAME:-Joomla}\n      JOOMLA_ADMIN_USER: Admin\n      JOOMLA_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n      JOOMLA_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      JOOMLA_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: joomla\n      MARIADB_USER: joomla\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  html:\n  db:\n",
 			"logo": "logos/joomla.svg",
 			"images": {
 				"joomla:6.2.2-php8.4-apache": {
@@ -3237,7 +3241,7 @@
 		{
 			"slug": "joplin-server",
 			"revision": "36c35c927aa4",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Joplin Server",
 				"description": "Syncs Joplin notes between your devices.",
@@ -3246,7 +3250,7 @@
 				"website": "https://joplinapp.org",
 				"docs": "https://joplinapp.org/help/",
 				"source": "https://github.com/laurent22/joplin",
-				"memory": 300,
+				"memory": 760,
 				"web": [
 					{
 						"service": "joplin",
@@ -3332,16 +3336,16 @@
 		{
 			"slug": "keycloak",
 			"revision": "d9b491699536",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Keycloak",
-				"description": "One sign-in for all your apps.",
+				"description": "User accounts and sign-in for many apps: OpenID and SAML.",
 				"category": "security",
 				"tags": ["sso", "oidc", "saml"],
 				"website": "https://www.keycloak.org",
 				"docs": "https://www.keycloak.org/documentation",
 				"source": "https://github.com/keycloak/keycloak",
-				"memory": 800,
+				"memory": 1640,
 				"web": [
 					{
 						"service": "keycloak",
@@ -3373,7 +3377,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Satu kali masuk untuk semua aplikasi Anda.",
+						"description": "Akun dan login untuk banyak aplikasi: OpenID dan SAML.",
 						"note": "Admin ini hanya untuk awal. Buat admin Anda sendiri di Users, lalu hapus yang ini.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin"
@@ -3397,7 +3401,7 @@
 		{
 			"slug": "kimai",
 			"revision": "e64ed81e4555",
-			"updated_at": "2026-12-27T00:38:39+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Kimai",
 				"description": "Record working hours per project and bill them.",
@@ -3406,7 +3410,7 @@
 				"website": "https://www.kimai.org",
 				"docs": "https://www.kimai.org/documentation/",
 				"source": "https://github.com/kimai/kimai",
-				"memory": 400,
+				"memory": 280,
 				"web": [
 					{
 						"service": "kimai",
@@ -3465,7 +3469,7 @@
 		{
 			"slug": "label-studio",
 			"revision": "f36fbc97bd71",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Label Studio",
 				"description": "Label text, images, audio and video for machine learning.",
@@ -3474,7 +3478,7 @@
 				"website": "https://labelstud.io",
 				"docs": "https://labelstud.io/guide/",
 				"source": "https://github.com/HumanSignal/label-studio",
-				"memory": 700,
+				"memory": 290,
 				"web": [
 					{
 						"service": "label-studio",
@@ -3529,7 +3533,7 @@
 		{
 			"slug": "langflow",
 			"revision": "1bf15be09b29",
-			"updated_at": "2026-12-27T00:38:09+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Langflow",
 				"description": "Build AI agents and flows by drag and drop.",
@@ -3538,7 +3542,7 @@
 				"website": "https://www.langflow.org",
 				"docs": "https://docs.langflow.org",
 				"source": "https://github.com/langflow-ai/langflow",
-				"memory": 1200,
+				"memory": 2200,
 				"web": [
 					{
 						"service": "langflow",
@@ -3593,7 +3597,7 @@
 		{
 			"slug": "langfuse",
 			"revision": "e760d1f8a694",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Langfuse",
 				"description": "Traces, tests and costs of your LLM apps.",
@@ -3602,7 +3606,7 @@
 				"website": "https://langfuse.com",
 				"docs": "https://langfuse.com/docs",
 				"source": "https://github.com/langfuse/langfuse",
-				"memory": 2500,
+				"memory": 2190,
 				"web": [
 					{
 						"service": "langfuse",
@@ -3666,7 +3670,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  langfuse:\n    image: langfuse/langfuse:4.105.0\n    restart: always\n    environment:\n      NEXTAUTH_URL: ${PUBLIC_URL}\n      DATABASE_URL: postgresql://langfuse:${DB_PASSWORD}@db:5432/langfuse\n      SALT: ${SALT}\n      ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      TELEMETRY_ENABLED: \"false\"\n      CLICKHOUSE_URL: http://clickhouse:8123\n      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n      CLICKHOUSE_CLUSTER_ENABLED: \"false\"\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      REDIS_AUTH: ${REDIS_PASSWORD}\n      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto\n      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/\n      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto\n      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${STORAGE_URL}\n      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/\n      HOSTNAME: 0.0.0.0\n      NEXTAUTH_SECRET: ${SECRET_KEY}\n      AUTH_DISABLE_SIGNUP: \"true\"\n      LANGFUSE_INIT_ORG_ID: main\n      LANGFUSE_INIT_ORG_NAME: Main\n      LANGFUSE_INIT_USER_NAME: Admin\n      LANGFUSE_INIT_USER_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      LANGFUSE_INIT_USER_PASSWORD: ${ADMIN_PASSWORD}\n    depends_on:\n      db:\n        condition: service_healthy\n      clickhouse:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n      storage:\n        condition: service_started\n\n  worker:\n    image: langfuse/langfuse-worker:4.105.0\n    restart: always\n    environment:\n      NEXTAUTH_URL: ${PUBLIC_URL}\n      DATABASE_URL: postgresql://langfuse:${DB_PASSWORD}@db:5432/langfuse\n      SALT: ${SALT}\n      ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      TELEMETRY_ENABLED: \"false\"\n      CLICKHOUSE_URL: http://clickhouse:8123\n      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n      CLICKHOUSE_CLUSTER_ENABLED: \"false\"\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      REDIS_AUTH: ${REDIS_PASSWORD}\n      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto\n      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/\n      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto\n      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${STORAGE_URL}\n      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/\n    depends_on:\n      db:\n        condition: service_healthy\n      clickhouse:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n      langfuse:\n        condition: service_started\n      storage:\n        condition: service_started\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: langfuse\n      POSTGRES_USER: langfuse\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U langfuse -d langfuse\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  clickhouse:\n    image: clickhouse/clickhouse-server:26.3.85.2-alpine\n    restart: always\n    environment:\n      CLICKHOUSE_DB: default\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n    volumes:\n      - clickhouse:/var/lib/clickhouse\n    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q --spider http://127.0.0.1:8123/ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"--requirepass\", \"${REDIS_PASSWORD}\", \"--maxmemory-policy\", \"noeviction\"]\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"-a\", \"${REDIS_PASSWORD}\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  # Traces and pictures. The browser fetches pictures from here with a signed address.\n  storage:\n    image: chrislusf/seaweedfs:4.59\n    restart: always\n    command: [\"mini\", \"-dir=/data\"]\n    environment:\n      AWS_ACCESS_KEY_ID: langfuse\n      AWS_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      S3_BUCKET: langfuse\n    volumes:\n      - storage:/data\n\nvolumes:\n  db:\n  clickhouse:\n  redis:\n  storage:\n",
+			"compose": "services:\n  langfuse:\n    image: langfuse/langfuse:4.105.0\n    restart: always\n    environment:\n      NEXTAUTH_URL: ${PUBLIC_URL}\n      DATABASE_URL: postgresql://langfuse:${DB_PASSWORD}@db:5432/langfuse\n      SALT: ${SALT}\n      ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      TELEMETRY_ENABLED: \"false\"\n      CLICKHOUSE_URL: http://clickhouse:8123\n      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n      CLICKHOUSE_CLUSTER_ENABLED: \"false\"\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      REDIS_AUTH: ${REDIS_PASSWORD}\n      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto\n      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/\n      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto\n      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${STORAGE_URL}\n      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/\n      HOSTNAME: 0.0.0.0\n      NEXTAUTH_SECRET: ${SECRET_KEY}\n      AUTH_DISABLE_SIGNUP: \"true\"\n      LANGFUSE_INIT_ORG_ID: main\n      LANGFUSE_INIT_ORG_NAME: Main\n      LANGFUSE_INIT_USER_NAME: Admin\n      LANGFUSE_INIT_USER_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      LANGFUSE_INIT_USER_PASSWORD: ${ADMIN_PASSWORD}\n    depends_on:\n      db:\n        condition: service_healthy\n      clickhouse:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n      storage:\n        condition: service_started\n\n  worker:\n    image: langfuse/langfuse-worker:4.105.0\n    restart: always\n    environment:\n      NEXTAUTH_URL: ${PUBLIC_URL}\n      DATABASE_URL: postgresql://langfuse:${DB_PASSWORD}@db:5432/langfuse\n      SALT: ${SALT}\n      ENCRYPTION_KEY: ${ENCRYPTION_KEY}\n      TELEMETRY_ENABLED: \"false\"\n      CLICKHOUSE_URL: http://clickhouse:8123\n      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n      CLICKHOUSE_CLUSTER_ENABLED: \"false\"\n      REDIS_HOST: redis\n      REDIS_PORT: \"6379\"\n      REDIS_AUTH: ${REDIS_PASSWORD}\n      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto\n      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/\n      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto\n      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: ${STORAGE_URL}\n      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://storage:8333\n      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse\n      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: \"true\"\n      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/\n    depends_on:\n      db:\n        condition: service_healthy\n      clickhouse:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n      langfuse:\n        condition: service_started\n      storage:\n        condition: service_started\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: langfuse\n      POSTGRES_USER: langfuse\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U langfuse -d langfuse\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  clickhouse:\n    image: clickhouse/clickhouse-server:26.3.85.2-alpine\n    restart: always\n    environment:\n      CLICKHOUSE_DB: default\n      CLICKHOUSE_USER: langfuse\n      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}\n    volumes:\n      - clickhouse:/var/lib/clickhouse\n    configs:\n      - source: clickhouse\n        target: /etc/clickhouse-server/config.d/server.xml\n    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q --spider http://127.0.0.1:8123/ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\n  redis:\n    image: redis:8.12.2-alpine\n    restart: always\n    command: [\"redis-server\", \"--requirepass\", \"${REDIS_PASSWORD}\", \"--maxmemory-policy\", \"noeviction\"]\n    volumes:\n      - redis:/data\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"-a\", \"${REDIS_PASSWORD}\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  # Traces and pictures. The browser fetches pictures from here with a signed address.\n  storage:\n    image: chrislusf/seaweedfs:4.59\n    restart: always\n    command: [\"mini\", \"-dir=/data\"]\n    environment:\n      AWS_ACCESS_KEY_ID: langfuse\n      AWS_SECRET_ACCESS_KEY: ${STORAGE_KEY}\n      S3_BUCKET: langfuse\n    volumes:\n      - storage:/data\n\nconfigs:\n  # ClickHouse compares its program in memory with a checksum. Inside gVisor the two differ, and it would stop.\n  clickhouse:\n    content: |\n      <clickhouse>\n        <skip_binary_checksum_checks>1</skip_binary_checksum_checks>\n        <logger>\n          <level>warning</level>\n          <console>true</console>\n        </logger>\n      </clickhouse>\n\nvolumes:\n  db:\n  clickhouse:\n  redis:\n  storage:\n",
 			"logo": "logos/langfuse.svg",
 			"images": {
 				"langfuse/langfuse:4.105.0": {
@@ -3698,7 +3702,7 @@
 		{
 			"slug": "leantime",
 			"revision": "5fdbe44f8a5d",
-			"updated_at": "2026-12-27T00:41:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Leantime",
 				"description": "Plan projects with goals, tasks, timelines and notes.",
@@ -3707,7 +3711,7 @@
 				"website": "https://leantime.io",
 				"docs": "https://docs.leantime.io",
 				"source": "https://github.com/Leantime/leantime",
-				"memory": 300,
+				"memory": 380,
 				"web": [
 					{
 						"service": "leantime",
@@ -3758,7 +3762,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  leantime:\n    image: leantime/leantime:3.19.0\n    restart: always\n    # Makes the tables and the admin on the first start, and updates the tables after an upgrade.\n    entrypoint:\n      - /sbin/tini\n      - --\n      - sh\n      - -c\n      - |\n        php bin/leantime db:migrate --no-interaction \\\n          --email=\"$$ADMIN_EMAIL\" --password=\"$$ADMIN_PASSWORD\" \\\n          --company-name=\"$$LEAN_SITENAME\" --first-name=Admin --last-name=Admin\n        exec /start.sh\n    environment:\n      LEAN_APP_URL: ${PUBLIC_URL}\n      LEAN_SITENAME: ${SITE_NAME:-Leantime}\n      LEAN_LANGUAGE: ${LANGUAGE:-en-US}\n      LEAN_DEFAULT_TIMEZONE: ${TIMEZONE:-UTC}\n      LEAN_SESSION_PASSWORD: ${SESSION_PASSWORD}\n      LEAN_ALLOW_TELEMETRY: \"false\"\n      LEAN_DB_HOST: db\n      LEAN_DB_DATABASE: leantime\n      LEAN_DB_USER: leantime\n      LEAN_DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - files:/var/www/html/userfiles\n      - public-files:/var/www/html/public/userfiles\n      - plugins:/var/www/html/app/Plugins\n      - logs:/var/www/html/storage/logs\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: leantime\n      MARIADB_USER: leantime\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  files:\n  public-files:\n  plugins:\n  logs:\n  db:\n",
+			"compose": "services:\n  leantime:\n    image: leantime/leantime:3.19.0\n    restart: always\n    # Makes the tables and the admin on the first start, and updates the tables after an upgrade.\n    entrypoint:\n      - /sbin/tini\n      - --\n      - sh\n      - -c\n      - |\n        php bin/leantime db:migrate --no-interaction \\\n          --email=\"$$ADMIN_EMAIL\" --password=\"$$ADMIN_PASSWORD\" \\\n          --company-name=\"$$LEAN_SITENAME\" --first-name=Admin --last-name=Admin || exit 1\n        exec /start.sh\n    environment:\n      LEAN_APP_URL: ${PUBLIC_URL}\n      LEAN_SITENAME: ${SITE_NAME:-Leantime}\n      LEAN_LANGUAGE: ${LANGUAGE:-en-US}\n      LEAN_DEFAULT_TIMEZONE: ${TIMEZONE:-UTC}\n      LEAN_SESSION_PASSWORD: ${SESSION_PASSWORD}\n      LEAN_ALLOW_TELEMETRY: \"false\"\n      LEAN_DB_HOST: db\n      LEAN_DB_DATABASE: leantime\n      LEAN_DB_USER: leantime\n      LEAN_DB_PASSWORD: ${DB_PASSWORD}\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - files:/var/www/html/userfiles\n      - public-files:/var/www/html/public/userfiles\n      - plugins:/var/www/html/app/Plugins\n      - logs:/var/www/html/storage/logs\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: leantime\n      MARIADB_USER: leantime\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  files:\n  public-files:\n  plugins:\n  logs:\n  db:\n",
 			"logo": "logos/leantime.svg",
 			"images": {
 				"leantime/leantime:3.19.0": {
@@ -3774,7 +3778,7 @@
 		{
 			"slug": "librechat",
 			"revision": "e5f07dcae96f",
-			"updated_at": "2026-12-27T00:38:10+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "LibreChat",
 				"description": "One chat for OpenAI, Claude, Gemini and others.",
@@ -3783,7 +3787,7 @@
 				"website": "https://www.librechat.ai",
 				"docs": "https://www.librechat.ai/docs",
 				"source": "https://github.com/danny-avila/LibreChat",
-				"memory": 700,
+				"memory": 950,
 				"web": [
 					{
 						"service": "librechat",
@@ -3804,9 +3808,6 @@
 					"JWT_REFRESH_SECRET": {
 						"generate": "hex"
 					},
-					"SEARCH_KEY": {
-						"generate": "hex"
-					},
 					"PUBLIC_URL": {
 						"value": "${url}"
 					},
@@ -3821,7 +3822,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Satu obrolan untuk OpenAI, Claude, Gemini, dan lainnya.",
+						"description": "Satu chat untuk OpenAI, Claude, Gemini, dan lainnya.",
 						"note": "Buat akun Anda, lalu isi ALLOW_REGISTRATION dengan false supaya orang lain tidak bisa mendaftar.",
 						"ask": {
 							"ALLOW_REGISTRATION": "Semua orang boleh mendaftar"
@@ -3829,7 +3830,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  librechat:\n    image: ghcr.io/danny-avila/librechat:v0.8.7\n    restart: always\n    environment:\n      HOST: 0.0.0.0\n      PORT: \"3080\"\n      DOMAIN_CLIENT: ${PUBLIC_URL}\n      DOMAIN_SERVER: ${PUBLIC_URL}\n      MONGO_URI: mongodb://db:27017/LibreChat\n      CREDS_KEY: ${CREDS_KEY}\n      CREDS_IV: ${CREDS_IV}\n      JWT_SECRET: ${JWT_SECRET}\n      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}\n      ALLOW_EMAIL_LOGIN: \"true\"\n      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}\n      ALLOW_UNVERIFIED_EMAIL_LOGIN: \"true\"\n      # Everybody enters a key of their own in the chat.\n      OPENAI_API_KEY: user_provided\n      ANTHROPIC_API_KEY: user_provided\n      GOOGLE_KEY: user_provided\n      SEARCH: \"true\"\n      MEILI_HOST: http://search:7700\n      MEILI_MASTER_KEY: ${SEARCH_KEY}\n      MEILI_NO_ANALYTICS: \"true\"\n    volumes:\n      - images:/app/client/public/images\n      - uploads:/app/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n      search:\n        condition: service_started\n\n  db:\n    image: mongo:8.0.40-noble\n    restart: always\n    volumes:\n      - db:/data/db\n    healthcheck:\n      test: [\"CMD\", \"mongosh\", \"--quiet\", \"--eval\", \"quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)\"]\n      interval: 10s\n      timeout: 10s\n      retries: 20\n\n  search:\n    image: getmeili/meilisearch:v1.60.2\n    restart: always\n    environment:\n      MEILI_ENV: production\n      MEILI_MASTER_KEY: ${SEARCH_KEY}\n      MEILI_NO_ANALYTICS: \"true\"\n    volumes:\n      - search:/meili_data\n\nvolumes:\n  images:\n  uploads:\n  db:\n  search:\n",
+			"compose": "services:\n  librechat:\n    image: ghcr.io/danny-avila/librechat:v0.8.7\n    restart: always\n    environment:\n      HOST: 0.0.0.0\n      PORT: \"3080\"\n      DOMAIN_CLIENT: ${PUBLIC_URL}\n      DOMAIN_SERVER: ${PUBLIC_URL}\n      MONGO_URI: mongodb://db:27017/LibreChat\n      CREDS_KEY: ${CREDS_KEY}\n      CREDS_IV: ${CREDS_IV}\n      JWT_SECRET: ${JWT_SECRET}\n      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}\n      ALLOW_EMAIL_LOGIN: \"true\"\n      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}\n      ALLOW_UNVERIFIED_EMAIL_LOGIN: \"true\"\n      # Everybody enters a key of their own in the chat.\n      OPENAI_API_KEY: user_provided\n      ANTHROPIC_API_KEY: user_provided\n      GOOGLE_KEY: user_provided\n      # A search in old chats would need Meilisearch beside it.\n      SEARCH: \"false\"\n    volumes:\n      - images:/app/client/public/images\n      - uploads:/app/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mongo:8.0.40-noble\n    restart: always\n    volumes:\n      - db:/data/db\n    healthcheck:\n      test: [\"CMD\", \"mongosh\", \"--quiet\", \"--eval\", \"quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)\"]\n      interval: 10s\n      timeout: 10s\n      retries: 20\n\nvolumes:\n  images:\n  uploads:\n  db:\n",
 			"logo": "logos/librechat.svg",
 			"images": {
 				"ghcr.io/danny-avila/librechat:v0.8.7": {
@@ -3839,17 +3840,13 @@
 				"mongo:8.0.40-noble": {
 					"digest": "sha256:1330e3debc7dd71e268736767218376a66726de6bd8a0c401eaf15291204b181",
 					"bytes": 320799041
-				},
-				"getmeili/meilisearch:v1.60.2": {
-					"digest": "sha256:704e0178516a3d594411ad934e39dccb8455f7ad57e2fad497bbab94063ee4b4",
-					"bytes": 108254156
 				}
 			}
 		},
 		{
 			"slug": "librespeed",
 			"revision": "ef250cdc9ea7",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T01:40:46+00:00",
 			"settings": {
 				"name": "LibreSpeed",
 				"description": "Measures how fast your connection to this server is.",
@@ -3858,29 +3855,47 @@
 				"website": "https://librespeed.org",
 				"docs": "https://github.com/librespeed/speedtest/blob/master/doc_docker.md",
 				"source": "https://github.com/librespeed/speedtest",
-				"memory": 100,
+				"memory": 130,
 				"web": [
 					{
-						"service": "librespeed",
+						"service": "gate",
 						"port": 8080
 					}
 				],
+				"values": {
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
+					"ADMIN_USER": {
+						"ask": "Admin user name"
+					}
+				},
 				"login": {
-					"note": "There is no account: everybody with the address can run a test, and every test uses the server's traffic."
+					"user": "${ADMIN_USER}",
+					"password": "${ADMIN_PASSWORD}",
+					"note": "Your browser asks for this sign-in before the page opens, because every test uses the server's traffic."
 				},
 				"translations": {
 					"id": {
 						"description": "Ukur kecepatan koneksi Anda ke server ini.",
-						"note": "Tidak ada akun: siapa pun yang tahu alamatnya bisa menjalankan tes, dan tiap tes memakai kuota trafik server."
+						"note": "Browser Anda meminta login ini sebelum halamannya terbuka, karena tiap tes memakai kuota trafik server.",
+						"ask": {
+							"ADMIN_USER": "Nama pengguna admin"
+						}
 					}
 				}
 			},
-			"compose": "services:\n  librespeed:\n    image: ghcr.io/librespeed/speedtest:6.3.3\n    restart: always\n    environment:\n      MODE: standalone\n      WEBPORT: \"8080\"\n      # Results are not kept.\n      TELEMETRY: \"false\"\n",
+			"compose": "services:\n  librespeed:\n    image: ghcr.io/librespeed/speedtest:6.3.3\n    restart: always\n    environment:\n      MODE: standalone\n      WEBPORT: \"8080\"\n      # Results are not kept.\n      TELEMETRY: \"false\"\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fso\", \"/dev/null\", \"http://127.0.0.1:8080/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: librespeed:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      librespeed:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
 			"logo": "logos/librespeed.svg",
 			"images": {
 				"ghcr.io/librespeed/speedtest:6.3.3": {
 					"digest": "sha256:ad0d255d878a168f132fd1f5f909221a3b18924798a04130bcdc5f6ad3d33575",
 					"bytes": 213276524
+				},
+				"caddy:2.11.9-alpine": {
+					"digest": "sha256:fc9cbc100585871d18d4e451cca7021785c90a7006087427ae5ceb3e4efe6424",
+					"bytes": 24800534
 				}
 			}
 		},
@@ -3940,7 +3955,7 @@
 		{
 			"slug": "linkwarden",
 			"revision": "f4b4507e4a49",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Linkwarden",
 				"description": "Saves links with a copy of every page.",
@@ -3949,7 +3964,7 @@
 				"website": "https://linkwarden.app",
 				"docs": "https://docs.linkwarden.app",
 				"source": "https://github.com/linkwarden/linkwarden",
-				"memory": 900,
+				"memory": 1010,
 				"web": [
 					{
 						"service": "linkwarden",
@@ -3964,9 +3979,6 @@
 						"generate": "password"
 					},
 					"SECRET_KEY": {
-						"generate": "hex"
-					},
-					"SEARCH_KEY": {
 						"generate": "hex"
 					},
 					"PUBLIC_URL": {
@@ -3991,7 +4003,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  linkwarden:\n    image: ghcr.io/linkwarden/linkwarden:v2.18.0\n    restart: always\n    environment:\n      AUTH_URL: ${PUBLIC_URL}\n      AUTH_SECRET: ${SECRET_KEY}\n      DATABASE_URL: postgresql://linkwarden:${DB_PASSWORD}@db:5432/linkwarden\n      NEXT_PUBLIC_DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}\n      MEILI_HOST: http://search:7700\n      MEILI_MASTER_KEY: ${SEARCH_KEY}\n    volumes:\n      - data:/data/data\n    depends_on:\n      db:\n        condition: service_healthy\n      search:\n        condition: service_started\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: linkwarden\n      POSTGRES_USER: linkwarden\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U linkwarden -d linkwarden\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  search:\n    image: getmeili/meilisearch:v1.60.2\n    restart: always\n    environment:\n      MEILI_ENV: production\n      MEILI_MASTER_KEY: ${SEARCH_KEY}\n      MEILI_NO_ANALYTICS: \"true\"\n    volumes:\n      - search:/meili_data\n\nvolumes:\n  data:\n  db:\n  search:\n",
+			"compose": "services:\n  linkwarden:\n    image: ghcr.io/linkwarden/linkwarden:v2.18.0\n    restart: always\n    environment:\n      AUTH_URL: ${PUBLIC_URL}\n      AUTH_SECRET: ${SECRET_KEY}\n      DATABASE_URL: postgresql://linkwarden:${DB_PASSWORD}@db:5432/linkwarden\n      NEXT_PUBLIC_DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-false}\n    volumes:\n      - data:/data/data\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: linkwarden\n      POSTGRES_USER: linkwarden\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U linkwarden -d linkwarden\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  db:\n",
 			"logo": "logos/linkwarden.png",
 			"images": {
 				"ghcr.io/linkwarden/linkwarden:v2.18.0": {
@@ -4001,21 +4013,17 @@
 				"postgres:18.7-alpine": {
 					"digest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79",
 					"bytes": 123022093
-				},
-				"getmeili/meilisearch:v1.60.2": {
-					"digest": "sha256:704e0178516a3d594411ad934e39dccb8455f7ad57e2fad497bbab94063ee4b4",
-					"bytes": 108254156
 				}
 			}
 		},
 		{
 			"slug": "listmonk",
 			"revision": "15697774c447",
-			"updated_at": "2026-12-26T14:35:07+00:00",
+			"updated_at": "2026-12-27T01:08:13+00:00",
 			"settings": {
 				"name": "listmonk",
 				"description": "Newsletters and mailing lists over your SMTP server.",
-				"category": "email",
+				"category": "website",
 				"tags": ["newsletter", "mailing list"],
 				"website": "https://listmonk.app",
 				"docs": "https://listmonk.app/docs/",
@@ -4073,7 +4081,7 @@
 		{
 			"slug": "marimo",
 			"revision": "46d8b2dea92c",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "marimo",
 				"description": "Python notebooks in the browser, run on your server.",
@@ -4082,7 +4090,7 @@
 				"website": "https://marimo.io",
 				"docs": "https://docs.marimo.io",
 				"source": "https://github.com/marimo-team/marimo",
-				"memory": 300,
+				"memory": 190,
 				"web": [
 					{
 						"service": "marimo",
@@ -4119,16 +4127,16 @@
 		{
 			"slug": "matomo",
 			"revision": "5e84f5154f83",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Matomo",
-				"description": "Web statistics that stay on your own server.",
+				"description": "Detailed web statistics: visitors, goals and campaigns.",
 				"category": "analytics",
 				"tags": ["statistics", "privacy"],
 				"website": "https://matomo.org",
 				"docs": "https://matomo.org/guides/",
 				"source": "https://github.com/matomo-org/matomo",
-				"memory": 350,
+				"memory": 230,
 				"web": [
 					{
 						"service": "matomo",
@@ -4145,7 +4153,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Statistik web yang tetap di server Anda sendiri.",
+						"description": "Statistik web terperinci: pengunjung, target, kampanye.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
 					}
 				}
@@ -4225,7 +4233,7 @@
 		{
 			"slug": "mealie",
 			"revision": "b7bdea4979f9",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Mealie",
 				"description": "Keep recipes, plan meals and write shopping lists.",
@@ -4234,7 +4242,7 @@
 				"website": "https://mealie.io",
 				"docs": "https://docs.mealie.io",
 				"source": "https://github.com/mealie-recipes/mealie",
-				"memory": 300,
+				"memory": 360,
 				"web": [
 					{
 						"service": "mealie",
@@ -4245,26 +4253,28 @@
 					"PUBLIC_URL": {
 						"value": "${url}"
 					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
 					"TIMEZONE": {
 						"ask": "Time zone"
 					}
 				},
 				"login": {
-					"user": "changeme@example.com",
-					"password": "MyPassword",
-					"note": "Everybody knows this password. Change it right after the first sign-in."
+					"user": "admin",
+					"password": "${ADMIN_PASSWORD}"
 				},
 				"translations": {
 					"id": {
 						"description": "Simpan resep, rencanakan menu, dan buat daftar belanja.",
-						"note": "Semua orang tahu kata sandi ini. Ganti begitu Anda masuk pertama kali.",
 						"ask": {
 							"TIMEZONE": "Zona waktu"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  mealie:\n    image: ghcr.io/mealie-recipes/mealie:v3.33.0\n    restart: always\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      ALLOW_SIGNUP: \"false\"\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/app/data\n\nvolumes:\n  data:\n",
+			"compose": "services:\n  mealie:\n    image: ghcr.io/mealie-recipes/mealie:v3.33.0\n    restart: always\n    # Everybody knows the password of Mealie's first account. The first start changes it before the page opens.\n    entrypoint:\n      - /bin/bash\n      - -c\n      - |\n        set -e\n        if [ ! -e /app/data/.own-password ]; then\n          cd /app\n          python -m mealie.db.init_db\n          printf '%s\\n' changeme@example.com \"$$ADMIN_PASSWORD\" \"$$ADMIN_PASSWORD\" \"\" | python -m mealie.scripts.change_password\n          touch /app/data/.own-password\n        fi\n        exec /app/run.sh\n    environment:\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      BASE_URL: ${PUBLIC_URL}\n      ALLOW_SIGNUP: \"false\"\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - data:/app/data\n\nvolumes:\n  data:\n",
 			"logo": "logos/mealie.svg",
 			"images": {
 				"ghcr.io/mealie-recipes/mealie:v3.33.0": {
@@ -4276,7 +4286,7 @@
 		{
 			"slug": "meilisearch",
 			"revision": "47e1be5fd850",
-			"updated_at": "2026-12-27T00:38:19+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Meilisearch",
 				"description": "Fast search for your own apps and sites.",
@@ -4285,7 +4295,7 @@
 				"website": "https://www.meilisearch.com",
 				"docs": "https://www.meilisearch.com/docs",
 				"source": "https://github.com/meilisearch/meilisearch",
-				"memory": 60,
+				"memory": 1640,
 				"web": [
 					{
 						"service": "meilisearch",
@@ -4418,7 +4428,7 @@
 		{
 			"slug": "metube",
 			"revision": "d0630d49b10a",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "MeTube",
 				"description": "Downloads videos and playlists from YouTube and others.",
@@ -4426,7 +4436,7 @@
 				"tags": ["youtube", "video", "downloads"],
 				"website": "https://github.com/alexta69/metube",
 				"source": "https://github.com/alexta69/metube",
-				"memory": 150,
+				"memory": 170,
 				"web": [
 					{
 						"service": "gate",
@@ -4439,7 +4449,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -4452,12 +4462,12 @@
 						"description": "Mengunduh video dan playlist dari YouTube dan lainnya.",
 						"note": "Browser Anda meminta login ini sebelum halamannya terbuka.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  metube:\n    image: ghcr.io/alexta69/metube:2026.12.25\n    restart: always\n    volumes:\n      - downloads:/downloads\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"-o\", \"/dev/null\", \"http://127.0.0.1:8081/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: metube:8081\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      metube:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  downloads:\n",
+			"compose": "services:\n  metube:\n    image: ghcr.io/alexta69/metube:2026.12.25\n    restart: always\n    volumes:\n      - downloads:/downloads\n    healthcheck:\n      test: [\"CMD\", \"curl\", \"-fsS\", \"-o\", \"/dev/null\", \"http://127.0.0.1:8081/\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: metube:8081\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      metube:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  downloads:\n",
 			"logo": "logos/metube.svg",
 			"images": {
 				"ghcr.io/alexta69/metube:2026.12.25": {
@@ -4536,7 +4546,7 @@
 		{
 			"slug": "monica",
 			"revision": "0163eb81e393",
-			"updated_at": "2026-12-27T00:41:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Monica",
 				"description": "Remember what matters about your friends and your family.",
@@ -4545,7 +4555,7 @@
 				"website": "https://www.monicahq.com",
 				"docs": "https://github.com/monicahq/monica/tree/4.x/docs",
 				"source": "https://github.com/monicahq/monica",
-				"memory": 250,
+				"memory": 270,
 				"web": [
 					{
 						"service": "monica",
@@ -4562,27 +4572,32 @@
 					"HASH_SALT": {
 						"generate": "password"
 					},
+					"ADMIN_PASSWORD": {
+						"generate": "password",
+						"length": 24
+					},
 					"PUBLIC_URL": {
 						"value": "${url}"
 					},
-					"TIMEZONE": {
-						"ask": "Time zone"
+					"ADMIN_EMAIL": {
+						"ask": "Your e-mail address",
+						"type": "email"
 					}
 				},
 				"login": {
-					"note": "The first visitor creates the only account. Open the app right after the install."
+					"user": "${ADMIN_EMAIL}",
+					"password": "${ADMIN_PASSWORD}"
 				},
 				"translations": {
 					"id": {
 						"description": "Ingat hal penting tentang teman dan keluarga Anda.",
-						"note": "Pengunjung pertama membuat satu-satunya akun. Buka aplikasinya begitu selesai dipasang.",
 						"ask": {
-							"TIMEZONE": "Zona waktu"
+							"ADMIN_EMAIL": "Alamat email Anda"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  monica:\n    image: monica:4.1.2-apache\n    restart: always\n    # `production` sends everybody to https.\n    entrypoint:\n      - sh\n      - -c\n      - |\n        case \"$$APP_URL\" in https:*) export APP_ENV=production ;; *) export APP_ENV=local ;; esac\n        exec entrypoint.sh apache2-foreground\n    environment: &environment\n      APP_URL: ${PUBLIC_URL}\n      APP_KEY: base64:${APP_KEY}\n      HASH_SALT: ${HASH_SALT}\n      APP_TRUSTED_PROXIES: \"*\"\n      # The first account can still be made.\n      APP_DISABLE_SIGNUP: \"true\"\n      APP_SIGNUP_DOUBLE_OPTIN: \"false\"\n      APP_DEFAULT_TIMEZONE: ${TIMEZONE:-UTC}\n      DB_HOST: db\n      DB_DATABASE: monica\n      DB_USERNAME: monica\n      DB_PASSWORD: ${DB_PASSWORD}\n      LOG_CHANNEL: stderr\n    volumes:\n      - storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n\n  # Reminders\n  cron:\n    image: monica:4.1.2-apache\n    restart: always\n    command: cron.sh\n    environment: *environment\n    volumes:\n      - storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: monica\n      MARIADB_USER: monica\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  storage:\n  db:\n",
+			"compose": "services:\n  monica:\n    image: monica:4.1.2-apache\n    restart: always\n    # `production` sends everybody to https. The image makes and updates the tables whenever it is\n    # told to run Apache; the first account is made after that and before the page is open.\n    entrypoint:\n      - sh\n      - -c\n      - |\n        set -e\n        case \"$$APP_URL\" in https:*) export APP_ENV=production ;; *) export APP_ENV=local ;; esac\n        entrypoint.sh apache2 -v\n        runuser -u www-data -- php /first-account.php\n        exec apache2-foreground\n    environment: &environment\n      APP_URL: ${PUBLIC_URL}\n      APP_KEY: base64:${APP_KEY}\n      HASH_SALT: ${HASH_SALT}\n      APP_TRUSTED_PROXIES: \"*\"\n      APP_DISABLE_SIGNUP: \"true\"\n      APP_SIGNUP_DOUBLE_OPTIN: \"false\"\n      DB_HOST: db\n      DB_DATABASE: monica\n      DB_USERNAME: monica\n      DB_PASSWORD: ${DB_PASSWORD}\n      LOG_CHANNEL: stderr\n      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: first-account\n        target: /first-account.php\n    volumes:\n      - storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n\n  # Reminders\n  cron:\n    image: monica:4.1.2-apache\n    restart: always\n    command: cron.sh\n    environment: *environment\n    volumes:\n      - storage:/var/www/html/storage\n    # After the app: both begin with what the image has there, and only one can fill a new disk.\n    depends_on:\n      monica:\n        condition: service_started\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: monica\n      MARIADB_USER: monica\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nconfigs:\n  first-account:\n    content: |\n      <?php\n      require '/var/www/html/vendor/autoload.php';\n      $$app = require '/var/www/html/bootstrap/app.php';\n      $$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\n      if (! App\\Helpers\\InstanceHelper::hasAtLeastOneAccount()) {\n        App\\Models\\Account\\Account::createDefault('Admin', 'Admin', getenv('ADMIN_EMAIL'), getenv('ADMIN_PASSWORD'));\n        echo \"The first account is made.\\n\";\n      }\n\nvolumes:\n  storage:\n  db:\n",
 			"logo": "logos/monica.svg",
 			"images": {
 				"monica:4.1.2-apache": {
@@ -4598,7 +4613,7 @@
 		{
 			"slug": "n8n",
 			"revision": "31bd7ce85d98",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "n8n",
 				"description": "Connects your apps and automates work between them.",
@@ -4607,7 +4622,7 @@
 				"website": "https://n8n.io",
 				"docs": "https://docs.n8n.io",
 				"source": "https://github.com/n8n-io/n8n",
-				"memory": 500,
+				"memory": 510,
 				"web": [
 					{
 						"service": "n8n",
@@ -4730,7 +4745,7 @@
 		{
 			"slug": "nocobase",
 			"revision": "9b50e453d398",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "NocoBase",
 				"description": "Build business apps with tables and forms, without code.",
@@ -4739,7 +4754,7 @@
 				"website": "https://www.nocobase.com",
 				"docs": "https://docs.nocobase.com",
 				"source": "https://github.com/nocobase/nocobase",
-				"memory": 700,
+				"memory": 840,
 				"web": [
 					{
 						"service": "nocobase",
@@ -4802,7 +4817,7 @@
 		{
 			"slug": "nocodb",
 			"revision": "534101cf97ec",
-			"updated_at": "2026-12-26T14:35:07+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "NocoDB",
 				"description": "Tables like a spreadsheet, on a real database.",
@@ -4811,7 +4826,7 @@
 				"website": "https://nocodb.com",
 				"docs": "https://docs.nocodb.com",
 				"source": "https://github.com/nocodb/nocodb",
-				"memory": 850,
+				"memory": 900,
 				"web": [
 					{
 						"service": "nocodb",
@@ -4858,7 +4873,7 @@
 		{
 			"slug": "node-red",
 			"revision": "10dfeb64660c",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Node-RED",
 				"description": "Wire devices, APIs and services together in flows.",
@@ -4867,7 +4882,7 @@
 				"website": "https://nodered.org",
 				"docs": "https://nodered.org/docs/",
 				"source": "https://github.com/node-red/node-red",
-				"memory": 150,
+				"memory": 120,
 				"web": [
 					{
 						"service": "node-red",
@@ -4917,7 +4932,7 @@
 		{
 			"slug": "nodebb",
 			"revision": "10a793685975",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "NodeBB",
 				"description": "A forum with live answers and chat.",
@@ -4926,7 +4941,7 @@
 				"website": "https://nodebb.org",
 				"docs": "https://docs.nodebb.org",
 				"source": "https://github.com/NodeBB/NodeBB",
-				"memory": 600,
+				"memory": 780,
 				"web": [
 					{
 						"service": "nodebb",
@@ -4961,7 +4976,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Forum dengan balasan langsung dan obrolan.",
+						"description": "Forum dengan balasan langsung dan chat.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin",
 							"ADMIN_EMAIL": "Alamat email admin"
@@ -4969,7 +4984,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  nodebb:\n    image: ghcr.io/nodebb/nodebb:4.17.3\n    restart: always\n    environment:\n      # The first start sets the forum up and ends; the next one serves it.\n      NODEBB_INIT_VERB: setup\n      NODEBB_URL: ${PUBLIC_URL}\n      NODEBB_PORT: \"4567\"\n      NODEBB_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n      NODEBB_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      NODEBB_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      NODEBB_DB: postgres\n      NODEBB_DB_HOST: db\n      NODEBB_DB_PORT: \"5432\"\n      NODEBB_DB_USER: nodebb\n      NODEBB_DB_PASSWORD: ${DB_PASSWORD}\n      NODEBB_DB_NAME: nodebb\n    volumes:\n      - config:/opt/config\n      - build:/usr/src/app/build\n      - uploads:/usr/src/app/public/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nodebb\n      POSTGRES_USER: nodebb\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nodebb -d nodebb\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  config:\n  build:\n  uploads:\n  db:\n",
+			"compose": "services:\n  nodebb:\n    image: ghcr.io/nodebb/nodebb:4.17.3\n    restart: always\n    environment:\n      # The first start sets the forum up and ends; the next one serves it.\n      NODEBB_INIT_VERB: setup\n      NODEBB_URL: ${PUBLIC_URL}\n      NODEBB_PORT: \"4567\"\n      # Without it NodeBB does not see that a visitor came over https, and nobody can sign in.\n      trust_proxy: \"true\"\n      NODEBB_ADMIN_USERNAME: ${ADMIN_USER:-admin}\n      NODEBB_ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      NODEBB_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      NODEBB_DB: postgres\n      NODEBB_DB_HOST: db\n      NODEBB_DB_PORT: \"5432\"\n      NODEBB_DB_USER: nodebb\n      NODEBB_DB_PASSWORD: ${DB_PASSWORD}\n      NODEBB_DB_NAME: nodebb\n    volumes:\n      - config:/opt/config\n      - build:/usr/src/app/build\n      - uploads:/usr/src/app/public/uploads\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: nodebb\n      POSTGRES_USER: nodebb\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U nodebb -d nodebb\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  config:\n  build:\n  uploads:\n  db:\n",
 			"logo": "logos/nodebb.svg",
 			"images": {
 				"ghcr.io/nodebb/nodebb:4.17.3": {
@@ -5036,7 +5051,7 @@
 		{
 			"slug": "odoo",
 			"revision": "75264647238b",
-			"updated_at": "2026-12-26T14:46:27+00:00",
+			"updated_at": "2026-12-27T02:08:38+00:00",
 			"settings": {
 				"name": "Odoo",
 				"description": "Sales, stock, invoices and a web shop in one place.",
@@ -5055,19 +5070,23 @@
 				"values": {
 					"DB_PASSWORD": {
 						"generate": "password"
+					},
+					"MASTER_PASSWORD": {
+						"generate": "password"
 					}
 				},
 				"login": {
-					"note": "The first page makes your database and its admin account. Open it right after the install."
+					"password": "${MASTER_PASSWORD}",
+					"note": "The first page makes your database and its admin account. It asks for this master password."
 				},
 				"translations": {
 					"id": {
 						"description": "Penjualan, stok, faktur, dan toko online di satu tempat.",
-						"note": "Halaman pertama membuat database dan akun adminnya. Buka begitu selesai dipasang."
+						"note": "Halaman pertama membuat database dan akun adminnya. Kata sandi utama ini diminta di sana."
 					}
 				}
 			},
-			"compose": "services:\n  odoo:\n    image: odoo:20.0-20261215\n    restart: always\n    command: [\"odoo\", \"--proxy-mode\"]\n    environment:\n      HOST: db\n      USER: odoo\n      PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - data:/var/lib/odoo\n      - addons:/mnt/extra-addons\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: postgres\n      POSTGRES_USER: odoo\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U odoo -d postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  addons:\n  db:\n",
+			"compose": "services:\n  odoo:\n    image: odoo:20.0-20261215\n    restart: always\n    command: [\"odoo\", \"--proxy-mode\"]\n    environment:\n      HOST: db\n      USER: odoo\n      PASSWORD: ${DB_PASSWORD}\n    # The database manager asks for the master password in this file.\n    configs:\n      - source: settings\n        target: /etc/odoo/odoo.conf\n    volumes:\n      - data:/var/lib/odoo\n      - addons:/mnt/extra-addons\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: postgres\n      POSTGRES_USER: odoo\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U odoo -d postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  data:\n  addons:\n  db:\n\nconfigs:\n  settings:\n    content: |\n      [options]\n      addons_path = /mnt/extra-addons\n      data_dir = /var/lib/odoo\n      http_interface = 0.0.0.0\n      admin_passwd = ${MASTER_PASSWORD}\n",
 			"logo": "logos/odoo.svg",
 			"images": {
 				"odoo:20.0-20261215": {
@@ -5083,7 +5102,7 @@
 		{
 			"slug": "omni-tools",
 			"revision": "d15eff50800b",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "OmniTools",
 				"description": "Tools for images, PDFs, video and text, in the browser.",
@@ -5092,7 +5111,7 @@
 				"website": "https://omnitools.app",
 				"docs": "https://github.com/iib0011/omni-tools#readme",
 				"source": "https://github.com/iib0011/omni-tools",
-				"memory": 20,
+				"memory": 50,
 				"web": [
 					{
 						"service": "omni-tools",
@@ -5175,7 +5194,7 @@
 		{
 			"slug": "opengist",
 			"revision": "9d90ea816d66",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Opengist",
 				"description": "Share pieces of code and keep each one's history in Git.",
@@ -5184,7 +5203,7 @@
 				"website": "https://opengist.io",
 				"docs": "https://opengist.io/docs/",
 				"source": "https://github.com/thomiceli/opengist",
-				"memory": 60,
+				"memory": 50,
 				"web": [
 					{
 						"service": "opengist",
@@ -5218,7 +5237,7 @@
 		{
 			"slug": "openobserve",
 			"revision": "7128ada7ab1c",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "OpenObserve",
 				"description": "Search the logs, metrics and traces of your services.",
@@ -5227,7 +5246,7 @@
 				"website": "https://openobserve.ai",
 				"docs": "https://openobserve.ai/docs/",
 				"source": "https://github.com/openobserve/openobserve",
-				"memory": 300,
+				"memory": 370,
 				"web": [
 					{
 						"service": "openobserve",
@@ -5260,19 +5279,19 @@
 					}
 				}
 			},
-			"compose": "services:\n  openobserve:\n    image: public.ecr.aws/zinclabs/openobserve:v1.3.0\n    restart: always\n    environment:\n      ZO_DATA_DIR: /data\n      ZO_WEB_URL: ${PUBLIC_URL}\n      ZO_ROOT_USER_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      # The server wants a small letter, a capital, a digit and a special character.\n      ZO_ROOT_USER_PASSWORD: ${ADMIN_PASSWORD}-Aa1\n      ZO_TELEMETRY: \"false\"\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
+			"compose": "services:\n  openobserve:\n    image: openobserve/openobserve:v1.3.0\n    restart: always\n    environment:\n      ZO_DATA_DIR: /data\n      ZO_WEB_URL: ${PUBLIC_URL}\n      ZO_ROOT_USER_EMAIL: ${ADMIN_EMAIL:-admin@example.com}\n      # The server wants a small letter, a capital, a digit and a special character.\n      ZO_ROOT_USER_PASSWORD: ${ADMIN_PASSWORD}-Aa1\n      ZO_TELEMETRY: \"false\"\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n",
 			"logo": "logos/openobserve.svg",
 			"images": {
-				"public.ecr.aws/zinclabs/openobserve:v1.3.0": {
-					"digest": "sha256:8e3c8866d460e91b0494a7a81313a69879561702cb746dc547dea81cf17269d5",
-					"bytes": 195787572
+				"openobserve/openobserve:v1.3.0": {
+					"digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+					"bytes": 200000000
 				}
 			}
 		},
 		{
 			"slug": "paperless-ngx",
 			"revision": "1014d2eaf211",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Paperless-ngx",
 				"description": "Scans and PDFs, read by OCR and easy to find.",
@@ -5281,7 +5300,7 @@
 				"website": "https://docs.paperless-ngx.com",
 				"docs": "https://docs.paperless-ngx.com",
 				"source": "https://github.com/paperless-ngx/paperless-ngx",
-				"memory": 700,
+				"memory": 900,
 				"web": [
 					{
 						"service": "paperless",
@@ -5350,7 +5369,7 @@
 		{
 			"slug": "penpot",
 			"revision": "ca8554dd2065",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Penpot",
 				"description": "Design and prototype together in the browser.",
@@ -5359,7 +5378,7 @@
 				"website": "https://penpot.app",
 				"docs": "https://help.penpot.app",
 				"source": "https://github.com/penpot/penpot",
-				"memory": 1800,
+				"memory": 2250,
 				"web": [
 					{
 						"service": "frontend",
@@ -5398,7 +5417,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  frontend:\n    image: penpotapp/frontend:2.20.0\n    restart: always\n    environment:\n      PENPOT_FLAGS: disable-email-verification ${REGISTRATION:-enable-registration}\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_BACKEND_URI: http://backend:6060\n      PENPOT_EXPORTER_URI: http://exporter:6061\n    volumes:\n      - assets:/opt/data/assets\n    depends_on:\n      - backend\n      - exporter\n\n  backend:\n    image: penpotapp/backend:2.20.0\n    restart: always\n    environment:\n      PENPOT_FLAGS: disable-email-verification ${REGISTRATION:-enable-registration}\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_SECRET_KEY: ${SECRET_KEY}\n      PENPOT_DATABASE_URI: postgresql://db/penpot\n      PENPOT_DATABASE_USERNAME: penpot\n      PENPOT_DATABASE_PASSWORD: ${DB_PASSWORD}\n      PENPOT_REDIS_URI: redis://valkey/0\n      PENPOT_OBJECTS_STORAGE_BACKEND: fs\n      PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets\n      PENPOT_TELEMETRY_ENABLED: \"false\"\n    volumes:\n      - assets:/opt/data/assets\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  exporter:\n    image: penpotapp/exporter:2.20.0\n    restart: always\n    environment:\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_INTERNAL_URI: http://frontend:8080\n      PENPOT_SECRET_KEY: ${SECRET_KEY}\n      PENPOT_REDIS_URI: redis://valkey/0\n    depends_on:\n      valkey:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: penpot\n      POSTGRES_USER: penpot\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U penpot -d penpot\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  assets:\n  db:\n  valkey:\n",
+			"compose": "services:\n  frontend:\n    image: penpotapp/frontend:2.20.0\n    restart: always\n    environment:\n      PENPOT_FLAGS: disable-email-verification disable-admin-console ${REGISTRATION:-enable-registration}\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_BACKEND_URI: http://backend:6060\n      PENPOT_EXPORTER_URI: http://exporter:6061\n    volumes:\n      - assets:/opt/data/assets\n    depends_on:\n      - backend\n      - exporter\n\n  backend:\n    image: penpotapp/backend:2.20.0\n    restart: always\n    environment:\n      PENPOT_FLAGS: disable-email-verification disable-admin-console ${REGISTRATION:-enable-registration}\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_SECRET_KEY: ${SECRET_KEY}\n      PENPOT_DATABASE_URI: postgresql://db/penpot\n      PENPOT_DATABASE_USERNAME: penpot\n      PENPOT_DATABASE_PASSWORD: ${DB_PASSWORD}\n      PENPOT_REDIS_URI: redis://valkey/0\n      PENPOT_OBJECTS_STORAGE_BACKEND: fs\n      PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets\n      PENPOT_TELEMETRY_ENABLED: \"false\"\n    volumes:\n      - assets:/opt/data/assets\n    depends_on:\n      db:\n        condition: service_healthy\n      valkey:\n        condition: service_healthy\n\n  exporter:\n    image: penpotapp/exporter:2.20.0\n    restart: always\n    environment:\n      PENPOT_PUBLIC_URI: ${PUBLIC_URL}\n      PENPOT_INTERNAL_URI: http://frontend:8080\n      PENPOT_SECRET_KEY: ${SECRET_KEY}\n      PENPOT_REDIS_URI: redis://valkey/0\n    depends_on:\n      valkey:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: penpot\n      POSTGRES_USER: penpot\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U penpot -d penpot\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  valkey:\n    image: valkey/valkey:9.2.2-alpine\n    restart: always\n    volumes:\n      - valkey:/data\n    healthcheck:\n      test: [\"CMD\", \"valkey-cli\", \"ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  assets:\n  db:\n  valkey:\n",
 			"logo": "logos/penpot.svg",
 			"images": {
 				"penpotapp/frontend:2.20.0": {
@@ -5426,7 +5445,7 @@
 		{
 			"slug": "pgadmin",
 			"revision": "f4374084e163",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "pgAdmin",
 				"description": "Manage PostgreSQL databases in the browser.",
@@ -5435,7 +5454,7 @@
 				"website": "https://www.pgadmin.org",
 				"docs": "https://www.pgadmin.org/docs/",
 				"source": "https://github.com/pgadmin-org/pgadmin4",
-				"memory": 350,
+				"memory": 360,
 				"web": [
 					{
 						"service": "pgadmin",
@@ -5477,7 +5496,7 @@
 		{
 			"slug": "photoprism",
 			"revision": "e0c1e91b6f04",
-			"updated_at": "2026-12-27T00:35:00+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "PhotoPrism",
 				"description": "Sorts and finds your photos by place, face and content.",
@@ -5486,7 +5505,7 @@
 				"website": "https://www.photoprism.app",
 				"docs": "https://docs.photoprism.app",
 				"source": "https://github.com/photoprism/photoprism",
-				"memory": 600,
+				"memory": 330,
 				"web": [
 					{
 						"service": "photoprism",
@@ -5510,11 +5529,13 @@
 				},
 				"login": {
 					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}"
+					"password": "${ADMIN_PASSWORD}",
+					"note": "The makers advise a server with at least 3 GB of memory: sorting new photos takes far more than the app at rest."
 				},
 				"translations": {
 					"id": {
 						"description": "Menata dan mencari foto menurut tempat, wajah, dan isi.",
+						"note": "Pembuatnya menyarankan server dengan RAM minimal 3 GB: memproses foto baru butuh memori jauh lebih banyak daripada saat aplikasinya diam.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin"
 						}
@@ -5537,7 +5558,7 @@
 		{
 			"slug": "planka",
 			"revision": "20a430e650ed",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T01:08:13+00:00",
 			"settings": {
 				"name": "PLANKA",
 				"description": "Boards with cards for a team, live for everybody.",
@@ -5575,7 +5596,7 @@
 						"ask": "Admin user name"
 					},
 					"ADMIN_EMAIL": {
-						"ask": "Admin's e-mail address",
+						"ask": "Admin e-mail address",
 						"type": "email"
 					}
 				},
@@ -5609,16 +5630,16 @@
 		{
 			"slug": "plausible",
 			"revision": "4f302d9638f6",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Plausible",
-				"description": "Simple web statistics without cookies.",
+				"description": "Web statistics on one simple page, without cookies.",
 				"category": "analytics",
 				"tags": ["statistics", "privacy"],
 				"website": "https://plausible.io",
 				"docs": "https://github.com/plausible/community-edition/wiki",
 				"source": "https://github.com/plausible/analytics",
-				"memory": 1000,
+				"memory": 700,
 				"web": [
 					{
 						"service": "plausible",
@@ -5651,12 +5672,12 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Statistik web sederhana tanpa cookie.",
+						"description": "Statistik web di satu halaman sederhana, tanpa cookie.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang."
 					}
 				}
 			},
-			"compose": "services:\n  plausible:\n    image: ghcr.io/plausible/community-edition:v3.2.2\n    restart: always\n    command: [\"sh\", \"-c\", \"/entrypoint.sh db migrate && exec /entrypoint.sh run\"]\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      SECRET_KEY_BASE: ${SECRET_KEY}\n      TOTP_VAULT_KEY: ${TOTP_KEY}\n      DATABASE_URL: postgres://plausible:${DB_PASSWORD}@db:5432/plausible\n      CLICKHOUSE_DATABASE_URL: http://plausible:${EVENTS_PASSWORD}@events:8123/plausible\n      TMPDIR: /var/lib/plausible/tmp\n    volumes:\n      - data:/var/lib/plausible\n    depends_on:\n      db:\n        condition: service_healthy\n      events:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: plausible\n      POSTGRES_USER: plausible\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U plausible -d plausible\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  events:\n    image: clickhouse/clickhouse-server:24.12.6.70-alpine\n    restart: always\n    environment:\n      CLICKHOUSE_DB: plausible\n      CLICKHOUSE_USER: plausible\n      CLICKHOUSE_PASSWORD: ${EVENTS_PASSWORD}\n    volumes:\n      - events:/var/lib/clickhouse\n    configs:\n      - source: server\n        target: /etc/clickhouse-server/config.d/small-server.xml\n      - source: profile\n        target: /etc/clickhouse-server/users.d/small-server.xml\n    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q --spider http://127.0.0.1:8123/ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nconfigs:\n  # Few logs, IPv4 only and small caches: otherwise it plans for a large server.\n  server:\n    content: |\n      <clickhouse>\n        <listen_host>0.0.0.0</listen_host>\n        <logger>\n          <level>warning</level>\n          <console>true</console>\n        </logger>\n        <mark_cache_size>268435456</mark_cache_size>\n        <metric_log remove=\"remove\"/>\n        <asynchronous_metric_log remove=\"remove\"/>\n        <query_log remove=\"remove\"/>\n        <query_thread_log remove=\"remove\"/>\n        <text_log remove=\"remove\"/>\n        <trace_log remove=\"remove\"/>\n        <session_log remove=\"remove\"/>\n        <part_log remove=\"remove\"/>\n      </clickhouse>\n  profile:\n    content: |\n      <clickhouse>\n        <profiles>\n          <default>\n            <max_threads>1</max_threads>\n            <max_block_size>8192</max_block_size>\n            <max_download_threads>1</max_download_threads>\n            <input_format_parallel_parsing>0</input_format_parallel_parsing>\n            <output_format_parallel_formatting>0</output_format_parallel_formatting>\n          </default>\n        </profiles>\n      </clickhouse>\n\nvolumes:\n  data:\n  db:\n  events:\n",
+			"compose": "services:\n  plausible:\n    image: ghcr.io/plausible/community-edition:v3.2.2\n    restart: always\n    command: [\"sh\", \"-c\", \"/entrypoint.sh db migrate && exec /entrypoint.sh run\"]\n    environment:\n      BASE_URL: ${PUBLIC_URL}\n      SECRET_KEY_BASE: ${SECRET_KEY}\n      TOTP_VAULT_KEY: ${TOTP_KEY}\n      DATABASE_URL: postgres://plausible:${DB_PASSWORD}@db:5432/plausible\n      CLICKHOUSE_DATABASE_URL: http://plausible:${EVENTS_PASSWORD}@events:8123/plausible\n      TMPDIR: /var/lib/plausible/tmp\n    volumes:\n      - data:/var/lib/plausible\n    depends_on:\n      db:\n        condition: service_healthy\n      events:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: plausible\n      POSTGRES_USER: plausible\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U plausible -d plausible\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\n  events:\n    image: clickhouse/clickhouse-server:24.12.6.70-alpine\n    restart: always\n    environment:\n      CLICKHOUSE_DB: plausible\n      CLICKHOUSE_USER: plausible\n      CLICKHOUSE_PASSWORD: ${EVENTS_PASSWORD}\n    volumes:\n      - events:/var/lib/clickhouse\n    configs:\n      - source: server\n        target: /etc/clickhouse-server/config.d/small-server.xml\n      - source: profile\n        target: /etc/clickhouse-server/users.d/small-server.xml\n    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q --spider http://127.0.0.1:8123/ping\"]\n      interval: 5s\n      timeout: 5s\n      retries: 40\n\nconfigs:\n  # Few logs, IPv4 only and small caches: otherwise it plans for a large server.\n  # It compares its program in memory with a checksum. Inside gVisor the two differ, and it would stop.\n  server:\n    content: |\n      <clickhouse>\n        <skip_binary_checksum_checks>1</skip_binary_checksum_checks>\n        <listen_host>0.0.0.0</listen_host>\n        <logger>\n          <level>warning</level>\n          <console>true</console>\n        </logger>\n        <mark_cache_size>268435456</mark_cache_size>\n        <metric_log remove=\"remove\"/>\n        <asynchronous_metric_log remove=\"remove\"/>\n        <query_log remove=\"remove\"/>\n        <query_thread_log remove=\"remove\"/>\n        <text_log remove=\"remove\"/>\n        <trace_log remove=\"remove\"/>\n        <session_log remove=\"remove\"/>\n        <part_log remove=\"remove\"/>\n      </clickhouse>\n  profile:\n    content: |\n      <clickhouse>\n        <profiles>\n          <default>\n            <max_threads>1</max_threads>\n            <max_block_size>8192</max_block_size>\n            <max_download_threads>1</max_download_threads>\n            <input_format_parallel_parsing>0</input_format_parallel_parsing>\n            <output_format_parallel_formatting>0</output_format_parallel_formatting>\n          </default>\n        </profiles>\n      </clickhouse>\n\nvolumes:\n  data:\n  db:\n  events:\n",
 			"logo": "logos/plausible.svg",
 			"images": {
 				"ghcr.io/plausible/community-edition:v3.2.2": {
@@ -5676,16 +5697,16 @@
 		{
 			"slug": "pocket-id",
 			"revision": "50dba5e44d25",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T01:40:46+00:00",
 			"settings": {
 				"name": "Pocket ID",
-				"description": "One sign-in for all your apps, with passkeys.",
+				"description": "Sign in to all your apps with a passkey, not a password.",
 				"category": "security",
 				"tags": ["sso", "oidc", "passkey", "login"],
 				"website": "https://pocket-id.org",
 				"docs": "https://pocket-id.org/docs/setup/first-admin",
 				"source": "https://github.com/pocket-id/pocket-id",
-				"memory": 60,
+				"memory": 40,
 				"web": [
 					{
 						"service": "pocket-id",
@@ -5705,7 +5726,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Satu akun untuk semua aplikasi Anda, dengan passkey.",
+						"description": "Masuk ke semua aplikasi dengan passkey, tanpa kata sandi.",
 						"note": "Pengunjung pertama membuat akun admin. Buka aplikasinya begitu selesai dipasang. Passkey butuh HTTPS dan hanya berlaku di alamat ini."
 					}
 				}
@@ -5722,7 +5743,7 @@
 		{
 			"slug": "prestashop",
 			"revision": "755c9cdfafec",
-			"updated_at": "2026-12-27T00:41:48+00:00",
+			"updated_at": "2026-12-27T01:55:43+00:00",
 			"settings": {
 				"name": "PrestaShop",
 				"description": "An online shop with products, stock, orders and invoices.",
@@ -5766,12 +5787,12 @@
 				"login": {
 					"user": "${ADMIN_EMAIL}",
 					"password": "${ADMIN_PASSWORD}",
-					"note": "The shop is managed at /backoffice. The first start takes a few minutes."
+					"note": "The shop is managed at /admin-dev. The first start takes a few minutes."
 				},
 				"translations": {
 					"id": {
 						"description": "Toko online dengan produk, stok, pesanan, dan faktur.",
-						"note": "Tokonya dikelola di /backoffice. Pemasangan pertama butuh beberapa menit.",
+						"note": "Tokonya dikelola di /admin-dev. Pemasangan pertama butuh beberapa menit.",
 						"ask": {
 							"ADMIN_EMAIL": "Alamat email admin",
 							"LANGUAGE": "Bahasa, misalnya en atau id",
@@ -5780,7 +5801,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  prestashop:\n    image: prestashop/prestashop:9.2.2\n    restart: always\n    # A first start that was interrupted leaves its lock behind and would never end.\n    command:\n      - sh\n      - -c\n      - |\n        rm -f install.lock\n        case \"$$PUBLIC_URL\" in https:*) export PS_ENABLE_SSL=1 ;; esac\n        exec /tmp/docker_run.sh\n    environment:\n      PUBLIC_URL: ${PUBLIC_URL}\n      PS_DOMAIN: ${DOMAIN}\n      PS_INSTALL_AUTO: \"1\"\n      PS_FOLDER_ADMIN: backoffice\n      PS_LANGUAGE: ${LANGUAGE:-en}\n      PS_COUNTRY: ${COUNTRY:-US}\n      ADMIN_MAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWD: ${ADMIN_PASSWORD}\n      DB_SERVER: db\n      DB_PORT: \"3306\"\n      DB_NAME: prestashop\n      DB_USER: prestashop\n      DB_PASSWD: ${DB_PASSWORD}\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: prestashop\n      MARIADB_USER: prestashop\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  html:\n  db:\n",
+			"compose": "services:\n  prestashop:\n    image: prestashop/prestashop:9.2.2\n    restart: always\n    # install-dev is there until the set-up has ended: one that was interrupted begins again.\n    # The country: PrestaShop finds its currency and taxes only in small letters.\n    command:\n      - sh\n      - -c\n      - |\n        [ ! -d install-dev ] || rm -rf app/config/parameters.php admin-dev install-dev\n        rm -f install.lock\n        case \"$$PUBLIC_URL\" in https:*) export PS_ENABLE_SSL=1 ;; esac\n        export PS_COUNTRY=\"$$(echo \"$$PS_COUNTRY\" | tr A-Z a-z)\"\n        exec /tmp/docker_run.sh\n    environment:\n      PUBLIC_URL: ${PUBLIC_URL}\n      PS_DOMAIN: ${DOMAIN}\n      PS_INSTALL_AUTO: \"1\"\n      # The names in PrestaShop's own compose file. With others the last step of the set-up fails.\n      PS_FOLDER_ADMIN: admin-dev\n      PS_FOLDER_INSTALL: install-dev\n      PS_LANGUAGE: ${LANGUAGE:-en}\n      PS_COUNTRY: ${COUNTRY:-US}\n      ADMIN_MAIL: ${ADMIN_EMAIL:-admin@example.com}\n      ADMIN_PASSWD: ${ADMIN_PASSWORD}\n      DB_SERVER: db\n      DB_PORT: \"3306\"\n      DB_NAME: prestashop\n      DB_USER: prestashop\n      DB_PASSWD: ${DB_PASSWORD}\n    configs:\n      - source: https\n        target: /etc/apache2/conf-enabled/https.conf\n    volumes:\n      - html:/var/www/html\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: prestashop\n      MARIADB_USER: prestashop\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nconfigs:\n  # HTTPS ends at the proxy. PrestaShop refuses every sign-in when it does not know that.\n  https:\n    content: |\n      SetEnvIf X-Forwarded-Proto https HTTPS=on\n\nvolumes:\n  html:\n  db:\n",
 			"logo": "logos/prestashop.png",
 			"images": {
 				"prestashop/prestashop:9.2.2": {
@@ -5830,7 +5851,7 @@
 		{
 			"slug": "qdrant",
 			"revision": "39f5e3ebe806",
-			"updated_at": "2026-12-26T14:35:16+00:00",
+			"updated_at": "2026-12-27T01:08:36+00:00",
 			"settings": {
 				"name": "Qdrant",
 				"description": "A vector database for search and AI agents.",
@@ -5839,7 +5860,7 @@
 				"website": "https://qdrant.tech",
 				"docs": "https://qdrant.tech/documentation/",
 				"source": "https://github.com/qdrant/qdrant",
-				"memory": 100,
+				"memory": 30,
 				"web": [
 					{
 						"service": "qdrant",
@@ -5855,12 +5876,12 @@
 				},
 				"login": {
 					"password": "${API_KEY}",
-					"note": "The password is the API key: the dashboard asks for it, and your apps send it as `api-key`."
+					"note": "The password is the API key: the dashboard asks for it, and your apps send it in the header api-key."
 				},
 				"translations": {
 					"id": {
 						"description": "Database vektor untuk pencarian dan agen AI.",
-						"note": "Kata sandinya adalah kunci API: diminta oleh dasbor, dan dikirim aplikasi Anda sebagai `api-key`."
+						"note": "Kata sandinya adalah kunci API: diminta oleh dasbor, dan dikirim aplikasi Anda di header api-key."
 					}
 				}
 			},
@@ -5876,7 +5897,7 @@
 		{
 			"slug": "redmine",
 			"revision": "29f23faddc04",
-			"updated_at": "2026-12-27T00:38:39+00:00",
+			"updated_at": "2026-12-27T01:20:45+00:00",
 			"settings": {
 				"name": "Redmine",
 				"description": "Projects with tickets, a wiki, a calendar and time tracking.",
@@ -5925,7 +5946,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  redmine:\n    image: redmine:7.0.4-alpine\n    restart: always\n    # Redmine starts with admin/admin and shows its pages to everybody. The first start gives the\n    # admin the generated password and asks visitors to sign in (Settings, Authentication).\n    command:\n      - sh\n      - -c\n      - |\n        if [ ! -e files/.first-start-done ]; then\n          /docker-entrypoint.sh rails runner '\n            admin = User.find_by(login: \"admin\")\n            if admin && admin.check_password?(\"admin\")\n              admin.password = admin.password_confirmation = ENV.fetch(\"ADMIN_PASSWORD\")\n              admin.must_change_passwd = false\n              admin.save!(validate: false)\n              Setting.login_required = \"1\"\n            end' && touch files/.first-start-done\n        fi\n        exec /docker-entrypoint.sh rails server -b 0.0.0.0\n    environment:\n      REDMINE_DB_POSTGRES: db\n      REDMINE_DB_DATABASE: redmine\n      REDMINE_DB_USERNAME: redmine\n      REDMINE_DB_PASSWORD: ${DB_PASSWORD}\n      SECRET_KEY_BASE: ${SECRET_KEY}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - files:/usr/src/redmine/files\n      - plugins:/usr/src/redmine/plugins\n      - themes:/usr/src/redmine/themes\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: redmine\n      POSTGRES_USER: redmine\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U redmine -d redmine\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  files:\n  plugins:\n  themes:\n  db:\n",
+			"compose": "services:\n  redmine:\n    image: redmine:7.0.4-alpine\n    restart: always\n    # Redmine starts with admin/admin and shows its pages to everybody. The first start gives the\n    # admin the generated password and asks visitors to sign in (Settings, Authentication).\n    command:\n      - sh\n      - -c\n      - |\n        if [ ! -e files/.first-start-done ]; then\n          /docker-entrypoint.sh rails runner '\n            admin = User.find_by(login: \"admin\")\n            if admin && admin.check_password?(\"admin\")\n              admin.password = admin.password_confirmation = ENV.fetch(\"ADMIN_PASSWORD\")\n              admin.must_change_passwd = false\n              admin.save!(validate: false)\n              Setting.login_required = \"1\"\n            end' || exit 1\n          touch files/.first-start-done\n        fi\n        exec /docker-entrypoint.sh rails server -b 0.0.0.0\n    environment:\n      REDMINE_DB_POSTGRES: db\n      REDMINE_DB_DATABASE: redmine\n      REDMINE_DB_USERNAME: redmine\n      REDMINE_DB_PASSWORD: ${DB_PASSWORD}\n      SECRET_KEY_BASE: ${SECRET_KEY}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      TZ: ${TIMEZONE:-UTC}\n    volumes:\n      - files:/usr/src/redmine/files\n      - plugins:/usr/src/redmine/plugins\n      - themes:/usr/src/redmine/themes\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: redmine\n      POSTGRES_USER: redmine\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U redmine -d redmine\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nvolumes:\n  files:\n  plugins:\n  themes:\n  db:\n",
 			"logo": "logos/redmine.svg",
 			"images": {
 				"redmine:7.0.4-alpine": {
@@ -5941,7 +5962,7 @@
 		{
 			"slug": "rocketchat",
 			"revision": "e49592c314fd",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Rocket.Chat",
 				"description": "Team chat with channels, files and guests.",
@@ -5950,7 +5971,7 @@
 				"website": "https://www.rocket.chat",
 				"docs": "https://docs.rocket.chat",
 				"source": "https://github.com/RocketChat/Rocket.Chat",
-				"memory": 1500,
+				"memory": 1140,
 				"web": [
 					{
 						"service": "rocketchat",
@@ -5984,7 +6005,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Obrolan tim dengan kanal, file, dan tamu.",
+						"description": "Chat tim dengan kanal, berkas, dan tamu.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin",
 							"ADMIN_EMAIL": "Alamat email admin",
@@ -6009,7 +6030,7 @@
 		{
 			"slug": "rsshub",
 			"revision": "7b4fa9db4584",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "RSSHub",
 				"description": "Makes RSS feeds for sites that have none.",
@@ -6018,7 +6039,7 @@
 				"website": "https://rsshub.app",
 				"docs": "https://docs.rsshub.app",
 				"source": "https://github.com/DIYgod/RSSHub",
-				"memory": 350,
+				"memory": 780,
 				"web": [
 					{
 						"service": "rsshub",
@@ -6057,7 +6078,7 @@
 		{
 			"slug": "searxng",
 			"revision": "bb29f50c1f71",
-			"updated_at": "2026-12-27T00:29:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "SearXNG",
 				"description": "Asks many search engines at once, without tracking you.",
@@ -6066,7 +6087,7 @@
 				"website": "https://docs.searxng.org",
 				"docs": "https://docs.searxng.org",
 				"source": "https://github.com/searxng/searxng",
-				"memory": 250,
+				"memory": 190,
 				"web": [
 					{
 						"service": "gate",
@@ -6085,7 +6106,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -6098,12 +6119,12 @@
 						"description": "Mencari di banyak mesin pencari tanpa melacak Anda.",
 						"note": "Browser Anda meminta login ini sebelum halamannya terbuka.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  searxng:\n    image: searxng/searxng:2026.12.26-34c191342\n    restart: always\n    environment:\n      SEARXNG_SECRET: ${SECRET_KEY}\n      SEARXNG_BASE_URL: ${PUBLIC_URL}\n    volumes:\n      - config:/etc/searxng\n      - cache:/var/cache/searxng\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-q\", \"--spider\", \"http://127.0.0.1:8080/healthz\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: searxng:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      searxng:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  config:\n  cache:\n",
+			"compose": "services:\n  searxng:\n    image: searxng/searxng:2026.12.26-34c191342\n    restart: always\n    environment:\n      SEARXNG_SECRET: ${SECRET_KEY}\n      SEARXNG_BASE_URL: ${PUBLIC_URL}\n    volumes:\n      - config:/etc/searxng\n      - cache:/var/cache/searxng\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-q\", \"--spider\", \"http://127.0.0.1:8080/healthz\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: searxng:8080\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      searxng:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n\nvolumes:\n  config:\n  cache:\n",
 			"logo": "logos/searxng.svg",
 			"images": {
 				"searxng/searxng:2026.12.26-34c191342": {
@@ -6119,16 +6140,16 @@
 		{
 			"slug": "semaphore",
 			"revision": "0c076600df04",
-			"updated_at": "2026-12-27T00:32:37+00:00",
+			"updated_at": "2026-12-27T01:40:46+00:00",
 			"settings": {
 				"name": "Semaphore UI",
 				"description": "Run Ansible, Terraform and scripts from the browser.",
 				"category": "automation",
 				"tags": ["ansible", "terraform", "devops"],
 				"website": "https://semaphoreui.com",
-				"docs": "https://docs.semaphoreui.com",
+				"docs": "https://semaphoreui.com/docs",
 				"source": "https://github.com/semaphoreui/semaphore",
-				"memory": 150,
+				"memory": 30,
 				"web": [
 					{
 						"service": "semaphore",
@@ -6185,7 +6206,7 @@
 		{
 			"slug": "shlink",
 			"revision": "9c3d04ba93de",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Shlink",
 				"description": "Short links with QR codes, statistics and an API.",
@@ -6194,7 +6215,7 @@
 				"website": "https://shlink.io",
 				"docs": "https://shlink.io/documentation/",
 				"source": "https://github.com/shlinkio/shlink",
-				"memory": 200,
+				"memory": 420,
 				"web": [
 					{
 						"service": "shlink",
@@ -6260,7 +6281,7 @@
 		{
 			"slug": "siyuan",
 			"revision": "b1962329474f",
-			"updated_at": "2026-12-27T00:29:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "SiYuan",
 				"description": "Notes made of blocks that link to each other.",
@@ -6269,7 +6290,7 @@
 				"website": "https://b3log.org/siyuan/en/",
 				"docs": "https://github.com/siyuan-note/siyuan#readme",
 				"source": "https://github.com/siyuan-note/siyuan",
-				"memory": 200,
+				"memory": 500,
 				"web": [
 					{
 						"service": "siyuan",
@@ -6309,7 +6330,7 @@
 		{
 			"slug": "snipe-it",
 			"revision": "63005ded4298",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T01:08:13+00:00",
 			"settings": {
 				"name": "Snipe-IT",
 				"description": "Laptops, licences and other equipment, and who has them.",
@@ -6340,7 +6361,7 @@
 						"ask": "Time zone"
 					},
 					"LANGUAGE": {
-						"ask": "Language, such as en-US or id-ID"
+						"ask": "Language, for example en-US or id-ID"
 					},
 					"MAIL_FROM": {
 						"ask": "Sender of e-mails",
@@ -6378,7 +6399,7 @@
 		{
 			"slug": "stirling-pdf",
 			"revision": "3753c2d9b4d8",
-			"updated_at": "2026-12-26T14:50:17+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Stirling PDF",
 				"description": "Merge, split, sign and convert PDFs in the browser.",
@@ -6387,7 +6408,7 @@
 				"website": "https://www.stirlingpdf.com",
 				"docs": "https://docs.stirlingpdf.com",
 				"source": "https://github.com/Stirling-Tools/Stirling-PDF",
-				"memory": 900,
+				"memory": 1000,
 				"web": [
 					{
 						"service": "stirling-pdf",
@@ -6428,16 +6449,16 @@
 		{
 			"slug": "super-productivity",
 			"revision": "b47ca1234d5e",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Super Productivity",
 				"description": "Plan your day: tasks, breaks and the time they take.",
 				"category": "business",
 				"tags": ["tasks", "time tracking", "pomodoro"],
 				"website": "https://super-productivity.com",
-				"docs": "https://github.com/johannesjo/super-productivity/wiki",
-				"source": "https://github.com/johannesjo/super-productivity",
-				"memory": 30,
+				"docs": "https://github.com/super-productivity/super-productivity/wiki",
+				"source": "https://github.com/super-productivity/super-productivity",
+				"memory": 60,
 				"web": [
 					{
 						"service": "super-productivity",
@@ -6466,7 +6487,7 @@
 		{
 			"slug": "syncthing",
 			"revision": "293f90af619a",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Syncthing",
 				"description": "Keeps folders in sync between your devices.",
@@ -6506,7 +6527,7 @@
 					}
 				}
 			},
-			"compose": "services:\n  syncthing:\n    image: syncthing/syncthing:2.2.0\n    restart: always\n    # The first start writes the settings with a sign-in: without one, the page would be open to everybody.\n    entrypoint:\n      - /bin/entrypoint.sh\n      - /bin/sh\n      - -c\n      - |\n        set -e\n        [ -f \"$$STHOMEDIR/config.xml\" ] || /bin/syncthing generate --gui-user=\"$$ADMIN_USER\" --gui-password=\"$$ADMIN_PASSWORD\"\n        exec /bin/syncthing\n    environment:\n      ADMIN_USER: ${ADMIN_USER:-admin}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    volumes:\n      - data:/var/syncthing\n\nvolumes:\n  data:\n",
+			"compose": "services:\n  syncthing:\n    image: syncthing/syncthing:2.2.0\n    restart: always\n    # The first start writes the settings with a sign-in: without one, the page would be open to everybody.\n    entrypoint:\n      - /bin/entrypoint.sh\n      - /bin/sh\n      - -c\n      - |\n        set -e\n        [ -f \"$$STHOMEDIR/config.xml\" ] || /bin/syncthing generate --gui-user=\"$$ADMIN_USER\" --gui-password=\"$$ADMIN_PASSWORD\"\n        exec /bin/syncthing\n    environment:\n      ADMIN_USER: ${ADMIN_USER:-admin}\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n      STNOBROWSER: \"true\"\n    volumes:\n      - data:/var/syncthing\n\nvolumes:\n  data:\n",
 			"logo": "logos/syncthing.svg",
 			"images": {
 				"syncthing/syncthing:2.2.0": {
@@ -6564,7 +6585,7 @@
 		{
 			"slug": "twenty",
 			"revision": "6cd270a97af6",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Twenty",
 				"description": "Customers, deals and tasks of your team in one CRM.",
@@ -6573,7 +6594,7 @@
 				"website": "https://twenty.com",
 				"docs": "https://docs.twenty.com",
 				"source": "https://github.com/twentyhq/twenty",
-				"memory": 1500,
+				"memory": 2110,
 				"web": [
 					{
 						"service": "twenty",
@@ -6624,7 +6645,7 @@
 		{
 			"slug": "umami",
 			"revision": "bb9e5b7ff96e",
-			"updated_at": "2026-12-26T14:35:07+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Umami",
 				"description": "Website statistics without cookies.",
@@ -6633,7 +6654,7 @@
 				"website": "https://umami.is",
 				"docs": "https://umami.is/docs",
 				"source": "https://github.com/umami-software/umami",
-				"memory": 300,
+				"memory": 490,
 				"web": [
 					{
 						"service": "umami",
@@ -6679,7 +6700,7 @@
 		{
 			"slug": "unleash",
 			"revision": "eaadf48c2833",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Unleash",
 				"description": "Turn features of your software on and off without a deploy.",
@@ -6688,7 +6709,7 @@
 				"website": "https://www.getunleash.io",
 				"docs": "https://docs.getunleash.io",
 				"source": "https://github.com/Unleash/unleash",
-				"memory": 250,
+				"memory": 480,
 				"web": [
 					{
 						"service": "unleash",
@@ -6831,7 +6852,7 @@
 		{
 			"slug": "verdaccio",
 			"revision": "6a3d11b388e1",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Verdaccio",
 				"description": "A private npm registry for your own packages.",
@@ -6840,7 +6861,7 @@
 				"website": "https://www.verdaccio.org",
 				"docs": "https://www.verdaccio.org/docs/what-is-verdaccio",
 				"source": "https://github.com/verdaccio/verdaccio",
-				"memory": 150,
+				"memory": 130,
 				"web": [
 					{
 						"service": "verdaccio",
@@ -6856,7 +6877,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -6869,7 +6890,7 @@
 						"description": "Registry npm pribadi untuk paket Anda sendiri.",
 						"note": "Pakai login yang sama untuk npm login --registry dengan alamat aplikasi ini. Paket dari npmjs.org juga lewat sini.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
@@ -7009,7 +7030,7 @@
 		{
 			"slug": "wallabag",
 			"revision": "16766bbef12e",
-			"updated_at": "2026-12-27T00:38:39+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "wallabag",
 				"description": "Save articles from the web and read them later in peace.",
@@ -7018,7 +7039,7 @@
 				"website": "https://wallabag.org",
 				"docs": "https://doc.wallabag.org",
 				"source": "https://github.com/wallabag/wallabag",
-				"memory": 250,
+				"memory": 150,
 				"web": [
 					{
 						"service": "wallabag",
@@ -7043,7 +7064,7 @@
 						"value": "${url}"
 					},
 					"LANGUAGE": {
-						"ask": "Language, for example en or fr"
+						"ask": "Language, for example en or id"
 					}
 				},
 				"login": {
@@ -7054,12 +7075,12 @@
 					"id": {
 						"description": "Simpan artikel dari web dan baca nanti dengan tenang.",
 						"ask": {
-							"LANGUAGE": "Bahasa, misalnya en atau fr"
+							"LANGUAGE": "Bahasa, misalnya en atau id"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  wallabag:\n    image: wallabag/wallabag:2.6.19\n    restart: always\n    entrypoint: [\"sh\", \"/start.sh\"]\n    environment:\n      POPULATE_DATABASE: \"False\"\n      SYMFONY__ENV__DATABASE_DRIVER: pdo_pgsql\n      SYMFONY__ENV__DATABASE_HOST: db\n      SYMFONY__ENV__DATABASE_PORT: \"5432\"\n      SYMFONY__ENV__DATABASE_NAME: wallabag\n      SYMFONY__ENV__DATABASE_USER: wallabag\n      SYMFONY__ENV__DATABASE_PASSWORD: ${DB_PASSWORD}\n      SYMFONY__ENV__DATABASE_CHARSET: utf8\n      SYMFONY__ENV__SECRET: ${SECRET}\n      SYMFONY__ENV__DOMAIN_NAME: ${PUBLIC_URL}\n      SYMFONY__ENV__SERVER_NAME: wallabag\n      SYMFONY__ENV__LOCALE: ${LANGUAGE:-en}\n      SYMFONY__ENV__FOSUSER_REGISTRATION: \"false\"\n      SYMFONY__ENV__FOSUSER_CONFIRMATION: \"false\"\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: start\n        target: /start.sh\n    volumes:\n      - data:/var/www/wallabag/data\n      - images:/var/www/wallabag/web/assets/images\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: wallabag\n      POSTGRES_USER: wallabag\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U wallabag -d wallabag\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  # The image makes the tables only in a database that it created itself, and its first account\n  # has a password that everybody knows. This does both once, before the page is open.\n  start:\n    content: |\n      set -e\n      cd /var/www/wallabag\n      users() { PGPASSWORD=\"$$SYMFONY__ENV__DATABASE_PASSWORD\" psql -qAt -h db -U wallabag -d wallabag -c 'SELECT 1 FROM wallabag_user LIMIT 1' 2>/dev/null; }\n      console() { su -s /bin/sh nobody -c \"php bin/console $$* --env=prod\"; }\n      if [ \"$$(users)\" != 1 ]; then\n        envsubst < /etc/wallabag/parameters.template.yml > app/config/parameters.yml\n        console wallabag:install -n\n        console fos:user:change-password wallabag \"$$ADMIN_PASSWORD\"\n      fi\n      exec /entrypoint.sh wallabag\n\nvolumes:\n  data:\n  images:\n  db:\n",
+			"compose": "services:\n  wallabag:\n    image: wallabag/wallabag:2.6.19\n    restart: always\n    entrypoint: [\"sh\", \"/start.sh\"]\n    environment:\n      POPULATE_DATABASE: \"False\"\n      SYMFONY__ENV__DATABASE_DRIVER: pdo_pgsql\n      SYMFONY__ENV__DATABASE_HOST: db\n      SYMFONY__ENV__DATABASE_PORT: \"5432\"\n      SYMFONY__ENV__DATABASE_NAME: wallabag\n      SYMFONY__ENV__DATABASE_USER: wallabag\n      SYMFONY__ENV__DATABASE_PASSWORD: ${DB_PASSWORD}\n      SYMFONY__ENV__DATABASE_CHARSET: utf8\n      SYMFONY__ENV__SECRET: ${SECRET}\n      SYMFONY__ENV__DOMAIN_NAME: ${PUBLIC_URL}\n      SYMFONY__ENV__SERVER_NAME: wallabag\n      SYMFONY__ENV__LOCALE: ${LANGUAGE:-en}\n      SYMFONY__ENV__FOSUSER_REGISTRATION: \"false\"\n      SYMFONY__ENV__FOSUSER_CONFIRMATION: \"false\"\n      ADMIN_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: start\n        target: /start.sh\n    volumes:\n      - data:/var/www/wallabag/data\n      - images:/var/www/wallabag/web/assets/images\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: postgres:18.7-alpine\n    restart: always\n    environment:\n      POSTGRES_DB: wallabag\n      POSTGRES_USER: wallabag\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - db:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U wallabag -d wallabag\"]\n      interval: 5s\n      timeout: 5s\n      retries: 20\n\nconfigs:\n  # The image makes the tables only in a database that it created itself, and its first account\n  # has a password that everybody knows. This does both once, before the page is open.\n  start:\n    content: |\n      set -e\n      cd /var/www/wallabag\n      users() { PGPASSWORD=\"$$SYMFONY__ENV__DATABASE_PASSWORD\" psql -qAt -h db -U wallabag -d wallabag -c 'SELECT 1 FROM wallabag_user LIMIT 1' 2>/dev/null; }\n      console() { su -s /bin/sh nobody -c \"php bin/console $$* --env=prod\"; }\n      if [ ! -e data/.first-start-done ]; then\n        envsubst < /etc/wallabag/parameters.template.yml > app/config/parameters.yml\n        [ \"$$(users)\" = 1 ] || console wallabag:install -n\n        console fos:user:change-password wallabag \"$$ADMIN_PASSWORD\"\n        touch data/.first-start-done\n      fi\n      exec /entrypoint.sh wallabag\n\nvolumes:\n  data:\n  images:\n  db:\n",
 			"logo": "logos/wallabag.svg",
 			"images": {
 				"wallabag/wallabag:2.6.19": {
@@ -7075,7 +7096,7 @@
 		{
 			"slug": "wallos",
 			"revision": "ff4d2c06ed48",
-			"updated_at": "2026-12-27T00:32:36+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Wallos",
 				"description": "Keep track of your subscriptions and what they cost.",
@@ -7084,7 +7105,7 @@
 				"website": "https://wallosapp.com",
 				"docs": "https://github.com/ellite/Wallos#readme",
 				"source": "https://github.com/ellite/Wallos",
-				"memory": 100,
+				"memory": 60,
 				"web": [
 					{
 						"service": "wallos",
@@ -7121,7 +7142,7 @@
 		{
 			"slug": "web-check",
 			"revision": "6b6b4cb2d961",
-			"updated_at": "2026-12-27T00:34:59+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Web-Check",
 				"description": "Shows what a website reveals: DNS, TLS, headers and more.",
@@ -7130,7 +7151,7 @@
 				"website": "https://web-check.xyz",
 				"docs": "https://github.com/Lissy93/web-check#readme",
 				"source": "https://github.com/Lissy93/web-check",
-				"memory": 300,
+				"memory": 240,
 				"web": [
 					{
 						"service": "gate",
@@ -7143,7 +7164,7 @@
 						"length": 24
 					},
 					"ADMIN_USER": {
-						"ask": "User name"
+						"ask": "Admin user name"
 					}
 				},
 				"login": {
@@ -7156,12 +7177,12 @@
 						"description": "Tampilkan data sebuah situs: DNS, TLS, header, dan lainnya.",
 						"note": "Browser Anda meminta login ini sebelum halamannya terbuka.",
 						"ask": {
-							"ADMIN_USER": "Nama pengguna"
+							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  web-check:\n    image: lissy93/web-check:2.4.10\n    restart: always\n    healthcheck:\n      test: [\"CMD\", \"node\", \"healthcheck.js\"]\n      interval: 5s\n      timeout: 10s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: web-check:3000\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      web-check:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          {$$GATE_USER} {$$GATE_HASH}\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
+			"compose": "services:\n  web-check:\n    image: lissy93/web-check:2.4.10\n    restart: always\n    healthcheck:\n      test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/3000\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\n  gate:\n    image: caddy:2.11.9-alpine\n    restart: always\n    command: [\"sh\", \"-c\", \"export GATE_HASH=\\\"$$(echo \\\"$$GATE_PASSWORD\\\" | caddy hash-password --bcrypt-cost 10)\\\"; exec caddy run --config /etc/caddy/Caddyfile\"]\n    environment:\n      APP: web-check:3000\n      GATE_USER: ${ADMIN_USER:-admin}\n      GATE_PASSWORD: ${ADMIN_PASSWORD}\n    configs:\n      - source: gate\n        target: /etc/caddy/Caddyfile\n    depends_on:\n      web-check:\n        condition: service_healthy\n\nconfigs:\n  gate:\n    content: |\n      {\n        admin off\n        persist_config off\n        servers {\n          trusted_proxies static private_ranges\n        }\n      }\n      :8080 {\n        basic_auth {\n          \"{$$GATE_USER}\" \"{$$GATE_HASH}\"\n        }\n        reverse_proxy {$$APP} {\n          header_up -Authorization\n        }\n      }\n",
 			"logo": "logos/web-check.svg",
 			"images": {
 				"lissy93/web-check:2.4.10": {
@@ -7177,16 +7198,16 @@
 		{
 			"slug": "wekan",
 			"revision": "0818239a5940",
-			"updated_at": "2026-12-27T00:35:44+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "WeKan",
-				"description": "Kanban boards for tasks and projects.",
+				"description": "Kanban boards with swimlanes, checklists and rules.",
 				"category": "business",
 				"tags": ["kanban", "tasks", "projects"],
 				"website": "https://wekan.fi",
 				"docs": "https://github.com/wekan/wekan/wiki",
 				"source": "https://github.com/wekan/wekan",
-				"memory": 700,
+				"memory": 560,
 				"web": [
 					{
 						"service": "wekan",
@@ -7203,7 +7224,7 @@
 				},
 				"translations": {
 					"id": {
-						"description": "Papan kanban untuk tugas dan proyek.",
+						"description": "Papan Kanban dengan swimlane, daftar periksa, dan aturan.",
 						"note": "Yang mendaftar pertama menjadi admin. Setelah itu tutup pendaftaran di Admin Panel, Settings."
 					}
 				}
@@ -7224,7 +7245,7 @@
 		{
 			"slug": "wikijs",
 			"revision": "14b5db5e96c8",
-			"updated_at": "2026-12-27T00:28:55+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "Wiki.js",
 				"description": "A wiki with a visual editor and Markdown.",
@@ -7233,7 +7254,7 @@
 				"website": "https://js.wiki",
 				"docs": "https://docs.requarks.io",
 				"source": "https://github.com/requarks/wiki",
-				"memory": 400,
+				"memory": 360,
 				"web": [
 					{
 						"service": "wiki",
@@ -7332,7 +7353,7 @@
 		{
 			"slug": "yourls",
 			"revision": "6e45499048ac",
-			"updated_at": "2026-12-27T00:34:49+00:00",
+			"updated_at": "2026-12-27T02:25:28+00:00",
 			"settings": {
 				"name": "YOURLS",
 				"description": "Short links on your own domain, with click statistics.",
@@ -7341,11 +7362,11 @@
 				"website": "https://yourls.org",
 				"docs": "https://yourls.org/docs",
 				"source": "https://github.com/YOURLS/YOURLS",
-				"memory": 200,
+				"memory": 240,
 				"web": [
 					{
 						"service": "yourls",
-						"port": 80,
+						"port": 8080,
 						"path": "/admin/"
 					}
 				],
@@ -7366,20 +7387,18 @@
 				},
 				"login": {
 					"user": "${ADMIN_USER}",
-					"password": "${ADMIN_PASSWORD}",
-					"note": "Press `Install YOURLS` on the first page, then sign in."
+					"password": "${ADMIN_PASSWORD}"
 				},
 				"translations": {
 					"id": {
 						"description": "Tautan pendek di domain Anda sendiri, dengan statistik klik.",
-						"note": "Tekan `Install YOURLS` di halaman pertama, lalu masuk.",
 						"ask": {
 							"ADMIN_USER": "Nama pengguna admin"
 						}
 					}
 				}
 			},
-			"compose": "services:\n  yourls:\n    image: yourls:1.10.6-apache\n    restart: always\n    environment:\n      YOURLS_SITE: ${PUBLIC_URL}\n      YOURLS_USER: ${ADMIN_USER:-admin}\n      YOURLS_PASS: ${ADMIN_PASSWORD}\n      YOURLS_DB_HOST: db\n      YOURLS_DB_NAME: yourls\n      YOURLS_DB_USER: yourls\n      YOURLS_DB_PASS: ${DB_PASSWORD}\n    volumes:\n      # Plugins, themes and config.php. The program itself comes from the image.\n      - user:/var/www/html/user\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: yourls\n      MARIADB_USER: yourls\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nvolumes:\n  user:\n  db:\n",
+			"compose": "services:\n  yourls:\n    image: yourls:1.10.6-apache\n    restart: always\n    environment:\n      YOURLS_SITE: ${PUBLIC_URL}\n      YOURLS_USER: ${ADMIN_USER:-admin}\n      YOURLS_PASS: ${ADMIN_PASSWORD}\n      YOURLS_DB_HOST: db\n      YOURLS_DB_NAME: yourls\n      YOURLS_DB_USER: yourls\n      YOURLS_DB_PASS: ${DB_PASSWORD}\n    configs:\n      - source: tables\n        target: /docker-entrypoint-init.d/tables.php\n    volumes:\n      # Plugins, themes and config.php. The program itself comes from the image.\n      - user:/var/www/html/user\n    depends_on:\n      db:\n        condition: service_healthy\n\n  db:\n    image: mariadb:12.3.4\n    restart: always\n    environment:\n      MARIADB_DATABASE: yourls\n      MARIADB_USER: yourls\n      MARIADB_PASSWORD: ${DB_PASSWORD}\n      MARIADB_RANDOM_ROOT_PASSWORD: \"1\"\n    volumes:\n      - db:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"healthcheck.sh\", \"--connect\", \"--innodb_initialized\"]\n      interval: 5s\n      timeout: 5s\n      retries: 30\n\nconfigs:\n  # What the button on the setup page does.\n  tables:\n    content: |\n      <?php\n      define('YOURLS_ADMIN', true);\n      define('YOURLS_INSTALLING', true);\n      require '/var/www/html/includes/load-yourls.php';\n      yourls_create_htaccess();\n      if (!yourls_is_installed()) {\n        $$done = yourls_create_sql_tables();\n        if ($$done['error']) {\n          fwrite(STDERR, implode(\"\\n\", $$done['error']) . \"\\n\");\n          exit(1);\n        }\n      }\n\nvolumes:\n  user:\n  db:\n",
 			"logo": "logos/yourls.svg",
 			"images": {
 				"yourls:1.10.6-apache": {
