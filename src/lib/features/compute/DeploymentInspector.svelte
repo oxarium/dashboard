@@ -42,6 +42,7 @@
 		deployment,
 		title,
 		live,
+		serving,
 		newest,
 		canRollback,
 		canPromote,
@@ -55,6 +56,8 @@
 		deployment: Deployment;
 		title: string;
 		live: boolean;
+		/** Something runs: while this one failed, that goes on. */
+		serving: boolean;
 		/** None came after it: when it failed, this is the place to try again. */
 		newest: boolean;
 		canRollback: boolean;
@@ -187,7 +190,9 @@
 					<pre
 						class="overflow-x-auto rounded-md well p-2.5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap">{current.status_detail}</pre>
 				{/if}
-				<p class="text-[13px] text-gray-11">{m.compute_deploy_still_serving()}</p>
+				{#if serving}
+					<p class="text-[13px] text-gray-11">{m.compute_deploy_still_serving()}</p>
+				{/if}
 			</div>
 			<MissingFields {missing} />
 		{/if}

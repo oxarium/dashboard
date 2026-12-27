@@ -207,6 +207,7 @@
 			deployment={selected}
 			title={titleOf(selected)}
 			live={live.has(selected.id)}
+			serving={live.size > 0}
 			newest={list[0]?.id === selected.id}
 			canRollback={canRollback(selected)}
 			canPromote={canPromote(selected)}
