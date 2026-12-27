@@ -19,6 +19,10 @@ export function listensElsewhere(
 	return service && port ? { service, port: Number(port) } : null;
 }
 
+/** Nobody answers on its port: that one and its command are in the project's settings. */
+export const isUnheard = (one: Pick<Deployment, 'status_detail'> | undefined) =>
+	/\bnothing listens on port \d+/.test(one?.status_detail ?? '');
+
 /** An app with a port of its own: found where a deployment says why it failed, and taken with one press. */
 export class OtherPort {
 	#found: () => ReturnType<typeof listensElsewhere>;
