@@ -173,7 +173,7 @@
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_ref()}</Table.Head>
 							<Table.Head>{m.field_workspace()}</Table.Head>
-							<Table.Head>{m.field_status()}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{m.field_status()}</Table.Head>
 							{#if shell.cloud}
 								<Table.Head class="hidden md:table-cell">{m.field_tier()}</Table.Head>
 							{/if}
@@ -193,6 +193,9 @@
 									>
 										{db.ref}
 									</a>
+									<span class="block pt-0.5 text-sm sm:hidden">
+										<StatusBadge view={databaseStatusView(db.status)} />
+									</span>
 								</Table.Cell>
 								<Table.Cell class="max-w-64">
 									<span class="block truncate" data-tooltip={db.workspace_name}>
@@ -204,7 +207,9 @@
 											: `${db.project_name ?? ''} / ${db.environment_name ?? ''}`}
 									</span>
 								</Table.Cell>
-								<Table.Cell><StatusBadge view={databaseStatusView(db.status)} /></Table.Cell>
+								<Table.Cell class="hidden sm:table-cell">
+									<StatusBadge view={databaseStatusView(db.status)} />
+								</Table.Cell>
 								{#if shell.cloud}
 									<Table.Cell class="hidden md:table-cell">{tierLabel(db.tier)}</Table.Cell>
 								{/if}
