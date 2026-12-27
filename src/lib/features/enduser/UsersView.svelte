@@ -137,6 +137,11 @@
 	}
 </script>
 
+{#snippet standing(user: Account)}
+	<span class={['dot', STATE_DOT[user.status]]} aria-hidden="true"></span>
+	{stateLabel(user)}
+{/snippet}
+
 <!-- The accounts, full width: state is a column, the way to sign in has its own tab. -->
 <Card
 	title={m.enduser_tab_users()}
@@ -273,7 +278,7 @@
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.enduser_col_user()}</Table.Head>
-							<Table.Head>{m.field_status()}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{m.field_status()}</Table.Head>
 							<Table.Head class="hidden md:table-cell">{m.enduser_col_method()}</Table.Head>
 							<!-- The server sends the newest first: the column that order follows. -->
 							<Table.Head class="hidden text-right sm:table-cell">{m.field_joined()}</Table.Head>
@@ -321,17 +326,20 @@
 											{#if user.name && user.email}
 												<span class="truncate text-sm text-gray-11">{user.email}</span>
 											{/if}
+											<!-- On a phone the state is under the name, which then has the row. -->
+											<span class="flex items-center gap-2 pt-1 text-sm sm:hidden">
+												{@render standing(user)}
+											</span>
 										</div>
 									</div>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell class="hidden sm:table-cell">
 									<span
 										class="inline-flex items-center gap-2 whitespace-nowrap"
 										data-testid="account-state"
 										data-tooltip={user.ban?.reason ?? undefined}
 									>
-										<span class={['dot', STATE_DOT[user.status]]} aria-hidden="true"></span>
-										{stateLabel(user)}
+										{@render standing(user)}
 									</span>
 								</Table.Cell>
 								<Table.Cell class="hidden text-gray-11 md:table-cell">
