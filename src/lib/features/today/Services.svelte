@@ -10,19 +10,22 @@
 		serviceStatusView
 	} from '#lib/features/compute/status.js';
 	import StaleServices from '#lib/features/compute/StaleServices.svelte';
+	import { useWanted } from '#lib/features/addons/useWanted.svelte.js';
+	import WantedAddons from '#lib/features/addons/WantedAddons.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, cores, percent } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { to } from '#lib/routes.js';
+	import { to, withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
 
 	/**
 	 * Every service of the environment on one row: name, state in a word, and what it uses of
 	 * its CPU and memory now, the memory as a bar against its limit. In a narrow column the name
-	 * and the state stay. A row opens Compute.
+	 * and the state stay. A row opens Compute. What the code works with besides stands at the end,
+	 * to be added.
 	 */
 	let {
 		environmentId,
@@ -50,6 +53,18 @@
 		service.addon && shell.workspace && shell.project
 			? to.addon(shell.workspace.slug, shell.project.id, environmentName, service.addon.name)
 			: compute;
+	const offers = useWanted(() => ({
+		environmentId,
+		may:
+			shell.has('addons') &&
+			shell.can('admin') &&
+			!shell.project?.app &&
+			shell.environments.find((one) => one.id === environmentId)?.kind === 'production'
+	}));
+	const add = (slug: string) =>
+		withQuery(to.compute(shell.workspace!.slug, shell.project!.id, environmentName, 'services'), {
+			add: slug
+		});
 
 	// A service that never ran is not asked about by itself: the project's summary, which is while a
 	// deployment is on its way, says when it is live.
@@ -129,6 +144,7 @@
 					</span>
 				</li>
 			{/each}
+			<WantedAddons wanted={offers.list} href={add} />
 		</ul>
 	</Card>
 {/if}

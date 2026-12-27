@@ -21,6 +21,8 @@
 	import { recoverAddon, refreshAddons, type Addon } from './api';
 	import { addable, memoryOf, otherTitle, servicesOf, stateOf } from './model';
 	import { useAddons } from './useAddons.svelte.js';
+	import { useWanted } from './useWanted.svelte.js';
+	import WantedAddons from './WantedAddons.svelte';
 
 	/**
 	 * What was added to an environment from the catalogue, such as Redis, under the services of the
@@ -47,6 +49,7 @@
 	const present = $derived((addons.data ?? []).filter((one) => one.removed_at === null));
 	const removed = $derived((addons.data ?? []).filter((one) => one.removed_at !== null));
 	const none = $derived(addons.data?.length === 0);
+	const offers = useWanted(() => ({ environmentId, may }));
 	const services = createQuery(() => servicesQuery(environmentId));
 	const apps = createQuery(() => ({ ...appsQuery(), enabled: may && none }));
 
@@ -87,6 +90,9 @@
 	</Card>
 {:else if none && may}
 	<Card title={m.addons_title()} flush>
+		{#if offers.list.length > 0}
+			<ul class="rows border-b border-line"><WantedAddons wanted={offers.list} onadd={add} /></ul>
+		{/if}
 		{#if apps.isError}
 			<div class="p-5"><QueryError error={apps.error} retry={() => apps.refetch()} /></div>
 		{:else}
@@ -182,6 +188,7 @@
 					{/if}
 				</li>
 			{/each}
+			<WantedAddons wanted={offers.list} onadd={add} />
 		</ul>
 	</Card>
 {/if}
