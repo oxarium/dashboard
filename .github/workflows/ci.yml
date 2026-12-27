@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, apps]
+        shard: [1, 2, 3, 4, 5, apps, git]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -106,10 +106,10 @@ jobs:
         run: npm run build:mock
       # Every file in e2e/ but those that another step takes: a new one runs without being named here.
       - name: Browser tests, shard ${{ matrix.shard }} of 5
-        if: ${{ matrix.shard != 'apps' }}
+        if: ${{ matrix.shard != 'apps' && matrix.shard != 'git' }}
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          ls e2e/*.e2e.ts | grep -vE '/(apps|apps-shots|terminal|alerts|surface|overflow|a11y|phone|readme-shots)\.e2e\.ts$' |
+          ls e2e/*.e2e.ts | grep -vE '/(apps|apps-shots|git|git-shots|terminal|alerts|surface|overflow|a11y|phone|readme-shots)\.e2e\.ts$' |
             xargs npx playwright test --shard=${{ matrix.shard }}/5
         env:
           SHOTS: ${{ runner.temp }}/shots
@@ -119,6 +119,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
           npx playwright test e2e/apps e2e/terminal e2e/alerts
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+      # So do builds.
+      - name: From a repository, in the browser
+        if: ${{ matrix.shard == 'git' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          npx playwright test e2e/git
         env:
           SHOTS: ${{ runner.temp }}/shots
       # The console with its sample data, to click through: node scripts/serve.mjs <folder> <port>.
