@@ -148,7 +148,7 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	// Its output is read from the end, where the reason stands. Earlier lines come in above, and
 	// what was on top stays in view.
 	const output = sheet.getByRole('log').locator('li');
-	await expect(output.last()).toContainText('the previous deployment keeps serving');
+	await expect(output.last()).toContainText('New instances removed');
 	await expect(output).toHaveCount(500);
 	const top = /Fetched \d+ of 600 packages/.exec(await output.first().innerText())![0];
 	const older = sheet.getByRole('button', { name: 'Load older' });
