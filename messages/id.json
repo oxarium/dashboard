@@ -2030,6 +2030,7 @@
 	"error_page_not_found_title": "Halaman tidak ditemukan",
 	"error_page_title": "Terjadi kesalahan",
 	"error_payload_too_large": "Data terlalu besar.",
+	"error_request_timeout": "Kirimannya terlalu lama sampai. Coba lagi.",
 	"error_disk_full": "Disk server hampir penuh. Kosongkan sebagian ruangnya, lalu coba lagi.",
 	"error_disks_lost": "Disk aplikasi ini ada di server yang hilang. Pulihkan, atau mulai dengan disk kosong, di halamannya.",
 	"error_mail_quota_exceeded": "Workspace ini sudah mengirim semua email untuk jam ini. Coba lagi nanti, atau pasang pengirim email sendiri.",
