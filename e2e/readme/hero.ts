@@ -10,8 +10,8 @@
 export type Composition = 'ledger' | 'horizon';
 export type Theme = 'light' | 'dark';
 
-export const HEADLINE = ['Own the whole stack.', 'Rent one small server.'];
-export const LINE = 'Apps, Postgres, sign-in, payments and analytics on a server you own.';
+export const HEADLINE = ['Infrastructure that works', 'at agent speed.'];
+export const LINE = ['Deploy, manage, and scale', 'without the overhead.'];
 
 // The ox mark of Logo.svelte, in ink.
 const MARK = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5c.5 6 4.6 9.4 11 9.4s10.5-3.4 11-9.4"/><circle cx="16" cy="21.2" r="7.3"/></svg>`;
@@ -100,7 +100,7 @@ export function heroHtml(o: {
 <div class="print"><img src="/art/volcano-1600.webp" alt=""></div>
 <div class="brand">${MARK}<span>Oxarium</span></div>
 <h1>${HEADLINE.map((line) => `<span>${line}</span>`).join('')}</h1>
-<p>${LINE}</p>
+<p>${LINE.join('<br>')}</p>
 <div class="sheet"><img src="${o.shot}" alt=""></div>
 </body></html>`;
 }
