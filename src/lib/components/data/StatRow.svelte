@@ -28,8 +28,9 @@
 		/** Before the figures: this many cells of the same shape, so nothing moves when they come. */
 		loading?: number;
 	} = $props();
-	// A number keeps its unit ("31 s" never splits), so a long figure breaks only between parts.
-	const glued = (value: string) => value.replace(/(\d) (?=\p{L})/gu, '$1 ');
+	// A number keeps its unit ("31 s", "46 MiB" never split), so a long figure breaks only between
+	// parts; a unit that is a word ("7,362 credits") goes to the next line where a cell is narrow.
+	const glued = (value: string) => value.replace(/(\d) (?=\p{L}{1,4}(?!\p{L}))/gu, '$1\u00a0');
 	const count = $derived(loading > 0 ? loading : stats.length);
 	const WIDE = [
 		'lg:grid-cols-1',
