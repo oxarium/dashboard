@@ -33,6 +33,7 @@ import type {
 	WorkspaceAuth
 } from '#lib/features/enduser/api.js';
 import type { SignInProvider } from '#lib/features/enduser/providers.js';
+import type { InstanceSignIn } from '#lib/features/instance/sign-in.js';
 import type {
 	Account,
 	AccountDetail,
@@ -714,9 +715,11 @@ function workspaceProjects(db: MockDb, workspaceId: string): MockProject[] {
 	return db.projects.filter((p) => p.workspace_id === workspaceId);
 }
 
+const AWAY = ['database', 'router', 'refused'] as const;
 /**
  * Sign-in readiness. Ready as soon as it is on, unless the session says otherwise
- * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …).
+ * (`oxarium-mock-signin-state` = "preparing:creating_database", "failed:schema_failed", …);
+ * "away:database" (or `router`, `refused`): ready, but nobody can sign in for 18 minutes now.
  */
 function signInState(
 	enabled: boolean
@@ -733,7 +736,12 @@ function signInState(
 			state_reason: (reason || null) as WorkspaceAuth['state_reason'],
 			unavailable: null
 		};
-	return { state: 'ready', state_reason: null, unavailable: null };
+	const away = state === 'away' ? AWAY.find((known) => known === reason) : undefined;
+	return {
+		state: 'ready',
+		state_reason: null,
+		unavailable: away ? { since: iso(18 * MIN), reason: away } : null
+	};
 }
 
 /** Where the project's production answers: its name under the apps' domain, and its own domains. */
@@ -743,6 +751,18 @@ function productionHosts(state: MockPillars, project: MockProject): string[] {
 		.filter((url) => url.protocol === 'https:')
 		.map((url) => url.hostname);
 	return [...new Set([...own, `${project.slug}.${hosts.apps}`])];
+}
+
+/** Whose end users cannot sign in now: what the session says, for each workspace with sign-in. */
+export function instanceSignIn(db: MockDb): InstanceSignIn {
+	const on = db.workspaces.filter((ws) => workspaceAuthOf(db, ws.id).enabled);
+	const { unavailable } = signInState(true);
+	return {
+		workspaces: on.length,
+		unavailable: unavailable
+			? on.map((ws) => ({ workspace_id: ws.id, workspace_name: ws.name, ...unavailable }))
+			: []
+	};
 }
 
 function workspaceAuthView(db: MockDb, workspaceId: string): WorkspaceAuth {

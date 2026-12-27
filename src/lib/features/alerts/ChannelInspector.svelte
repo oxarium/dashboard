@@ -13,6 +13,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { hasAddress } from './address';
@@ -51,6 +52,12 @@
 		projects: Project[];
 		onclose: () => void;
 	} = $props();
+
+	/** Those this server has: it refuses a name it does not know. */
+	const known = createQuery(() => rulesQuery(workspaceId));
+	const rules = $derived(
+		RULES.filter((name) => known.data?.some((rule) => rule.rule === name) ?? true)
+	);
 
 	/** Links come from the API: only Telegram's own are shown as links. */
 	const link = $derived(channel.link_url?.startsWith('https://t.me/') ? channel.link_url : null);

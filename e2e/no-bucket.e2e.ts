@@ -141,3 +141,79 @@ test('a bucket set later: backups start, and the recovery key is asked about', a
 	).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
 });
+
+test('the installation page says whose end users cannot sign in, and what to do', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem('locale', 'en');
+		sessionStorage.setItem('oxarium-mock-latency', '0');
+	});
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	const notice = page.getByTestId('sign-in-unavailable');
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('backup-state')).toBeVisible();
+	await expect(notice).toHaveCount(0);
+
+	const says = async (reason: string) => {
+		await page.evaluate(
+			(state) => sessionStorage.setItem('oxarium-mock-signin-state', state),
+			`away:${reason}`
+		);
+		await settle(page, '/servers/installation');
+		await expect(notice.getByRole('listitem').first()).toBeVisible();
+	};
+	await says('database');
+	await expect(notice.getByRole('listitem').first()).toHaveText(
+		/^\s*End users of .+ cannot sign in since .*\d{2}:\d{2}: its database does not answer\.$/
+	);
+	await expect(notice).toContainText('sudo journalctl -u oxarium-node');
+	await says('router');
+	await expect(notice).toContainText(
+		'the part of Oxarium that leads to the databases is not running'
+	);
+	await expect(notice).toContainText('sudo systemctl restart oxarium-node');
+
+	// The parts of the server say it too, and since when.
+	await settle(page, '/servers/status');
+	const signIn = page.getByTestId('status-components').getByRole('listitem').filter({
+		hasText: 'Sign-in'
+	});
+	await expect(signIn).toContainText('18 min');
+	// What it says takes no room from its days alone: those of every part stand under each other.
+	const days = await page
+		.getByTestId('status-components')
+		.getByRole('img')
+		.evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().width)));
+	expect(new Set(days).size).toBe(1);
+
+	// A server from before this has no such answer: its page stands as it did.
+	await open(page, 'light', 'en', 'installed');
+	await settle(page, '/servers/installation');
+	await expect(page.getByTestId('backup-state')).toBeVisible();
+	await expect(notice).toHaveCount(0);
+});
+
+test('the installation page stays where it is while something is asked again', async ({ page }) => {
+	// The question about sign-in has no answer here, so it is asked each time the window comes back:
+	// what somebody is typing stays.
+	await page.addInitScript(() => sessionStorage.setItem('oxarium-mock-backup', 'off'));
+	await open(page, 'light', 'en', 'installed');
+	await settle(page, '/servers/installation');
+	await page.getByRole('button', { name: 'Set up storage' }).first().click();
+	const endpoint = page.getByRole('dialog').getByLabel('Endpoint');
+	await endpoint.fill('https://s3.example.com');
+	await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+	await page.waitForTimeout(500);
+	await expect(endpoint).toHaveValue('https://s3.example.com');
+
+	// One that failed is asked again in its own place.
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-fail', '500'));
+	await settle(page, '/servers/installation');
+	const again = page.getByRole('main').getByRole('button', { name: 'Try again' }).first();
+	await expect(again).toBeVisible({ timeout: 15_000 });
+	await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-fail'));
+	await again.click();
+	await expect(page.getByTestId('backup-state')).toBeVisible();
+});
