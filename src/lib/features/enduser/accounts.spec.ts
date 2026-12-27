@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { eventText, maybeAStrangers, type AccountEvent, type SecondStep } from './accounts';
+
+beforeEach(() => overwriteGetLocale(() => 'en'));
 
 const event = (over: Partial<AccountEvent>): AccountEvent => ({
 	id: 'e',
