@@ -93,6 +93,7 @@ import { alertRoutes, firingAlerts } from './alerts';
 import { appRoutes, appsOn, tickApps } from './apps';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
+import { releaseRoutes } from './release';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
@@ -166,7 +167,12 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 											? []
 											: (['people'] as const)),
 										// Calls no released server answers yet (types.ts).
-										...(['instance_backups', 'auth_accounts', 'auth_custom_domain'] as const),
+										...([
+											'instance_backups',
+											'instance_release',
+											'auth_accounts',
+											'auth_custom_domain'
+										] as const),
 										// The app store (./apps).
 										...(appsOn() ? (['apps'] as const) : []),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
@@ -1741,6 +1747,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	// ------------------------------------------- imports from Supabase and Vercel (./imports)
 	...importRoutes,
 	...instanceRoutes,
+	...releaseRoutes,
 
 	// ------------------------------------------- apps from docker-compose (./apps)
 	...appRoutes
@@ -1878,8 +1885,9 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 	['DELETE', /^\/v1\/databases\/[^/]+$/],
 	['DELETE', /^\/v1\/projects\/[^/]+\/users\/[^/]+$/],
 	['DELETE', /^\/v1\/workspaces\/[^/]+\/users\/[^/]+$/],
-	// The installation's recovery key and its backup bucket.
+	// The installation's recovery key, its backup bucket and its release.
 	['POST', /^\/v1\/instance\/backups\/recovery-key\/confirm$/],
+	['POST', /^\/v1\/instance\/release\/upgrade$/],
 	['PUT', /^\/v1\/instance\/settings\/[^/]+$/]
 ];
 

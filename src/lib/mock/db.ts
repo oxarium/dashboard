@@ -15,6 +15,7 @@ import { newCheckout } from './pay';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import type { MockAlerts, MockStatus } from './alerts';
 import type { MockInstallation } from './instance';
+import type { MockUpgrade } from './release';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
 	Actor,
@@ -420,6 +421,7 @@ export type MockDb = {
 	status?: MockStatus;
 	/** The installation's own backup and storage settings (see ./instance). */
 	installation?: MockInstallation;
+	upgrade?: MockUpgrade;
 };
 
 export const MOCK_SETUP_TOKEN = 'mock-setup-token';
