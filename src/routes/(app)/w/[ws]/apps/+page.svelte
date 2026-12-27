@@ -11,7 +11,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import { appQuery, appsQuery, type AppCategory } from '#lib/features/apps/api.js';
-	import { byCategory, categoriesOf, findApps, textsIn } from '#lib/features/apps/model.js';
+	import { categoriesOf, findApps, inGroups, textsIn } from '#lib/features/apps/model.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { CATEGORIES, CATEGORY } from '#lib/features/apps/words.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -22,9 +22,9 @@
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * The app store: every app of the catalogue on one sheet, by what it is for until somebody looks
-	 * for one. An app opens on its own page, where one button installs it. The other way in is
-	 * somebody's own compose file.
+	 * The app store: every app of the catalogue on one sheet, the popular ones first and then by what
+	 * they are for, until somebody looks for one. An app opens on its own page, where one button
+	 * installs it. The other way in is somebody's own compose file.
 	 */
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
@@ -36,7 +36,7 @@
 	const categories = $derived(categoriesOf(apps.data ?? [], CATEGORIES));
 	// Looked for, the best match comes first: one list without groups.
 	const groups = $derived(
-		search.trim() || category ? [{ category: null, apps: shown }] : byCategory(shown, CATEGORIES)
+		search.trim() || category ? [{ category: null, apps: shown }] : inGroups(shown, CATEGORIES)
 	);
 	const canInstall = $derived(shell.can('developer'));
 
@@ -135,7 +135,7 @@
 							<h3
 								class="border-y border-line px-5 pt-6 pb-2.5 text-[11px] leading-4 font-medium tracking-[0.14em] text-gray-11 uppercase first:border-t-0"
 							>
-								{CATEGORY[group.category]()}
+								{group.category === 'popular' ? m.apps_popular() : CATEGORY[group.category]()}
 							</h3>
 						{/if}
 						<ul class={CELLS}>

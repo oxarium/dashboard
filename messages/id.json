@@ -4029,6 +4029,7 @@
 	"apps_find_not_started": "Service dengan profile tidak dijalankan.",
 	"apps_find_too_much_memory": "Memori server yang kosong kurang dari kebutuhan aplikasi ini.",
 	"compute_deploy_source_compose": "docker-compose.yml",
+	"apps_popular": "Populer",
 	"apps_postgres": "Postgres untuk aplikasi",
 	"apps_postgres_empty": "Belum ada aplikasi yang memakai Postgres bersama.",
 	"apps_postgres_restore": "Semua aplikasi di dalamnya ikut kembali ke saat itu.",

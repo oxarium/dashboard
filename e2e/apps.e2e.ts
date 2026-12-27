@@ -36,8 +36,9 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
-	await expect(list.getByRole('listitem')).toHaveCount(OFFERED);
-	await expect(list.getByRole('heading').first()).toHaveText('Websites');
+	// The popular ones first, then every one by what it is for.
+	await expect(list.getByRole('listitem')).toHaveCount(8 + OFFERED);
+	await expect(list.getByRole('heading').first()).toHaveText('Popular');
 
 	// Looked for, the best match is the first: no groups.
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { AppFinding, AppQuestion, AppSummary } from './api';
 import {
 	answers,
-	byCategory,
 	categoriesOf,
 	findApps,
 	freeName,
+	inGroups,
 	inOrder,
 	isSettingsFile,
 	lineRange,
@@ -78,13 +78,14 @@ describe('finding an app', () => {
 			'monitoring'
 		]);
 	});
-	it('groups them by what they are for, and loses none of a category it does not know', () => {
+	it('opens with the popular ones, then all by what they are for, also of a category it does not know', () => {
 		const later = app('Doom', { category: 'games' as AppSummary['category'] });
-		const groups = byCategory(
+		const groups = inGroups(
 			[...findApps(APPS, ''), later],
 			['files', 'website', 'monitoring', 'other']
 		);
 		expect(groups.map(({ category, apps }) => [category, ...apps.map((one) => one.name)])).toEqual([
+			['popular', 'WordPress', 'Nextcloud', 'Ghost', 'Uptime Kuma'],
 			['files', 'Nextcloud'],
 			['website', 'Ghost', 'WordPress'],
 			['monitoring', 'Uptime Kuma'],

@@ -66,18 +66,32 @@ export function categoriesOf(
 	return order.filter((category) => present.has(category));
 }
 
+/** What most people come for: the store opens with these, as far as the catalogue has them. */
+export const POPULAR = [
+	'wordpress',
+	'nextcloud',
+	'n8n',
+	'immich',
+	'vaultwarden',
+	'ghost',
+	'uptime-kuma',
+	'grafana'
+];
+
 /**
- * The apps by what they are for, in the order of `order`. One of a category that this console does
- * not know yet (the catalogue is newer than it) stands under "other", never nowhere.
+ * The popular ones, then all of them by what they are for, in the order of `order`. One of a
+ * category that this console does not know yet (the catalogue is newer than it) stands under
+ * "other", never nowhere.
  */
-export function byCategory(
+export function inGroups(
 	apps: readonly AppSummary[],
 	order: readonly AppCategory[]
-): { category: AppCategory; apps: AppSummary[] }[] {
+): { category: AppCategory | 'popular'; apps: AppSummary[] }[] {
+	const popular = POPULAR.flatMap((slug) => apps.find((app) => app.slug === slug) ?? []);
 	const known = new Set<string>(order);
 	const groups = new Map<AppCategory, AppSummary[]>(order.map((category) => [category, []]));
 	for (const app of apps) groups.get(known.has(app.category) ? app.category : 'other')?.push(app);
-	return [...groups]
+	return [['popular', popular] as const, ...groups]
 		.filter(([, inIt]) => inIt.length > 0)
 		.map(([category, inIt]) => ({ category, apps: inIt }));
 }
