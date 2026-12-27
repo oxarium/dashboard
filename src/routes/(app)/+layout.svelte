@@ -11,6 +11,7 @@
 		currentEnvironment,
 		rememberEnvironment
 	} from '#lib/features/shell/current-env.svelte.js';
+	import { pulse } from '#lib/features/shell/pulse.svelte.js';
 	import { meQuery, metaQuery } from '#lib/features/workspace/api.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { LayoutProps } from './$types';
@@ -49,7 +50,8 @@
 			environments: envList,
 			environment,
 			features,
-			cloud: meta.data?.edition === 'cloud'
+			cloud: meta.data?.edition === 'cloud',
+			disks: pulse.disks
 		}))
 	);
 </script>

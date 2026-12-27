@@ -40,6 +40,8 @@ function shell(
 		operator?: boolean;
 		workspace?: boolean;
 		cloud?: boolean;
+		/** Its own services keep something on disks. */
+		disks?: boolean;
 		/** What the server can do besides `FEATURES`. */
 		also?: string[];
 	} = {}
@@ -58,7 +60,8 @@ function shell(
 		environments: open ? [production] : [],
 		environment: open ? production : undefined,
 		features: new Set([...FEATURES, ...(at.also ?? [])]),
-		cloud: at.cloud ?? false
+		cloud: at.cloud ?? false,
+		disks: at.disks ?? false
 	}));
 }
 
@@ -164,9 +167,10 @@ describe('sections of an area', () => {
 		expect(activeItem(place, base)?.id).toBe('today');
 	});
 
-	it('lists the backups of the disks for a project that is an app', () => {
+	it('lists the backups of the disks, of an app and of a service of its own', () => {
 		const ids = (of: Shell) => placeNav(of, base)!.items.map((item) => item.id);
 		expect(ids(shell({ project: true, also: ['apps'] }))).not.toContain('backups');
+		expect(ids(shell({ project: true, disks: true }))).toContain('backups');
 		expect(ids(shell({ app: true, also: ['apps'] }))).toContain('backups');
 		// A server without the store has none, whatever a project says.
 		expect(ids(shell({ app: true }))).not.toContain('backups');

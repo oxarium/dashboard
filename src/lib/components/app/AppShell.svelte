@@ -111,7 +111,12 @@
 		project ? today : shell.workspace ? to.approvals(shell.workspace.slug) : undefined
 	);
 	// On a phone the sidebar's first five lines are a bar under the page; the menu has them all.
-	const bar = $derived(project ? (nav?.items.slice(0, 5) ?? []) : []);
+	// The backups of a project's own disks are rarely looked at: they push nothing out of it.
+	const bar = $derived(
+		project
+			? (nav?.items ?? []).filter((one) => project.app || one.id !== 'backups').slice(0, 5)
+			: []
+	);
 
 	// Two-step verification required (WS-04): a short notice while browsing, and the setup right
 	// on top of the page when a change was refused, so nothing typed is lost.

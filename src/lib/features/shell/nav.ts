@@ -386,8 +386,8 @@ export function projectNav(shell: Shell): NavItem[] {
 					}
 				: {})
 		},
-		// An app from the store keeps what it knows on disks, and each night they are backed up.
-		...(shell.has('apps') && project.app
+		// What an app, or a service of the project's own, keeps on disks is backed up each night.
+		...((shell.has('apps') && project.app) || shell.disks
 			? [
 					{
 						id: 'backups',

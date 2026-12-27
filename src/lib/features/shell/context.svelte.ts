@@ -17,6 +17,8 @@ export type ShellState = {
 	readonly features: ReadonlySet<string>;
 	/** The hosted edition: workspaces start on a plan, and nobody but operators sees servers. */
 	readonly cloud?: boolean;
+	/** The open project's own services keep something on disks. */
+	readonly disks?: boolean;
 };
 
 export class Shell {
@@ -49,6 +51,9 @@ export class Shell {
 	}
 	get cloud(): boolean {
 		return this.#get().cloud === true;
+	}
+	get disks(): boolean {
+		return this.#get().disks === true;
 	}
 	get role(): Role | undefined {
 		return this.workspace?.role;

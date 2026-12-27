@@ -201,6 +201,7 @@
 			{#if lost}
 				<LostDisks
 					{name}
+					text={holder.emptyText?.()}
 					may={mayStart}
 					onempty={async () => {
 						await holder.update({ empty_disks: true });

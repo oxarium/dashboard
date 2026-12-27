@@ -6,9 +6,9 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import BackupsView from './BackupsView.svelte';
 	import { refreshApp } from './api';
-	import { appDisks } from './backups';
+	import { appDisks, ownDisks } from './backups';
 
-	/** The backups of a project that is an app: it runs in one environment, its production. */
+	/** The backups of a project, an app or one whose own services have disks: those of production. */
 	let { project, environmentId }: { project: Project; environmentId: string } = $props();
 
 	const shell = useShell();
@@ -17,7 +17,7 @@
 </script>
 
 <BackupsView
-	holder={appDisks(project.id)}
+	holder={project.app ? appDisks(project.id) : ownDisks(project.id, environmentId)}
 	name={project.app?.name ?? project.name}
 	production
 	services={services.data}

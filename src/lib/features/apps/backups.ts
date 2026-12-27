@@ -4,7 +4,7 @@
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import { addErrorCopy, ApiError, describeError, hasCode } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema-draft.js';
-import type { ServiceRuntime } from '#lib/features/compute/api.js';
+import { restartEmpty, type ServiceRuntime } from '#lib/features/compute/api.js';
 import { bytes } from '#lib/features/fleet/units.js';
 import { formatNumber, listOf } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
@@ -54,8 +54,8 @@ export async function asked<T>(call: Answer): Promise<T | null> {
 
 /**
  * What has disks and versions of its own, and so one page of backups and one way to update,
- * restore and begin anew: a project that is an app (`appDisks`), and what was added to a project
- * from the catalogue (`addonDisks`).
+ * restore and begin anew: a project that is an app (`appDisks`), one whose own services have disks
+ * (`ownDisks`), and what was added to a project from the catalogue (`addonDisks`).
  */
 export type DiskHolder = {
 	/** Under which its backups are kept in the cache. */
@@ -67,7 +67,9 @@ export type DiskHolder = {
 	/** Back to the disks and the version from before the last restore. */
 	undo: () => Promise<RestoreStarted | null>;
 	/** The newest version, or the same one once more. Gives the deployment that starts it. */
-	update: (change: { without_backup?: boolean; empty_disks?: boolean }) => Promise<string>;
+	update: (change: { without_backup?: boolean; empty_disks?: boolean }) => Promise<string | null>;
+	/** What it means to begin with empty disks, where that is not an app that is set up anew. */
+	emptyText?: () => string;
 };
 
 export function appDisks(projectId: string): DiskHolder {
@@ -85,6 +87,19 @@ export function appDisks(projectId: string): DiskHolder {
 		update: (change) => updateApp(projectId, change)
 	};
 }
+
+/**
+ * The disks of a project's own services, with the same calls. New versions of these come from its
+ * code: here they only begin anew.
+ */
+export const ownDisks = (projectId: string, environmentId: string): DiskHolder => ({
+	...appDisks(projectId),
+	update: async () => {
+		await restartEmpty(environmentId);
+		return null;
+	},
+	emptyText: m.disks_empty_text
+});
 
 /** null: a server that does not back up the disks of apps yet. */
 export const backupsQuery = (holder: DiskHolder) =>

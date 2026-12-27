@@ -23,6 +23,12 @@
 		...projectSummaryQuery(project.id, env?.id),
 		enabled: Boolean(env)
 	}));
+	// Backups are those of production, whichever environment is looked at.
+	const production = $derived(shell.environments.find((one) => one.kind === 'production'));
+	const kept = createQuery(() => ({
+		...projectSummaryQuery(project.id, production?.id),
+		enabled: Boolean(production) && !project.app
+	}));
 	const auth = createQuery(() => ({
 		...projectAuthQuery(project.id),
 		enabled: shell.has('auth')
@@ -49,8 +55,12 @@
 				}).length
 			: null;
 	});
+	$effect(() => {
+		pulse.disks = (kept.data?.compute?.disks ?? 0) > 0;
+	});
 	$effect(() => () => {
 		pulse.broken = [];
 		pulse.needs = null;
+		pulse.disks = false;
 	});
 </script>

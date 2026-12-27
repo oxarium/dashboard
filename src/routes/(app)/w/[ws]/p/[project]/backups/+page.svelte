@@ -4,12 +4,12 @@
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 
-	/** Only an app from the store, or from a compose file, has disks of its own. */
+	/** An app has the disks of its compose file, and any other project those of its own services. */
 	const shell = useShell();
 	const environment = $derived(shell.environments.find((one) => one.kind === 'production'));
 </script>
 
-{#if shell.has('apps') && shell.project?.app && environment}
+{#if shell.project && environment && shell.has(shell.project.app ? 'apps' : 'compute')}
 	{#key shell.project.id}
 		<AppBackupsView project={shell.project} environmentId={environment.id} />
 	{/key}
