@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
+	import type { Project } from '#lib/api/types.js';
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
@@ -9,9 +10,12 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { patient } from '#lib/patient.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import { createProject } from './api';
+	import { untrack } from 'svelte';
+	import StartFrom, { type Start } from './StartFrom.svelte';
+	import { createProject, renameProject } from './api';
 
 	let {
 		open = $bindable(false),
@@ -20,22 +24,56 @@
 	}: { open?: boolean; workspaceId: string; workspaceSlug: string } = $props();
 
 	const shell = useShell();
-	let name = $state('');
+	/** A repository is linked by an admin only, and built only where the server can. */
+	const git = $derived(shell.has('git') && shell.can('admin'));
+	let start = $state<Start>('git');
+	const fromGit = $derived(git && start === 'git');
+	const loadFromGit = patient(() => import('#lib/features/git/FromGit.svelte'), true);
+
+	let typedName = $state<string>();
+	let suggested = $state('');
+	const name = $derived(typedName ?? (fromGit ? suggested : ''));
+	// Whoever fills it in, the person or the address, answers what was said about it.
+	$effect(() => {
+		void name;
+		untrack(() => form.clear('name'));
+	});
+	let source = $state<{
+		check: () => Record<string, string>;
+		begin: (project: Project) => Promise<void>;
+		waits: () => boolean;
+	}>();
+	/** Made by a try whose next step failed: another one goes on with it. */
+	let made: Project | undefined;
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
+	$effect(() => {
+		if (open) return;
+		typedName = undefined;
+		start = 'git';
+		made = undefined;
+	});
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!form.setFields(name.trim() ? {} : { name: m.field_required() })) return;
+		if (fromGit && !source) return;
+		const wrong = {
+			...(fromGit ? source?.check() : {}),
+			...(name.trim() ? {} : { name: m.field_required() })
+		};
+		if (!form.setFields(wrong)) return;
 		await form.run(
 			async () => {
-				const project = await createProject(workspaceId, name.trim());
-				queryClient.setQueryData(keys.project(project.id), project);
+				if (!made) made = await createProject(workspaceId, name.trim());
+				else if (made.name !== name.trim()) made = await renameProject(made.id, name.trim());
+				queryClient.setQueryData(keys.project(made.id), made);
 				void queryClient.invalidateQueries({ queryKey: keys.projects(workspaceId) });
 				void queryClient.invalidateQueries({ queryKey: keys.summary(workspaceId) });
+				if (fromGit) await source?.begin(made);
+				const { id } = made;
 				open = false;
-				name = '';
-				await goto(to.project(workspaceSlug, project.id));
+				await goto(to.project(workspaceSlug, id));
 			},
 			{
 				onError: (error) => {
@@ -51,25 +89,40 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content>
+	<Dialog.Content class={git ? 'sm:max-w-md' : undefined}>
 		<form bind:this={formEl} class="grid gap-4" onsubmit={submit} novalidate>
 			<Dialog.Header>
 				<Dialog.Title>{m.projects_create()}</Dialog.Title>
 			</Dialog.Header>
 			<FormError message={form.error} calm={form.calm} />
-			<Field id="project-name" label={m.field_name()} error={form.fields.name}>
-				{#snippet children(props)}
-					<Input
-						{...props}
-						bind:value={name}
-						maxlength={64}
-						autocomplete="off"
-						oninput={() => form.clear('name')}
-					/>
-				{/snippet}
-			</Field>
+			{#if git}
+				<StartFrom
+					bind:value={start}
+					apps={shell.has('apps') ? to.apps(workspaceSlug) : undefined}
+					onleave={() => (open = false)}
+				/>
+			{/if}
+			{#snippet called()}
+				<Field id="project-name" label={m.field_name()} error={form.fields.name}>
+					{#snippet children(props)}
+						<Input
+							{...props}
+							bind:value={() => name, (value) => (typedName = value)}
+							maxlength={64}
+							autocomplete="off"
+						/>
+					{/snippet}
+				</Field>
+			{/snippet}
+			{#if fromGit}
+				{#await loadFromGit() then { default: FromGit }}
+					<FromGit bind:this={source} bind:suggested {workspaceId} {form} {called} />
+				{/await}
+			{:else}
+				{@render called()}
+			{/if}
 			<Dialog.Footer>
-				{#if shell.has('apps')}
+				{#if shell.has('apps') && !git}
 					<!-- An app is a project too: who came for WordPress is one step away from it. -->
 					<Button
 						variant="ghost"
@@ -86,7 +139,13 @@
 					{/snippet}
 				</Dialog.Close>
 				<Button type="submit" disabled={form.pending}>
-					{form.pending ? m.state_working() : m.projects_create()}
+					{form.pending
+						? m.state_working()
+						: !fromGit
+							? m.projects_create()
+							: source?.waits()
+								? m.action_continue()
+								: m.compute_new_submit()}
 				</Button>
 			</Dialog.Footer>
 		</form>
