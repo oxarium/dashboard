@@ -12,8 +12,10 @@
 	import StaleServices from '#lib/features/compute/StaleServices.svelte';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes, cores, percent } from '#lib/features/fleet/units.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { to } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
 
@@ -41,7 +43,13 @@
 	const LINK =
 		'rounded-sm text-[13px] text-gray-11 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring';
 
+	const shell = useShell();
 	const services = createQuery(() => servicesQuery(environmentId));
+	/** What was added to the project has a page of its own, the others a list. */
+	const pageOf = (service: ServiceRuntime): ResolvedPathname =>
+		service.addon && shell.workspace && shell.project
+			? to.addon(shell.workspace.slug, shell.project.id, environmentName, service.addon.name)
+			: compute;
 
 	// A service that never ran is not asked about by itself: the project's summary, which is while a
 	// deployment is on its way, says when it is live.
@@ -82,12 +90,14 @@
 				{@const ready = service.instances.filter((one) => one.state === 'running').length}
 				<li class="row min-h-11 text-[13px]">
 					<a
-						href={compute}
+						href={pageOf(service)}
 						data-row
 						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4 @md:w-48 @md:flex-none"
 					>
 						<span class="truncate font-mono text-sm font-medium">{service.service_name}</span>
-						<span class="text-gray-11">{KIND[service.kind]()}</span>
+						<span class="text-gray-11">
+							{service.addon ? m.addon_one() : KIND[service.kind]()}
+						</span>
 					</a>
 					<span class="hidden w-20 shrink-0 text-right text-gray-11 tabular-nums @md:block">
 						{#if cpu !== null}<span class="sr-only">{m.compute_scale_cpu()}</span>{cores(cpu)}{/if}

@@ -90,7 +90,8 @@ import { offeredPlans, platformRoutes, startPlan } from './platform';
 import { webhookRoutes } from './webhooks';
 import { applyDataApiApproval, dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
-import { appRoutes, appsOn, tickApps } from './apps';
+import { addonRoutes, addToPreview, dropAddons, tickAddons } from './addons';
+import { addonsOn, appRoutes, appsOn, tickApps } from './apps';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
 import { releaseRoutes } from './release';
@@ -175,6 +176,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 										] as const),
 										// The app store (./apps).
 										...(appsOn() ? (['apps'] as const) : []),
+										// Redis, MySQL and others added to a project (./addons).
+										...(addonsOn() ? (['addons'] as const) : []),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
 										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 										// default (overview and realtime only) with 'embedded'.
@@ -934,6 +937,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			);
 			dropDatabases(ctx.db, (d) => d.project_id === project.id);
 			dropCompute(ctx.db, project.id);
+			dropAddons(ctx.db, envIds);
 			dropPillars(ctx.db, project.id);
 			if (ctx.db.apps) delete ctx.db.apps[project.id];
 			ctx.db.projects = ctx.db.projects.filter((p) => p !== project);
@@ -989,6 +993,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				created_at: now()
 			};
 			ctx.db.environments.push(env);
+			addToPreview(ctx.db, project, env);
 			audit(
 				ctx,
 				project.workspace_id,
@@ -1009,6 +1014,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			if (env.kind === 'production') fail(403, 'production_protected');
 			dropDatabases(ctx.db, (d) => d.environment_id === env.id);
 			dropEnvironmentCompute(ctx.db, project.id, env.id);
+			dropAddons(ctx.db, new Set([env.id]));
 			ctx.db.environments = ctx.db.environments.filter((e) => e !== env);
 			ctx.db.variables = ctx.db.variables.filter((v) => v.environment_id !== env.id);
 			audit(
@@ -1032,9 +1038,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const data = ctx.db.variables
 				.filter((v) => v.environment_id === env.id)
 				.sort((a, b) => a.key.localeCompare(b.key))
-				.map(({ key, managed, updated_at, updated_by }) => ({
+				.map(({ key, managed, addon, updated_at, updated_by }) => ({
 					key,
 					managed,
+					...(addon ? { addon } : {}),
 					updated_at,
 					updated_by
 				}));
@@ -1750,7 +1757,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	...releaseRoutes,
 
 	// ------------------------------------------- apps from docker-compose (./apps)
-	...appRoutes
+	...appRoutes,
+	...addonRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
@@ -1986,6 +1994,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	tickDatabases(db);
 	tickCompute(db);
 	tickApps(db);
+	tickAddons(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {

@@ -2767,17 +2767,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** @description The app ends for each backup and starts again, instead of standing still for a moment: some seconds to a minute without it, and always whole */
-                        stop_app?: boolean;
-                        /** @description Once a month everything in the newest backup is read */
-                        check?: boolean;
-                        disks?: {
-                            /** Format: uuid */
-                            id: string;
-                            backed_up: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["ChangeAppBackupsRequest"];
                 };
             };
             responses: {
@@ -2830,16 +2820,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        /** Format: uuid */
-                        backup_id: string;
-                        /**
-                         * @description `then`: with the version of the app that ran at that time, because old files want the old images
-                         * @default then
-                         * @enum {string}
-                         */
-                        version?: "then" | "now";
-                    };
+                    "application/json": components["schemas"]["RestoreAppRequest"];
                 };
             };
             responses: {
@@ -2945,6 +2926,612 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/addons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What was added to the environment from the catalogue, such as Redis or MySQL, by name
+         * @description One that was removed stays in the list until its disks are deleted (`purge_at`).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Addon"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Add one (developer+, in production admin+)
+         * @description Creates its services, its disks and the variables that it gives, and starts it. Nothing of the project restarts: its services have the variables from their next start on. `409 conflict` in a project that is an app itself; `409 not_in_preview` in a preview, which gets what production has (`previews`); `409 agent_outdated` while the project's server runs an agent that cannot join a service to another network yet.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddAddonRequest"];
+                };
+            };
+            responses: {
+                /** @description Created. `latest_deployment` is the one that starts it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Addon"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/addons/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What adding it would create, and what it would be called
+         * @description Creates nothing. Answers as `POST /v1/workspaces/{workspace_id}/apps/check` does, so what is missing is part of the answer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddAddonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AddonCheck"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        /** One of them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Addon"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Remove it (admin+). Requires typing its name
+         * @description It stops and its variables go at once; the project's services lose them at their next start. Its disks stay for 24 hours (`purge_at`), and its backups as long as those of a deleted app.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Its settings, the names of its variables, and whether previews get one (developer+, in production admin+)
+         * @description Changed `values` restart it, and nothing else. A changed name restarts nothing: the project's services have it from their next start on. `409 conflict` for one that was removed.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeAddonRequest"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Addon"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a removed one back with its data, until `purge_at` (admin+)
+         * @description A name that somebody has taken meanwhile, its own or one of its variables', becomes the first free one, as when it was added. `409 conflict` for one that is not removed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Addon"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy the catalogue's newest revision (developer+, in production admin+)
+         * @description Its disks are backed up first, as an app's. Never another main version of a database: that would be an entry of its own. With nothing newer it is the same again, which is how a failed start is tried once more. An API token's deployment stops at `awaiting_approval`, like every one of a token to production.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAddonRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppDeployment"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}/variables/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The variables that it gives, with their passwords (admin+, people only)
+         * @description Nothing else returns them. Audited as addon.credentials_revealed, never with a value. 10 at once per account, then one a minute (429 with Retry-After).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: "no-store";
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                name: string;
+                                key: string;
+                                value: string;
+                            }[];
+                        };
+                    };
+                };
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        /** The backups of its disks, as `GET /v1/projects/{project_id}/app/backups` */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackups"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Back up its disks now, as for an app (developer+, in production admin+) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asked for */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackup"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Which disks are backed up, and how, as for an app (admin+) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangeAppBackupsRequest"];
+                };
+            };
+            responses: {
+                /** @description Changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppBackups"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
+    "/v1/addons/{addon_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addon_id: components["parameters"]["AddonId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back to one of its backups, as for an app (developer+, in production admin+) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RestoreAppRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppRestoreStarted"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        /** Take the last restore back, until `undo_until` (developer+, in production admin+) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    addon_id: components["parameters"]["AddonId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppRestoreStarted"];
+                    };
+                };
+                /** @description Held for approval (API token on production) */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
                 409: components["responses"]["Problem"];
             };
         };
@@ -8560,6 +9147,8 @@ export interface paths {
                     limit?: components["parameters"]["Limit"];
                     cursor?: components["parameters"]["Cursor"];
                     status?: components["schemas"]["DeploymentStatus"];
+                    /** @description Those of this add-on. Left out: those of the project's own code, and none of an add-on's */
+                    addon_id?: string;
                 };
                 header?: never;
                 path: {
@@ -9363,7 +9952,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The linked GitHub repository (404 if none) */
+        /** The linked repository (404 if none) */
         get: {
             parameters: {
                 query?: never;
@@ -9387,7 +9976,10 @@ export interface paths {
                 404: components["responses"]["Problem"];
             };
         };
-        /** Link a repository of one of the workspace's GitHub installations (admin+, humans only) */
+        /**
+         * Link a repository (admin+, humans only)
+         * @description One of the workspace's GitHub installations (`provider: github`), or any other by its address (`provider: git`, 0.2.0; compute.md "Any other Git"). The same address again keeps the key, the webhook's secret and the known host key; another address makes new ones.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -9409,7 +10001,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["RepositoryLink"];
+                        "application/json": components["schemas"]["RepositoryLinked"];
                     };
                 };
                 409: components["responses"]["Problem"];
@@ -9436,6 +10028,90 @@ export interface paths {
                     };
                     content?: never;
                 };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/repository/webhook-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a new secret for the webhook of a repository linked by its address (admin+, humans only; ends the old one) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Made; shown once */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example https://console.example.com/webhooks/git/0193c1a2-… */
+                            url: string;
+                            secret: string;
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{project_id}/repository/host-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget the Git server's key, the next build learns it again (admin+, humans only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    project_id: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forgotten */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -10044,6 +10720,75 @@ export interface paths {
                 401: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 415: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/git/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A push to a repository that is linked by its address (0.2.0)
+         * @description Proven by one of the headers in compute.md "Any other Git". The body is the host's own (GitHub, GitLab, Gitea, Forgejo, Bitbucket Cloud), or `{ "ref": "<branch>" }`, or empty for the production branch. At most 1 MiB.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    link_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                    "application/x-www-form-urlencoded": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            responses: {
+                /** @description A deployment was started, or will be within a minute */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * Format: uuid
+                             * @description null = there were too many pushes: its turn comes within a minute
+                             */
+                            deployment_id: string | null;
+                        };
+                    };
+                };
+                /** @description Proven, and nothing to do */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["Problem"];
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -16375,7 +17120,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "addon_limit_reached" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
@@ -16418,8 +17163,8 @@ export interface components {
              * @description Where the console is (`PUBLIC_DASHBOARD_URL`, no slash at the end), for a program that sends a person to one of its pages: `oxa` names `<console_url>/w/<workspace>/approvals` for a held deployment. A server older than 0.1.0-rc.4 does not say it.
              */
             console_url?: string;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain" | "apps")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -16835,6 +17580,8 @@ export interface components {
             key: string;
             /** @description Written by the platform (e.g. DATABASE_URL); cannot be set or deleted by users */
             managed: boolean;
+            /** @description Given by this add-on, and renamed there (`managed` is true). Absent on an older server */
+            addon?: components["schemas"]["AddonRef"];
             /** Format: date-time */
             updated_at: string;
             updated_by: components["schemas"]["Actor"];
@@ -16895,7 +17642,7 @@ export interface components {
             workspace_id: string;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "app.backup" | "app.backup_settings" | "app.restore" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "auth.passkeys" | "data_api.update";
+            action: "variable.set" | "variable.delete" | "database.create" | "database.backup" | "database.restore" | "database.credentials_rotate" | "database.extension_add" | "database.extension_remove" | "database.session" | "database.query" | "database.migration" | "deployment.release" | "service.update" | "service.remove" | "service.run" | "service.exec" | "app.backup" | "app.backup_settings" | "app.restore" | "addon.add" | "addon.change" | "addon.remove" | "user.ban" | "user.unban" | "billing.connection" | "billing.product" | "billing.entitlement" | "ledger.adjust" | "migration.cutover" | "auth.passkeys" | "data_api.update";
             /** @description A workspace-level `ledger.adjust` or `billing.connection` has no project: its project and environment fields are null. Every other approval names both (billing actions of a project: its production environment). */
             resource: {
                 /** Format: uuid */
@@ -16921,6 +17668,11 @@ export interface components {
                  * @description service.* only
                  */
                 service_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description addon.change and addon.remove, and app.* when it is about an add-on
+                 */
+                addon_id?: string | null;
                 /** @description data_api.update only: every setting as it was asked for, so the approver sees more than `detail` has room for */
                 data_api?: components["schemas"]["DataApiSetting"] | null;
                 /** @description database.*, deployment.*, service.*, billing.*, ledger.adjust, auth.passkeys and data_api.update: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials", "passkeys for shop.com instead of app.shop.com: 12 stop working". Never a credential. A longer text begins with "[the first 240 of 1893 characters]". */
@@ -17444,7 +18196,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, platform.upgrade_requested, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.not_me, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, addon.added, addon.changed, addon.credentials_revealed, addon.recovered, addon.removed, addon.updated, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, platform.upgrade_requested, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.not_me, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -18550,6 +19302,8 @@ export interface components {
              * @description The deployment whose image runs
              */
             deployment_id: string | null;
+            /** @description It belongs to this add-on and not to the project's own code. Absent on an older server */
+            addon?: components["schemas"]["AddonRef"];
             /** @description repository@sha256:… */
             image: string | null;
             /** @description https://<default hostname>, null when not public */
@@ -18665,7 +19419,7 @@ export interface components {
             sandbox?: "gvisor" | "runc";
         };
         RestartRequest: {
-            /** @description Default every service of the environment */
+            /** @description Default every service of the project's own code. Those of an add-on only when they are named, and never together with others: that is a `422` on `service_ids` with `conflict` */
             service_ids?: string[];
         };
         CronRun: {
@@ -18754,6 +19508,15 @@ export interface components {
             memory_mb: number;
             /** @description Services that Oxarium provides itself */
             managed: "postgres"[];
+            /**
+             * @description The variables that a project gets when this is added to it (addons.md). Empty: it cannot be added to one
+             * @example [
+             *       "REDIS_URL"
+             *     ]
+             */
+            gives: string[];
+            /** @description It can be installed as a project of its own, because it has a web page */
+            alone: boolean;
             /**
              * @description `v` changes with the picture, not with `revision`
              * @example /v1/apps/umami/logo?v=9c41d7e0a2b6
@@ -18895,6 +19658,143 @@ export interface components {
             memory_free_mb: number | null;
             download_bytes: number | null;
         };
+        AddonVariable: {
+            /**
+             * @description Its name in the catalogue
+             * @example REDIS_URL
+             */
+            name: string;
+            /**
+             * @description Its name in the project
+             * @example CACHE_URL
+             */
+            key: string;
+            /**
+             * @description Its value, with `••••••••` for every password in it
+             * @example redis://default:••••••••@redis:6379/0
+             */
+            text: string;
+        };
+        /**
+         * @description `own`: every new preview gets one like it, empty and with passwords of its own. `none`: a preview has none
+         * @enum {string}
+         */
+        AddonPreviews: "own" | "none";
+        AddAddonRequest: {
+            /**
+             * @description An app of the catalogue with `gives`
+             * @example redis
+             */
+            slug: string;
+            /** @description Left out: its slug, or the first free name after it (`redis-2`). One that a service of the project has is `409 name_taken` */
+            name?: string;
+            /** @description Answers, as in `AppSource` */
+            values?: {
+                [key: string]: string;
+            };
+            /** @description What a variable is called here: its name in `gives` → the wished one. Left out: its own, or with the name of the add-on in front when that is taken (`REDIS_2_REDIS_URL`). A wished one that is taken is a `422` on `variables.<NAME>` with `taken` */
+            variables?: {
+                [key: string]: string;
+            };
+            /** @description Left out: `own` */
+            previews?: components["schemas"]["AddonPreviews"];
+        };
+        AddonCheck: components["schemas"]["AppCheck"] & {
+            /** @description What it would be called */
+            name: string;
+            /** @description The variables that it would give */
+            gives: components["schemas"]["AddonVariable"][];
+        };
+        ChangeAddonRequest: {
+            /** @description Changed answers; the others stay */
+            values?: {
+                [key: string]: string;
+            };
+            /** @description New names, by the name in `gives`; the others stay */
+            variables?: {
+                [key: string]: string;
+            };
+            /** @description For previews that are made from now on */
+            previews?: components["schemas"]["AddonPreviews"];
+        };
+        UpdateAddonRequest: {
+            /** @description As for an app */
+            without_backup?: boolean;
+            /** @description As for an app */
+            empty_disks?: boolean;
+        };
+        /** @description Something of the catalogue that was added to one environment of a project (addons.md) */
+        Addon: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @example redis */
+            slug: string;
+            /**
+             * @description Its name in the project, and the host where the project's services reach it. Another of its services is `<name>-<service>`
+             * @example redis
+             */
+            name: string;
+            /**
+             * @description Its name in the catalogue
+             * @example Redis
+             */
+            title: string;
+            logo_url: string;
+            revision: string;
+            /** @description A newer revision in the catalogue */
+            update: {
+                revision: string;
+                /** Format: date-time */
+                updated_at: string;
+            } | null;
+            variables: components["schemas"]["AddonVariable"][];
+            previews: components["schemas"]["AddonPreviews"];
+            /** @description What `values` of a `PATCH` can change. `default` is what it has now, null for a secret */
+            questions: components["schemas"]["AppQuestion"][];
+            services: {
+                /** Format: uuid */
+                service_id: string;
+                service_name: string;
+                /** @description In its compose file */
+                compose_name: string;
+            }[];
+            volumes: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                service_names: string[];
+                bytes_used: number | null;
+            }[];
+            /** @description What it takes in normal use */
+            memory_mb: number | null;
+            /**
+             * Format: uuid
+             * @description The one that serves
+             */
+            deployment_id: string | null;
+            /** @description The newest, while it is not the one that serves */
+            latest_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
+            /** Format: date-time */
+            added_at: string;
+            added_by: components["schemas"]["Actor"];
+            /** Format: date-time */
+            removed_at: string | null;
+            /**
+             * Format: date-time
+             * @description Removed: then its disks are deleted
+             */
+            purge_at: string | null;
+        };
+        AddonRef: {
+            /** Format: uuid */
+            id: string;
+            /** @example redis */
+            name: string;
+        } | null;
         AppDatabase: {
             /** @description Its name in the compose file */
             service: string;
@@ -19028,6 +19928,26 @@ export interface components {
              * @description Until then `DELETE …/app/restore` brings the disks from before the last restore back
              */
             undo_until: string | null;
+        };
+        ChangeAppBackupsRequest: {
+            /** @description The app ends for each backup and starts again, instead of standing still for a moment: some seconds to a minute without it, and always whole */
+            stop_app?: boolean;
+            /** @description Once a month everything in the newest backup is read */
+            check?: boolean;
+            disks?: {
+                /** Format: uuid */
+                id: string;
+                backed_up: boolean;
+            }[];
+        };
+        RestoreAppRequest: {
+            /** Format: uuid */
+            backup_id: string;
+            /**
+             * @description `then`, which is what it is when it is left out: with the version of the app that ran at that time, because old files want the old images
+             * @enum {string}
+             */
+            version?: "then" | "now";
         };
         AppRestoreStarted: {
             /** Format: uuid */
@@ -19301,7 +20221,7 @@ export interface components {
             status_detail: string | null;
             source: components["schemas"]["DeploymentSource"];
             /** @enum {string} */
-            trigger: "api" | "github_push" | "github_pull_request";
+            trigger: "api" | "github_push" | "github_pull_request" | "git_push";
             git: components["schemas"]["DeploymentGit"] | null;
             builds: components["schemas"]["DeploymentBuild"][];
             /** @description The plan; null until the deployment is planned */
@@ -19327,6 +20247,8 @@ export interface components {
             approval_id: string | null;
             /** @description Rollback only: migrations newer than this code stay applied */
             schema_newer: boolean;
+            /** @description It starts this add-on, and never becomes what the environment serves. Absent on an older server */
+            addon?: components["schemas"]["AddonRef"];
             created_by: components["schemas"]["Actor"];
             /** Format: date-time */
             created_at: string;
@@ -19357,7 +20279,7 @@ export interface components {
                 type: "git" | "upload" | "images" | "compose";
                 /** @description git: commit of the linked repository (or use branch) */
                 sha?: string;
-                /** @description git: deploy the head of this branch */
+                /** @description git: deploy the head of this branch (neither = the production branch) */
                 branch?: string;
                 /** @description upload: digest of the archive, checked by the builder */
                 sha256?: string;
@@ -19501,28 +20423,87 @@ export interface components {
             preview_ttl_days?: number;
         };
         RepositoryLink: {
-            /** @enum {string} */
-            provider: "github";
-            installation_id: number;
-            /** @example oxarium/template-next */
+            /**
+             * @description git = any repository by its address (0.2.0)
+             * @enum {string}
+             */
+            provider: "github" | "git";
+            /** @description github only */
+            installation_id: number | null;
+            /**
+             * @description git: the path of the address, for a list to show
+             * @example oxarium/template-next
+             */
             repository: string;
-            production_branch: string;
+            /** @description null (git only) = the repository's default branch, known after the first build */
+            production_branch: string | null;
             /** @enum {string} */
             previews: "pull_requests" | "all_branches" | "off";
+            /** @description The parts of a link by address; null for github */
+            git?: null | {
+                /** @example ssh://git@gitlab.com/acme/shop */
+                url: string;
+                /** @enum {string} */
+                auth: "none" | "key" | "token";
+                /** @description token only */
+                username: string | null;
+                /** @description key only: the line to add to the repository as a deploy key */
+                public_key: string | null;
+                /** @description The Git server's key; null over HTTPS and until the first build has seen it */
+                host_key: null | {
+                    /** @example ssh-ed25519 */
+                    type: string;
+                    /** @example SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU */
+                    fingerprint: string;
+                    /** @description false = it came with the release */
+                    learned: boolean;
+                };
+                webhook: {
+                    url: string;
+                    /**
+                     * Format: date-time
+                     * @description When the last proven message came
+                     */
+                    last_at: string | null;
+                    /** @enum {string|null} */
+                    last_result: "deployed" | "ignored" | null;
+                };
+            };
             linked_by: components["schemas"]["Actor"];
             /** Format: date-time */
             linked_at: string;
         };
+        RepositoryLinked: components["schemas"]["RepositoryLink"] & {
+            /** @description git: the secret, only when this call made it; shown once */
+            webhook_secret?: string | null;
+        };
+        /** @description `installation_id` and `repository` for github, `url` for git */
         LinkRepositoryRequest: {
-            installation_id: number;
-            repository: string;
+            /**
+             * @default github
+             * @enum {string}
+             */
+            provider: "github" | "git";
+            installation_id?: number;
+            repository?: string;
+            /** @example https://gitlab.com/acme/shop */
+            url?: string;
+            /**
+             * @description default: none for an https address, key for an ssh one
+             * @enum {string}
+             */
+            auth?: "none" | "key" | "token";
+            /** @description token: the user name that goes with it; default: the stored one, else `git` */
+            username?: string;
+            /** @description token: a password or access token that may read the repository; left out = the stored one stays */
+            token?: string;
             /** @description null = the repository's default branch */
             production_branch?: string | null;
             /**
-             * @default pull_requests
+             * @description default: pull_requests for github, off for git (where pull_requests is refused)
              * @enum {string}
              */
-            previews: "pull_requests" | "all_branches" | "off";
+            previews?: "pull_requests" | "all_branches" | "off";
         };
         GithubInstallation: {
             installation_id: number;
@@ -21344,6 +22325,7 @@ export interface components {
         SettingsGroup: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
         WorkspaceId: string;
         ProjectId: string;
+        AddonId: string;
         AppSlug: string;
         EnvironmentId: string;
         AccountId: string;

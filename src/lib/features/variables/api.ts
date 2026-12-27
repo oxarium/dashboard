@@ -6,7 +6,7 @@ import { queryOptions } from '@tanstack/svelte-query';
 export const variablesQuery = (environmentId: string) =>
 	queryOptions({
 		queryKey: keys.variables(environmentId),
-		queryFn: async () =>
+		queryFn: async (): Promise<Variable[]> =>
 			(
 				await unwrap(
 					api.GET('/v1/environments/{environment_id}/variables', {

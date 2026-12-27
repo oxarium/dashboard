@@ -24,6 +24,8 @@ const app = (name: string, extra: Partial<AppSummary> = {}): AppSummary => ({
 	tags: [],
 	memory_mb: 100,
 	managed: [],
+	gives: [],
+	alone: true,
 	logo_url: '',
 	revision: '1',
 	translations: {},

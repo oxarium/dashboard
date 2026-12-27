@@ -2,6 +2,7 @@
 // mock "server" state (development only; this module is never part of a production build).
 import { seedDemoDatabases } from './database-demo';
 import type { GithubApp } from '#lib/features/compute/deploys-api.js';
+import type { MockAddon } from './addons';
 import type { MockApp } from './apps';
 import { seedDemoCompute, type MockCompute, type MockGithub } from './compute';
 import { seedDemoPillars, type MockPillars, type MockWorkspaceAuth } from './pillars';
@@ -116,6 +117,8 @@ export type MockVariable = {
 	value: string;
 	/** Written by the platform (database URLs): users cannot set or delete it. */
 	managed: boolean;
+	/** Given by something that was added to the project (./addons). */
+	addon?: { id: string; name: string };
 	updated_at: string;
 	updated_by: Actor;
 };
@@ -406,6 +409,8 @@ export type MockDb = {
 	data_api?: Record<string, MockDataApi>;
 	/** What a project that is an app was installed from, by project id (see ./apps). */
 	apps?: Record<string, MockApp>;
+	/** What was added to projects from the catalogue: its services stand in `compute` by its id. */
+	addons?: MockAddon[];
 	/** Default payment connections by workspace id. */
 	workspace_connections?: Record<string, Connection[]>;
 	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */

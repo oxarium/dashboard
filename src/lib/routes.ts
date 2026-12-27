@@ -70,6 +70,20 @@ export const to = {
 			env,
 			...(tab ? { tab } : {})
 		}),
+	addon: (ws: string, project: string, env: string, addon: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/services/[addon]', {
+			ws,
+			project,
+			env,
+			addon
+		}),
+	addonBackups: (ws: string, project: string, env: string, addon: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/services/[addon]/backups', {
+			ws,
+			project,
+			env,
+			addon
+		}),
 	webhooks: (ws: string, project: string, env: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/webhooks', { ws, project, env }),
 	variables: (ws: string, project: string, env: string) =>

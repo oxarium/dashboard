@@ -7,7 +7,6 @@
 // ['oxarium-mock-app-fails'] = '1' lets the next install fail (its last service does not come up);
 // ['oxarium-mock-app-disks-lost'] = '1' loses the disks of every app, as when the installation came
 // back on a new server and an app has no backup. The backups' own switches: ./app-backups.
-import type { AppBackups, BackupSettings, RestoreStarted } from '#lib/features/apps/backups.js';
 import type {
 	App,
 	AppCheck,
@@ -18,22 +17,21 @@ import type {
 	AppSummary,
 	ProjectApp
 } from '#lib/features/apps/api.js';
+import type { MockSaves } from './app-backups';
 import {
-	backupsPage,
-	backupView,
-	BACKUP_MS,
-	once,
-	RESTORE_MS,
-	save,
-	savesOf,
-	UNDO_MS,
-	type MockSaves,
-	type Restored
-} from './app-backups';
+	askForBackup,
+	changeBackups,
+	lostIn,
+	restoreBackup,
+	savedFirst,
+	showBackups,
+	undoRestore,
+	type Holder
+} from './app-disks';
 import catalogue from './apps-catalog.json';
 import { ComposeError, entry, pairs, placeholders, readYaml, scalar } from './compose-file';
 import type { Entry } from './compose-file';
-import { computeOf, deployApp, freeActiveLimit, type Hold } from './compute';
+import { computeOf, deployApp, freeActiveLimit, type MockCompute } from './compute';
 import {
 	actorOf,
 	audit,
@@ -56,12 +54,14 @@ import {
 import { createDatabase, databaseView } from './databases';
 import { randomToken, uuid, type MockDb, type MockProject } from './db';
 
-type Settings = {
+export type Settings = {
 	name?: string;
 	memory?: number;
 	web?: { service: string; port: number }[];
 	managed?: Record<string, string>;
 	values?: Record<string, Value>;
+	/** What a project gets when this is added to it (./addons). */
+	gives?: Record<string, string>;
 	login?: { user?: string; password?: string; note?: string };
 	translations?: AppSummary['translations'];
 };
@@ -76,7 +76,7 @@ type Value = {
 };
 
 /** One entry of `catalog.json`, as `scripts/catalog.py` of oxarium/apps writes it. */
-type Listed = {
+export type Listed = {
 	slug: string;
 	revision: string;
 	updated_at: string;
@@ -94,14 +94,14 @@ type Listed = {
 	logo: string;
 	images: Record<string, { digest: string; bytes: number }>;
 };
-const LISTED = catalogue.apps as unknown as Listed[];
+export const LISTED = catalogue.apps as unknown as Listed[];
 
 const LOGOS = import.meta.glob<string>('./app-logos/*', {
 	eager: true,
 	query: '?url',
 	import: 'default'
 });
-const logo = (one: Listed) => LOGOS[one.logo.replace('logos/', './app-logos/')] ?? '';
+export const logo = (one: Listed) => LOGOS[one.logo.replace('logos/', './app-logos/')] ?? '';
 
 /** What a project remembers of its app. */
 export type MockApp = {
@@ -120,21 +120,26 @@ export type MockApp = {
 	saves?: MockSaves;
 };
 
-const on = (key: string) =>
+/** Whether a switch is set. */
+export const on = (key: string) =>
 	typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === '1';
 /** A switch for one time: it is off again once it was used. */
-const used = (key: string) => {
+export const used = (key: string) => {
 	if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key);
 };
 export const appsOn = () =>
 	typeof sessionStorage === 'undefined' || sessionStorage.getItem('oxarium-mock-apps') !== '0';
+/** Whether they can be added to a project as well (./addons). */
+export const addonsOn = () =>
+	appsOn() &&
+	(typeof sessionStorage === 'undefined' || sessionStorage.getItem('oxarium-mock-addons') !== '0');
 
 /** What the demo's servers have left for apps (MiB): enough for most, not for the largest. */
 const FREE_MB = 1180;
 
 // ------------------------------------------------------------------ the catalogue
 
-const listed = (slug: string | undefined): Listed =>
+export const listed = (slug: string | undefined): Listed =>
 	LISTED.find((one) => one.slug === slug) ?? fail(404, 'not_found');
 
 const summary = (one: Listed): AppSummary => ({
@@ -145,6 +150,9 @@ const summary = (one: Listed): AppSummary => ({
 	tags: one.settings.tags ?? [],
 	memory_mb: one.settings.memory,
 	managed: Object.values(one.settings.managed ?? {}).length > 0 ? ['postgres'] : [],
+	gives: Object.keys(one.settings.gives ?? {}),
+	// Without a web page it is only ever part of something else.
+	alone: !one.settings.gives || one.settings.web !== undefined,
 	logo_url: logo(one),
 	revision: one.revision,
 	translations: one.settings.translations ?? {}
@@ -158,7 +166,7 @@ const downloadOf = (images: Listed['images'], used: string[]): number | null => 
 };
 
 /** `usual`: the default the compose file has for it; then `ask` is only what the form calls it. */
-const question = (name: string, value: Value, usual: string | null): AppQuestion => ({
+export const question = (name: string, value: Value, usual: string | null): AppQuestion => ({
 	name,
 	label: value.ask ?? name,
 	type: value.type ?? 'text',
@@ -462,7 +470,7 @@ function sourceOf(ctx: Ctx): Source & { slug: string | null; revision: string | 
 	};
 }
 
-function checked(source: Source): AppCheck {
+export function checked(source: Source): AppCheck {
 	try {
 		return check(source);
 	} catch (error) {
@@ -483,7 +491,7 @@ function checked(source: Source): AppCheck {
 }
 
 /** The check of an install or an update: what stands in the way ends it. */
-function allowed(source: Source): AppCheck {
+export function allowed(source: Source): AppCheck {
 	const result = checked(source);
 	if (result.errors.length > 0)
 		throw new Problem(422, 'compose_not_supported', undefined, { findings: result.errors });
@@ -492,12 +500,10 @@ function allowed(source: Source): AppCheck {
 
 // ------------------------------------------------------------------ an installed app
 
-function appOf(db: MockDb, project: MockProject): MockApp {
-	const app = db.apps?.[project.id] ?? fail(404, 'not_found');
+/** An update that was called off, or whose backup failed, leaves nothing behind. */
+export function settled<T extends MockApp>(app: T, state: MockCompute): T {
 	const { before } = app;
-	const update = before
-		? computeOf(db, project).deployments.find((one) => one.id === before.deployment)
-		: undefined;
+	const update = before ? state.deployments.find((one) => one.id === before.deployment) : undefined;
 	if (!before || !update) return app;
 	if (update.status === 'canceled' || update.status_message === 'backup_failed')
 		Object.assign(app, before.state, { before: undefined });
@@ -509,23 +515,27 @@ function appOf(db: MockDb, project: MockProject): MockApp {
 	return app;
 }
 
+const appOf = (db: MockDb, project: MockProject): MockApp =>
+	settled(db.apps?.[project.id] ?? fail(404, 'not_found'), computeOf(db, project));
+
 /** The one Postgres of the workspace's apps. The first app that needs it brings it. */
 const sharedPostgres = (db: MockDb, workspaceId: string) =>
 	db.databases.find((one) => one.kind === 'apps' && one.workspace_id === workspaceId);
 
-const services = (result: AppCheck) =>
+export const services = (result: AppCheck) =>
 	// What others wait for comes first, as the release does it.
 	[...result.services]
 		.sort((a, b) => a.waits_for.length - b.waits_for.length)
 		.map((one) => ({
 			name: one.name,
+			compose_name: one.compose_name,
 			kind: one.kind,
 			image: one.image,
 			job: one.job,
 			disk: result.volumes.some((volume) => volume.services.includes(one.compose_name))
 		}));
 
-const disks = (result: AppCheck, old: MockApp['volumes'] = []): MockApp['volumes'] => [
+export const disks = (result: AppCheck, old: MockApp['volumes'] = []): MockApp['volumes'] => [
 	...result.volumes.map((one, i) => {
 		const kept = old.find((volume) => volume.name === one.name);
 		return {
@@ -574,61 +584,42 @@ function itself(app: MockApp): { one: Listed | null; settings: Settings; result:
 	return { one, settings, result };
 }
 
-const serving = (db: MockDb, project: MockProject): string | null =>
-	computeOf(db, project).runtimes.find((one) => one.deployment_id)?.deployment_id ?? null;
 const production = (db: MockDb, project: MockProject) =>
 	db.environments.find((one) => one.project_id === project.id && one.kind === 'production')!;
-const lost = (db: MockDb, project: MockProject): boolean =>
-	computeOf(db, project).runtimes.some((one) => one.status_message === 'disk_lost');
-
 /** The switch: every app stands still, its disks are on a server that is gone. Before each call. */
 export function tickApps(db: MockDb): void {
 	if (!on('oxarium-mock-app-disks-lost')) return;
 	used('oxarium-mock-app-disks-lost');
-	for (const project of db.projects)
-		if (db.apps?.[project.id])
-			for (const runtime of computeOf(db, project).runtimes)
-				Object.assign(runtime, { status: 'stopped', status_message: 'disk_lost', instances: [] });
+	const holders = [...Object.keys(db.apps ?? {}), ...(db.addons ?? []).map((one) => one.id)];
+	for (const runtime of holders.flatMap((id) => db.compute?.[id]?.runtimes ?? []))
+		Object.assign(runtime, { status: 'stopped', status_message: 'disk_lost', instances: [] });
 }
 
-/** The app with other disks: they are filled first, while it goes on. */
-function swapDisks(
-	ctx: Ctx,
-	project: MockProject,
-	restore: Pick<Restored, 'backup_id' | 'undo' | 'disks' | 'databases' | 'takes'>
-): RestoreStarted {
-	const state = computeOf(ctx.db, project);
-	if (state.deployments.some((one) => ['queued', 'planned', 'releasing'].includes(one.status)))
-		fail(409, 'deployment_in_progress');
+/** A project that is an app, as the calls about its disks see it. */
+function holder(ctx: Ctx, project: MockProject): Holder {
 	const app = appOf(ctx.db, project);
-	const saves = savesOf(app, serving(ctx.db, project));
-	const gone = lost(ctx.db, project);
-	const fails = once('oxarium-mock-app-restore-fails') ? 'no_backup' : null;
-	const hold: Hold = {
-		until: Date.now() + restore.takes,
-		images: false,
-		...(fails
-			? { fails: { message: 'restore_failed', detail: `${fails}: there is no such backup` } }
-			: {})
+	return {
+		app,
+		state: computeOf(ctx.db, project),
+		start: (hold) =>
+			deployApp(
+				ctx.db,
+				project,
+				production(ctx.db, project),
+				services(itself(app).result),
+				actorOf(ctx.principal!),
+				false,
+				hold
+			),
+		note: (action) =>
+			audit(ctx, project.workspace_id, action, about(project), { project_id: project.id })
 	};
-	const { id } = deployApp(
-		ctx.db,
-		project,
-		production(ctx.db, project),
-		services(itself(app).result),
-		actorOf(ctx.principal!),
-		false,
-		hold
-	);
-	const back = !restore.undo && !gone;
-	saves.restore = { ...restore, deployment_id: id, at: Date.now(), fails, back };
-	const kept = app.volumes
-		.filter((disk) => disk.in_use && !restore.disks.includes(disk.name))
-		.map((disk) => disk.name);
-	const stay = app.databases
-		.filter((one) => one.shared && !restore.databases.includes(one.service))
-		.map((one) => one.service);
-	return { deployment_id: id, kept_disks: kept, empty_disks: [], kept_databases: stay };
+}
+/** The same for whoever may change what production runs. */
+function administered(ctx: Ctx): Holder {
+	const project = projectById(ctx, ctx.params.project ?? '');
+	requireRole(ctx, project.workspace_id, 'admin');
+	return holder(ctx, project);
 }
 
 function view(ctx: Ctx, project: MockProject): ProjectApp {
@@ -683,7 +674,7 @@ function canDevelop(ctx: Ctx, project: MockProject): boolean {
 }
 
 /** What was typed, and one made up for what the settings generate or somebody left to us. */
-const generated = (
+export const generated = (
 	settings: Settings,
 	questions: AppQuestion[],
 	given: Record<string, string>
@@ -700,14 +691,6 @@ const generated = (
 type Body = { project_id?: string };
 
 const about = (project: MockProject) => ({ type: 'project', id: project.id, name: project.name });
-const pageOf = (ctx: Ctx, project: MockProject): AppBackups =>
-	backupsPage(
-		ctx.db,
-		appOf(ctx.db, project),
-		computeOf(ctx.db, project).deployments,
-		serving(ctx.db, project),
-		lost(ctx.db, project)
-	);
 
 export const appRoutes: [method: string, pattern: string, handler: Handler][] = [
 	[
@@ -715,7 +698,9 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 		'/v1/apps',
 		(ctx) => {
 			if (!ctx.principal) fail(401, 'unauthenticated');
-			return json(200, { data: LISTED.map(summary) });
+			// A server without them passes over what is only ever part of a project.
+			const data = LISTED.map(summary).filter((one) => one.alone || addonsOn());
+			return json(200, { data });
 		}
 	],
 	[
@@ -870,7 +855,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const project = projectById(ctx, ctx.params.project ?? '');
 			requireRole(ctx, project.workspace_id, 'developer');
 			const app = appOf(ctx.db, project);
-			const gone = lost(ctx.db, project);
+			const gone = lostIn(computeOf(ctx.db, project));
 			if (gone && ctx.body.empty_disks !== true) fail(409, 'disks_lost');
 			const one = app.slug ? listed(app.slug) : null;
 			const compose = one ? one.compose : str(ctx.body, 'compose') || app.compose;
@@ -894,10 +879,10 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				databases: app.databases
 			};
 			// Before anything is touched, the disks as they are.
-			const saved =
+			const hold =
 				gone || ctx.body.without_backup === true
 					? undefined
-					: save(app, 'update', serving(ctx.db, project));
+					: savedFirst(app, 'update', computeOf(ctx.db, project));
 			Object.assign(app, {
 				compose,
 				values: generated(settings, result.questions, values),
@@ -909,17 +894,6 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			});
 			const env = production(ctx.db, project);
 			const actor = actorOf(ctx.principal!);
-			const hold: Hold | undefined = saved && {
-				until: Date.now() + BACKUP_MS,
-				...(saved.fails
-					? {
-							fails: {
-								message: 'backup_failed',
-								detail: `${saved.fails}: the backup storage, packs/0193: timed out`
-							}
-						}
-					: {})
-			};
 			const deployment = deployApp(ctx.db, project, env, services(result), actor, false, hold);
 			app.before = { deployment: deployment.id, state };
 			return json(201, { deployment_id: deployment.id });
@@ -944,92 +918,10 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 	[
 		'GET',
 		'/v1/projects/:project/app/backups',
-		(ctx) => {
-			const project = projectById(ctx, ctx.params.project ?? '');
-			return json(200, pageOf(ctx, project));
-		}
+		(ctx) => showBackups(ctx, holder(ctx, projectById(ctx, ctx.params.project ?? '')))
 	],
-	[
-		'POST',
-		'/v1/projects/:project/app/backups',
-		(ctx) => {
-			const project = projectById(ctx, ctx.params.project ?? '');
-			requireRole(ctx, project.workspace_id, 'admin');
-			const { data, reason } = pageOf(ctx, project);
-			if (data.some((one) => one.state === 'waiting' || one.state === 'running'))
-				fail(409, 'backup_running');
-			if (reason === 'no_storage') fail(501, 'not_supported');
-			const app = appOf(ctx.db, project);
-			const row = save(app, 'asked', serving(ctx.db, project)) ?? fail(409, 'conflict');
-			audit(ctx, project.workspace_id, 'app.backup_requested', about(project), {
-				project_id: project.id
-			});
-			return json(201, backupView(row));
-		}
-	],
-	[
-		'PATCH',
-		'/v1/projects/:project/app/backups',
-		(ctx) => {
-			const project = projectById(ctx, ctx.params.project ?? '');
-			requireRole(ctx, project.workspace_id, 'admin');
-			const saves = savesOf(appOf(ctx.db, project), serving(ctx.db, project));
-			const { stop_app, check, disks } = ctx.body as BackupSettings;
-			if (stop_app !== undefined) saves.stop_app = stop_app;
-			if (check !== undefined) saves.check = check;
-			for (const disk of disks ?? []) {
-				saves.off = saves.off.filter((id) => id !== disk.id);
-				if (!disk.backed_up) saves.off.push(disk.id);
-			}
-			audit(ctx, project.workspace_id, 'app.backup_settings_changed', about(project), {
-				project_id: project.id
-			});
-			return json(200, pageOf(ctx, project));
-		}
-	],
-	[
-		'POST',
-		'/v1/projects/:project/app/restore',
-		(ctx) => {
-			const project = projectById(ctx, ctx.params.project ?? '');
-			requireRole(ctx, project.workspace_id, 'admin');
-			const id = str(ctx.body, 'backup_id');
-			const { rows } = savesOf(appOf(ctx.db, project), serving(ctx.db, project));
-			const row = rows.find((one) => one.id === id && backupView(one).state === 'done');
-			if (!row)
-				throw new Problem(422, 'validation_failed', [{ field: 'backup_id', code: 'not_found' }]);
-			const started = swapDisks(ctx, project, {
-				backup_id: row.id,
-				undo: false,
-				disks: row.disks.map((disk) => disk.name),
-				databases: row.databases.map((one) => one.service),
-				takes: RESTORE_MS
-			});
-			audit(ctx, project.workspace_id, 'app.restore_started', about(project), {
-				project_id: project.id
-			});
-			return json(201, started);
-		}
-	],
-	[
-		'DELETE',
-		'/v1/projects/:project/app/restore',
-		(ctx) => {
-			const project = projectById(ctx, ctx.params.project ?? '');
-			requireRole(ctx, project.workspace_id, 'admin');
-			const page = pageOf(ctx, project);
-			if (!page.undo_until) fail(409, 'no_rollback_target');
-			const started = swapDisks(ctx, project, {
-				backup_id: null,
-				undo: true,
-				disks: page.restore?.disks ?? [],
-				databases: page.restore?.databases ?? [],
-				takes: UNDO_MS
-			});
-			audit(ctx, project.workspace_id, 'app.restore_undone', about(project), {
-				project_id: project.id
-			});
-			return json(201, started);
-		}
-	]
+	['POST', '/v1/projects/:project/app/backups', (ctx) => askForBackup(ctx, administered(ctx))],
+	['PATCH', '/v1/projects/:project/app/backups', (ctx) => changeBackups(ctx, administered(ctx))],
+	['POST', '/v1/projects/:project/app/restore', (ctx) => restoreBackup(ctx, administered(ctx))],
+	['DELETE', '/v1/projects/:project/app/restore', (ctx) => undoRestore(ctx, administered(ctx))]
 ];

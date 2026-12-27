@@ -54,6 +54,8 @@
 
 	const shell = useShell();
 	const services = createQuery(() => servicesQuery(environmentId));
+	/** Those of the project's own code: what was added to it has a list of its own. */
+	const own = $derived((services.data ?? []).filter((service) => !service.addon));
 	const developer = $derived(shell.can('developer'));
 	/** Changing what production runs is for admins (compute.md, permissions). */
 	const mayScale = $derived(shell.can(production ? 'admin' : 'developer'));
@@ -70,9 +72,7 @@
 	let deployWanted = $state(false);
 	const loadDeploy = patient(() => import('./DeployDialog.svelte'), true);
 	// One deployment brings every lost image back: the first such row offers it.
-	const firstLost = $derived(
-		(services.data ?? []).find((service) => imageLost(service.status_message))?.service_id
-	);
+	const firstLost = $derived(own.find((service) => imageLost(service.status_message))?.service_id);
 	function deployAgain() {
 		deployWanted = true;
 		deploying = true;
@@ -150,7 +150,7 @@
 
 <Card
 	title={m.compute_tab_services()}
-	count={services.data?.length ? formatNumber(services.data.length) : undefined}
+	count={own.length > 0 ? formatNumber(own.length) : undefined}
 	flush
 >
 	{#if services.isPending}
@@ -159,7 +159,7 @@
 		<div class="p-5">
 			<QueryError error={services.error} retry={() => services.refetch()} />
 		</div>
-	{:else if services.data.length === 0}
+	{:else if own.length === 0}
 		<div class="px-5 py-2">
 			<EmptyState icon="container" title={m.compute_empty({ env: environmentName })}>
 				{#snippet action()}
@@ -179,14 +179,9 @@
 		</div>
 	{:else}
 		<!-- A change waits for a restart: said at the top of the list it is about. -->
-		<StaleServices
-			{environmentId}
-			{environmentName}
-			services={services.data}
-			disabled={busy !== null}
-		/>
+		<StaleServices {environmentId} {environmentName} services={own} disabled={busy !== null} />
 		<ul class="rows" aria-label={m.compute_tab_services()}>
-			{#each services.data as service (service.service_id)}
+			{#each own as service (service.service_id)}
 				{@const problem = serviceProblem(service.status_message, shell.cloud)}
 				{@const used = memoryUsed(service)}
 				{@const limit = memoryLimit(service)}

@@ -81,7 +81,8 @@ describe('the app store in the mock', () => {
 			expect(app.logo_url, app.slug).not.toBe('');
 			const { body } = await call<AppCheck>(db, 'POST', `${ws}/check`, { slug: app.slug });
 			expect(body.errors, app.slug).toEqual([]);
-			expect(body.services.filter((one) => one.kind === 'web').length, app.slug).toBe(1);
+			const pages = body.services.filter((one) => one.kind === 'web');
+			expect(pages.length, app.slug).toBe(app.alone ? 1 : 0);
 			expect(body.download_bytes, app.slug).toBeGreaterThan(0);
 			expect(body.databases.length > 0, app.slug).toBe(app.managed.includes('postgres'));
 		}
