@@ -23,6 +23,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AddonsCard from '#lib/features/addons/AddonsCard.svelte';
 	import { domainsQuery, servicesQuery } from '#lib/features/compute/api.js';
+	import DisksCard from '#lib/features/compute/DisksCard.svelte';
 	import RecentDeploys from '#lib/features/compute/RecentDeploys.svelte';
 	import ServicesView from '#lib/features/compute/ServicesView.svelte';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
@@ -122,6 +123,7 @@
 		{:else if tab === 'services'}
 			<div class="grid gap-6">
 				<ServicesView environmentId={env.id} environmentName={env.name} {production} />
+				{#if !project.app}<DisksCard environmentId={env.id} {production} />{/if}
 				{#if extensible}
 					<AddonsCard environmentId={env.id} environmentName={env.name} {production} />
 				{/if}

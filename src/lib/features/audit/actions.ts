@@ -207,6 +207,7 @@ const LABELS: Record<string, () => string> = {
 	'app.restore_undone': m.audit_app_restore_undone,
 	'app.restored': m.audit_app_restored,
 	'app.volume_deleted': m.audit_app_volume_deleted,
+	'disk.deleted': m.audit_disk_deleted,
 	'attribute.created': m.audit_attribute_created,
 	'attribute.updated': m.audit_attribute_updated,
 	'attribute.deleted': m.audit_attribute_deleted,
