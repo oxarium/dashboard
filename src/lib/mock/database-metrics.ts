@@ -12,7 +12,7 @@ export const METRICS_STEP: Record<MetricsRange, number> = {
 	'7d': 3600,
 	'30d': 3600
 };
-export const METRICS_SPAN_S: Record<MetricsRange, number> = {
+const SPAN_S: Record<MetricsRange, number> = {
 	'1h': 3600,
 	'24h': 86_400,
 	'7d': 7 * 86_400,
@@ -21,7 +21,7 @@ export const METRICS_SPAN_S: Record<MetricsRange, number> = {
 const HOUR = 3_600_000;
 
 /** A steady pseudo-random number in [0, 1) from a string and a time. */
-export function noise(seed: string, t: number): number {
+function noise(seed: string, t: number): number {
 	let hash = 2166136261;
 	for (const char of `${seed}:${Math.floor(t / 60_000)}`) {
 		hash ^= char.charCodeAt(0);
@@ -31,14 +31,14 @@ export function noise(seed: string, t: number): number {
 }
 
 /** Load between 0 and 1: busy in the Jakarta day (01:00–11:00 UTC), quiet at night. */
-export function load(seed: string, t: number): number {
+function load(seed: string, t: number): number {
 	const hour = new Date(t).getUTCHours() + new Date(t).getUTCMinutes() / 60;
 	const day = Math.max(0, Math.sin(((hour - 0.5) / 12) * Math.PI));
 	return Math.min(1, 0.15 + 0.6 * day + 0.15 * noise(seed, t));
 }
 
 /** A sleeping (free) database is asleep from 13:00 to 23:00 UTC, and now if it sleeps now. */
-export function asleepAt(database: MockDatabase, t: number, now: number): boolean {
+function asleepAt(database: MockDatabase, t: number, now: number): boolean {
 	if (database.sleep_after_s === null) return false;
 	if (database.status === 'sleeping' && t >= now - 40 * 60_000) return true;
 	const hour = new Date(t).getUTCHours();
@@ -52,7 +52,7 @@ export function metricsOf(
 	now = Date.now()
 ): DatabaseMetrics {
 	const step = METRICS_STEP[range];
-	const points = METRICS_SPAN_S[range] / step;
+	const points = SPAN_S[range] / step;
 	const last = Math.floor(now / 1000 / step) * step;
 	const first = last - (points - 1) * step;
 	const created = Date.parse(database.created_at);

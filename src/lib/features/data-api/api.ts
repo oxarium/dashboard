@@ -1,6 +1,5 @@
 import { draftApi, unwrap, unwrapApplied } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
-import type { MetricsRange } from '#lib/api/types.js';
 import { queryOptions } from '@tanstack/svelte-query';
 
 type Schemas = components['schemas'];
@@ -9,7 +8,6 @@ export type DataApiUpdate = Schemas['DataApiUpdate'];
 export type DataApiEnvironment = DataApi['environments'][number];
 export type DataApiObject = Schemas['DataApiObject'];
 export type DataApiAdvice = Schemas['DataApiAdvice'];
-export type DataApiMetrics = Schemas['DataApiMetrics'];
 export type ObjectState = DataApiObject['state'];
 export type ClosedReason = NonNullable<DataApiObject['reason']>;
 
@@ -19,9 +17,7 @@ export const dataApiKeys = {
 	objects: (projectId: string, environmentId: string) =>
 		['project', projectId, 'data-api', 'objects', environmentId] as const,
 	advice: (projectId: string, environmentId: string) =>
-		['project', projectId, 'data-api', 'advice', environmentId] as const,
-	metrics: (projectId: string, environmentId: string, range: MetricsRange) =>
-		['project', projectId, 'data-api', 'metrics', environmentId, range] as const
+		['project', projectId, 'data-api', 'advice', environmentId] as const
 };
 
 const projectPath = (projectId: string) => ({ path: { project_id: projectId } });
@@ -61,24 +57,6 @@ export const dataApiAdviceQuery = (projectId: string, environmentId: string) =>
 					})
 				)
 			).data
-	});
-
-/** Requests, errors and the time of the answers, over the same steps as the database's own figures. */
-export const dataApiMetricsQuery = (
-	projectId: string,
-	environmentId: string,
-	range: MetricsRange
-) =>
-	queryOptions({
-		queryKey: dataApiKeys.metrics(projectId, environmentId, range),
-		queryFn: () =>
-			unwrap(
-				draftApi.GET('/v1/projects/{project_id}/data-api/metrics', {
-					params: { ...projectPath(projectId), query: { environment_id: environmentId, range } }
-				})
-			),
-		staleTime: 30_000,
-		refetchInterval: range === '1h' ? 60_000 : false
 	});
 
 /**

@@ -11,19 +11,6 @@ export const METRICS_RANGES = ['1h', '24h', '7d', '30d'] as const satisfies read
 
 type Series = (number | null)[];
 
-/** One graph of the health card; all of them stand over the same time. */
-export type HealthGraph = {
-	key: string;
-	name: string;
-	hint: string;
-	points: ChartPoint[];
-	format: (value: number) => string;
-	tick?: (value: number) => string;
-	integer?: boolean;
-	binary?: boolean;
-	ceiling?: { value: number; label: string };
-};
-
 /** Values aligned with `at`, optionally scaled (CPU as a share of its limit, per minute…). */
 export function pointsOf(
 	at: string[],
@@ -36,7 +23,7 @@ export function pointsOf(
 	});
 }
 
-/** A count in a bucket → per minute, so the number reads the same at every range. */
+/** Transactions in a bucket → per minute, so the number reads the same at every range. */
 export const perMinute = (metrics: Pick<DatabaseMetrics, 'step_s'>) => (count: number) =>
 	(count * 60) / metrics.step_s;
 
