@@ -36,6 +36,7 @@ import {
 } from './apps';
 import { placeholders } from './compose-file';
 import { computeOf, deployApp, markConfigStale, type Hold, type MockCompute } from './compute';
+import { namesFor } from './needs';
 import {
 	actorOf,
 	audit,
@@ -201,16 +202,23 @@ function handOver(db: MockDb, addon: MockAddon, actor: Actor): void {
 	takeBack(db, addon);
 	const one = listed(addon.slug);
 	const result = checked(source(one, addon.values));
-	for (const { key, text } of given(one, addon, result, true))
+	const give = (key: string, value: string) =>
 		db.variables.push({
 			environment_id: addon.environment_id,
 			key,
-			value: text,
+			value,
 			managed: true,
 			addon: { id: addon.id, name: addon.name },
 			updated_at: now(),
 			updated_by: actor
 		});
+	for (const { key, text } of given(one, addon, result, true)) give(key, text);
+	// And the names that the project's code reads for its parts, as far as they are free.
+	for (const key of namesFor(db, addon))
+		if (
+			!db.variables.some((each) => each.environment_id === addon.environment_id && each.key === key)
+		)
+			give(key, HIDDEN);
 	markConfigStale(db, addon.project_id, addon.environment_id);
 }
 function takeBack(db: MockDb, addon: MockAddon): void {

@@ -44,6 +44,7 @@ import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db'
 import { chooseSize, isCloud, withSize } from './cloud';
 import { fitsOn, freeMemoryOn } from './fleet';
 import { FETCHED_AFTER, fetched, FINGERPRINT, linkByAddress, publicKey } from './git';
+import { builtWith, startedWith } from './needs';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
 import { hosts } from './hosts';
@@ -904,6 +905,7 @@ export function tickCompute(db: MockDb): void {
 			if (link?.git && !item.git?.author && age >= FETCHED_AFTER && !fetched(link, item)) continue;
 			const stage = STAGES.find(([, until]) => age < until)?.[0];
 			const built = age >= 14 * SEC || item.source.type === 'deployment';
+			const before = item.builds.every((entry) => entry.state === 'succeeded');
 			for (const [i, entry] of item.builds.entries()) {
 				if (entry.reused || entry.state === 'succeeded') continue;
 				// One service after the other, like a build on a small builder.
@@ -916,10 +918,12 @@ export function tickCompute(db: MockDb): void {
 					entry.image ??= `registry.${hosts.apps}/${state.ref}/${entry.service_name}@sha256:${uuid().replace(/-/g, '').repeat(2)}`;
 				} else if (age >= from) entry.state = 'building';
 			}
+			if (link?.git && built && !before && !builtWith(db, link, item)) continue;
 			if (stage) {
 				item.status = stage;
 				continue;
 			}
+			if (link?.git && !startedWith(db, link, item)) continue;
 			for (const entry of item.builds) entry.strategy = 'rolling';
 			item.status = 'ready';
 			item.finished_at = now();
@@ -1078,6 +1082,10 @@ function buildLogs(item: Deployment): LogLine[] {
 			for (let i = 1; i <= 600; i += 1) say('build', entry, `Fetched ${i} of 600 packages`, 5);
 		if (entry.state === 'building') continue;
 		say('build', entry, 'Building', 3_800);
+		if (entry.state === 'failed') {
+			for (const line of (item.status_detail ?? '').split('\n')) say('build', entry, line, 300);
+			return lines;
+		}
 		say(
 			'build',
 			entry,
@@ -1239,7 +1247,8 @@ const BUILDERS = [
 	'bun',
 	'go',
 	'rust',
-	'python'
+	'python',
+	'php'
 ];
 const IMAGE_DIGEST = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 
@@ -1251,7 +1260,7 @@ function definitionView(project: MockProject, definition: Definition) {
 		name: definition.name,
 		kind: definition.kind,
 		root: definition.root ?? '.',
-		config: { builder: definition.builder, port: 8080, ...definition.config },
+		config: { builder: definition.builder, port: null, ...definition.config },
 		config_keys_from_file: definition.created_at ? [] : ['builder'],
 		created_at: definition.created_at ?? project.created_at,
 		updated_at: definition.updated_at ?? project.created_at
@@ -1289,6 +1298,7 @@ function definitionRules(body: Record<string, unknown>): [string, boolean, strin
 		[
 			'config.port',
 			port === undefined ||
+				port === null ||
 				(Number.isInteger(port) && Number(port) >= 1024 && Number(port) <= 65535),
 			'invalid_format'
 		]

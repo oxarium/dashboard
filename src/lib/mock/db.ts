@@ -117,6 +117,8 @@ export type MockVariable = {
 	value: string;
 	/** Written by the platform (database URLs): users cannot set or delete it. */
 	managed: boolean;
+	/** Builds see it too. */
+	build?: boolean;
 	/** Given by something that was added to the project (./addons). */
 	addon?: { id: string; name: string };
 	updated_at: string;

@@ -99,6 +99,7 @@ import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
 import { gitOn, gitRoutes } from './git';
+import { isPublicKey } from '#lib/features/variables/api.js';
 import { INSTALLED_FEATURES, installedRefusal } from './installed';
 
 // ------------------------------------------------------------------ routes
@@ -1041,9 +1042,10 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			const data = ctx.db.variables
 				.filter((v) => v.environment_id === env.id)
 				.sort((a, b) => a.key.localeCompare(b.key))
-				.map(({ key, managed, addon, updated_at, updated_by }) => ({
+				.map(({ key, managed, build, addon, updated_at, updated_by }) => ({
 					key,
 					managed,
+					build: build ?? false,
 					...(addon ? { addon } : {}),
 					updated_at,
 					updated_by
@@ -1059,13 +1061,17 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			requireRole(ctx, project.workspace_id, 'developer');
 			requireScope(ctx, 'variables:write', project.id);
 			const key = decodeURIComponent(ctx.params.key);
-			const value = ctx.body.value;
+			const existing = ctx.db.variables.find((v) => v.environment_id === env.id && v.key === key);
+			const { build } = ctx.body;
+			// Whether builds see it can be said alone, once it has a value.
+			const value =
+				ctx.body.value === undefined && build !== undefined ? existing?.value : ctx.body.value;
 			validate([
 				['key', /^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(key), 'invalid_format'],
 				['value', typeof value === 'string', 'required'],
-				['value', typeof value !== 'string' || value.length <= 32768, 'too_long']
+				['value', typeof value !== 'string' || value.length <= 32768, 'too_long'],
+				['build', build === undefined || typeof build === 'boolean', 'invalid_format']
 			]);
-			const existing = ctx.db.variables.find((v) => v.environment_id === env.id && v.key === key);
 			// Database URLs are written by the platform.
 			if (existing?.managed) fail(409, 'variable_managed');
 			if (ctx.principal!.kind === 'token' && env.kind === 'production') {
@@ -1110,11 +1116,13 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				updated_at: now(),
 				updated_by: actorOf(ctx.principal!)
 			};
+			// What runs has the value already when only the builds' part changes.
+			if (value !== existing?.value) markConfigStale(ctx.db, project.id, env.id);
 			variable.value = value as string;
+			variable.build = (build as boolean | undefined) ?? existing?.build ?? isPublicKey(key);
 			variable.updated_at = now();
 			variable.updated_by = actorOf(ctx.principal!);
 			if (!existing) ctx.db.variables.push(variable);
-			markConfigStale(ctx.db, project.id, env.id);
 			audit(
 				ctx,
 				project.workspace_id,
@@ -1125,6 +1133,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 			return json(200, {
 				key,
 				managed: false,
+				build: variable.build,
 				updated_at: variable.updated_at,
 				updated_by: variable.updated_by
 			});

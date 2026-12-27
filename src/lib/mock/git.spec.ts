@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Deployment } from '#lib/features/compute/api.js';
 import type { RepositoryLink } from '#lib/features/compute/deploys-api.js';
+import type { Variable } from '#lib/api/types.js';
 import { demoDb, uuid } from './db';
 import { handle } from './handlers';
 
@@ -55,8 +56,19 @@ function demo() {
 		deployment: async (id: string) => (await call<Deployment>('GET', `/v1/deployments/${id}`)).body,
 		services: async () =>
 			(await call<{ data: { name: string }[] }>('GET', `/v1/projects/${project.id}/services`)).body
-				.data
+				.data,
+		variables: async () =>
+			(await call<{ data: Variable[] }>('GET', `/v1/environments/${env.id}/variables`)).body.data,
+		set: (key: string, body: object) =>
+			call<Variable>('PUT', `/v1/environments/${env.id}/variables/${key}`, body),
+		forgetVariable: (key: string) => call('DELETE', `/v1/environments/${env.id}/variables/${key}`),
+		add: (slug: string) => call('POST', `/v1/environments/${env.id}/addons`, { slug })
 	};
+}
+/** The deployment as it is `ms` later. */
+async function later(at: ReturnType<typeof demo>, id: string, ms = 40_000) {
+	vi.setSystemTime(Date.now() + ms);
+	return at.deployment(id);
 }
 
 afterEach(() => vi.useRealTimers());
@@ -141,5 +153,62 @@ describe('a repository by its address in the mock', () => {
 		expect(made.body.url).toBe(body.git?.webhook.url);
 		expect(made.body.secret).not.toBe(body.webhook_secret);
 		expect(JSON.stringify(await at.linked())).not.toContain(made.body.secret);
+	});
+});
+
+describe('what a repository needs beside its code in the mock', () => {
+	it('makes a key and a database once, and offers the rest', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.forgetVariable('DATABASE_URL');
+		await at.link('https://gitlab.com/acme/laravel-shop');
+		const first = await later(at, (await at.deploy()).body.id);
+		expect(first.status).toBe('ready');
+		expect(first.builds[0]).toMatchObject({ builder: 'php', framework: 'Laravel' });
+		expect(first.release_command?.state).toBe('succeeded');
+		expect(first.needs).toMatchObject({ database: 'made', addons: [{ slug: 'redis' }] });
+		expect(first.needs?.made).toEqual(expect.arrayContaining(['APP_KEY', 'DB_HOST']));
+		expect(first.needs?.variables.map((one) => one.key)).toContain('MAIL_HOST');
+		const managed = (await at.variables()).filter((one) => one.managed).map((one) => one.key);
+		expect(managed).toEqual(expect.arrayContaining(['DATABASE_URL', 'DB_PASSWORD']));
+		expect(managed).not.toContain('APP_KEY');
+
+		// Redis is there under the names that the code reads, and is not offered again.
+		expect((await at.add('redis')).status).toBe(201);
+		await at.set('MAIL_HOST', { value: 'smtp.example.com' });
+		const second = await later(at, (await at.deploy()).body.id);
+		expect(second.needs).toMatchObject({ made: [], database: 'there', addons: [] });
+		expect(second.needs?.variables.map((one) => one.key)).not.toContain('MAIL_HOST');
+	});
+
+	it('names a variable that a build did not see, and goes on once it does', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://gitlab.com/acme/checkout');
+		await at.set('STRIPE_SECRET_KEY', { value: 'sk' });
+		expect((await at.variables()).find((one) => one.key === 'STRIPE_SECRET_KEY')?.build).toBe(
+			false
+		);
+		const failed = await later(at, (await at.deploy()).body.id);
+		expect(failed).toMatchObject({ status: 'failed', status_message: 'build_failed' });
+		expect(failed.needs?.build).toEqual(['STRIPE_SECRET_KEY']);
+
+		// Its value stays as it is.
+		expect((await at.set('STRIPE_SECRET_KEY', { build: true })).body.build).toBe(true);
+		expect((await at.set('NOT_THERE', { build: true })).status).toBe(422);
+		expect((await at.set('VITE_API_URL', { value: '/api' })).body.build).toBe(true);
+		const again = await later(at, (await at.deploy()).body.id);
+		expect(again).toMatchObject({ status: 'ready', needs: null });
+	});
+
+	it('does not start without a key that nobody has set', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://gitlab.com/acme/mailer');
+		const failed = await later(at, (await at.deploy()).body.id);
+		expect(failed).toMatchObject({ status: 'failed', status_message: 'unhealthy' });
+		expect(failed.needs?.variables.map((one) => one.key)).toEqual(['MAIL_FROM', 'RESEND_API_KEY']);
+		await at.set('RESEND_API_KEY', { value: 're_1' });
+		expect((await later(at, (await at.deploy()).body.id)).status).toBe('ready');
 	});
 });
