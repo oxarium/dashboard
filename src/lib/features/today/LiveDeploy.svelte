@@ -6,10 +6,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { deploymentsQuery, type Deployment } from '#lib/features/compute/api.js';
 	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
+	import { lacking } from '#lib/features/compute/needs.js';
 	import { deploymentStatusView, shortSha } from '#lib/features/compute/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import PushRow from '#lib/features/git/PushRow.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { variablesQuery } from '#lib/features/variables/api.js';
+	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
@@ -27,7 +30,8 @@
 		projectId,
 		environmentId,
 		activeId,
-		deployments
+		deployments,
+		variables
 	}: {
 		projectId: string;
 		environmentId: string;
@@ -35,6 +39,8 @@
 		activeId: string | null;
 		/** The Deployments tab: a deployment opens there (`?open=`). */
 		deployments: ResolvedPathname;
+		/** Where the environment's variables are set. */
+		variables: ResolvedPathname;
 	} = $props();
 
 	const list = createInfiniteQuery(() => deploymentsQuery(environmentId));
@@ -51,6 +57,17 @@
 	}));
 	const silent = $derived(
 		repository.data?.git && !repository.data.git.webhook.last_at ? repository.data.git : null
+	);
+
+	// The first one that runs: what the repository's example lists besides is the next step. Later
+	// it stands with the variables.
+	const first = $derived(all.filter((one) => one.status === 'ready').length === 1);
+	const set = createQuery(() => ({
+		...variablesQuery(environmentId),
+		enabled: first && shell.can('developer') && (live?.needs?.variables.length ?? 0) > 0
+	}));
+	const suggested = $derived(
+		first && set.data ? lacking(live?.needs ?? null, set.data).variables.length : 0
 	);
 
 	const took = (one: Deployment) =>
@@ -106,6 +123,11 @@
 				/>
 				<Button size="sm" variant="outline" href={logs(live)}>{m.today_logs()}</Button>
 			</div>
+			{#if live.needs?.disk}
+				<p class="flex items-baseline gap-2 text-[13px]" data-testid="today-disk">
+					<span class="dot text-amber" aria-hidden="true"></span>{m.compute_deploy_disk()}
+				</p>
+			{/if}
 			{#if newer}
 				{@const view = deploymentStatusView(newer.status)}
 				<a
@@ -121,6 +143,17 @@
 				</a>
 			{/if}
 		</div>
+		{#if suggested > 0}
+			<div
+				class="flex items-center gap-3 border-t border-line px-5 py-2.5 text-[13px]"
+				data-testid="today-suggested"
+			>
+				<p class="min-w-0 flex-1 font-medium">
+					{m.variables_suggested_count({ count: formatNumber(suggested) })}
+				</p>
+				<Button size="sm" variant="outline" href={variables}>{m.nav_variables()}</Button>
+			</div>
+		{/if}
 		{#if silent}
 			<PushRow {projectId} git={silent} admin class="border-t border-line px-5 py-2.5" />
 		{/if}

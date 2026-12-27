@@ -171,6 +171,7 @@
 							environmentId={env.id}
 							activeId={summary.data.compute.active_deployment.id}
 							deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
+							variables={to.variables(ws.slug, project.id, env.name)}
 						/>
 					{/if}
 					{#if shell.has('domains')}
