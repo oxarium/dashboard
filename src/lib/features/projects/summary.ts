@@ -1,5 +1,5 @@
 // The project Overview's one request. Kept apart from `./api`, which the app shell loads.
-import { api, unwrap } from '#lib/api/client.js';
+import { draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { ProjectSummary } from '#lib/api/types.js';
 import { documentVisible } from '#lib/features/fleet/live.js';
@@ -38,7 +38,7 @@ export const projectSummaryQuery = (projectId: string, environmentId?: string) =
 		queryKey: keys.projectSummary(projectId, environmentId),
 		queryFn: () =>
 			unwrap(
-				api.GET('/v1/projects/{project_id}/summary', {
+				draftApi.GET('/v1/projects/{project_id}/summary', {
 					params: {
 						path: { project_id: projectId },
 						query: environmentId ? { environment_id: environmentId } : {}

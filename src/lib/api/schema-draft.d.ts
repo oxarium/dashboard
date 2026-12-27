@@ -2690,7 +2690,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The backups of the app's disks, the newest first, and when the next one is made */
+        /**
+         * The backups of the app's disks, the newest first, and when the next one is made
+         * @description Also those of a project whose own services have disks (0.2.0, compute.md "Disks"), here and in the calls below. `404` for a project without any.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -3328,6 +3331,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: {
+                                /** @description Its name in the catalogue; for one of `names` the part of the address */
                                 name: string;
                                 key: string;
                                 value: string;
@@ -6021,7 +6025,7 @@ export interface paths {
         put?: never;
         /**
          * Create the environment's database (one per environment)
-         * @description Writes the managed variables DATABASE_URL and DATABASE_MIGRATION_URL.
+         * @description Writes the managed variables DATABASE_URL and DATABASE_MIGRATION_URL. `409 conflict` while DATABASE_URL leads to an add-on, which `detail` names: it keeps the variable until it gives it another name.
          */
         post: {
             parameters: {
@@ -9567,6 +9571,96 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/disks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The disks of the project's own services in this environment, also those that none uses any more
+         * @description `404` for a project that is an app: `GET /v1/projects/{project_id}/app` has its disks. Their backups are at `/v1/projects/{project_id}/app/backups`, as those of an app (0.2.0).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiskList"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/disks/{disk_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+                disk_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a disk that no service uses any more (admin+, people only). Requires typing its name; gone after 24 hours */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                    disk_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -17165,6 +17259,11 @@ export interface components {
              * @description Where the console is (`PUBLIC_DASHBOARD_URL`, no slash at the end), for a program that sends a person to one of its pages: `oxa` names `<console_url>/w/<workspace>/approvals` for a held deployment. A server older than 0.1.0-rc.4 does not say it.
              */
             console_url?: string;
+            /**
+             * @description Why no repository is built here by its address, null when `git` is among the features (0.2.0): the agent has to be updated; the server has less than 2 GB of memory; apps run without gVisor; `BUILD_ON_SYSTEM_NODE=false`; no server has joined, or none is in service; no apps, no builder image or no registry.
+             * @enum {string|null}
+             */
+            cannot_build?: "agent_too_old" | "too_small" | "no_sandbox" | "switched_off" | "no_server" | "not_set_up" | null;
             /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
             features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons")[];
         };
@@ -17322,6 +17421,8 @@ export interface components {
                 latest_deployment: components["schemas"]["ProjectSummaryDeployment"] | null;
                 /** @description Public URL of the web service (else the first public service) */
                 url: string | null;
+                /** @description Disks of this environment, an app's as well (0.2.0). Absent on an older server */
+                disks?: number;
             };
             /** @description null without the `auth` feature or while the workspace has sign-in turned off */
             auth: null | {
@@ -18203,7 +18304,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, addon.added, addon.changed, addon.credentials_revealed, addon.recovered, addon.removed, addon.updated, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, platform.upgrade_requested, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.not_me, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, addon.added, addon.changed, addon.credentials_revealed, addon.recovered, addon.removed, addon.updated, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, disk.deleted, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, platform.upgrade_requested, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.not_me, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -19234,10 +19335,20 @@ export interface components {
             /** @default 10 */
             stop_grace_s: number;
             /**
+             * @description Always recreate for a service with a disk
              * @default rolling
              * @enum {string}
              */
             deploy_strategy: "rolling" | "recreate";
+            /**
+             * @description Name → folder: what stays over deployments (compute.md "Disks"; 0.2.0). A service with a disk has one instance. One that is taken out keeps what is on it until somebody deletes it
+             * @example {
+             *       "data": "/data"
+             *     }
+             */
+            disks?: {
+                [key: string]: string;
+            } | null;
         };
         Service: {
             /** Format: uuid */
@@ -19321,7 +19432,7 @@ export interface components {
              */
             internal_host: string | null;
             replicas: number;
-            /** @description 1 for cron and for a service that writes to a disk (apps.md), which can only run once; else 10. The tier may allow less. Absent on an older server */
+            /** @description 1 for cron and for a service that writes to a disk (compute.md "Disks", apps.md), which can only run once; else 10. The tier may allow less. Absent on an older server */
             max_replicas?: number;
             resources: components["schemas"]["ServiceResources"];
             /** @description The compute size (compute.md "Compute sizes"); null with platform billing off and for static services. resources follows it. */
@@ -19425,9 +19536,42 @@ export interface components {
              */
             sandbox?: "gvisor" | "runc";
         };
+        Disk: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `<service>/<name>`: how it is called in the backups too, and what is typed to delete it
+             * @example web/data
+             */
+            name: string;
+            service_name: string;
+            /** @description Its folder in the container that serves; null: none has it */
+            path: string | null;
+            /**
+             * Format: int64
+             * @description null until its server has said it
+             */
+            bytes_used: number | null;
+            /** @description false: neither what serves nor the settings of its service name it any more */
+            in_use: boolean;
+            /** @description Whether the backups have it (`PATCH …/app/backups`). Only production has backups */
+            backed_up: boolean;
+            /**
+             * Format: date-time
+             * @description Since when its server is gone, and what was on it
+             */
+            lost_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DiskList: {
+            data: components["schemas"]["Disk"][];
+        };
         RestartRequest: {
             /** @description Default every service of the project's own code. Those of an add-on only when they are named, and never together with others: that is a `422` on `service_ids` with `conflict` */
             service_ids?: string[];
+            /** @description true: begin with empty disks where those of the services went with a lost server. Without it they come back from the newest backup first (0.2.0) */
+            empty_disks?: boolean;
         };
         CronRun: {
             /** Format: date-time */
@@ -19683,6 +19827,31 @@ export interface components {
             text: string;
         };
         /**
+         * @description The names that a project has for an add-on, each with its part of the add-on's address (addons.md "Model"). In the form of `DeploymentNeeds.addons[].variables`
+         * @example {
+         *       "CACHE_HOST": "host",
+         *       "CACHE_PASSWORD": "password"
+         *     }
+         */
+        AddonNames: {
+            [key: string]: string;
+        };
+        /** @description A variable beside those of the catalogue: a name that the project has for a part of the address */
+        AddonName: {
+            /** @example CACHE_HOST */
+            key: string;
+            /**
+             * @description host, port, user, password, name, url, direct_url or type:<word>
+             * @example host
+             */
+            part: string;
+            /**
+             * @description Its value, with `••••••••` for every password in it
+             * @example redis
+             */
+            text: string;
+        };
+        /**
          * @description `own`: every new preview gets one like it, empty and with passwords of its own. `none`: a preview has none
          * @enum {string}
          */
@@ -19703,6 +19872,8 @@ export interface components {
             variables?: {
                 [key: string]: string;
             };
+            /** @description Left out: those that the code of the environment's newest deployment has for such a server, without the ones that cannot be had. `{}`: none. A wished one that cannot be had is a `422` on `names.<NAME>`: `taken`, `unknown` (its address has no such part, as that of a Redis has no name of a database), `invalid_value` (no part is called so) or `invalid_format` */
+            names?: components["schemas"]["AddonNames"];
             /** @description Left out: `own` */
             previews?: components["schemas"]["AddonPreviews"];
         };
@@ -19711,6 +19882,8 @@ export interface components {
             name: string;
             /** @description The variables that it would give */
             gives: components["schemas"]["AddonVariable"][];
+            /** @description The names of the project that it would give beside them */
+            names: components["schemas"]["AddonName"][];
         };
         ChangeAddonRequest: {
             /** @description Changed answers; the others stay */
@@ -19721,6 +19894,8 @@ export interface components {
             variables?: {
                 [key: string]: string;
             };
+            /** @description All of the project's names for it from now on; `{}`: none. No deployment adds to them afterwards */
+            names?: components["schemas"]["AddonNames"];
             /** @description For previews that are made from now on */
             previews?: components["schemas"]["AddonPreviews"];
         };
@@ -19759,6 +19934,8 @@ export interface components {
                 updated_at: string;
             } | null;
             variables: components["schemas"]["AddonVariable"][];
+            /** @description The names of the project beside them, by name. Empty for a removed one */
+            names: components["schemas"]["AddonName"][];
             previews: components["schemas"]["AddonPreviews"];
             /** @description What `values` of a `PATCH` can change. `default` is what it has now, null for a secret */
             questions: components["schemas"]["AppQuestion"][];
@@ -20143,16 +20320,28 @@ export interface components {
             strategy: "rolling" | "recreate" | null;
         };
         DeploymentNeeds: {
-            /** @description Variables that this deployment made: keys with a random value, and the project's names for its database */
+            /** @description Variables that this deployment made: keys with a random value, and the project's names for its database, for the add-ons that it has and for the files on its disk */
             made: string[];
             /**
              * @description It works with PostgreSQL: this deployment made the database, or there was an address already. null = it does not say so
              * @enum {string|null}
              */
             database: "made" | "there" | null;
-            /** @description It keeps its data in a file beside its code: the next deployment begins without it */
-            disk: boolean;
-            /** @description What else it works with, and the environment has no variable for */
+            /** @description Services that keep their data in a file beside their code: those that this deployment gave a disk (`made`), and those whose next deployment begins without the file (compute.md "Disks") */
+            disks: {
+                service_name: string;
+                /** @description The folder for a disk that would hold it. null: only the code knows where the file lies */
+                path: string | null;
+                /** @description What has to be set for that, name → value: SQLITE_FILE → /data/app.db. Empty when the file lies in a folder of its own already */
+                variables: {
+                    [key: string]: string;
+                };
+                /** @description This deployment gave the service the disk */
+                made: boolean;
+                /** @description The file comes with the repository and nothing in the code writes to it, as far as the builder can see. On a disk its next version would not arrive */
+                only_read: boolean;
+            }[];
+            /** @description What else it works with, and the environment has neither an add-on of the kind nor a variable that says where it is. `POST …/addons` with the slug alone adds it with these names */
             addons: {
                 /** @enum {string} */
                 slug: "redis" | "mysql" | "mongodb";
@@ -20328,6 +20517,8 @@ export interface components {
             next_cursor: string | null;
         };
         CreateDeploymentRequest: {
+            /** @description true: begin with empty disks where those of the services went with a lost server. Without it they come back from the newest backup first. Not for `compose` (0.2.0) */
+            empty_disks?: boolean;
             source: {
                 /** @enum {string} */
                 type: "git" | "upload" | "images" | "compose";

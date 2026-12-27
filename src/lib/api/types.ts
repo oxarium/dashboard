@@ -26,7 +26,8 @@ export type Project = S['Project'] & {
 	app?: { slug: string | null; name: string; logo_url: string | null } | null;
 };
 export type ProjectPage = S['ProjectPage'];
-export type ProjectSummary = S['ProjectSummary'];
+/** The contract's draft: it counts the disks of the environment's services. */
+export type ProjectSummary = DraftComponents['schemas']['ProjectSummary'];
 export type Environment = S['Environment'];
 export type EnvironmentKind = S['EnvironmentKind'];
 /** Both are in the contract's draft: which add-on of the environment set it, and that builds see it. */
