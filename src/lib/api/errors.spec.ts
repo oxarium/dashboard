@@ -226,6 +226,7 @@ describe('statusFallback', () => {
 		[401, 'unauthenticated'],
 		[403, 'forbidden'],
 		[404, 'not_found'],
+		[408, 'request_timeout'],
 		[409, 'conflict'],
 		[413, 'payload_too_large'],
 		[418, 'bad_request'],

@@ -118,6 +118,8 @@ export const CORE_CODES = [
 	'approval_invalid',
 	'rate_limited',
 	'payload_too_large',
+	// What was sent did not arrive in time (408).
+	'request_timeout',
 	// A registry push while a self-hosted server's disk is almost full (507, draft contract).
 	'disk_full',
 	'internal',
@@ -317,6 +319,7 @@ export function statusFallback(status: number): ErrorCode {
 	if (status === 401) return 'unauthenticated';
 	if (status === 403) return 'forbidden';
 	if (status === 404) return 'not_found';
+	if (status === 408) return 'request_timeout';
 	if (status === 409) return 'conflict';
 	if (status === 413) return 'payload_too_large';
 	if (status === 422) return 'validation_failed';

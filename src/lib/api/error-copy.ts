@@ -35,6 +35,7 @@ const copy: Record<(typeof CORE_CODES)[number], () => string> = {
 	approval_invalid: m.error_approval_invalid,
 	rate_limited: m.error_rate_limited,
 	payload_too_large: m.error_payload_too_large,
+	request_timeout: m.error_request_timeout,
 	disk_full: m.error_disk_full,
 	internal: m.error_internal,
 	account_disabled: m.error_account_disabled,
