@@ -154,10 +154,13 @@ for (const theme of ['light', 'dark'] as const) {
 			await context.close();
 			return png;
 		};
-		for (const composition of ['ledger', 'horizon'] as const)
+		for (const [composition, height] of [
+			['ledger', 1540],
+			['horizon', 1500]
+		] as const)
 			save(
 				`hero-${composition}-${theme}.webp`,
-				await webp(browser, await render(composition, theme, { width: 2400, height: 1500 }))
+				await webp(browser, await render(composition, theme, { width: 2400, height }))
 			);
 		if (theme === 'light') {
 			const card = await render('card', 'light', { width: 1280, height: 640 });
