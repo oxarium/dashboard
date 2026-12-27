@@ -15,7 +15,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { createQuery } from '@tanstack/svelte-query';
 	import { hasAddress } from './address';
 	import ChannelAddress from './ChannelAddress.svelte';
 	import {
