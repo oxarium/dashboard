@@ -246,7 +246,8 @@
 				href: to.compute(ws.slug, project.id, env.name),
 				action: m.overview_next_open()
 			};
-		if (shell.has('databases') && !summary.data.database)
+		// What runs may well do without one: its page is in the navigation.
+		if (!summary.data.compute && shell.has('databases') && !summary.data.database)
 			return {
 				text: m.overview_next_database({ env: env.name }),
 				href: to.database(ws.slug, project.id, env.name),
