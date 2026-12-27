@@ -1111,6 +1111,8 @@
 	"compute_deploy_made_disk": "Disk {path}",
 	"compute_deploy_address": "Its address in",
 	"compute_deploy_disk": "{name} keeps its data in a file beside the code. The next deployment starts without it.",
+	"choice_title": "Which apps should run?",
+	"choice_found": "There are several apps in this repository",
 	"missing_unseen": "Variables that this build did not see",
 	"missing_unset": "Not set yet",
 	"missing_save_retry": "Save and try again",

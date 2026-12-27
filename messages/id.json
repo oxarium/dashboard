@@ -1111,6 +1111,8 @@
 	"compute_deploy_made_disk": "Disk {path}",
 	"compute_deploy_address": "Alamatnya di",
 	"compute_deploy_disk": "Data {name} ada di file di samping kode. Deploy berikutnya mulai tanpa file itu.",
+	"choice_title": "App mana yang dijalankan?",
+	"choice_found": "Ada beberapa app di repositori ini",
 	"missing_unseen": "Variabel yang tidak terlihat oleh build ini",
 	"missing_unset": "Belum diisi",
 	"missing_save_retry": "Simpan dan coba lagi",

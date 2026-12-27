@@ -213,6 +213,21 @@ function define(
 	return definition;
 }
 
+/** Of the apps in one repository, those that somebody picked: each is a service from then on. */
+function choose(state: MockCompute, names: string[]): void {
+	const found = state.deployments.find((one) => one.choice)?.choice?.apps ?? [];
+	validate([
+		['apps', names.every((name) => found.some((one) => one.name === name)), 'invalid_value']
+	]);
+	if (names.length === 0) return;
+	// The one that stood for whatever the builder would find.
+	const gone = state.services.filter((one) => !one.root && !names.includes(one.name));
+	state.services = state.services.filter((one) => !gone.includes(one));
+	state.runtimes = state.runtimes.filter((one) => gone.every(({ id }) => id !== one.service_id));
+	for (const one of found)
+		if (names.includes(one.name)) define(state, one.name, one.kind, 'node').root = one.root;
+}
+
 function runtimeFor(
 	state: MockCompute,
 	env: MockEnvironment,
@@ -917,7 +932,9 @@ export function tickCompute(db: MockDb): void {
 			}
 			const age = Date.now() - Date.parse(item.started_at ?? item.created_at);
 			const link = item.source.type === 'git' ? state.repository : undefined;
-			if (link?.git && !item.git?.author && age >= FETCHED_AFTER && !fetched(link, item)) continue;
+			const chosen = state.services.some((one) => one.root);
+			const looks = link?.git && !item.git?.author && age >= FETCHED_AFTER;
+			if (looks && !fetched(link, item, chosen)) continue;
 			const stage = STAGES.find(([, until]) => age < until)?.[0];
 			const built = age >= 14 * SEC || item.source.type === 'deployment';
 			const before = item.builds.every((entry) => entry.state === 'succeeded');
@@ -1480,6 +1497,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					['source.sha', !sha || /^[0-9a-f]{40}$/.test(sha), 'invalid_format'],
 					['source.branch', (branch ?? '').length <= 255, 'too_long']
 				]);
+				choose(state, Array.isArray(ctx.body.apps) ? ctx.body.apps.map(String) : []);
 				// A project without services gets the one that the builder finds in the repository.
 				if (state.services.length === 0) define(state, 'web', 'web', 'node');
 				definitions = state.services;

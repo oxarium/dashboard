@@ -27,16 +27,12 @@
 	import { createDeployment } from './definitions-api';
 	import { leftBehind, madeDisks } from './disks';
 	import MigrationPlanView from './MigrationPlanView.svelte';
+	import { Choice } from './choice.svelte.js';
+	import ChooseApps from './ChooseApps.svelte';
 	import { Missing } from './missing.svelte.js';
 	import { OtherPort } from './other-port.js';
 	import MissingFields from './MissingFields.svelte';
-	import {
-		buildView,
-		deploymentFailure,
-		deploymentStatusView,
-		imagesText,
-		shortSha
-	} from './status';
+	import { buildView, failureOf, deploymentStatusView, imagesText, shortSha } from './status';
 
 	/**
 	 * One deployment beside the list: how far it got, what it built, what it will do to the
@@ -101,15 +97,16 @@
 			: null
 	);
 	const staged = $derived(moving || current.status === 'awaiting_approval');
-	const failure = $derived(deploymentFailure(current.status_message, shell.cloud));
+	const failure = $derived(failureOf(current, shell.cloud));
 	const mine = () => (developer && newest && current.source.type === 'git' ? current : undefined);
 	const missing = new Missing(mine);
 	const other = new OtherPort(mine);
+	const choice = new Choice(mine);
 	/** The same branch once more. */
-	const anew = (empty = false) => {
+	const anew = (more?: Parameters<typeof createDeployment>[2]) => {
 		const { git, environment_id } = current;
 		const branch = git?.branch ? { branch: git.branch } : {};
-		return createDeployment(environment_id, { type: 'git', ...branch }, empty);
+		return createDeployment(environment_id, { type: 'git', ...branch }, more);
 	};
 	let retrying = $state(false);
 	async function again() {
@@ -117,7 +114,7 @@
 		try {
 			await missing.save();
 			await other.use();
-			onstarted(await anew());
+			onstarted(await anew(choice.open ? { apps: choice.picked } : {}));
 		} catch (error) {
 			toastFailure(error);
 		} finally {
@@ -137,6 +134,7 @@
 				canEmpty ||
 				missing.answered ||
 				other.port !== null ||
+				choice.open ||
 				Boolean(current.approval_id))
 	);
 	/** Variables that it made by itself: keys that nobody has to think up, the database's address. */
@@ -204,7 +202,9 @@
 			<DeployStages status={current.status} source={current.source.type} labels />
 		{/if}
 
-		{#if current.status === 'failed'}
+		{#if choice.open}
+			<ChooseApps {choice} />
+		{:else if current.status === 'failed'}
 			<div class="grid gap-2 text-sm" role="alert">
 				<p class="font-medium text-danger-text">
 					{failure ?? m.compute_deploy_status_failed()}
@@ -314,7 +314,11 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if other.port !== null}
+	{#if choice.open}
+		<Button disabled={retrying || choice.picked.length === 0} onclick={again}>
+			{m.compute_new_submit()}
+		</Button>
+	{:else if other.port !== null}
 		<Button disabled={retrying} onclick={again}>{m.compute_use_port({ port: other.port })}</Button>
 	{:else if missing.answered}
 		<Button disabled={retrying} onclick={again}>{m.missing_save_retry()}</Button>
@@ -355,5 +359,5 @@
 	title={m.app_lost_empty_title({ name: shell.project?.name ?? '' })}
 	description={m.disks_empty_text()}
 	confirmLabel={m.app_lost_empty()}
-	onConfirm={async () => onstarted(await anew(true))}
+	onConfirm={async () => onstarted(await anew({ empty_disks: true }))}
 />

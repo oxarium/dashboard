@@ -2,7 +2,8 @@
 // its key and its webhook, and what a build finds over there. The address decides that:
 // - `private` in its path: it opens with a key or a token only;
 // - `locked`: with neither of them, as when nobody has added the key yet;
-// - `empty`: there is nothing in it that the builder knows.
+// - `empty`: there is nothing in it that the builder knows;
+// - `monorepo`: there are several apps in it, and a person says which ones run.
 // Off with sessionStorage['oxarium-mock-git'] = '0', as on a server from before, or with why it does
 // not build (`Meta.cannot_build`): 'too_small', 'switched_off', …
 import type { CannotBuild } from '#lib/api/types.js';
@@ -124,8 +125,23 @@ export function linkByAddress(
 	return { link, webhook_secret: known ? null : webhookSecret() };
 }
 
-/** Why the builder cannot have the source, or cannot do anything with it. */
-function refused(link: RepositoryLink, git: GitLink): Partial<Deployment> | null {
+const found = (name: string, framework: string, kind: 'web' | 'worker' = 'web') => ({
+	name,
+	kind,
+	root: `apps/${name}`,
+	framework,
+	build: null
+});
+const SEVERAL = {
+	service_name: 'web',
+	apps: [found('docs', 'Astro'), found('mailer', 'go', 'worker'), found('web', 'Next.js')]
+};
+
+/**
+ * Why the builder cannot have the source, or cannot do anything with it. `chosen`: somebody said
+ * which of its apps run.
+ */
+function refused(link: RepositoryLink, git: GitLink, chosen: boolean): Partial<Deployment> | null {
 	const name = link.repository;
 	const host = new URL(git.url.replace(/^ssh/, 'https')).host;
 	if (name.includes('locked') || (name.includes('private') && git.auth === 'none'))
@@ -135,6 +151,13 @@ function refused(link: RepositoryLink, git: GitLink): Partial<Deployment> | null
 				git.auth === 'key'
 					? `git@${host}: Permission denied (publickey).`
 					: `fatal: could not read Username for 'https://${host}': terminal prompts disabled`
+		};
+	if (name.includes('monorepo') && !chosen)
+		return {
+			status_message: 'detection_failed',
+			status_detail:
+				'service web: apps/docs, apps/mailer and apps/web each hold an app: name them in oxarium.toml, or set the root of this one',
+			choice: SEVERAL
 		};
 	return name.includes('empty')
 		? {
@@ -148,10 +171,10 @@ function refused(link: RepositoryLink, git: GitLink): Partial<Deployment> | null
  * The builder looked at the repository: the deployment and the link say what it found. False when
  * the build ends there.
  */
-export function fetched(link: RepositoryLink, item: Deployment): boolean {
+export function fetched(link: RepositoryLink, item: Deployment, chosen: boolean): boolean {
 	const { git } = link;
 	if (!git) return true;
-	const failure = refused(link, git);
+	const failure = refused(link, git, chosen);
 	if (failure?.status_message !== 'source_fetch_failed') {
 		link.production_branch ??= 'main';
 		if (git.auth === 'key')

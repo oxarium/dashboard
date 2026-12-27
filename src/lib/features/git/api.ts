@@ -42,16 +42,21 @@ export const reopened = (
 	previews: link.previews
 });
 
-/** Builds the head of a branch, or of the production branch, and puts it into the environment. */
+/**
+ * Builds the head of a branch, or of the production branch, and puts it into the environment.
+ * `apps`: the ones that run, where the repository holds several.
+ */
 export async function deployRepository(
 	projectId: string,
 	environmentId: string,
-	branch?: string | null
+	branch?: string | null,
+	apps: string[] = []
 ): Promise<CreatedDeployment> {
-	const deployment = await createDeployment(environmentId, {
-		type: 'git',
-		...(branch ? { branch } : {})
-	});
+	const deployment = await createDeployment(
+		environmentId,
+		{ type: 'git', ...(branch ? { branch } : {}) },
+		apps.length > 0 ? { apps } : {}
+	);
 	await Promise.all([
 		queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) }),
 		queryClient.invalidateQueries({ queryKey: keys.projectSummaries(projectId) })
