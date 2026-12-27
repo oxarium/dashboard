@@ -218,6 +218,7 @@ const LABELS: Record<string, () => string> = {
 	'user.banned': m.audit_user_banned,
 	'user.unbanned': m.audit_user_unbanned,
 	'user.exported': m.audit_user_exported,
+	'user.not_me': m.audit_user_not_me,
 	'user.password_link_sent': m.audit_user_password_link_sent,
 	'user.password_ended': m.audit_user_password_ended,
 	'user.second_step_reset': m.audit_user_second_step_reset,
