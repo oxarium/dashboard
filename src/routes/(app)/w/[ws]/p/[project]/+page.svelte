@@ -155,7 +155,7 @@
 		return own && own.number >= (latest?.number ?? 0) ? own : latest;
 	});
 
-	const needs = $derived(
+	const wanting = $derived(
 		needsOf({
 			summary: summary.data,
 			approvals: (approvals.data?.pages.flatMap((p) => p.data) ?? []).filter(
@@ -163,9 +163,9 @@
 			),
 			awaitingReview: admin ? (billing.data?.awaiting_review ?? 0) : 0
 		})
-			// Its own card says that it failed, why, and what to do.
-			.filter((need) => !(first && need.kind === 'deploy'))
 	);
+	// That the first deployment failed, why, and what to do says its own card.
+	const needs = $derived(wanting.filter((need) => !(first && need.kind === 'deploy')));
 	// A pending request is in "Needs you"; the timeline does not say it twice.
 	const events = $derived(
 		(activity.data?.pages[0]?.data ?? []).filter((event) => event.action !== 'approval.requested')
@@ -370,7 +370,7 @@
 			{#if env}<span class="font-normal text-gray-11">{env.name}</span>{/if}
 		</span>
 	{/if}
-	{#if settled && needs.length === 0 && !backup && !news && !start && !summary.isError}
+	{#if settled && wanting.length === 0 && !backup && !news && !start && !summary.isError}
 		<span
 			class="inline-flex items-center gap-1.5 text-[13px] text-gray-11"
 			data-testid="today-calm"
