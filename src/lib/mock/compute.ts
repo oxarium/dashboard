@@ -43,6 +43,7 @@ import {
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
 import { chooseSize, isCloud, withSize } from './cloud';
 import { fitsOn, freeMemoryOn } from './fleet';
+import { FETCHED_AFTER, fetched, FINGERPRINT, linkByAddress, publicKey } from './git';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
 import { hosts } from './hosts';
@@ -655,6 +656,28 @@ export function seedDemoCompute(db: MockDb): void {
 	if (search) {
 		const rand = random(37);
 		const state = computeOf(db, search);
+		// Its code is on a Git server of the workspace's own, which tells of each push.
+		state.repository = {
+			provider: 'git',
+			installation_id: null,
+			repository: 'acme/search',
+			production_branch: 'main',
+			previews: 'off',
+			git: {
+				url: 'ssh://git@git.example.com:2222/acme/search',
+				auth: 'key',
+				username: null,
+				public_key: publicKey(search.slug),
+				host_key: { type: 'ssh-ed25519', fingerprint: FINGERPRINT, learned: true },
+				webhook: {
+					url: `${hosts.console}/webhooks/git/${uuid(Date.now() - 9 * DAY)}`,
+					last_at: iso(4 * DAY),
+					last_result: 'deployed'
+				}
+			},
+			linked_by: people[0] ?? { type: 'system', id: null, name: 'System' },
+			linked_at: iso(9 * DAY)
+		};
 		const api = define(state, 'api', 'api', 'rust');
 		for (const env of envs(search)) {
 			runtimeFor(state, env, api);
@@ -877,6 +900,8 @@ export function tickCompute(db: MockDb): void {
 				continue;
 			}
 			const age = Date.now() - Date.parse(item.started_at ?? item.created_at);
+			const link = item.source.type === 'git' ? state.repository : undefined;
+			if (link?.git && !item.git?.author && age >= FETCHED_AFTER && !fetched(link, item)) continue;
 			const stage = STAGES.find(([, until]) => age < until)?.[0];
 			const built = age >= 14 * SEC || item.source.type === 'deployment';
 			for (const [i, entry] of item.builds.entries()) {
@@ -1029,6 +1054,15 @@ function buildLogs(item: Deployment): LogLine[] {
 	};
 	if (item.source.type === 'deployment') {
 		say('system', null, 'Reusing the images of an earlier deployment; nothing to build');
+	}
+	if (item.source.type === 'git' && item.git) {
+		const { repository, sha, branch } = item.git;
+		say('build', null, `Fetching ${repository}`, 400);
+		if (sha) say('build', null, `Fetched ${sha.slice(0, 7)}${branch ? ` of ${branch}` : ''}`, 700);
+	}
+	if (item.status_message === 'source_fetch_failed' || item.status_message === 'detection_failed') {
+		say('build', null, item.status_detail ?? '', 300);
+		return lines;
 	}
 	for (const entry of item.builds) {
 		if (entry.reused || entry.state === 'pending') continue;
@@ -1361,22 +1395,27 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			let extra: Partial<Deployment>;
 			if (source.type === 'git') {
 				if (!state.repository) return fail(409, 'repository_not_linked');
-				const sha = typeof source.sha === 'string' ? source.sha : '';
-				const branch = typeof source.branch === 'string' ? source.branch.trim() : '';
+				const sha = str(source, 'sha');
+				// Neither a branch nor a commit: production's branch, whose name may not be known yet.
+				const branch =
+					str(source, 'branch').trim() || (sha ? '' : state.repository.production_branch);
 				validate([
-					['source.branch', Boolean(sha || branch), 'required'],
 					['source.sha', !sha || /^[0-9a-f]{40}$/.test(sha), 'invalid_format'],
-					['source.branch', branch.length <= 255, 'too_long']
+					['source.branch', (branch ?? '').length <= 255, 'too_long']
 				]);
+				// A project without services gets the one that the builder finds in the repository.
+				if (state.services.length === 0) define(state, 'web', 'web', 'node');
 				definitions = state.services;
+				// By its address nobody has looked at it before the builder does.
+				const unseen = Boolean(state.repository.git);
 				extra = {
 					source: { type: 'git' },
 					git: {
 						repository: state.repository.repository,
-						sha: sha || hex(rand, 40),
+						sha: sha || (unseen ? null : hex(rand, 40)),
 						branch: branch || null,
-						message: COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update',
-						author: actor.name,
+						message: unseen ? null : (COMMITS[Math.floor(rand() * COMMITS.length)] ?? 'Update'),
+						author: unseen ? null : actor.name,
 						pull_request: null
 					},
 					builds: state.services.map((d) =>
@@ -2046,6 +2085,11 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/projects/:project/repository',
 		(ctx) => {
 			const { project, state } = projectScope(ctx, 'admin');
+			if (ctx.body.provider === 'git') {
+				const { link, webhook_secret } = linkByAddress(ctx, project, state.repository);
+				state.repository = link;
+				return json(200, { ...link, webhook_secret });
+			}
 			const github = githubOf(ctx.db, project.workspace_id);
 			const installationId = Number(ctx.body.installation_id);
 			const name = str(ctx.body, 'repository');

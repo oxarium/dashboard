@@ -98,6 +98,7 @@ import { releaseRoutes } from './release';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
+import { gitOn, gitRoutes } from './git';
 import { INSTALLED_FEATURES, installedRefusal } from './installed';
 
 // ------------------------------------------------------------------ routes
@@ -178,6 +179,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 										...(appsOn() ? (['apps'] as const) : []),
 										// Redis, MySQL and others added to a project (./addons).
 										...(addonsOn() ? (['addons'] as const) : []),
+										// Any repository by its address (./git).
+										...(gitOn() ? (['git'] as const) : []),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
 										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 										// default (overview and realtime only) with 'embedded'.
@@ -1758,7 +1761,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 
 	// ------------------------------------------- apps from docker-compose (./apps)
 	...appRoutes,
-	...addonRoutes
+	...addonRoutes,
+	...gitRoutes
 ];
 
 function nodeOr404(ctx: Ctx) {
