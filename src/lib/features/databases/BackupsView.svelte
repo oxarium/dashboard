@@ -173,7 +173,7 @@
 							<Table.Row class="hover:bg-transparent">
 								<Table.Head>{m.field_finished()}</Table.Head>
 								<Table.Head class="hidden md:table-cell">{m.field_name()}</Table.Head>
-								<Table.Head class="text-right">{m.field_size()}</Table.Head>
+								<Table.Head class="hidden text-right sm:table-cell">{m.field_size()}</Table.Head>
 								<Table.Head class="w-24">
 									<span class="sr-only">{m.field_actions()}</span>
 								</Table.Head>
@@ -184,14 +184,16 @@
 								<Table.Row>
 									<Table.Cell>
 										<span class="tabular-nums">{dateTime(backup.finished_at)}</span>
-										<span class="ml-1 text-xs text-gray-11">
+										<!-- On a phone the size is under the time, so that "restore" stays in sight. -->
+										<span class="ml-1 text-xs text-gray-11 max-sm:ml-0 max-sm:block">
 											<RelativeTime iso={backup.finished_at} />
+											<span class="tabular-nums sm:hidden">· {bytes(backup.size_bytes)}</span>
 										</span>
 									</Table.Cell>
 									<Table.Cell class="hidden font-mono text-[12.5px] text-gray-11 md:table-cell">
 										{backup.name}
 									</Table.Cell>
-									<Table.Cell class="text-right tabular-nums">
+									<Table.Cell class="hidden text-right tabular-nums sm:table-cell">
 										{bytes(backup.size_bytes)}
 									</Table.Cell>
 									<Table.Cell class="text-right">
