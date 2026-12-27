@@ -11,6 +11,9 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { pagesOf } from '#lib/features/git/address.js';
+	import AccessRow from '#lib/features/git/AccessRow.svelte';
+	import PushRow from '#lib/features/git/PushRow.svelte';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -32,12 +35,12 @@
 
 	const shell = useShell();
 	const admin = $derived(shell.can('admin'));
-	const github = $derived(shell.has('github'));
+	const linkable = $derived(shell.has('github') || shell.has('git'));
 	const offered = $derived(shell.has('deploys'));
 	const settings = createQuery(() => ({ ...deploySettingsQuery(projectId), enabled: offered }));
 	const repository = createQuery(() => ({
 		...repositoryQuery(projectId),
-		enabled: offered && github
+		enabled: offered && linkable
 	}));
 
 	const PREVIEWS: Record<PreviewMode, () => string> = {
@@ -99,8 +102,8 @@
 <!-- Nothing to set up on a server without this part. -->
 {#if offered && !notOnServer(settings.error)}
 	<Card title={m.deploys_title()} flush>
-		<div class="px-4 [&>*:first-child]:border-t-0">
-			{#if github}
+		<div class="px-5 [&>*:first-child]:border-t-0">
+			{#if linkable}
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5">
 					{#if repository.isPending}
 						<Skeleton class="h-5 w-48" />
@@ -110,7 +113,9 @@
 						{@const link = repository.data}
 						<div class="grid min-w-0 flex-1 leading-tight">
 							<a
-								href="https://github.com/{link.repository}"
+								href={link.git
+									? pagesOf(link.git.url)?.repository
+									: `https://github.com/${link.repository}`}
 								target="_blank"
 								rel="noreferrer"
 								class="w-fit max-w-full truncate rounded font-mono text-[13px] font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -118,7 +123,11 @@
 								{link.repository}
 							</a>
 							<span class="flex flex-wrap gap-x-4 text-[13px] text-gray-11">
-								<span>{m.deploys_branch_to_production({ branch: link.production_branch })}</span>
+								<span>
+									{m.deploys_branch_to_production({
+										branch: link.production_branch ?? m.git_branch_default()
+									})}
+								</span>
 								<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
 							</span>
 						</div>
@@ -141,6 +150,11 @@
 						{/if}
 					{/if}
 				</div>
+				{#if repository.data?.git}
+					{@const { git } = repository.data}
+					<AccessRow {projectId} {git} {admin} />
+					<PushRow {projectId} {git} {admin} class="border-t border-line py-3.5" />
+				{/if}
 			{/if}
 
 			{#if settings.isPending}

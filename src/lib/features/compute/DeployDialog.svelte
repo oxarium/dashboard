@@ -42,10 +42,11 @@
 	} = $props();
 
 	const shell = useShell();
-	const builds = $derived(shell.has('builds'));
+	// Either builds a repository; the second needs no bucket (compute.md, "Any other Git").
+	const builds = $derived(shell.has('builds') || shell.has('git'));
 	const repository = createQuery(() => ({
 		...repositoryQuery(projectId),
-		enabled: open && builds && shell.has('github')
+		enabled: open && builds && (shell.has('github') || shell.has('git'))
 	}));
 	const definitions = createQuery(() => ({ ...definitionsQuery(projectId), enabled: open }));
 	/** A branch can be built only with a builder and a linked repository. */
@@ -75,7 +76,7 @@
 	$effect(() => {
 		if (!open || !linked || prefilled) return;
 		prefilled = true;
-		ref = linked.production_branch;
+		ref = linked.production_branch ?? '';
 	});
 
 	const COPY: Record<SourceError, () => string> = {
@@ -190,6 +191,7 @@
 							<Input
 								{...props}
 								bind:value={ref}
+								placeholder={linked.production_branch ?? m.git_branch_default()}
 								maxlength={255}
 								autocomplete="off"
 								autocapitalize="none"

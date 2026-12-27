@@ -10,10 +10,11 @@ describe('gitSource', () => {
 		expect(gitSource('feature/cart-v2')).toEqual({ type: 'git', branch: 'feature/cart-v2' });
 		// A short hash is not a commit the API takes: it is sent as a branch name.
 		expect(gitSource('0123abc')).toEqual({ type: 'git', branch: '0123abc' });
+		// The production branch, whatever it is called.
+		expect(gitSource('  ')).toEqual({ type: 'git' });
 	});
 
 	it('refuses an empty field and names git would refuse', () => {
-		expect(gitSource('  ')).toBe('required');
 		for (const bad of ['my branch', 'a..b', '-x', 'main/', 'x.lock', 'a:b', 'x'.repeat(256)])
 			expect(gitSource(bad), bad).toBe('ref_invalid');
 	});

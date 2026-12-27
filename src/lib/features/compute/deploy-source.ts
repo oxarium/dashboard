@@ -8,7 +8,8 @@ export type SourceError = 'required' | 'ref_invalid' | 'image_invalid';
  */
 export function gitSource(ref: string): DeploySource | SourceError {
 	const value = ref.trim();
-	if (!value) return 'required';
+	// The production branch, whatever it is called.
+	if (!value) return { type: 'git' };
 	if (COMMIT_SHA.test(value)) return { type: 'git', sha: value };
 	if (value.length > 255 || /[\s~^:?*[\\]|\.\.|^-|\/$|\.lock$/.test(value)) return 'ref_invalid';
 	return { type: 'git', branch: value };

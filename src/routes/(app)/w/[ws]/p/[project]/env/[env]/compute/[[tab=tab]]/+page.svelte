@@ -167,6 +167,7 @@
 				<div class="grid min-w-0 gap-6">
 					{#if summary.data?.compute?.active_deployment}
 						<LiveDeploy
+							projectId={project.id}
 							environmentId={env.id}
 							activeId={summary.data.compute.active_deployment.id}
 							deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
