@@ -183,6 +183,12 @@
 	const json = (value: Record<string, unknown>) => JSON.stringify(value, null, 2);
 </script>
 
+{#snippet sendLink()}
+	<Button variant="outline" size="sm" disabled={busy} onclick={passwordLink}>
+		{m.acct_password_link()}
+	</Button>
+{/snippet}
+
 <svelte:head><title>{name || m.enduser_tab_users()}</title></svelte:head>
 
 <a
@@ -336,7 +342,7 @@
 								<Table.Head class="w-32">{m.acct_col_when()}</Table.Head>
 								<Table.Head>{m.acct_col_what()}</Table.Head>
 								{#if admin}
-									<Table.Head class="w-12">
+									<Table.Head class="hidden w-12 sm:table-cell">
 										<span class="sr-only">{m.field_actions()}</span>
 									</Table.Head>
 								{/if}
@@ -346,14 +352,18 @@
 							{#each data.events as event (event.id)}
 								<Table.Row data-testid="account-event">
 									<Table.Cell class="text-gray-11 tabular-nums">{dayTime(event.at)}</Table.Cell>
-									<Table.Cell class="whitespace-normal">{eventText(event)}</Table.Cell>
+									{@const link =
+										admin && event.kind === 'password_ended' && data.email && !hasPassword}
+									<Table.Cell class="whitespace-normal">
+										{eventText(event)}
+										<!-- On a phone what can be done about it stands under it. -->
+										{#if link}
+											<span class="block pt-1.5 sm:hidden">{@render sendLink()}</span>
+										{/if}
+									</Table.Cell>
 									{#if admin}
-										<Table.Cell class="text-right">
-											{#if event.kind === 'password_ended' && data.email && !hasPassword}
-												<Button variant="outline" size="sm" disabled={busy} onclick={passwordLink}>
-													{m.acct_password_link()}
-												</Button>
-											{/if}
+										<Table.Cell class="hidden text-right sm:table-cell">
+											{#if link}{@render sendLink()}{/if}
 										</Table.Cell>
 									{/if}
 								</Table.Row>
@@ -381,7 +391,9 @@
 							<Table.Row class="hover:bg-transparent">
 								<Table.Head>{m.acct_col_device()}</Table.Head>
 								<Table.Head class="hidden sm:table-cell">{m.acct_col_signed_in()}</Table.Head>
-								<Table.Head class="text-right">{m.acct_col_active()}</Table.Head>
+								<Table.Head class="hidden text-right sm:table-cell">
+									{m.acct_col_active()}
+								</Table.Head>
 								{#if admin}
 									<Table.Head class="w-28">
 										<span class="sr-only">{m.field_actions()}</span>
@@ -392,11 +404,16 @@
 						<Table.Body>
 							{#each data.sessions as session (session.id)}
 								<Table.Row>
-									<Table.Cell class="font-medium">{device(session)}</Table.Cell>
+									<Table.Cell class="font-medium">
+										{device(session)}
+										<span class="block text-sm font-normal text-gray-11 sm:hidden">
+											<RelativeTime iso={session.last_active_at} />
+										</span>
+									</Table.Cell>
 									<Table.Cell class="hidden text-gray-11 sm:table-cell">
 										{shortDate(session.created_at)}
 									</Table.Cell>
-									<Table.Cell class="text-right text-gray-11">
+									<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 										<RelativeTime iso={session.last_active_at} />
 									</Table.Cell>
 									{#if admin}
