@@ -93,6 +93,7 @@ export async function deleteDefinition(serviceId: string, confirmName: string): 
 
 /** What a person can deploy from the dashboard: a commit or branch, or images built elsewhere. */
 export type DeploySource =
+	| { type: 'git' }
 	| { type: 'git'; branch: string }
 	| { type: 'git'; sha: string }
 	| { type: 'images'; images: Record<string, string> };
