@@ -76,7 +76,7 @@ describe('service definitions', () => {
 		const id = made.body.id as string;
 		const changed = await call(db, 'PATCH', `/v1/services/${id}`, { config: { port: 3000 } });
 		expect(changed.body.config).toMatchObject({ builder: 'node', port: 3000 });
-		expect((await call(db, 'PATCH', `/v1/services/${id}`, { config: { port: 80 } })).status).toBe(
+		expect((await call(db, 'PATCH', `/v1/services/${id}`, { config: { port: 0 } })).status).toBe(
 			422
 		);
 

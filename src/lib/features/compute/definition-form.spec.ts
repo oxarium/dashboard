@@ -64,12 +64,14 @@ describe('definition form', () => {
 		expect(validateDefinition({ ...base, name: '' }, true)).toEqual({ name: 'required' });
 		expect(validateDefinition({ ...base, name: 'Web_1' }, true)).toEqual({ name: 'name_invalid' });
 		expect(validateDefinition({ ...base, name: 'Web_1' }, false)).toEqual({});
-		expect(validateDefinition({ ...base, name: 'web', port: '80' }, true)).toEqual({
-			port: 'port_invalid'
-		});
+		for (const port of ['0', '65536', '80a'])
+			expect(validateDefinition({ ...base, name: 'web', port }, true)).toEqual({
+				port: 'port_invalid'
+			});
+		expect(validateDefinition({ ...base, name: 'web', port: '80' }, true)).toEqual({});
 		expect(validateDefinition({ ...base, name: 'web', port: ' ' }, true)).toEqual({});
 		// A worker has no port: a stale value in the field is not checked.
-		expect(validateDefinition({ ...base, name: 'jobs', kind: 'worker', port: '80' }, true)).toEqual(
+		expect(validateDefinition({ ...base, name: 'jobs', kind: 'worker', port: '0' }, true)).toEqual(
 			{}
 		);
 		expect(validateDefinition({ ...base, name: 'report', kind: 'cron' }, true)).toEqual({

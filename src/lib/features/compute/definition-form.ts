@@ -103,7 +103,7 @@ export function validateDefinition(
 	}
 	if (shown.port && values.port.trim()) {
 		const port = Number(values.port);
-		if (!/^\d{4,5}$/.test(values.port.trim()) || port < 1024 || port > 65535)
+		if (!/^\d{1,5}$/.test(values.port.trim()) || port < 1 || port > 65535)
 			errors.port = 'port_invalid';
 	}
 	if (shown.schedule) {

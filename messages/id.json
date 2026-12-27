@@ -1740,7 +1740,7 @@
 	"definitions_optional": "Kosongkan agar deteksi yang menentukan.",
 	"definitions_output": "Direktori output",
 	"definitions_port": "Port",
-	"definitions_port_invalid": "Masukkan port dari 1024 sampai 65535.",
+	"definitions_port_invalid": "Masukkan port dari 1 sampai 65535.",
 	"definitions_port_auto": "Otomatis",
 	"definitions_root": "Direktori",
 	"definitions_root_hint": "Lokasi layanan di repositori. \".\" adalah akarnya.",

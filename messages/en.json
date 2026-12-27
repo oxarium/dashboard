@@ -1740,7 +1740,7 @@
 	"definitions_optional": "Leave empty to let detection decide.",
 	"definitions_output": "Output directory",
 	"definitions_port": "Port",
-	"definitions_port_invalid": "Enter a port from 1024 to 65535.",
+	"definitions_port_invalid": "Enter a port from 1 to 65535.",
 	"definitions_port_auto": "Automatic",
 	"definitions_root": "Directory",
 	"definitions_root_hint": "Where the service lives in the repository. \".\" is its root.",

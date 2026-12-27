@@ -1362,7 +1362,7 @@ function definitionRules(body: Record<string, unknown>): [string, boolean, strin
 			'config.port',
 			port === undefined ||
 				port === null ||
-				(Number.isInteger(port) && Number(port) >= 1024 && Number(port) <= 65535),
+				(Number.isInteger(port) && Number(port) >= 1 && Number(port) <= 65535),
 			'invalid_format'
 		],
 		...diskRules(config.disks)
