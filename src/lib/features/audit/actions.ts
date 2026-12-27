@@ -103,6 +103,8 @@ const LABELS: Record<string, () => string> = {
 	'domain.removed': m.audit_domain_removed,
 	'repository.linked': m.audit_repository_linked,
 	'repository.unlinked': m.audit_repository_unlinked,
+	'repository.webhook_secret_made': m.audit_repository_webhook_secret_made,
+	'repository.host_key_forgotten': m.audit_repository_host_key_forgotten,
 	'github_installation.linked': m.audit_github_installation_linked,
 	'github_installation.unlinked': m.audit_github_installation_unlinked,
 	'github_app.registered': m.audit_github_app_registered,
