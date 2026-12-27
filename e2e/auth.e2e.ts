@@ -277,6 +277,30 @@ test('auth: an admin resets the second step of somebody who lost their phone', a
 	expect(problems).toEqual([]);
 });
 
+test("auth: what the owner called not theirs, and the app that may be a stranger's", async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openAuth(page);
+	await page.getByRole('row').nth(4).getByRole('link').first().click();
+	await page.waitForURL(/\/auth\/users\/[^/]+$/);
+	const history = page.getByRole('region', { name: 'History' });
+	const said = history.getByRole('row', { name: /Reported “That was not me”: password changed, / });
+	await expect(said).toHaveCount(1);
+	// Of what came after that change only the authenticator app is left, and it says so.
+	const step = page.getByRole('region', { name: 'Second step' });
+	const mark = 'Added since the change they reported';
+	await expect(step.getByTestId('second-step').filter({ hasText: mark })).toHaveCount(1);
+	await expect(step.getByTestId('second-step').filter({ hasText: mark })).toContainText(
+		'Authenticator app'
+	);
+	await page.getByRole('button', { name: 'Reset second step and passkeys' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click();
+	await expect(step).toHaveCount(0);
+	await expect(said).toHaveCount(1);
+	expect(problems).toEqual([]);
+});
+
 test('auth: passkeys in the app, and on the sign-in page', async ({ page }) => {
 	const problems = watch(page);
 	await openAuth(page);
