@@ -42,8 +42,7 @@
 	} from './api';
 	import AdviceCard from '#lib/features/data-api/AdviceCard.svelte';
 	import DataApiCard from '#lib/features/data-api/DataApiCard.svelte';
-	import NumbersCard from '#lib/features/data-api/NumbersCard.svelte';
-	import { dataApiQuery, hasLimits } from '#lib/features/data-api/api.js';
+	import { dataApiQuery } from '#lib/features/data-api/api.js';
 	import { useDatabase } from './context.svelte';
 	import GatedButton from './GatedButton.svelte';
 	import MemoryCard from './MemoryCard.svelte';
@@ -295,11 +294,6 @@
 						gate={database.gate('query_write')}
 						serverBypassesRls={dataApi.data?.server_bypasses_rls ?? null}
 					/>
-					{#if hasLimits(dataApi.data)}
-						<div class="@4xl:col-span-2">
-							<NumbersCard projectId={db.project_id} environmentId={db.environment_id} />
-						</div>
-					{/if}
 				{/if}
 			</div>
 		{/if}
