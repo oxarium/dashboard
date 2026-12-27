@@ -19527,6 +19527,8 @@ export interface components {
         };
         ServiceList: {
             data: components["schemas"]["Service"][];
+            /** @description Of several apps in the project's repository, those that no service runs: `apps` of a deployment starts them. Absent on an older server */
+            found?: components["schemas"]["FoundApp"][];
         };
         CreateServiceRequest: {
             name: string;
@@ -20480,18 +20482,19 @@ export interface components {
         DeploymentChoice: {
             /** @description The service that the build looked for */
             service_name: string;
-            apps: {
-                /** @description The service that it becomes */
-                name: string;
-                /** @enum {string} */
-                kind: "web" | "api" | "worker";
-                /** @description Its folder in the repository */
-                root: string;
-                /** @description What it is made with, else its builder: Next.js, go */
-                framework: string | null;
-                /** @description The command that builds this one, where one folder holds several */
-                build: string | null;
-            }[];
+            apps: components["schemas"]["FoundApp"][];
+        };
+        FoundApp: {
+            /** @description The service that it becomes */
+            name: string;
+            /** @enum {string} */
+            kind: "web" | "api" | "worker";
+            /** @description Its folder in the repository */
+            root: string;
+            /** @description What it is made with, else its builder: Next.js, go */
+            framework: string | null;
+            /** @description The command that builds this one, where one folder holds several */
+            build: string | null;
         };
         DeploymentNeeds: {
             /** @description Variables that this deployment made: keys with a random value, and the project's names for its database, for the add-ons that it has and for the files on its disk */
