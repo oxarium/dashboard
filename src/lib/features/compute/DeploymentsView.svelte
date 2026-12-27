@@ -207,11 +207,16 @@
 			deployment={selected}
 			title={titleOf(selected)}
 			live={live.has(selected.id)}
+			newest={list[0]?.id === selected.id}
 			canRollback={canRollback(selected)}
 			canPromote={canPromote(selected)}
 			onrollback={(deployment) => ask('rollback', deployment)}
 			onpromote={(deployment) => ask('promote', deployment)}
 			oncancel={cancel}
+			onstarted={async ({ id }) => {
+				await refresh();
+				void goto(withQuery(here, { open: id }), { reset: false });
+			}}
 			onclose={close}
 		/>
 	{/key}

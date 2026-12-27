@@ -4,6 +4,7 @@
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes } from '#lib/features/fleet/units.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -21,7 +22,10 @@
 	} from './api';
 	import DeployStages from './DeployStages.svelte';
 	import LogLines from './LogLines.svelte';
+	import { createDeployment } from './definitions-api';
 	import MigrationPlanView from './MigrationPlanView.svelte';
+	import { Missing } from './missing.svelte.js';
+	import MissingFields from './MissingFields.svelte';
 	import {
 		buildView,
 		deploymentFailure,
@@ -38,22 +42,28 @@
 		deployment,
 		title,
 		live,
+		newest,
 		canRollback,
 		canPromote,
 		onrollback,
 		onpromote,
 		oncancel,
+		onstarted,
 		onclose
 	}: {
 		/** From the list; refreshed here while it is open. */
 		deployment: Deployment;
 		title: string;
 		live: boolean;
+		/** None came after it: when it failed, this is the place to try again. */
+		newest: boolean;
 		canRollback: boolean;
 		canPromote: boolean;
 		onrollback: (deployment: Deployment) => void;
 		onpromote: (deployment: Deployment) => void;
 		oncancel: (deployment: Deployment) => void;
+		/** Another try, with what was missing. */
+		onstarted: (deployment: { id: string }) => void;
 		onclose: () => void;
 	} = $props();
 
@@ -85,9 +95,36 @@
 	);
 	const staged = $derived(moving || current.status === 'awaiting_approval');
 	const failure = $derived(deploymentFailure(current.status_message, shell.cloud));
-	const acts = $derived(
-		developer && (canCancel(current) || canRollback || canPromote || Boolean(current.approval_id))
+	const missing = new Missing(() =>
+		developer && newest && current.source.type === 'git' ? current : undefined
 	);
+	let retrying = $state(false);
+	async function again() {
+		retrying = true;
+		try {
+			await missing.save();
+			const { git, environment_id } = current;
+			const { id } = await createDeployment(environment_id, {
+				type: 'git',
+				...(git?.branch ? { branch: git.branch } : {})
+			});
+			onstarted({ id });
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			retrying = false;
+		}
+	}
+	const acts = $derived(
+		developer &&
+			(canCancel(current) ||
+				canRollback ||
+				canPromote ||
+				missing.answered ||
+				Boolean(current.approval_id))
+	);
+	/** Variables that it made by itself: keys that nobody has to think up, the database's address. */
+	const made = $derived(current.needs?.made ?? []);
 	const TERM = 'text-[13px] text-gray-11';
 </script>
 
@@ -120,6 +157,13 @@
 				<dt class={TERM}>{m.compute_deploy_branch()}</dt>
 				<dd class="min-w-0 truncate font-mono text-[13px]">{current.git.branch}</dd>
 			{/if}
+			{#if made.length > 0 || current.needs?.database === 'made'}
+				<dt class={TERM}>{m.compute_deploy_made()}</dt>
+				<dd class="flex flex-wrap gap-x-2.5 gap-y-0.5" data-testid="deployment-made">
+					{#if current.needs?.database === 'made'}<span>{m.nav_database()}</span>{/if}
+					{#each made as key (key)}<code class="font-mono text-[13px]">{key}</code>{/each}
+				</dd>
+			{/if}
 			<dt class={TERM}>{m.inspector_by()}</dt>
 			<dd><ActorLabel actor={current.created_by} /></dd>
 			<dt class={TERM}>{m.inspector_when()}</dt>
@@ -145,6 +189,14 @@
 				{/if}
 				<p class="text-[13px] text-gray-11">{m.compute_deploy_still_serving()}</p>
 			</div>
+			<MissingFields {missing} />
+		{/if}
+
+		{#if current.needs?.disk}
+			<p class="relative text-sm">
+				<span class="hang dot text-amber" aria-hidden="true"></span>
+				{m.compute_deploy_disk()}
+			</p>
 		{/if}
 
 		{#if current.schema_newer}
@@ -160,8 +212,8 @@
 				{#each current.builds as build (build.service_id)}
 					<li class="row flex-wrap gap-x-3 gap-y-0.5 py-2 text-[13px]">
 						<span class="font-mono font-medium">{build.service_name}</span>
-						{#if build.builder}
-							<span class="text-gray-11">{build.builder}</span>
+						{#if build.framework || build.builder}
+							<span class="text-gray-11">{build.framework ?? build.builder}</span>
 						{/if}
 						<StatusBadge view={buildView(build)} class="ml-auto" />
 						{#if build.image || build.duration_ms}
@@ -235,6 +287,9 @@
 {/snippet}
 
 {#snippet actions()}
+	{#if missing.answered}
+		<Button disabled={retrying} onclick={again}>{m.missing_save_retry()}</Button>
+	{/if}
 	{#if canPromote}
 		<Button onclick={() => onpromote(current)}>{m.compute_deploy_promote()}</Button>
 	{/if}

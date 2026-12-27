@@ -23,6 +23,8 @@
 		type RepositoryLink
 	} from '#lib/features/compute/deploys-api.js';
 	import LogLines from '#lib/features/compute/LogLines.svelte';
+	import { Missing } from '#lib/features/compute/missing.svelte.js';
+	import MissingFields from '#lib/features/compute/MissingFields.svelte';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { duration } from '#lib/i18n/format.js';
@@ -106,8 +108,12 @@
 			busy = false;
 		}
 	}
+	const missing = new Missing(() => (developer && link ? current : undefined));
 	const again = () =>
-		act(async () => onstarted(await deployRepository(projectId, environmentId, branch)));
+		act(async () => {
+			await missing.save();
+			onstarted(await deployRepository(projectId, environmentId, branch));
+		});
 	const cancel = () =>
 		act(async () => {
 			await cancelDeployment(deployment.id);
@@ -160,7 +166,9 @@
 						<Button size="sm" variant="outline" href={variables}>{m.nav_variables()}</Button>
 					{/if}
 					{#if link}
-						<Button size="sm" disabled={busy} onclick={again}>{m.action_retry()}</Button>
+						<Button size="sm" disabled={busy} onclick={again}>
+							{missing.answered ? m.missing_save_retry() : m.action_retry()}
+						</Button>
 					{/if}
 				{:else if canCancel(current)}
 					<Button size="sm" variant="outline" disabled={busy} onclick={cancel}>
@@ -186,6 +194,7 @@
 						class="overflow-x-auto rounded-md well p-2.5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap">{current.status_detail}</pre>
 				{/if}
 			</div>
+			<MissingFields {missing} class="border-t border-line px-5 py-4" />
 			{#if unread && link?.git?.auth === 'key'}
 				<div class="border-t border-line px-5 py-4"><DeployKey git={link.git} /></div>
 			{/if}
