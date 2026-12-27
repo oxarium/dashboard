@@ -1,5 +1,6 @@
 import type { components } from '#lib/api/schema-draft.js';
 import type { Approval } from '#lib/api/types.js';
+import type { DataApiSetting } from '#lib/features/data-api/api.js';
 import { m } from '#lib/paraglide/messages.js';
 
 /** Every action that the newest server holds back. */
@@ -40,6 +41,10 @@ export const APPROVAL_ACTION_LABEL: Record<Action, () => string> = {
 export function approvalActionLabel(action: string): string {
 	return APPROVAL_ACTION_LABEL[action as Action]?.() ?? action;
 }
+
+/** The setting that a `data_api.update` request asks for (contract draft); null for any other. */
+export const askedDataApi = (approval: Pick<Approval, 'resource'>): DataApiSetting | null =>
+	(approval.resource as { data_api?: DataApiSetting | null }).data_api ?? null;
 
 /**
  * Approving these runs nothing: the requester retries once with `X-Approval-Id` within an hour.

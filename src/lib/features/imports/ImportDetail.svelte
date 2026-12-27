@@ -23,6 +23,7 @@
 	import CutoverPanel from './CutoverPanel.svelte';
 	import DatabaseReport from './DatabaseReport.svelte';
 	import ImportSteps from './ImportSteps.svelte';
+	import SourceCard from './SourceCard.svelte';
 	import UsersReport from './UsersReport.svelte';
 	import VercelReport from './VercelReport.svelte';
 	import VerificationCard from './VerificationCard.svelte';
@@ -49,6 +50,9 @@
 				? to.database(ws.slug, project.id, preview.name)
 				: to.variables(ws.slug, project.id, preview.name)
 			: undefined
+	);
+	const production = $derived(
+		shell.environments.find((e) => e.kind === 'production')?.name ?? 'production'
 	);
 	const running = $derived(
 		item?.state === 'queued' || item?.state === 'importing' || item?.state === 'verifying'
@@ -196,15 +200,25 @@
 				canApprove={shell.can('admin')}
 			/>
 		{/if}
+		{#if item.report.cutover?.sessions?.looks}
+			<SourceCard
+				importId={item.id}
+				looks={item.report.cutover.sessions.looks}
+				canErase={shell.can('developer')}
+			/>
+		{/if}
 
 		{#if item.report.verification}
 			<VerificationCard verification={item.report.verification} />
 		{/if}
 		{#if item.report.database}
-			<DatabaseReport database={item.report.database} />
+			<DatabaseReport
+				database={item.report.database}
+				dataApi={to.database(ws.slug, project.id, production, 'settings')}
+			/>
 		{/if}
 		{#if item.report.auth}
-			<UsersReport auth={item.report.auth} completed={item.state === 'completed'} />
+			<UsersReport auth={item.report.auth} signIn={to.workspaceAuth(ws.slug)} />
 		{/if}
 		{#if item.report.vercel}
 			<VercelReport vercel={item.report.vercel} />

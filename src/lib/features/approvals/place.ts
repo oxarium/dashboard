@@ -21,6 +21,8 @@ export function approvalPlace(approval: Approval, workspace: string): ResolvedPa
 		case 'billing':
 		case 'ledger':
 			return to.projectBilling(workspace, project);
+		case 'data_api':
+			return to.database(workspace, project, env, 'settings');
 		case 'migration':
 			return to.projectImports(workspace, project);
 		default:

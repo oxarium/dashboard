@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { keys } from '#lib/api/keys.js';
-	import { dbKeys } from '#lib/features/databases/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import type { Approval, ApprovalPage } from '#lib/api/types.js';
 	import Card from '#lib/components/common/Card.svelte';
@@ -14,9 +13,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import ApprovalSummary from '#lib/features/approvals/ApprovalSummary.svelte';
+	import ApproveButton from '#lib/features/approvals/ApproveButton.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
 	import { decisionToast } from '#lib/features/approvals/actions.js';
-	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
+	import { approvalsQuery, reject } from '#lib/features/approvals/api.js';
+	import { refreshAfterDecision } from '#lib/features/approvals/decide.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -40,11 +41,10 @@
 	let deciding = $state<Set<string>>(new Set());
 	const visiblePending = $derived(pendingList.filter((a) => !deciding.has(a.id)));
 
-	async function decide(approval: Approval, kind: 'approve' | 'reject', note = '') {
+	async function decide(approval: Approval, decision: () => Promise<Approval>) {
 		deciding = new Set([...deciding, approval.id]);
 		try {
-			const result =
-				kind === 'approve' ? await approve(approval.id) : await reject(approval.id, note);
+			const result = await decision();
 			queryClient.setQueryData<InfiniteData<ApprovalPage>>(
 				keys.approvals(ws.id, 'pending'),
 				(data) =>
@@ -57,24 +57,7 @@
 					}
 			);
 			toast.success(decisionToast(approval, result.status === 'approved'));
-			void queryClient.invalidateQueries({ queryKey: keys.approvalsAll(ws.id) });
-			void queryClient.invalidateQueries({ queryKey: keys.summary(ws.id) });
-			void queryClient.invalidateQueries({
-				queryKey: keys.variables(approval.resource.environment_id)
-			});
-			void queryClient.invalidateQueries({
-				queryKey: keys.environments(approval.resource.project_id)
-			});
-			if (approval.action.startsWith('database.')) {
-				void queryClient.invalidateQueries({
-					queryKey: dbKeys.projectDatabases(approval.resource.project_id)
-				});
-				if (approval.resource.database_id) {
-					void queryClient.invalidateQueries({
-						queryKey: dbKeys.database(approval.resource.database_id)
-					});
-				}
-			}
+			refreshAfterDecision(ws.id, approval);
 		} catch (error) {
 			toastFailure(error);
 			void queryClient.invalidateQueries({ queryKey: keys.approvalsAll(ws.id) });
@@ -143,9 +126,10 @@
 									>
 										{m.approvals_reject()}
 									</Button>
-									<Button size="sm" onclick={() => decide(approval, 'approve')}>
-										{m.approvals_approve()}
-									</Button>
+									<ApproveButton
+										{approval}
+										ondecide={(decision) => void decide(approval, decision)}
+									/>
 								</div>
 							</li>
 						{/each}
@@ -222,5 +206,8 @@
 <RejectDialog
 	bind:open={rejectOpen}
 	keyName={rejecting?.resource.key ?? null}
-	onconfirm={(note) => rejecting && decide(rejecting, 'reject', note)}
+	onconfirm={(note) => {
+		const approval = rejecting;
+		if (approval) void decide(approval, () => reject(approval.id, note));
+	}}
 />
