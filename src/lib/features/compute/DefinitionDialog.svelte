@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { queryClient } from '#lib/api/query-client.js';
 	import Field from '#lib/components/common/Field.svelte';
+	import FieldError from '#lib/components/common/FieldError.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -9,11 +10,15 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import {
 		definitionConfig,
 		definitionFields,
 		definitionValues,
+		diskNames,
+		MOST_DISKS,
 		validateDefinition,
 		type DefinitionError,
 		type DefinitionValues
@@ -82,6 +87,16 @@
 		form.clear(`config.${key}`);
 	}
 
+	const names = $derived(diskNames(values.disks));
+	/** The server says which folders cannot be one: that of the code, those of the system. */
+	const diskError = (i: number) =>
+		form.fields[`config.disks.${names[i]}`] && m.definitions_disk_invalid();
+	async function addDisk() {
+		values.disks.push({ name: null, folder: '' });
+		await tick();
+		formEl?.querySelector<HTMLInputElement>(`#definition-disk-${values.disks.length - 1}`)?.focus();
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const errors = validateDefinition(values, !editing);
@@ -94,7 +109,7 @@
 			const saved = editing
 				? await updateDefinition(editing.id, {
 						root,
-						config: definitionConfig(values, editing.config_keys_from_file)
+						config: definitionConfig(values, editing)
 					})
 				: await createDefinition(projectId, {
 						name: values.name,
@@ -272,6 +287,63 @@
 						/>
 					{/snippet}
 				</Field>
+			{/if}
+			{#if shown.disks}
+				{@const fixed = fromFile.has('disks')}
+				<fieldset class="grid gap-1.5" data-testid="definition-disks">
+					<legend class="mb-1.5 text-sm font-medium">{m.apps_disks()}</legend>
+					{#each values.disks as disk, i (disk)}
+						{@const error = diskError(i)}
+						<div class="flex items-center gap-2">
+							<Input
+								id="definition-disk-{i}"
+								bind:value={disk.folder}
+								aria-label={m.definitions_disk_folder({ number: i + 1 })}
+								aria-invalid={error ? true : undefined}
+								aria-describedby={error ? `definition-disk-${i}-error` : undefined}
+								maxlength={200}
+								placeholder="/data"
+								readonly={fixed}
+								autocomplete="off"
+								autocapitalize="none"
+								spellcheck={false}
+								class="font-mono text-[13px]"
+								oninput={() => form.clear(`config.disks.${names[i]}`)}
+							/>
+							{#if !fixed}
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label="{m.action_remove()}: {disk.folder}"
+									onclick={() => values.disks.splice(i, 1)}
+								>
+									<Trash2Icon aria-hidden="true" />
+								</Button>
+							{/if}
+						</div>
+						<FieldError id="definition-disk-{i}-error" message={error} />
+					{/each}
+					{#if fixed}
+						<p class="text-sm text-gray-11">{m.definitions_from_file()}</p>
+					{:else}
+						{#if values.disks.length > 0}
+							<p class="text-sm text-gray-11">{m.definitions_disk_hint()}</p>
+						{/if}
+						{#if values.disks.length < MOST_DISKS}
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								class="justify-self-start"
+								onclick={addDisk}
+							>
+								{m.definitions_disk_add()}
+							</Button>
+						{/if}
+					{/if}
+					<FieldError id="definition-disks-error" message={form.fields['config.disks']} />
+				</fieldset>
 			{/if}
 			<Dialog.Footer>
 				<Dialog.Close>

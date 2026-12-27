@@ -3,11 +3,15 @@ import {
 	definitionConfig,
 	definitionFields,
 	definitionValues,
-	validateDefinition
+	diskNames,
+	validateDefinition,
+	type DiskRow
 } from './definition-form';
 import type { ServiceDefinition } from './definitions-api';
 
 const base = definitionValues();
+const definition = (config: object, config_keys_from_file: string[] = []) =>
+	({ config, config_keys_from_file }) as unknown as ServiceDefinition;
 
 describe('definition form', () => {
 	it('starts as a web service at the repository root with detection', () => {
@@ -84,9 +88,54 @@ describe('definition form', () => {
 			start: null,
 			port: 3000
 		});
-		expect(definitionConfig({ ...values, port: '' }, ['builder', 'start'])).toEqual({
+		const file = definition({}, ['builder', 'start']);
+		expect(definitionConfig({ ...values, port: '' }, file)).toEqual({
 			build: 'npm run build',
 			port: null
 		});
+	});
+});
+
+describe('the disks of a service', () => {
+	const sent = (disks: DiskRow[], editing?: ServiceDefinition) =>
+		definitionConfig({ ...base, disks }, editing).disks;
+
+	it('calls a new one what its folder is called, and leaves the others their names', () => {
+		const named = (...folders: string[]) =>
+			diskNames(folders.map((folder) => ({ name: null, folder })));
+		expect(named('/data')).toEqual(['data']);
+		expect(named('/app/storage/Uploads 2026/')).toEqual(['uploads-2026']);
+		expect(named('/var/lib/my_app.db')).toEqual(['my-app-db']);
+		expect(named('/srv/a-very-long-folder-name-of-somebody')).toEqual(['a-very-long-folde']);
+		expect(named('/42', '')).toEqual(['data', 'data-2']);
+		expect(named('/a/files', '/b/files', '/c/files')).toEqual(['files', 'files-2', 'files-3']);
+		expect(
+			diskNames([
+				{ name: null, folder: '/data' },
+				{ name: 'data', folder: '/srv/old' }
+			])
+		).toEqual(['data-2', 'data']);
+	});
+
+	it('sends them where there are some, or were', () => {
+		expect(definitionValues(definition({ disks: { data: '/data' } })).disks).toEqual([
+			{ name: 'data', folder: '/data' }
+		]);
+		expect(sent([])).toBeUndefined();
+		expect(sent([], definition({ disks: {} }))).toBeUndefined();
+		expect(sent([{ name: null, folder: ' ' }])).toBeUndefined();
+		expect(sent([{ name: null, folder: ' /data ' }])).toEqual({ data: '/data' });
+		const has = definition({ disks: { data: '/data' } });
+		expect(sent([{ name: 'data', folder: '/srv/data' }], has)).toEqual({ data: '/srv/data' });
+		expect(sent([], has)).toEqual({});
+		expect(sent([], definition({ disks: { data: '/data' } }, ['disks']))).toBeUndefined();
+	});
+
+	it('shows them for a static site only while it has some', () => {
+		const shown = (disks: DiskRow[]) =>
+			definitionFields({ kind: 'web', builder: 'static', disks }).disks;
+		expect(shown([])).toBe(false);
+		expect(shown([{ name: 'data', folder: '/data' }])).toBe(true);
+		expect(definitionFields(base).disks).toBe(true);
 	});
 });

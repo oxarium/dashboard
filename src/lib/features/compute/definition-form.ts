@@ -18,7 +18,11 @@ export type DefinitionValues = {
 	output: string;
 	port: string;
 	schedule: string;
+	disks: DiskRow[];
 };
+
+/** A disk as the form holds it. What is on it is found by its name, so one that is there keeps that. */
+export type DiskRow = { name: string | null; folder: string };
 
 export type DefinitionError = 'required' | 'name_invalid' | 'port_invalid' | 'schedule_invalid';
 
@@ -35,12 +39,15 @@ export function definitionValues(definition?: ServiceDefinition): DefinitionValu
 		output: config.output ?? '',
 		// Nobody has set one: it is the port that the image names.
 		port: config.port ? String(config.port) : '',
-		schedule: config.schedule ?? ''
+		schedule: config.schedule ?? '',
+		disks: Object.entries(config.disks ?? {}).map(([name, folder]) => ({ name, folder }))
 	};
 }
 
 /** Which optional fields a kind and builder have at all. */
-export function definitionFields(values: Pick<DefinitionValues, 'kind' | 'builder'>) {
+export function definitionFields(
+	values: Pick<DefinitionValues, 'kind' | 'builder'> & Partial<Pick<DefinitionValues, 'disks'>>
+) {
 	return {
 		dockerfile: values.builder === 'dockerfile',
 		// A Dockerfile says how to build and start; a static site has nothing to start.
@@ -48,8 +55,40 @@ export function definitionFields(values: Pick<DefinitionValues, 'kind' | 'builde
 		start: values.builder !== 'dockerfile' && values.builder !== 'static',
 		output: values.builder === 'static' || values.builder === 'vite',
 		port: values.kind === 'web' || values.kind === 'api',
-		schedule: values.kind === 'cron'
+		schedule: values.kind === 'cron',
+		// A static site runs no code that writes: one that still has a disk has to lose it.
+		disks: values.builder !== 'static' || Boolean(values.disks?.length)
 	};
+}
+
+/** The most that a service has (contract compute.md, "Disks"). */
+export const MOST_DISKS = 8;
+
+/** What a new disk is called: as its folder is, /app/uploads → uploads. */
+export function nameOfDisk(folder: string, taken: readonly string[]): string {
+	const last = folder.split('/').filter(Boolean).at(-1) ?? '';
+	const name =
+		last
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^[^a-z]+/, '')
+			.slice(0, 17)
+			.replace(/-+$/, '') || 'data';
+	for (let i = 1; ; i += 1) {
+		const free = i === 1 ? name : `${name}-${i}`;
+		if (!taken.includes(free)) return free;
+	}
+}
+
+/** The names of all of them, in the order of the rows. */
+export function diskNames(rows: readonly DiskRow[]): string[] {
+	const taken = rows.flatMap(({ name }) => (name ? [name] : []));
+	return rows.map(({ name, folder }) => {
+		if (name) return name;
+		const free = nameOfDisk(folder, taken);
+		taken.push(free);
+		return free;
+	});
 }
 
 export function validateDefinition(
@@ -80,7 +119,7 @@ export function validateDefinition(
  */
 export function definitionConfig(
 	values: DefinitionValues,
-	fromFile: readonly string[] = []
+	editing?: Pick<ServiceDefinition, 'config' | 'config_keys_from_file'>
 ): ServiceConfigInput {
 	const shown = definitionFields(values);
 	const text = (value: string) => value.trim() || null;
@@ -91,6 +130,16 @@ export function definitionConfig(
 	if (shown.output) config.output = text(values.output);
 	if (shown.port) config.port = values.port.trim() ? Number(values.port) : null;
 	if (shown.schedule) config.schedule = text(values.schedule);
-	for (const key of fromFile) delete config[key as keyof ServiceConfigInput];
+	// An older server does not know disks: they are sent where there are some, or were.
+	const names = diskNames(values.disks);
+	const disks: Record<string, string> = {};
+	for (const [i, { folder }] of values.disks.entries()) {
+		const name = names[i];
+		if (name && folder.trim()) disks[name] = folder.trim();
+	}
+	if ([disks, editing?.config.disks ?? {}].some((one) => Object.keys(one).length > 0))
+		config.disks = disks;
+	for (const key of editing?.config_keys_from_file ?? [])
+		delete config[key as keyof ServiceConfigInput];
 	return config;
 }
