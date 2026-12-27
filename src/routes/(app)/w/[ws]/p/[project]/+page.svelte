@@ -37,10 +37,13 @@
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
 	import type { Deployment } from '#lib/features/compute/api.js';
+	import type { CreatedDeployment } from '#lib/features/compute/definitions-api.js';
 	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
+	import FirstBuild from '#lib/features/git/FirstBuild.svelte';
+	import LinkedRepository from '#lib/features/git/LinkedRepository.svelte';
 	import {
 		backupNeed,
 		backupsQuery,
@@ -142,6 +145,16 @@
 		return found?.kind === 'running' ? null : found;
 	});
 
+	/** The deployment that puts the first release here, as soon as somebody starts it. */
+	let started = $state<CreatedDeployment>();
+	const first = $derived.by(() => {
+		const compute = summary.data?.compute;
+		if (!compute || compute.active_deployment || project.app) return null;
+		const latest = compute.latest_deployment;
+		const own = started?.environment_id === env?.id ? started : undefined;
+		return own && own.number >= (latest?.number ?? 0) ? own : latest;
+	});
+
 	const needs = $derived(
 		needsOf({
 			summary: summary.data,
@@ -150,6 +163,8 @@
 			),
 			awaitingReview: admin ? (billing.data?.awaiting_review ?? 0) : 0
 		})
+			// Its own card says that it failed, why, and what to do.
+			.filter((need) => !(first && need.kind === 'deploy'))
 	);
 	// A pending request is in "Needs you"; the timeline does not say it twice.
 	const events = $derived(
@@ -240,13 +255,13 @@
 		return null;
 	});
 	// Nothing deployed yet: the first deploy fills the wide column instead of a line in the rail.
-	const firstDeploy = $derived(Boolean(start) && summary.data?.compute?.services === 0);
+	const firstDeploy = $derived(Boolean(start) && !first && summary.data?.compute?.services === 0);
 
-	// The other way to begin: pushes from GitHub, with the deployments tab's own dialog.
-	const github = $derived(shell.has('github') && shell.has('deploys'));
+	// The other way to begin: a repository, with the deployments tab's own dialog.
+	const linkable = $derived((shell.has('github') || shell.has('git')) && shell.has('deploys'));
 	const repository = createQuery(() => ({
 		...repositoryQuery(project.id),
-		enabled: firstDeploy && github
+		enabled: linkable && (firstDeploy || Boolean(first))
 	}));
 	let linking = $state(false);
 	let linkWanted = $state(false);
@@ -509,7 +524,27 @@
 {/snippet}
 
 {#snippet firstDeployCard()}
-	{#if env && firstDeploy}
+	{#if env && first && shell.has('compute')}
+		<FirstBuild
+			projectId={project.id}
+			environmentId={env.id}
+			branch={env.kind === 'preview' ? env.git_branch : null}
+			deployment={first}
+			link={repository.data ?? null}
+			settings={to.projectSettings(ws.slug, project.id)}
+			variables={to.variables(ws.slug, project.id, env.name)}
+			onstarted={(deployment) => (started = deployment)}
+		/>
+	{:else if env && firstDeploy && repository.data}
+		<LinkedRepository
+			projectId={project.id}
+			environmentId={env.id}
+			environmentName={env.name}
+			branch={env.kind === 'preview' ? env.git_branch : null}
+			link={repository.data}
+			onstarted={(deployment) => (started = deployment)}
+		/>
+	{:else if env && firstDeploy && !(linkable && repository.isPending)}
 		<EmptyGuide icon="container" title={m.compute_empty({ env: env.name })}>
 			{#snippet rows()}
 				<FirstDeploy
@@ -519,33 +554,26 @@
 						? withQuery(to.tokens(ws.slug), { deploy: '1' })
 						: null}
 				/>
-				{#if github && repository.isSuccess}
+				{#if linkable && repository.isSuccess}
 					<div
 						class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5 pr-3 pl-5 sm:pl-6"
-						data-testid="first-deploy-github"
+						data-testid="first-deploy-repository"
 					>
-						{#if repository.data}
-							<p class="min-w-0 flex-1 text-sm text-gray-11">
-								{m.today_github_connected({
-									repository: repository.data.repository,
-									branch: repository.data.production_branch
-								})}
-							</p>
-						{:else}
-							<p class="min-w-0 flex-1 text-sm text-gray-11">{m.today_github_line()}</p>
-							{#if shell.can('admin')}
-								<Button
-									variant="outline"
-									size="sm"
-									onpointerenter={loadLinkDialog}
-									onclick={() => {
-										linkWanted = true;
-										linking = true;
-									}}
-								>
-									{m.deploys_repository_connect()}
-								</Button>
-							{/if}
+						<p class="min-w-0 flex-1 text-sm text-gray-11">
+							{shell.has('git') ? m.today_git_line() : m.today_github_line()}
+						</p>
+						{#if shell.can('admin')}
+							<Button
+								variant="outline"
+								size="sm"
+								onpointerenter={loadLinkDialog}
+								onclick={() => {
+									linkWanted = true;
+									linking = true;
+								}}
+							>
+								{m.deploys_repository_connect()}
+							</Button>
 						{/if}
 					</div>
 				{/if}
@@ -567,6 +595,7 @@
 {#snippet deployCard()}
 	{#if env && shell.has('compute') && compute?.active_deployment}
 		<LiveDeploy
+			projectId={project.id}
 			environmentId={env.id}
 			activeId={compute.active_deployment.id}
 			deployments={to.compute(ws.slug, project.id, env.name, 'deployments')}
@@ -631,7 +660,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions (arrow keys between the rows; each row is a link) -->
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]" {onkeydown}>
 	<!-- What runs leads; what waits and what changed stand in the rail. On a phone the
-	     columns dissolve so what waits on you comes first. -->
+	     columns dissolve so what waits on you comes first, after a first build that is under way. -->
 	<div class="@container grid min-w-0 gap-6 max-lg:contents">
 		{@render firstDeployCard()}
 		{@render appCard()}
@@ -645,7 +674,9 @@
 		</div>
 	</div>
 	<div class="grid min-w-0 gap-6 max-lg:contents">
-		<div class="grid empty:hidden max-lg:order-first">{@render needsCard()}</div>
+		<div class={['grid empty:hidden', !(first && needs.length === 0) && 'max-lg:order-first']}>
+			{@render needsCard()}
+		</div>
 		{@render changedCard()}
 	</div>
 </div>

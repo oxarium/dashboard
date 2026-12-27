@@ -5,14 +5,17 @@
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { deploymentsQuery, type Deployment } from '#lib/features/compute/api.js';
+	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
 	import { deploymentStatusView, shortSha } from '#lib/features/compute/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
+	import PushRow from '#lib/features/git/PushRow.svelte';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import GitBranchIcon from '@lucide/svelte/icons/git-branch';
 	import GitCommitIcon from '@lucide/svelte/icons/git-commit-horizontal';
-	import { createInfiniteQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import { span } from './span';
 
 	/**
@@ -21,10 +24,12 @@
 	 * (or failed) says so on the same card, since that is what the person pushed last.
 	 */
 	let {
+		projectId,
 		environmentId,
 		activeId,
 		deployments
 	}: {
+		projectId: string;
 		environmentId: string;
 		/** The deployment that serves, from the project summary. */
 		activeId: string | null;
@@ -37,6 +42,16 @@
 	const live = $derived(all.find((one) => one.id === activeId) ?? null);
 	const latest = $derived(all[0] ?? null);
 	const newer = $derived(latest && live && latest.id !== live.id ? latest : null);
+
+	// Built from a repository whose host does not tell of pushes yet: that is the next step.
+	const shell = useShell();
+	const repository = createQuery(() => ({
+		...repositoryQuery(projectId),
+		enabled: shell.has('git') && shell.can('admin') && live?.source.type === 'git'
+	}));
+	const silent = $derived(
+		repository.data?.git && !repository.data.git.webhook.last_at ? repository.data.git : null
+	);
 
 	const took = (one: Deployment) =>
 		one.started_at && one.finished_at
@@ -106,5 +121,8 @@
 				</a>
 			{/if}
 		</div>
+		{#if silent}
+			<PushRow {projectId} git={silent} admin class="border-t border-line px-5 py-2.5" />
+		{/if}
 	</Card>
 {/if}
