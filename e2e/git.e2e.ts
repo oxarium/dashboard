@@ -206,6 +206,110 @@ test('a first build that fails says why, and what to do about it', async ({ page
 	expect(problems).toEqual([]);
 });
 
+test('a project gets its database and its keys, and the rest is one click away', async ({
+	page
+}) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://gitlab.com/acme/laravel-shop');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	await expect(live(page)).toContainText('Start with the first page', { timeout: 40_000 });
+	const project = new URL(page.url()).pathname;
+	await expect(page.getByTestId('today-suggested')).toContainText('Suggested variables: 3');
+	expect(await axe(page)).toEqual([]);
+
+	// What it made stands with the deployment.
+	await page.goto(`${project}/env/production/compute/deployments`);
+	await page.getByRole('link', { name: 'Start with the first page' }).first().click();
+	const made = page.getByTestId('deployment-made');
+	await expect(made).toContainText('Database');
+	await expect(made).toContainText('APP_KEY');
+	expect(await axe(page)).toEqual([]);
+
+	// The example's names wait beside the variables: a click brings the name, never a value.
+	await page.goto(`${project}/env/production/variables`);
+	const suggested = page.getByTestId('variables-suggested');
+	await expect(suggested.getByRole('listitem')).toHaveCount(3);
+	await suggested.getByRole('button', { name: 'Add: MAIL_HOST' }).click();
+	const sheet = page.getByRole('dialog');
+	await expect(sheet.getByLabel('Key')).toHaveValue('MAIL_HOST');
+	await expect(sheet.getByLabel('Value')).toHaveValue('');
+	await expect(sheet.getByLabel('Value')).toHaveAttribute('placeholder', 'smtp.example.com');
+	await expect(sheet.getByRole('checkbox', { name: 'Available while building' })).not.toBeChecked();
+	expect(await axe(page)).toEqual([]);
+	await sheet.getByLabel('Value').fill('smtp.example.com');
+	await sheet.getByRole('button', { name: 'Save' }).click();
+	await expect(suggested.getByRole('listitem')).toHaveCount(2);
+
+	// Redis: named where the services stand, added in the dialog that all add-ons have.
+	await page.goto(project);
+	const wanted = page.getByTestId('addon-wanted');
+	await expect(wanted).toContainText('Redis');
+	await wanted.getByRole('link').click();
+	const add = page.getByRole('dialog', { name: 'Add Redis' });
+	await add.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(add).toHaveCount(0);
+	await page.goto(`${project}/env/production/compute/services`);
+	await expect(page.getByTestId('addons')).toContainText('Redis');
+	await expect(wanted).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test('a build that missed a variable shows which, and begins again with it', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://gitlab.com/acme/checkout');
+	await dialog.getByText('Variables', { exact: true }).click();
+	await dialog.getByLabel('Variables, one KEY=value per line').fill('STRIPE_SECRET_KEY=sk_test_1');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	await expect(first.getByRole('alert')).toContainText('STRIPE_SECRET_KEY is not set', {
+		timeout: 30_000
+	});
+	const seen = first.getByRole('checkbox', { name: 'STRIPE_SECRET_KEY' });
+	await expect(seen).toBeChecked();
+	expect(await axe(page)).toEqual([]);
+	// Nothing to change is a plain second try.
+	await seen.uncheck();
+	await expect(first.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+	await seen.check();
+	await first.getByRole('button', { name: 'Save and try again' }).click();
+	await expect(build(page, 2)).toBeVisible();
+	await expect(live(page)).toBeVisible({ timeout: 40_000 });
+	await page.goto(`${new URL(page.url()).pathname}/env/production/variables`);
+	const row = page.getByTestId('variables-list').getByRole('listitem');
+	await expect(row.filter({ hasText: 'STRIPE_SECRET_KEY' })).toContainText('in builds');
+	await expect(page.locator('body')).not.toContainText('sk_test_1');
+	expect(problems).toEqual([]);
+});
+
+test('an app that does not start asks for what its example lists', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://gitlab.com/acme/mailer');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	await expect(first.getByRole('alert')).toContainText('RESEND_API_KEY is required', {
+		timeout: 40_000
+	});
+	await expect(first.getByLabel('MAIL_FROM')).toHaveAttribute('placeholder', 'hello@example.com');
+	expect(await axe(page)).toEqual([]);
+	await first.getByLabel('RESEND_API_KEY').fill('re_1');
+	await first.getByRole('button', { name: 'Save and try again' }).click();
+	await expect(live(page)).toBeVisible({ timeout: 40_000 });
+
+	// Its data goes with the next deployment: said where it runs.
+	const other = await begin(page);
+	await other.getByLabel('Repository address').fill('https://gitlab.com/acme/sqlite-notes');
+	await other.getByRole('button', { name: 'Deploy', exact: true }).click();
+	await expect(page.getByTestId('today-disk')).toBeVisible({ timeout: 40_000 });
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
 test('a webhook that is in use gets a new secret only after a question', async ({ page }) => {
 	const problems = watch(page);
 	await page.goto('/w/acme/projects');
