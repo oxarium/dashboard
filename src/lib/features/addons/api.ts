@@ -1,7 +1,7 @@
 // Redis, MySQL and others from the catalogue, added to one's own project (contract addons.md): the
 // project gets variables that lead to them. Called only when `/v1/meta` lists `addons`.
 import { draftApi, unwrap, unwrapApplied } from '#lib/api/client.js';
-import { addErrorCopy, hasCode } from '#lib/api/errors.js';
+import { addErrorCopy } from '#lib/api/errors.js';
 import { keys } from '#lib/api/keys.js';
 import { queryClient } from '#lib/api/query-client.js';
 import type { components } from '#lib/api/schema-draft.js';
@@ -60,8 +60,7 @@ export const checkAddonQuery = (environmentId: string, request: AddonRequest) =>
 		placeholderData: keepPreviousData,
 		// The names that are free change with every one that is added.
 		staleTime: 0,
-		gcTime: 60_000,
-		retry: (count, error) => !hasCode(error, 'validation_failed') && count < 2
+		gcTime: 60_000
 	});
 
 const one = (addonId: string) => ({ params: { path: { addon_id: addonId } } });

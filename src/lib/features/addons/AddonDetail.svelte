@@ -109,7 +109,7 @@
 		<AppLogo name={addon.title} src={addon.logo_url} class="size-12 rounded-lg p-2" />
 	{/snippet}
 	{#snippet meta()}
-		{#if status}<StatusBadge view={serviceStatusView(status)} />{/if}
+		{#if status}<StatusBadge view={serviceStatusView({ status })} />{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if developer && first}
@@ -158,7 +158,7 @@
 					{#each own as service (service.service_id)}
 						<li class="row min-h-11 gap-3 text-[13px]">
 							<span class="min-w-0 flex-1 truncate font-mono">{service.service_name}</span>
-							<StatusBadge pill view={serviceStatusView(service.status)} />
+							<StatusBadge pill view={serviceStatusView(service)} />
 						</li>
 					{/each}
 				</ul>
@@ -192,7 +192,7 @@
 					data-testid="addon-starting"
 					aria-live="polite"
 				>
-					<StatusBadge view={serviceStatusView('starting')} />
+					<StatusBadge view={serviceStatusView({ status: 'starting' })} />
 					{#if beginning.data?.awaited_images}
 						<span class="text-gray-11 tabular-nums">
 							{imagesText(beginning.data.awaited_images)}

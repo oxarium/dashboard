@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toApiError } from '#lib/api/errors.js';
+	import FormError from '#lib/components/common/FormError.svelte';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -10,6 +11,7 @@
 	import MemoryNeed from '#lib/features/apps/MemoryNeed.svelte';
 	import { appQuery } from '#lib/features/apps/api.js';
 	import { answers, questionsIn, unanswered } from '#lib/features/apps/model.js';
+	import { findingText } from '#lib/features/apps/words.js';
 	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createQuery } from '@tanstack/svelte-query';
@@ -43,7 +45,6 @@
 	let typed = $state<string | null>(null);
 	let keys = $state<Record<string, string>>({});
 	let values = $state<Record<string, string>>({});
-	let managed = $state<Record<string, boolean>>({});
 	let previews = $state<Addon['previews']>('own');
 	/** The names suit almost everybody, so they are fields only for whoever wants others. */
 	let wanted = $state(false);
@@ -75,6 +76,8 @@
 	const answer = $derived(check.data ?? last);
 	const seen = $derived(check.isError ? toApiError(check.error).fields : {});
 	const name = $derived(typed ?? answer?.name ?? '');
+	/** What stands in its way, whatever is typed here: no room, or a name of its file is taken. */
+	const blocked = $derived((answer?.errors ?? []).filter((one) => one.code !== 'needs_answer'));
 
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
@@ -87,6 +90,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (blocked.length > 0) return;
 		const questions = app.data?.questions ?? [];
 		const missing: Record<string, string> = {
 			...Object.fromEntries(
@@ -136,10 +140,12 @@
 	</div>
 {:else}
 	<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-5">
+		{#if blocked.length > 0}
+			<FormError message={[...new Set(blocked.map(findingText))].join(' ')} />
+		{/if}
 		<AppAnswers
 			bind:name={() => name, (value) => (typed = value)}
 			bind:values
-			bind:managed
 			questions={questionsIn(app.data.questions, app.data.translations, getLocale())}
 			check={answer}
 			{form}
@@ -160,9 +166,11 @@
 					<MemoryNeed check={answer} />
 				</p>
 			{/if}
-			<Button type="submit" disabled={form.pending}>
-				{form.pending ? m.state_working() : m.action_add()}
-			</Button>
+			{#if blocked.length === 0}
+				<Button type="submit" disabled={form.pending}>
+					{form.pending ? m.state_working() : m.action_add()}
+				</Button>
+			{/if}
 		</Dialog.Footer>
 	</form>
 {/if}

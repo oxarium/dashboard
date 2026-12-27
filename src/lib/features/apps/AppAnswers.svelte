@@ -34,8 +34,8 @@
 		name: string;
 		/** `${NAME}` → what was typed. */
 		values: Record<string, string>;
-		/** Compose service → whether Oxarium's Postgres stands in for it. */
-		managed: Record<string, boolean>;
+		/** Compose service → whether Oxarium's Postgres stands in for it. Without it nobody is asked. */
+		managed?: Record<string, boolean> | undefined;
 		questions: readonly AppQuestion[];
 		check: AppCheck | undefined;
 		form: FormController;
@@ -55,7 +55,9 @@
 	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question, and
 	// an app that runs already keeps the one its data are in.
 	const databases = $derived(
-		named ? (check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen') : []
+		named && managed
+			? (check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen')
+			: []
 	);
 	const inSight = (one: AppQuestion) =>
 		one.default === null && !one.generated && (own || !one.optional);
@@ -120,8 +122,8 @@
 				{ value: 'own', label: m.apps_db_own() }
 			]}
 			bind:value={
-				() => ((managed[database.service] ?? database.shared) ? 'shared' : 'own'),
-				(value) => (managed[database.service] = value === 'shared')
+				() => ((managed?.[database.service] ?? database.shared) ? 'shared' : 'own'),
+				(value) => (managed = { ...managed, [database.service]: value === 'shared' })
 			}
 		/>
 	{/each}

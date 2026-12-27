@@ -156,7 +156,7 @@
 						</span>
 					{/if}
 					<span class="flex shrink-0 sm:w-24">
-						{#if status}<StatusBadge pill view={serviceStatusView(status)} />{/if}
+						{#if status}<StatusBadge pill view={serviceStatusView({ status })} />{/if}
 					</span>
 				</li>
 			{/each}

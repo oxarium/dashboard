@@ -60,6 +60,12 @@
 	);
 
 	let refused = $state.raw<readonly ComposeFinding[]>([]);
+	/** What the last press of the button was refused for, or what is known to stand in its way. */
+	const blocked = $derived(
+		refused.length > 0
+			? refused
+			: (check.data?.errors ?? []).filter((one) => one.code !== 'needs_answer')
+	);
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
@@ -204,9 +210,9 @@
 						<AppPlan check={check.data} pending={check.isFetching} />
 					{/if}
 				</Card>
-				{#if refused.length > 0}
+				{#if blocked.length > 0}
 					<Card title={m.apps_blocked()} flush>
-						<Findings findings={refused} tone="error" />
+						<Findings findings={blocked} tone="error" />
 					</Card>
 				{/if}
 				{#if notes.length > 0}
