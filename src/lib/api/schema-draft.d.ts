@@ -3204,7 +3204,7 @@ export interface paths {
         put?: never;
         /**
          * Bring a removed one back with its data, until `purge_at` (admin+)
-         * @description A name that somebody has taken meanwhile, its own or one of its variables', becomes the first free one, as when it was added. `409 conflict` for one that is not removed.
+         * @description A name that somebody has taken meanwhile, its own or one of its variables', becomes the first free one, as when it was added. `409 conflict` for one that is not removed, `409 disks_lost` when the server with its disks is gone (one of a preview comes back empty then), and `409 name_taken` when something else has the name that one of its services has in its compose file.
          */
         post: {
             parameters: {
@@ -4024,7 +4024,7 @@ export interface paths {
                         "application/json": components["schemas"]["Variable"];
                     };
                 };
-                /** @description Held for approval (API token on production) */
+                /** @description Held for approval (API token on production). `resource.detail` says "builds see it" or "builds do not see it" when that changes */
                 202: {
                     headers: {
                         [name: string]: unknown;
@@ -4033,6 +4033,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -17583,12 +17584,17 @@ export interface components {
             managed: boolean;
             /** @description Given by this add-on, and renamed there (`managed` is true). Absent on an older server */
             addon?: components["schemas"]["AddonRef"];
+            /** @description A build sees it too (compute.md, "Limits of a build instance"). Never a managed one. Absent on an older server */
+            build?: boolean;
             /** Format: date-time */
             updated_at: string;
             updated_by: components["schemas"]["Actor"];
         };
         SetVariableRequest: {
-            value: string;
+            /** @description Without it only `build` changes, and the variable has to be there (`404`) */
+            value?: string;
+            /** @description Builds see it too. Without it a variable keeps what it has; a new one is seen when its name begins as the public ones of the frameworks do (NEXT_PUBLIC_, VITE_, PUBLIC_, NUXT_PUBLIC_, REACT_APP_, GATSBY_, EXPO_PUBLIC_, NG_APP_, VUE_APP_) */
+            build?: boolean;
         };
         /** @enum {string} */
         TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write" | "billing:read" | "billing:write" | "metrics:read" | "services:exec";
@@ -19183,7 +19189,7 @@ export interface components {
         /** @enum {string} */
         ServiceKind: "web" | "api" | "worker" | "cron";
         /** @enum {string} */
-        ServiceBuilder: "auto" | "dockerfile" | "nextjs" | "vite" | "static" | "node" | "bun" | "go" | "rust" | "python";
+        ServiceBuilder: "auto" | "dockerfile" | "php" | "nextjs" | "vite" | "static" | "node" | "bun" | "go" | "rust" | "python";
         /** @enum {string} */
         ServiceTier: "free" | "paid";
         ServiceHealth: {
@@ -19211,8 +19217,8 @@ export interface components {
             start?: string | null;
             /** @description Static output directory */
             output?: string | null;
-            /** @default 8080 */
-            port: number;
+            /** @description null (0.2.0): nobody has set one, and it is the one that the image exposes, else 8080 */
+            port?: number | null;
             /** @description Keys of environment variables visible to the build (never managed ones) */
             build_env?: string[];
             health?: components["schemas"]["ServiceHealth"];
@@ -20118,6 +20124,8 @@ export interface components {
             location: "external" | "platform";
             /** @description What detection chose, e.g. nextjs */
             builder: string | null;
+            /** @description What it is made with, as people call it: Laravel. Absent on an older server */
+            framework?: string | null;
             /** @enum {string|null} */
             runtime: "container" | "static" | null;
             /** @description Start command in effect */
@@ -20133,6 +20141,34 @@ export interface components {
              * @enum {string|null}
              */
             strategy: "rolling" | "recreate" | null;
+        };
+        DeploymentNeeds: {
+            /** @description Variables that this deployment made: keys with a random value, and the project's names for its database */
+            made: string[];
+            /**
+             * @description It works with PostgreSQL: this deployment made the database, or there was an address already. null = it does not say so
+             * @enum {string|null}
+             */
+            database: "made" | "there" | null;
+            /** @description It keeps its data in a file beside its code: the next deployment begins without it */
+            disk: boolean;
+            /** @description What else it works with, and the environment has no variable for */
+            addons: {
+                /** @enum {string} */
+                slug: "redis" | "mysql" | "mongodb";
+                /** @description The project's names → host, port, user, password, name, url, direct_url or type:<word> */
+                variables: {
+                    [key: string]: string;
+                };
+            }[];
+            /** @description What its example of a .env lists, and the environment did not have when this deployment took its variables */
+            variables: {
+                key: string;
+                /** @description Empty where it is, or where it might open something */
+                example: string;
+            }[];
+            /** @description Of a build that failed: variables that its code or its file names and that builds do not see. `build: true` shows one to them */
+            build: string[];
         };
         MigrationFinding: {
             line: number;
@@ -20244,6 +20280,23 @@ export interface components {
                 /** @description Different images that the update has to start */
                 needed: number;
             } | null;
+            /**
+             * @description The first deployment of a preview waits in `planned` until what was added to the preview runs (`addons.md`,
+             *     "Previews"), for 5 minutes at most: the add-ons that it waits for. Once it goes on, those that it went on
+             *     without, because they could not start or needed too long. null for every other deployment, and when all of
+             *     them run. Absent on an older server.
+             */
+            awaited_addons?: {
+                /** Format: uuid */
+                id: string;
+                /** @example redis */
+                name: string;
+            }[] | null;
+            /**
+             * @description What the build found that the project needs beside its code, and what came of it (compute.md). null until it is
+             *     built, when it needs nothing, and for images that were built elsewhere. Absent on an older server.
+             */
+            needs?: null | components["schemas"]["DeploymentNeeds"];
             /** Format: uuid */
             approval_id: string | null;
             /** @description Rollback only: migrations newer than this code stay applied */

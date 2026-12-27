@@ -29,8 +29,11 @@ export type ProjectPage = S['ProjectPage'];
 export type ProjectSummary = S['ProjectSummary'];
 export type Environment = S['Environment'];
 export type EnvironmentKind = S['EnvironmentKind'];
-/** `addon` is in the contract's draft: which add-on of the environment set it. */
-export type Variable = S['Variable'] & { addon?: { id: string; name: string } | null };
+/** Both are in the contract's draft: which add-on of the environment set it, and that builds see it. */
+export type Variable = S['Variable'] & {
+	addon?: { id: string; name: string } | null;
+	build?: boolean;
+};
 export type TokenScope = S['TokenScope'];
 export type ApiToken = S['ApiToken'];
 export type ApiTokenCreated = S['ApiTokenCreated'];
