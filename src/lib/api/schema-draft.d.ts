@@ -5035,6 +5035,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/instance/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The release that runs, and whether a newer one is out (operators only; self-host.md "A new version") */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceRelease"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instance/release/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install the newer release (operators only, a signed-in person with MFA; never a token)
+         * @description The server does what `install.sh upgrade` does: a backup first, then the new release, and the old one again when the new one is
+         *     not healthy. The console answers all the while. `409 conflict` while one is running; `422 validation_failed` (`version`,
+         *     `not_newest`) for another version than `newest`; `501 not_supported` where `can_upgrade` is false. Audited
+         *     (`platform.upgrade_requested`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 0.1.2 */
+                        version: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The server begins with it */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstanceRelease"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/instance/backups": {
         parameters: {
             query?: never;
@@ -11295,7 +11383,7 @@ export interface paths {
                 query?: {
                     /**
                      * @deprecated
-                     * @description Until 0.1.0: also this project's own attributes. Use the account's page of the project.
+                     * @description Until 0.2.0: also this project's own attributes. Use the account's page of the project.
                      */
                     project_id?: string;
                 };
@@ -15593,6 +15681,37 @@ export interface components {
                 reason: components["schemas"]["SignInUnavailableReason"];
             }[];
         };
+        InstanceRelease: {
+            /**
+             * @description The release that runs
+             * @example 0.1.1
+             */
+            version: string;
+            /** @description The newest full release, when it is newer than the one that runs. Null with a `checked_at`: the newest one runs. */
+            newest: {
+                /** @example 0.1.2 */
+                version: string;
+                /** Format: uri */
+                notes_url: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description When this server had its last answer. Null: none yet, or it does not ask (`RELEASE_CHECK=off`)
+             */
+            checked_at: string | null;
+            /** @description This server can install it by itself; where not, `install.sh upgrade` does */
+            can_upgrade: boolean;
+            /** @description The one that is running, or the last one when it did not work. Null after one that did */
+            upgrade: {
+                version: string;
+                /** @enum {string} */
+                state: "running" | "failed";
+                /** Format: date-time */
+                started_at: string;
+                /** @description Why it did not work, in the words of the installer */
+                error: string | null;
+            } | null;
+        };
         /**
          * @description `state`: `ok`; `late` (a bucket is set, and there was no good backup for 24 hours or the last three attempts failed);
          *     `none` (a bucket is set, no backup was made yet); `off` (no bucket: only `oxarium-install backup --to <file>`);
@@ -16299,7 +16418,7 @@ export interface components {
              * @description Where the console is (`PUBLIC_DASHBOARD_URL`, no slash at the end), for a program that sends a person to one of its pages: `oxa` names `<console_url>/w/<workspace>/approvals` for a held deployment. A server older than 0.1.0-rc.4 does not say it.
              */
             console_url?: string;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `apps` = apps from docker-compose and their catalogue (apps.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
             features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "auth_custom_domain" | "apps")[];
         };
         /** @enum {string} */
@@ -17325,7 +17444,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor: components["schemas"]["Actor"];
-            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.not_me, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
+            /** @description Dotted verb, e.g. account.confirm_failed, account.confirmed, account.created, account.deleted, account.identity_linked, account.login, account.login_failed, account.mfa_disabled, account.mfa_enabled, account.password_changed, account.session_revoked, admin.account.disabled, admin.account.enabled, admin.account.signed_out, admin.platform_payment.approved, admin.platform_payment.rejected, admin.project.resumed, admin.project.suspended, admin.viewed, alert.acknowledged, alert_channel.created, alert_channel.deleted, alert_channel.secret_rotated, alert_channel.updated, alert_rules.updated, analytics.annotation_created, analytics.annotation_deleted, analytics.delivery_updated, analytics.environment_moved, analytics.erased, analytics.export_ready, analytics.export_requested, analytics.settings_updated, analytics.shard_rebuilt, analytics.shard_registered, analytics.shard_removed, analytics.shard_repinned, analytics.shard_updated, analytics.sql_run, app.backup_damaged, app.backup_failed, app.backup_requested, app.backup_set_created, app.backup_settings_changed, app.restore_failed, app.restore_started, app.restore_undone, app.restored, app.volume_deleted, approval.approved, approval.expired, approval.rejected, approval.requested, attribute.created, attribute.deleted, attribute.updated, auth.factor_deleted, auth.key_in_browser, auth.limit_tripped, auth.link_generated, auth.mail_quota_reached, auth.secret_key_rotated, auth.settings_updated, auth.signing_key_rotated, auth.user_created, auth.user_deleted, auth.user_invited, auth.user_updated, auth.users_read, billing.connection_created, billing.connection_deleted, billing.connection_updated, billing.entitlement_granted, billing.entitlement_revoked, billing.payment_approved, billing.payment_marked_refunded, billing.payment_rejected, billing.product_archived, billing.product_created, billing.product_deleted, billing.product_repriced, billing.product_updated, billing.proof_viewed, billing.settings_updated, billing.subscription_canceled, certificate.stored, data_api.disabled, data_api.enabled, data_api.key_in_browser, data_api.updated, database.access_updated, database.admin_updated, database.archive_failed, database.archive_requested, database.archived, database.backup_download_requested, database.backup_requested, database.backup_retention_failing, database.backup_storage_high, database.backup_verification_failed, database.backup_verification_requested, database.backup_verified, database.crash_loop, database.created, database.credentials_revealed, database.credentials_rotated, database.deleted, database.disk_full, database.disk_high, database.extension_added, database.extension_drop_failed, database.extension_removed, database.failed, database.maintenance_canceled, database.maintenance_done, database.maintenance_imminent, database.maintenance_scheduled, database.maintenance_urgent, database.migrations_applied, database.move_failed, database.move_started, database.moved, database.oom_killed, database.operation_ended, database.plan_applied, database.purged, database.query, database.ready, database.reap_canceled, database.reap_warning, database.restore_failed, database.restore_requested, database.restore_started, database.restored, database.session_created, database.session_revoked, database.settings_updated, database.tier_changed, database.tunnel_closed, database.tunnel_opened, database.unarchive_failed, database.unarchived, database.updated, deploy_settings.updated, deployment.canceled, deployment.created, deployment.failed, deployment.migrations_applied, deployment.promoted, deployment.ready, deployment.rolled_back, domain.added, domain.certificate_issued, domain.removed, domain.verified, environment.auto_created, environment.auto_deleted, environment.created, environment.deleted, github.app_registered, github.app_removed, github.installation_linked, github.installation_unlinked, github_app.registered, github_app.removed, github_installation.linked, github_installation.unlinked, instance.restart_requested, instance.settings_changed, instance.settings_removed, join_token.created, join_token.revoked, ledger.adjusted, ledger.created, ledger.deleted, ledger.integrity_failed, ledger.updated, log.tail_opened, member.invitation_revoked, member.invited, member.joined, member.removed, member.role_changed, migration.canceled, migration.cutover_completed, migration.cutover_failed, migration.cutover_requested, migration.cutover_started, migration.expired, migration.import_failed, migration.import_started, migration.preview_ready, migration.source_erased, node.cordoned, node.disk_high, node.disk_ok, node.draining, node.health_changed, node.joined, node.ready, node.released, node.removed, node.request_failed, node.requested, node.uncordoned, operator.granted, operator.revoked, platform.backup_late, platform.backup_ok, platform.invoice_issued, platform.invoice_voided, platform.names_changed, platform.plan_updated, platform.recovered, platform.recovery_key_confirmed, platform.superseded, platform.upgrade_requested, project.created, project.deleted, project.renamed, registry_credential.deleted, registry_credential.set, repository.linked, repository.unlinked, service.created, service.deleted, service.exec, service.exec_ended, service.pause_canceled, service.pause_warning, service.paused, service.plan_applied, service.removed, service.restarted, service.resumed, service.run_requested, service.runtime_updated, service.terminal_closed, service.terminal_opened, service.updated, status.incident_opened, status.incident_updated, token.created, token.revoked, token.used_first, user.attributes_updated, user.banned, user.deleted, user.exported, user.password_ended, user.password_link_sent, user.second_step_reset, user.sessions_revoked, user.unbanned, variable.deleted, variable.set, webhook.created, webhook.deleted, webhook.disabled, webhook.redelivered, webhook.signing_key_rotated, webhook.updated, workload.created, workload.deleted, workload.updated, workspace.created, workspace.credit_added, workspace.currency_changed, workspace.deleted, workspace.deletion_requested, workspace.expired_unpaid, workspace.export_ready, workspace.export_requested, workspace.grace, workspace.invoice_details_updated, workspace.paid, workspace.payment_due, workspace.plan_change_scheduled, workspace.plan_changed, workspace.plan_limits_applied, workspace.purged, workspace.renamed, workspace.restored, workspace.resumed, workspace.suspended, workspace_database.access_updated, workspace_database.created */
             action: string;
             resource?: {
                 type?: string;
@@ -20150,26 +20269,16 @@ export interface components {
         EndUserEvent: {
             id: string;
             /**
-             * @description `password_ended`: the owner of the address proved it, and nobody had vouched for the password (docs/auth-parity.md, rule 3), or it went with a second step that an admin reset (`by: admin`), or with `not_me` (`by: user`). `joined`: the account became a person's. `not_me`: the owner pressed "That was not me" in a mail about a change; every session and password ended, and the ways in that came after the change (auth.md, Phase B). An authenticator app stays; where it is a stranger's, a reset of the second step takes it off
+             * @description `password_ended`: the owner of the address proved it, and nobody had vouched for the password (docs/auth-parity.md, rule 3), or an admin reset a second step and the password went with it (`by: admin`). `joined`: the account became a person's.
              * @enum {string}
              */
-            kind: "address_confirmed" | "address_changed" | "password_set" | "password_ended" | "way_added" | "way_removed" | "joined" | "banned" | "unbanned" | "not_me";
+            kind: "address_confirmed" | "address_changed" | "password_set" | "password_ended" | "way_added" | "way_removed" | "joined" | "banned" | "unbanned";
             /** Format: date-time */
             at: string;
             /** @enum {string} */
             by?: "user" | "admin" | "key" | "import";
-            /** @description `way_added`, `way_removed`: the `kind` of the way in or of the second step (`totp`, `recovery_code`); `password_ended`: how the address was proved, absent for a reset and with `not_me` */
+            /** @description `way_added`, `way_removed`: the `kind` of the way in or of the second step (`totp`, `recovery_code`); `password_ended`: how the address was proved, absent for a reset */
             way?: string;
-            /**
-             * @description `not_me`: what the mail was about whose button was pressed. Absent on an account when it was about something else of the person: another project's account, or the sign-in pages
-             * @enum {string}
-             */
-            about?: "password_changed" | "provider_added" | "passkey_added" | "passkey_removed" | "authenticator_added" | "authenticator_removed" | "recovery_codes_made" | "recovery_code_used" | "recovery_codes_deleted" | "new_browser" | "password_elsewhere" | "wrong_codes";
-            /**
-             * Format: date-time
-             * @description `not_me`: when that change was. What came after it went, itself included
-             */
-            changed_at?: string;
         };
         /**
          * @description The first that fits - banned, anonymous (a guest without an address), unconfirmed (an address nobody proved, or without one a number), active.
@@ -20300,8 +20409,6 @@ export interface components {
             factors: components["schemas"]["EndUserFactor"][];
             /** @description Single sign-on sessions, the last active first; at most 100 */
             sessions: components["schemas"]["EndUserSession"][];
-            /** @description Of the person themselves, the newest first: so far only `not_me`. What happened to an account is on its page of the project */
-            events: components["schemas"]["EndUserEvent"][];
             /** @description The shared attributes, by name; one without a stored value holds its default */
             attributes: {
                 [key: string]: components["schemas"]["AttributeValue"];
