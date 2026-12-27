@@ -81,6 +81,7 @@
 					<Button
 						size="sm"
 						variant="ghost"
+						class="max-sm:-ml-2.5"
 						href={release.newest.notes_url}
 						target="_blank"
 						rel="noreferrer"
