@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Screenshots of a project from a repository: the dialog, the key, the first build, one that failed,
-// the webhook and the settings of the link. For design review. Run on demand:
+// the webhook, the settings of the link, and what a project needs beside its code. For design review.
+// Run on demand:
 // SHOTS=<dir> npx playwright test git-shots
 const DIR = process.env.SHOTS;
 test.skip(!DIR, 'screenshots only on demand (SHOTS=<dir>)');
@@ -120,5 +121,79 @@ for (const [locale, theme, width] of RUNS) {
 		await page.getByTestId('git-push').getByRole('button', { name: t.newSecret }).click();
 		await expect(page.getByRole('alertdialog')).toBeVisible();
 		await shot('10-new-secret', false);
+	});
+
+	test(`what a project needs, ${locale} ${theme} ${width}`, async ({ page }) => {
+		test.setTimeout(240_000);
+		page.setDefaultTimeout(30_000);
+		const t = TEXT[locale];
+		await page.setViewportSize({ width, height: 900 });
+		await page.addInitScript(
+			([theme, locale]) => {
+				localStorage.setItem('theme', theme);
+				localStorage.setItem('locale', locale);
+				sessionStorage.setItem('oxarium-mock-latency', '0');
+			},
+			[theme, locale] as const
+		);
+		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+		await page.goto('/?mock=demo');
+		await expect(page).toHaveURL(/\/w\/acme$/);
+		const shot = async (name: string, full = true) => {
+			await page.waitForTimeout(300);
+			await page.screenshot({
+				path: `${DIR}/needs-${name}-${locale}-${theme}-${width}.png`,
+				fullPage: full
+			});
+		};
+		const dialog = page.getByRole('dialog');
+		async function deploy(url: string, variables = '', name = '') {
+			await page.goto('/w/acme/projects');
+			await page.locator('main button').first().click();
+			await dialog.getByText(t.address, { exact: true }).click();
+			await dialog.locator('#project-address').fill(url);
+			if (name) await dialog.locator('#project-name').fill(name);
+			if (variables) {
+				await dialog.getByText(t.variables, { exact: true }).click();
+				await dialog.locator('textarea').fill(variables);
+			}
+			await dialog.locator('button[type="submit"]').click();
+			await page.waitForURL(/\/p\/[^/]+$/);
+			return new URL(page.url()).pathname;
+		}
+
+		const project = await deploy('https://gitlab.com/acme/laravel-shop');
+		await expect(page.getByTestId('today-suggested')).toBeVisible({ timeout: 40_000 });
+		await expect(page.getByTestId('addon-wanted')).toBeVisible();
+		await shot('0-live');
+		await page.goto(`${project}/env/production/compute/deployments`);
+		await page.locator('ul.rows a[data-row]').first().click();
+		await expect(page.getByTestId('deployment-made')).toBeVisible();
+		await shot('1-deployment', false);
+		await page.goto(`${project}/env/production/variables`);
+		await expect(page.getByTestId('variables-suggested')).toBeVisible();
+		await shot('2-variables');
+		await page.getByTestId('variables-suggested').getByRole('button').first().click();
+		await expect(dialog.getByRole('checkbox')).toBeVisible();
+		await shot('3-suggested', false);
+		await page.goto(`${project}/env/production/compute/services`);
+		await expect(page.getByTestId('addon-wanted')).toBeVisible();
+		await page.waitForLoadState('networkidle');
+		await shot('4-services');
+
+		await deploy('https://gitlab.com/acme/checkout', 'STRIPE_SECRET_KEY=sk_test_1', 'Tickets');
+		await expect(page.getByTestId('missing-unseen')).toBeVisible({ timeout: 40_000 });
+		await shot('5-unseen');
+		const mailer = await deploy('https://gitlab.com/acme/mailer');
+		await expect(page.getByTestId('missing-unset')).toBeVisible({ timeout: 40_000 });
+		await page.getByTestId('missing-unset').locator('input').last().fill('re_4f2a91');
+		await shot('6-unset');
+		await page.goto(`${mailer}/env/production/compute/deployments`);
+		await page.locator('ul.rows a[data-row]').first().click();
+		await expect(page.getByTestId('missing-unset')).toBeVisible();
+		await shot('7-unset-deployment', false);
+		await deploy('https://gitlab.com/acme/sqlite-notes');
+		await expect(page.getByTestId('today-disk')).toBeVisible({ timeout: 40_000 });
+		await shot('8-disk');
 	});
 }

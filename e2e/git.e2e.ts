@@ -251,7 +251,7 @@ test('a project gets its database and its keys, and the rest is one click away',
 	await add.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(add).toHaveCount(0);
 	await page.goto(`${project}/env/production/compute/services`);
-	await expect(page.getByTestId('addons')).toContainText('Redis');
+	await expect(page.getByTestId('addons')).toContainText('redis');
 	await expect(wanted).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
@@ -261,6 +261,7 @@ test('a build that missed a variable shows which, and begins again with it', asy
 	const problems = watch(page);
 	const dialog = await begin(page);
 	await dialog.getByLabel('Repository address').fill('https://gitlab.com/acme/checkout');
+	await dialog.getByLabel('Name').fill('Tickets');
 	await dialog.getByText('Variables', { exact: true }).click();
 	await dialog.getByLabel('Variables, one KEY=value per line').fill('STRIPE_SECRET_KEY=sk_test_1');
 	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
@@ -296,6 +297,8 @@ test('an app that does not start asks for what its example lists', async ({ page
 		timeout: 40_000
 	});
 	await expect(first.getByLabel('MAIL_FROM')).toHaveAttribute('placeholder', 'hello@example.com');
+	// It waits for somebody, and nothing ran before it.
+	await expect(page.getByTestId('today-calm')).toHaveCount(0);
 	expect(await axe(page)).toEqual([]);
 	await first.getByLabel('RESEND_API_KEY').fill('re_1');
 	await first.getByRole('button', { name: 'Save and try again' }).click();
