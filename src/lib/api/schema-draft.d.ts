@@ -200,6 +200,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
@@ -243,6 +244,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
@@ -448,6 +450,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
@@ -711,6 +714,7 @@ export interface paths {
                         "application/json": components["schemas"]["Workspace"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
@@ -1110,8 +1114,10 @@ export interface paths {
                         "application/json": components["schemas"]["Workspace"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1262,6 +1268,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1303,6 +1310,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1367,6 +1375,7 @@ export interface paths {
                         "application/json": components["schemas"]["WorkspaceExport"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
@@ -1499,6 +1508,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1538,6 +1548,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -1582,7 +1593,9 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -1633,6 +1646,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -2057,6 +2071,7 @@ export interface paths {
                         "application/json": components["schemas"]["InvitationCreated"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -2169,6 +2184,7 @@ export interface paths {
                         "application/json": components["schemas"]["Project"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -2447,6 +2463,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
@@ -2496,9 +2513,11 @@ export interface paths {
                         "application/json": components["schemas"]["AppInstalled"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -2752,6 +2771,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -2792,6 +2812,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -2930,6 +2951,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -2972,6 +2994,7 @@ export interface paths {
                         };
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -3012,9 +3035,11 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -3062,6 +3087,7 @@ export interface paths {
                         "application/json": components["schemas"]["AddonCheck"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
@@ -3105,6 +3131,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -3188,8 +3215,10 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -3239,6 +3268,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -3288,6 +3318,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -3339,6 +3370,8 @@ export interface paths {
                         };
                     };
                 };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
         };
@@ -3413,6 +3446,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -3453,6 +3487,7 @@ export interface paths {
                         "application/json": components["schemas"]["Approval"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -3654,6 +3689,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -3729,6 +3765,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4316,6 +4353,8 @@ export interface paths {
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -4363,6 +4402,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4721,6 +4761,8 @@ export interface paths {
                 };
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4805,6 +4847,8 @@ export interface paths {
                         };
                     };
                 };
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -4846,6 +4890,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -4886,6 +4931,8 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -4922,6 +4969,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -4966,6 +5014,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5009,6 +5058,8 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5047,6 +5098,8 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsPlacement"];
                     };
                 };
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -5098,6 +5151,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -5510,6 +5564,7 @@ export interface paths {
                         "application/json": components["schemas"]["InstanceSetting"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -5534,6 +5589,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
             };
         };
@@ -5705,6 +5761,7 @@ export interface paths {
                         "application/json": components["schemas"]["InstanceRelease"];
                     };
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
@@ -5793,6 +5850,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -6057,6 +6115,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -6126,6 +6185,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -6156,6 +6217,7 @@ export interface paths {
                         "application/json": components["schemas"]["Database"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -6223,6 +6285,7 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -6399,6 +6462,7 @@ export interface paths {
                         "application/octet-stream": string;
                     };
                 };
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -6460,6 +6524,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -6557,6 +6622,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -6599,6 +6665,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -6651,6 +6718,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
             };
         };
@@ -6700,6 +6768,8 @@ export interface paths {
                         "application/json": components["schemas"]["RevealedCredentials"];
                     };
                 };
+                403: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7165,6 +7235,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -7851,6 +7922,8 @@ export interface paths {
                         "application/json": components["schemas"]["AdminPlatformPaymentDetail"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7893,6 +7966,8 @@ export interface paths {
                         "application/pdf": string;
                     };
                 };
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -7945,7 +8020,9 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8120,6 +8197,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -8169,6 +8248,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -8487,6 +8568,7 @@ export interface paths {
                         "application/json": components["schemas"]["ServiceList"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8556,6 +8638,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8617,6 +8700,7 @@ export interface paths {
                         "application/json": components["schemas"]["Service"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -8652,6 +8736,7 @@ export interface paths {
                         "application/json": components["schemas"]["ServiceRuntimeList"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8695,6 +8780,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8728,6 +8814,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                409: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -8768,6 +8855,7 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -8805,6 +8893,7 @@ export interface paths {
                         "application/json": components["schemas"]["CronRunList"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8902,6 +8991,8 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -8951,6 +9042,8 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -8994,10 +9087,14 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 426: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9129,6 +9226,7 @@ export interface paths {
                     content?: never;
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9173,6 +9271,7 @@ export interface paths {
                         "application/json": components["schemas"]["DeploymentPage"];
                     };
                 };
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9207,6 +9306,7 @@ export interface paths {
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9246,6 +9346,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9376,6 +9477,7 @@ export interface paths {
                 };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9421,6 +9523,7 @@ export interface paths {
                     };
                 };
                 409: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -9467,7 +9570,10 @@ export interface paths {
                         "application/json": components["schemas"]["LogPage"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9522,8 +9628,10 @@ export interface paths {
                         "application/json": components["schemas"]["LogPage"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9567,6 +9675,8 @@ export interface paths {
                         "text/event-stream": string;
                     };
                 };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
@@ -9613,6 +9723,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -9662,6 +9773,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
             };
         };
         options?: never;
@@ -9699,6 +9811,8 @@ export interface paths {
                         "application/json": components["schemas"]["DomainList"];
                     };
                 };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -9771,6 +9885,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -9795,6 +9910,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -9835,6 +9951,7 @@ export interface paths {
                         "application/json": components["schemas"]["Domain"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
@@ -10003,6 +10120,7 @@ export interface paths {
                         "application/json": components["schemas"]["DeploySettings"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -10248,6 +10366,7 @@ export interface paths {
                         "application/json": components["schemas"]["RegistryCredentialList"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -10320,6 +10439,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -10678,6 +10798,7 @@ export interface paths {
                         "application/json": components["schemas"]["ServiceRuntime"];
                     };
                 };
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
         };
@@ -10713,6 +10834,7 @@ export interface paths {
                         };
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -10818,7 +10940,9 @@ export interface paths {
                 400: components["responses"]["Problem"];
                 401: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
                 415: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -10888,6 +11012,8 @@ export interface paths {
                 401: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
                 413: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -10931,8 +11057,12 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["Problem"];
                 401: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -11009,6 +11139,7 @@ export interface paths {
                         "text/html": string;
                     };
                 };
+                400: components["responses"]["Problem"];
                 /** @description Not a valid link (an HTML page) */
                 404: {
                     headers: {
@@ -11018,6 +11149,9 @@ export interface paths {
                         "text/html": string;
                     };
                 };
+                413: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         delete?: never;
@@ -11091,6 +11225,7 @@ export interface paths {
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         post?: never;
@@ -11183,6 +11318,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                403: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
             };
@@ -11416,6 +11552,7 @@ export interface paths {
                 403: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         trace?: never;
@@ -11511,6 +11648,7 @@ export interface paths {
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -11562,6 +11700,7 @@ export interface paths {
                 404: components["responses"]["Problem"];
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
+                503: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -11949,6 +12088,7 @@ export interface paths {
                 };
                 403: components["responses"]["Problem"];
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -14611,6 +14751,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -14681,6 +14822,7 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsSettings"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -15189,6 +15331,8 @@ export interface paths {
                         };
                     };
                 };
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -15268,6 +15412,8 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsV2Settings"];
                     };
                 };
+                422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         /**
@@ -15299,6 +15445,7 @@ export interface paths {
                     };
                 };
                 422: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
             };
         };
         post?: never;
@@ -15338,7 +15485,9 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
             };
         };
@@ -15395,6 +15544,9 @@ export interface paths {
                         };
                     };
                 };
+                400: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
@@ -15477,6 +15629,9 @@ export interface paths {
                         };
                     };
                 };
+                400: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
@@ -15548,6 +15703,9 @@ export interface paths {
                         };
                     };
                 };
+                400: components["responses"]["Problem"];
+                415: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
                 503: components["responses"]["Problem"];
@@ -15601,6 +15759,7 @@ export interface paths {
                         };
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -15637,6 +15796,7 @@ export interface paths {
                         "application/json": components["schemas"]["AnalyticsAnnotation"];
                     };
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -15682,6 +15842,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                422: components["responses"]["Problem"];
                 501: components["responses"]["Problem"];
             };
         };
@@ -17213,7 +17374,7 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "addon_limit_reached" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "addon_limit_reached" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "request_timeout" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
@@ -20316,6 +20477,22 @@ export interface components {
              */
             strategy: "rolling" | "recreate" | null;
         };
+        DeploymentChoice: {
+            /** @description The service that the build looked for */
+            service_name: string;
+            apps: {
+                /** @description The service that it becomes */
+                name: string;
+                /** @enum {string} */
+                kind: "web" | "api" | "worker";
+                /** @description Its folder in the repository */
+                root: string;
+                /** @description What it is made with, else its builder: Next.js, go */
+                framework: string | null;
+                /** @description The command that builds this one, where one folder holds several */
+                build: string | null;
+            }[];
+        };
         DeploymentNeeds: {
             /** @description Variables that this deployment made: keys with a random value, and the project's names for its database, for the add-ons that it has and for the files on its disk */
             made: string[];
@@ -20485,6 +20662,11 @@ export interface components {
              *     built, when it needs nothing, and for images that were built elsewhere. Absent on an older server.
              */
             needs?: null | components["schemas"]["DeploymentNeeds"];
+            /**
+             * @description Several apps where the build looked for the one of a service (compute.md "Several apps in one repository"): a new
+             *     deployment with `apps` says which of them run. null for every other deployment. Absent on an older server.
+             */
+            choice?: null | components["schemas"]["DeploymentChoice"];
             /** Format: uuid */
             approval_id: string | null;
             /** @description Rollback only: migrations newer than this code stay applied */
@@ -20518,6 +20700,8 @@ export interface components {
         CreateDeploymentRequest: {
             /** @description true: begin with empty disks where those of the services went with a lost server. Without it they come back from the newest backup first. Not for `compose` (0.2.0) */
             empty_disks?: boolean;
+            /** @description git and upload: names out of the `choice` of the project's newest deployment that has one. Each becomes a service before the deployment begins (0.3.0) */
+            apps?: string[];
             source: {
                 /** @enum {string} */
                 type: "git" | "upload" | "images" | "compose";
