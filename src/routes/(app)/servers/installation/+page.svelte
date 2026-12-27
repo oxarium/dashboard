@@ -7,6 +7,8 @@
 	import BackupCard from '#lib/features/instance/BackupCard.svelte';
 	import { backupsQuery } from '#lib/features/instance/backups.js';
 	import RecoveryKeyCard from '#lib/features/instance/RecoveryKeyCard.svelte';
+	import { releaseQuery } from '#lib/features/instance/release.js';
+	import ReleaseCard from '#lib/features/instance/ReleaseCard.svelte';
 	import { storageQuery } from '#lib/features/instance/settings.js';
 	import { signInQuery } from '#lib/features/instance/sign-in.js';
 	import SignInNotice from '#lib/features/instance/SignInNotice.svelte';
@@ -16,8 +18,8 @@
 	import { createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * The installation's own settings: its backup, the recovery key and the bucket; above them,
-	 * whose end users cannot sign in now. A server without the backups (`instance_backups`) still
+	 * The installation's own settings: its release, its backup, the recovery key and the bucket;
+	 * above them, whose end users cannot sign in now. A server without the backups (`instance_backups`) still
 	 * keeps its bucket here. The key comes with the bucket: one that keeps the backups itself has it
 	 * on the same disk, so its page has the state and the attempts, each across the page.
 	 */
@@ -29,8 +31,14 @@
 	}));
 	const storage = createQuery(() => storageQuery());
 	const signIn = createQuery(() => ({ ...signInQuery(), enabled: shell.has('auth') }));
-	// All three are read each time: a query tells the page only of what the page has read of it.
-	const waiting = $derived([backups.isPending, storage.isPending, signIn.isLoading].includes(true));
+	const release = createQuery(() => ({
+		...releaseQuery(),
+		enabled: shell.has('instance_release')
+	}));
+	// All are read each time: a query tells the page only of what the page has read of it.
+	const waiting = $derived(
+		[backups.isPending, storage.isPending, signIn.isLoading, release.isLoading].includes(true)
+	);
 	// Once shown it stays: a question that got no answer counts as loading when it is asked again.
 	let shown = $state(false);
 	$effect.pre(() => {
@@ -54,6 +62,9 @@
 		<RowsSkeleton rows={6} columns={4} />
 	</div>
 {:else}
+	{#if release.data}
+		<div class="mb-6"><ReleaseCard release={release.data} /></div>
+	{/if}
 	<!-- The state first, then the key and the bucket, then the attempts (on a wide screen the key
 	     and the bucket stand beside them). -->
 	<div
