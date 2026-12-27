@@ -206,6 +206,39 @@ test('a first build that fails says why, and what to do about it', async ({ page
 	expect(problems).toEqual([]);
 });
 
+test('several apps in one repository: which ones run is one question', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://github.com/acme/monorepo');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	const apps = first.getByRole('group', { name: 'Which apps should run?' });
+	const web = apps.getByRole('checkbox', { name: /^web/ });
+	const deploy = first.getByRole('button', { name: 'Deploy', exact: true });
+	await expect(web).toBeChecked({ timeout: 20_000 });
+	await expect(apps.getByRole('checkbox')).toHaveCount(3);
+	await expect(apps).toContainText('apps/web');
+	// It is a question, and no failure that somebody has to look into.
+	await expect(first.getByRole('alert')).toHaveCount(0);
+	await expect(first.getByRole('link', { name: 'Project settings' })).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+
+	await web.click();
+	await expect(deploy).toBeDisabled();
+	await web.click();
+	await apps.getByText('mailer', { exact: true }).click();
+	await deploy.click();
+	await expect(build(page, 2)).toBeVisible();
+	await expect(live(page)).toBeVisible({ timeout: 40_000 });
+	await page.goto(`${new URL(page.url()).pathname}/env/production/compute/services`);
+	const services = page.getByRole('main');
+	await expect(services.getByText('mailer', { exact: true }).first()).toBeVisible();
+	await expect(services.getByText('web', { exact: true }).first()).toBeVisible();
+	await expect(services.getByText('docs', { exact: true })).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
 test('a project gets its database and its keys, and the rest is one click away', async ({
 	page
 }) => {
