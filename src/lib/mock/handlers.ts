@@ -98,7 +98,7 @@ import { releaseRoutes } from './release';
 import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
-import { gitOn, gitRoutes } from './git';
+import { cannotBuild, gitOn, gitRoutes } from './git';
 import { isPublicKey } from '#lib/features/variables/api.js';
 import { INSTALLED_FEATURES, installedRefusal } from './installed';
 
@@ -119,6 +119,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				sign_in_methods: isCloud(db)
 					? ['password', 'github', 'google', 'email_link']
 					: ['password'],
+				...(db.installed ? {} : { cannot_build: cannotBuild() }),
 				features: db.installed
 					? INSTALLED_FEATURES.filter((feature) => feature !== 'logs' || backedUp(db))
 					: [
@@ -150,7 +151,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 										'compute',
 										'deploys',
 										'registries',
-										'builds',
+										...(cannotBuild() ? [] : (['builds'] as const)),
 										'domains',
 										'logs',
 										'github',

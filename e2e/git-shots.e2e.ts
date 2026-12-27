@@ -89,6 +89,14 @@ for (const [locale, theme, width] of RUNS) {
 		await dialog.locator('textarea').fill('API_URL=https://api.example.com\nAPI_KEY=4f2a91');
 		await shot('2-filled', false);
 
+		// A server that is too small for it.
+		await page.evaluate(() => sessionStorage.setItem('oxarium-mock-git', 'too_small'));
+		await page.goto('/w/acme/projects');
+		await page.locator('main button').first().click();
+		await expect(dialog.locator('#project-start-why')).toBeVisible();
+		await shot('12-too-small', false);
+		await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-git'));
+
 		// A public one: built and live.
 		await begin(page, 'https://gitlab.com/acme/landing');
 		await submit.click();

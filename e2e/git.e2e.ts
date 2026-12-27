@@ -320,6 +320,31 @@ test('an app that does not start asks for what its example lists', async ({ page
 	expect(problems).toEqual([]);
 });
 
+test('a server that cannot build says why where a repository would be chosen', async ({ page }) => {
+	const problems = watch(page);
+	const why = 'Building from Git needs a server with 2 GB of memory.';
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-git', 'too_small'));
+	await page.goto('/w/acme/projects');
+	await page.getByRole('button', { name: 'Create project' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Create project' });
+	await expect(dialog.getByRole('radio', { name: 'Git repository' })).toBeDisabled();
+	await expect(dialog.getByRole('radio', { name: 'Your computer' })).toBeChecked();
+	await expect(dialog.getByText(why)).toBeVisible();
+	expect(await axe(page)).toEqual([]);
+	await dialog.getByLabel('Name').fill('Small');
+	await dialog.getByRole('button', { name: 'Create project' }).click();
+	await expect(page).toHaveURL(/\/p\/[^/]+$/);
+
+	// The same where a deployment begins by hand: what is left are images from elsewhere.
+	await page.goto('/w/acme/projects');
+	await page.getByRole('link', { name: 'Storefront', exact: true }).first().click();
+	await page.waitForURL(/\/p\/[^/]+$/);
+	await page.goto(`${new URL(page.url()).pathname}/env/production/compute`);
+	await page.getByRole('main').getByRole('button', { name: 'Deploy', exact: true }).click();
+	await expect(page.getByRole('dialog').getByText(why)).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
 test('a webhook that is in use gets a new secret only after a question', async ({ page }) => {
 	const problems = watch(page);
 	await page.goto('/w/acme/projects');

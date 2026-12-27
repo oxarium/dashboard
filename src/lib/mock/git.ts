@@ -3,7 +3,9 @@
 // - `private` in its path: it opens with a key or a token only;
 // - `locked`: with neither of them, as when nobody has added the key yet;
 // - `empty`: there is nothing in it that the builder knows.
-// Off with sessionStorage['oxarium-mock-git'] = '0', as on a server that does not build.
+// Off with sessionStorage['oxarium-mock-git'] = '0', as on a server from before, or with why it does
+// not build (`Meta.cannot_build`): 'too_small', 'switched_off', …
+import type { CannotBuild } from '#lib/api/types.js';
 import type { Deployment } from '#lib/features/compute/api.js';
 import type { RepositoryLink } from '#lib/features/compute/deploys-api.js';
 import { readAddress, type Address } from '#lib/features/git/address.js';
@@ -25,8 +27,18 @@ import {
 import { uuid, type MockProject } from './db';
 import { hosts } from './hosts';
 
-export const gitOn = () =>
-	typeof sessionStorage === 'undefined' || sessionStorage.getItem('oxarium-mock-git') !== '0';
+const REASONS: readonly CannotBuild[] = [
+	'agent_too_old',
+	'too_small',
+	'no_sandbox',
+	'switched_off',
+	'no_server',
+	'not_set_up'
+];
+const wished = () =>
+	typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem('oxarium-mock-git');
+export const cannotBuild = () => REASONS.find((one) => one === wished()) ?? null;
+export const gitOn = () => wished() !== '0' && cannotBuild() === null;
 
 /** Their servers' keys come with the release; any other one is learned by the first build. */
 const KNOWN = ['github.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org'];
