@@ -4,7 +4,7 @@ import { lacking, newestNeeds, type DeploymentNeeds } from './needs';
 const needs = (more: Partial<DeploymentNeeds> = {}): DeploymentNeeds => ({
 	made: [],
 	database: null,
-	disk: false,
+	disks: [],
 	addons: [],
 	variables: [],
 	build: [],
@@ -17,7 +17,7 @@ const deployment = (
 ) => ({ status, needs: wants, source: { type } }) as Parameters<typeof newestNeeds>[0][number];
 
 describe('what a repository needs', () => {
-	const redis = needs({ disk: true });
+	const redis = needs({ addons: [{ slug: 'redis', variables: { REDIS_HOST: 'host' } }] });
 
 	it('is what the newest build has read', () => {
 		expect(newestNeeds([])).toBeNull();

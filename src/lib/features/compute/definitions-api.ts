@@ -101,16 +101,18 @@ export type DeploySource =
 
 /**
  * Always answers the deployment (201): one that needs approval is built and planned first and
- * then waits at `awaiting_approval`.
+ * then waits at `awaiting_approval`. `empty`: disks that went with a lost server do not come back
+ * from the newest backup first.
  */
 export function createDeployment(
 	environmentId: string,
-	source: DeploySource
+	source: DeploySource,
+	empty = false
 ): Promise<CreatedDeployment> {
 	return unwrap(
 		draftApi.POST('/v1/environments/{environment_id}/deployments', {
 			params: { path: { environment_id: environmentId } },
-			body: { source }
+			body: { source, ...(empty ? { empty_disks: true } : {}) }
 		})
 	);
 }

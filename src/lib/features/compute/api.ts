@@ -51,6 +51,7 @@ export const computeKeys = {
 	all: (environmentId: string) => ['environment', environmentId, 'compute'] as const,
 	services: (environmentId: string) =>
 		['environment', environmentId, 'compute', 'services'] as const,
+	disks: (environmentId: string) => ['environment', environmentId, 'compute', 'disks'] as const,
 	deployments: (environmentId: string) =>
 		['environment', environmentId, 'compute', 'deployments'] as const,
 	deployment: (deploymentId: string) => ['deployment', deploymentId] as const,
@@ -268,6 +269,16 @@ export async function restart(environmentId: string, serviceIds?: string[]): Pro
 		draftApi.POST('/v1/environments/{environment_id}/restart', {
 			params: environment(environmentId),
 			body: serviceIds ? { service_ids: serviceIds } : {}
+		})
+	);
+}
+
+/** The disks went with a lost server and do not come back: the services begin with empty ones. */
+export async function restartEmpty(environmentId: string): Promise<void> {
+	await unwrap(
+		draftApi.POST('/v1/environments/{environment_id}/restart', {
+			params: environment(environmentId),
+			body: { empty_disks: true }
 		})
 	);
 }
