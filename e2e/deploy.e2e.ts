@@ -154,9 +154,9 @@ test('service definitions: add, edit and delete in project settings', async ({ p
 	const edit = page.getByRole('dialog', { name: 'Edit web' });
 	await expect(edit.getByRole('combobox', { name: 'Builder' })).toBeDisabled();
 	await expect(edit).toContainText('Set by oxarium.toml');
-	await edit.getByLabel('Port').fill('80');
+	await edit.getByLabel('Port').fill('0');
 	await edit.getByRole('button', { name: 'Save' }).click();
-	await expect(edit.getByText('Enter a port from 1024 to 65535.')).toBeVisible();
+	await expect(edit.getByText('Enter a port from 1 to 65535.')).toBeVisible();
 	await edit.getByLabel('Port').fill('3000');
 	await edit.getByRole('button', { name: 'Save' }).click();
 	await expect(edit).toHaveCount(0);
