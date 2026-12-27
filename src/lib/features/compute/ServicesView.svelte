@@ -31,6 +31,7 @@
 		servicesQuery,
 		type ServiceRuntime
 	} from './api';
+	import FoundApps from './FoundApps.svelte';
 	import ScaleDialog from './ScaleDialog.svelte';
 	import ServiceSettings from './ServiceSettings.svelte';
 	import StaleServices from './StaleServices.svelte';
@@ -57,7 +58,8 @@
 	const shell = useShell();
 	const services = createQuery(() => servicesQuery(environmentId));
 	// One that is on its way changes them.
-	useDeployments(() => environmentId);
+	const deployments = useDeployments(() => environmentId);
+	const fromGit = $derived(deployments.data?.pages[0]?.data[0]?.source.type === 'git');
 	/** Those of the project's own code: what was added to it has a list of its own. */
 	const own = $derived((services.data ?? []).filter((service) => !service.addon));
 	const developer = $derived(shell.can('developer'));
@@ -451,6 +453,9 @@
 					{/if}
 				</li>
 			{/each}
+			{#if production && developer && project && fromGit}
+				<FoundApps projectId={project.id} {environmentId} />
+			{/if}
 		</ul>
 	{/if}
 </Card>

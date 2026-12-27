@@ -55,6 +55,7 @@
 		queryClient.setQueryData<ServiceDefinition[]>(definitionKeys.list(projectId), (list) =>
 			list?.filter((d) => d.id !== target.id)
 		);
+		void queryClient.invalidateQueries({ queryKey: definitionKeys.found(projectId) });
 		toast.success(m.definitions_deleted({ name: target.name }));
 	}
 

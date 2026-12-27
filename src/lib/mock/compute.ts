@@ -213,9 +213,12 @@ function define(
 	return definition;
 }
 
+const appsFound = (state: MockCompute) =>
+	state.deployments.find((one) => one.choice)?.choice?.apps ?? [];
+
 /** Of the apps in one repository, those that somebody picked: each is a service from then on. */
 function choose(state: MockCompute, names: string[]): void {
-	const found = state.deployments.find((one) => one.choice)?.choice?.apps ?? [];
+	const found = appsFound(state);
 	validate([
 		['apps', names.every((name) => found.some((one) => one.name === name)), 'invalid_value']
 	]);
@@ -1395,7 +1398,10 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/projects/:project/services',
 		(ctx) => {
 			const { project, state } = projectScope(ctx);
-			return json(200, { data: state.services.map((d) => definitionView(project, d)) });
+			return json(200, {
+				data: state.services.map((d) => definitionView(project, d)),
+				found: appsFound(state).filter((app) => state.services.every((d) => d.name !== app.name))
+			});
 		}
 	],
 	[

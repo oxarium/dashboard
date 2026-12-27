@@ -41,7 +41,8 @@ export const IMAGE_DIGEST = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 export const COMMIT_SHA = /^[0-9a-f]{40}$/;
 
 export const definitionKeys = {
-	list: (projectId: string) => ['project', projectId, 'services'] as const
+	list: (projectId: string) => ['project', projectId, 'services'] as const,
+	found: (projectId: string) => ['project', projectId, 'services', 'found'] as const
 };
 
 export const definitionsQuery = (projectId: string) =>
@@ -55,6 +56,20 @@ export const definitionsQuery = (projectId: string) =>
 					})
 				)
 			).data
+	});
+
+/** Of several apps in the project's repository, those that no service runs. */
+export const foundQuery = (projectId: string) =>
+	queryOptions({
+		queryKey: definitionKeys.found(projectId),
+		queryFn: async () =>
+			(
+				await unwrap(
+					draftApi.GET('/v1/projects/{project_id}/services', {
+						params: { path: { project_id: projectId } }
+					})
+				)
+			).found ?? []
 	});
 
 export function createDefinition(
