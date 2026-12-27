@@ -211,6 +211,8 @@ test('a file that cannot be read names its line', async ({ page }) => {
 });
 
 test('a newer version is one confirmed click', async ({ page }) => {
+	// An install, half an update and a whole one.
+	test.slow();
 	await page.goto('/w/acme/apps/memos');
 	await page.getByRole('button', { name: 'Install' }).click();
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });

@@ -344,7 +344,7 @@ test('data API: a request over a setting that has changed since cannot be approv
 	expect(await askDataApi(page, project, { anon_timeout_ms: 60_000 })).toBe(202);
 	await page.reload();
 	await limits(page).getByRole('button', { name: /^Edit/ }).click();
-	const form = page.getByRole('dialog', { name: 'Time limit per request' });
+	const form = page.getByRole('dialog', { name: 'Limits per request' });
 	await form.getByLabel('Signed in', { exact: true }).fill('20');
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(limits(page)).toContainText('Signed in 20 s');

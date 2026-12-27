@@ -382,7 +382,7 @@ for (const [locale, theme, width] of [
 		await page.goto('/?mock=demo');
 		await expect(page).toHaveURL(/\/w\/acme$/);
 		await page.goto('/w/acme/alerts/rules');
-		await expect(page.getByTestId('alert-rules').getByRole('listitem')).toHaveCount(12);
+		await expect(page.getByTestId('alert-rules').getByRole('listitem')).toHaveCount(13);
 		await shot('rules');
 		await page.goto('/w/acme/alerts/channels');
 		const channels = page.getByTestId('alert-channels').getByRole('listitem');
