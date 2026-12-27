@@ -85,7 +85,9 @@ for (const theme of ['light', 'dark'] as const) {
 		await settle(page, settings);
 		await shot('3-on-advice');
 		await shot('3-on-advice', true, 390);
-		// Its traffic: the crosshair on a bar, then the response times of a week.
+		// Its traffic on the overview: the crosshair on a bar, then the response times of a week.
+		await settle(page, `${project}/env/production/database`);
+		await shot('9-overview');
 		const traffic = page.getByRole('region', { name: 'Trafik Data API' });
 		const crosshair = async (share: number) => {
 			const chart = traffic.getByRole('slider');
@@ -109,9 +111,10 @@ for (const theme of ['light', 'dark'] as const) {
 			await page.screenshot({ path: `${DIR}/data-api-9-traffic-week-${theme}${at}.png` });
 		}
 		await page.setViewportSize({ width: 1440, height: 900 });
-		// How long a request may take, with a value that is out of its range.
+		// What a request may take, with a value that is out of its range.
+		await settle(page, settings);
 		await page.getByTestId('data-api-limits').getByRole('button').click();
-		const limits = page.getByRole('dialog', { name: 'Batas waktu per permintaan' });
+		const limits = page.getByRole('dialog', { name: 'Batas per permintaan' });
 		await shot('10-limits', false);
 		await limits.getByLabel('Belum masuk').fill('90');
 		await limits.getByRole('button', { name: 'Simpan' }).click();

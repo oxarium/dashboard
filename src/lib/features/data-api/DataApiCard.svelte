@@ -157,20 +157,20 @@
 					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_schemas()}</dt>
 					<dd class="min-w-0 flex-1 font-mono text-[13px]">{data.schemas.join(', ')}</dd>
 				</div>
-				<div class="row gap-3">
-					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
-					<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
-				</div>
 				{#if hasLimits(data)}
-					<!-- On a phone the three stand below their name and the button. -->
+					<!-- On a phone the four stand below their name and the button. -->
 					<div
 						class="row gap-3 py-1.5 max-sm:flex-wrap max-sm:gap-y-1"
 						data-testid="data-api-limits"
 					>
-						<dt class="w-44 shrink-0 text-gray-11 max-sm:flex-1">{m.data_api_limit()}</dt>
+						<dt class="w-44 shrink-0 text-gray-11 max-sm:flex-1">{m.data_api_limits()}</dt>
 						<dd
 							class="flex min-w-0 flex-1 flex-wrap gap-x-4 tabular-nums max-sm:order-last max-sm:basis-full"
 						>
+							<span class="whitespace-nowrap">
+								<span class="text-gray-11">{m.data_api_rows()}</span>
+								{formatNumber(data.max_rows)}
+							</span>
 							{#each LIMITS as { field, label } (field)}
 								<span class="whitespace-nowrap">
 									<span class="text-gray-11">{label()}</span>
@@ -181,10 +181,15 @@
 						{#if admin}
 							<dd>
 								<Button variant="outline" size="sm" onclick={() => (limitsOpen = true)}>
-									{m.action_edit()}<span class="sr-only"> {m.data_api_limit()}</span>
+									{m.action_edit()}<span class="sr-only"> {m.data_api_limits()}</span>
 								</Button>
 							</dd>
 						{/if}
+					</div>
+				{:else}
+					<div class="row gap-3">
+						<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
+						<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
 					</div>
 				{/if}
 				<div class="row gap-3">

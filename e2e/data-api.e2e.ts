@@ -245,8 +245,10 @@ test('data API: the figures of its traffic choose the chart, and a request has a
 	page
 }) => {
 	const problems = watch(page);
-	await switchOn(page, await storefront(page));
+	const project = await storefront(page);
+	await switchOn(page, project);
 
+	await page.goto(`${project}/env/production/database`);
 	const traffic = page.getByRole('region', { name: 'Data API traffic', exact: true });
 	const chart = traffic.getByTestId('data-api-chart');
 	await expect(traffic.getByRole('radio', { name: /^Requests \d/ })).toBeChecked();
@@ -263,10 +265,14 @@ test('data API: the figures of its traffic choose the chart, and a request has a
 	await expect(traffic.getByRole('radio', { name: /^Failed \(5xx\)/ })).toBeChecked();
 	await expect(chart).toContainText('Per 3 hours');
 
-	// Seconds in the form, one sentence about what a long limit costs.
+	expect(await axe(page)).toEqual([]);
+
+	// Rows, and seconds by who asks, with one sentence about what a long limit costs.
+	await page.goto(`${project}/env/production/database/settings`);
+	await expect(limits(page)).toContainText('Rows 1,000');
 	await expect(limits(page)).toContainText('Not signed in 3 s');
-	await limits(page).getByRole('button', { name: 'Edit Time limit per request' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Time limit per request' });
+	await limits(page).getByRole('button', { name: 'Edit Limits per request' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Limits per request' });
 	await expect(dialog).toContainText("can hold all of the project's database connections");
 	await dialog.getByLabel('Not signed in').fill('61');
 	await dialog.getByRole('button', { name: 'Save' }).click();
@@ -274,10 +280,15 @@ test('data API: the figures of its traffic choose the chart, and a request has a
 	await expect(dialog.getByLabel('Not signed in')).toBeFocused();
 	expect(await axe(page)).toEqual([]);
 	await dialog.getByLabel('Not signed in').fill('2.5');
+	await dialog.getByLabel('Rows').fill('10001');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByText('A whole number from 1 to 10,000.')).toBeVisible();
+	await dialog.getByLabel('Rows').fill('500');
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toHaveCount(0);
 	// Nothing that opens data: no sign-in is asked for.
 	await expect(recent(page)).toHaveCount(0);
+	await expect(limits(page)).toContainText('Rows 500');
 	await expect(limits(page)).toContainText('Not signed in 2.5 s');
 	await expect(limits(page)).toContainText('Signed in 8 s');
 	expect(await axe(page)).toEqual([]);
