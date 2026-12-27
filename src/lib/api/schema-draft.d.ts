@@ -9438,7 +9438,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Build, migration and release-command output of a deployment */
+        /**
+         * Build, migration and release-command output of a deployment
+         * @description Of a deployment that ended without serving also what its services have printed (0.2.0): there stands why. It arrives some seconds after the end
+         */
         get: {
             parameters: {
                 query?: {
@@ -12221,13 +12224,7 @@ export interface paths {
         /** One person with their accounts in every project, what is theirs in the workspace, and the shared attributes */
         get: {
             parameters: {
-                query?: {
-                    /**
-                     * @deprecated
-                     * @description Until 0.2.0: also this project's own attributes. Use the account's page of the project.
-                     */
-                    project_id?: string;
-                };
+                query?: never;
                 header?: never;
                 path: {
                     workspace_id: components["parameters"]["WorkspaceId"];
@@ -19318,7 +19315,7 @@ export interface components {
             start?: string | null;
             /** @description Static output directory */
             output?: string | null;
-            /** @description null (0.2.0): nobody has set one, and it is the one that the image exposes, else 8080 */
+            /** @description Below 1024 since 0.2.0. null (0.2.0): nobody has set one, and it is the one that the image or the code names, else 8080 */
             port?: number | null;
             /** @description Keys of environment variables visible to the build (never managed ones) */
             build_env?: string[];
@@ -20356,6 +20353,8 @@ export interface components {
                 /** @description Empty where it is, or where it might open something */
                 example: string;
             }[];
+            /** @description Names under which the code reads its own address (APP_URL, NEXTAUTH_URL …) and that the environment has no variable for: the service gets its address under them (compute.md "Variables at run time") */
+            address: string[];
             /** @description Of a build that failed: variables that its code or its file names and that builds do not see. `build: true` shows one to them */
             build: string[];
         };
@@ -20443,7 +20442,7 @@ export interface components {
             environment_id: string;
             status: components["schemas"]["DeploymentStatus"];
             status_message: null | ("config_invalid" | "detection_failed" | "start_command_required" | "source_fetch_failed" | "build_failed" | "build_out_of_memory" | "build_timeout" | "image_pull_failed" | "migration_failed" | "migration_changed" | "release_command_failed" | "unhealthy" | "insufficient_capacity" | "approval_rejected" | "approval_expired" | "internal" | "backup_failed" | "restore_failed");
-            /** @description Human-readable detail of a failure (offending key, last log lines, SQL error); never secrets */
+            /** @description Human-readable detail of a failure (offending key, the words of the program that failed in a build, how a service ended, SQL error); never secrets. What a service has printed is in the log of the deployment */
             status_detail: string | null;
             source: components["schemas"]["DeploymentSource"];
             /** @enum {string} */
@@ -20832,7 +20831,8 @@ export interface components {
             slug: string;
             /**
              * Format: uri
-             * @description The origin of the sign-in host; null while auth is not enabled
+             * @deprecated
+             * @description The origin of the sign-in host, whose pages issue no tokens since 0.2.0; null while auth is not enabled. The issuer is the project's: `oidc.issuer` of ProjectAuth
              */
             issuer: string | null;
             /** Format: uri */
@@ -20970,7 +20970,7 @@ export interface components {
             enabled: boolean;
             client_id: string | null;
             has_client_secret: boolean;
-            /** @description To register at the provider: <issuer>/signin/<key>/callback */
+            /** @description To register at the provider: https://<sign-in host>/signin/<key>/callback */
             redirect_uri: string | null;
             apple?: {
                 team_id?: string | null;

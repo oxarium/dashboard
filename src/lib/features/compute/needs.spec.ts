@@ -7,6 +7,7 @@ const needs = (more: Partial<DeploymentNeeds> = {}): DeploymentNeeds => ({
 	disks: [],
 	addons: [],
 	variables: [],
+	address: [],
 	build: [],
 	...more
 });

@@ -225,6 +225,7 @@ test('a project gets its database and its keys, and the rest is one click away',
 	const made = page.getByTestId('deployment-made');
 	await expect(made).toContainText('Database');
 	await expect(made).toContainText('APP_KEY');
+	await expect(page.getByTestId('deployment-address')).toContainText('APP_URL');
 	expect(await axe(page)).toEqual([]);
 
 	// The example's names wait beside the variables: a click brings the name, never a value.

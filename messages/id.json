@@ -1109,6 +1109,7 @@
 	"compute_deploy_builds": "Build",
 	"compute_deploy_made": "Disiapkan",
 	"compute_deploy_made_disk": "Disk {path}",
+	"compute_deploy_address": "Alamatnya di",
 	"compute_deploy_disk": "Data {name} ada di file di samping kode. Deploy berikutnya mulai tanpa file itu.",
 	"missing_unseen": "Variabel yang tidak terlihat oleh build ini",
 	"missing_unset": "Belum diisi",

@@ -142,6 +142,8 @@
 	/** Variables that it made by itself: keys that nobody has to think up, the database's address. */
 	const made = $derived(current.needs?.made ?? []);
 	const disks = $derived(madeDisks(current));
+	/** Names under which the code reads where it is found itself. They are nobody's variables. */
+	const address = $derived(current.needs?.address ?? []);
 	const TERM = 'text-[13px] text-gray-11';
 </script>
 
@@ -180,6 +182,12 @@
 					{#if current.needs?.database === 'made'}<span>{m.nav_database()}</span>{/if}
 					{#each disks as path (path)}<span>{m.compute_deploy_made_disk({ path })}</span>{/each}
 					{#each made as key (key)}<code class="font-mono text-[13px]">{key}</code>{/each}
+				</dd>
+			{/if}
+			{#if address.length > 0}
+				<dt class={TERM}>{m.compute_deploy_address()}</dt>
+				<dd class="flex flex-wrap gap-x-2.5 gap-y-0.5" data-testid="deployment-address">
+					{#each address as key (key)}<code class="font-mono text-[13px]">{key}</code>{/each}
 				</dd>
 			{/if}
 			<dt class={TERM}>{m.inspector_by()}</dt>

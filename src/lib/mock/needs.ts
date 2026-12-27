@@ -21,6 +21,7 @@ const NOTHING: DeploymentNeeds = {
 	disks: [],
 	addons: [],
 	variables: [],
+	address: [],
 	build: []
 };
 /** The names that Laravel has for the parts of its database's address. */
@@ -152,7 +153,8 @@ export function builtWith(db: MockDb, link: RepositoryLink, item: Deployment): b
 			{ key: 'MAIL_HOST', example: 'smtp.example.com' },
 			{ key: 'MAIL_PASSWORD', example: '' },
 			{ key: 'MAIL_USERNAME', example: '' }
-		].filter(({ key }) => !has(key))
+		].filter(({ key }) => !has(key)),
+		address: has('APP_URL') ? [] : ['APP_URL']
 	};
 	return true;
 }

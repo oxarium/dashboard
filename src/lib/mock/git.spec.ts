@@ -200,6 +200,7 @@ describe('what a repository needs beside its code in the mock', () => {
 		expect(first.needs).toMatchObject({ database: 'made', addons: [{ slug: 'redis' }] });
 		expect(first.needs?.made).toEqual(expect.arrayContaining(['APP_KEY', 'DB_HOST']));
 		expect(first.needs?.variables.map((one) => one.key)).toContain('MAIL_HOST');
+		expect(first.needs?.address).toEqual(['APP_URL']);
 		const managed = (await at.variables()).filter((one) => one.managed).map((one) => one.key);
 		expect(managed).toEqual(expect.arrayContaining(['DATABASE_URL', 'DB_PASSWORD']));
 		expect(managed).not.toContain('APP_KEY');
