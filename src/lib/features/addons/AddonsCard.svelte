@@ -152,7 +152,7 @@
 							{/if}
 						</p>
 						<p class="truncate font-mono text-xs text-gray-11">
-							{addon.variables.map((one) => one.key).join(', ')}
+							{[...addon.variables, ...addon.names].map((one) => one.key).join(', ')}
 						</p>
 					</div>
 					{#if memory !== null}

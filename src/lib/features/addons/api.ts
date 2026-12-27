@@ -14,6 +14,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/svelte-query';
 type S = components['schemas'];
 export type Addon = S['Addon'];
 export type AddonVariable = S['AddonVariable'];
+export type AddonName = S['AddonName'];
 export type AddonCheck = S['AddonCheck'];
 export type AddonRequest = S['AddAddonRequest'];
 export type AddonChange = S['ChangeAddonRequest'];

@@ -155,7 +155,7 @@
 			{#if renaming}
 				<KeyFields gives={answer.gives} bind:keys {form} {seen} focus={wanted} />
 			{:else}
-				<KeyNames gives={answer.gives} onrename={() => (wanted = true)} />
+				<KeyNames gives={[...answer.gives, ...answer.names]} onrename={() => (wanted = true)} />
 			{/if}
 			{#snippet extra()}<PreviewsChoice bind:value={previews} />{/snippet}
 		</AppAnswers>

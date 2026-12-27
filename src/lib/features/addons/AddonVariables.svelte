@@ -14,8 +14,8 @@
 	import { isHidden } from './model';
 
 	/**
-	 * What the project gets from an add-on: each variable with its value, a password hidden. The
-	 * values come only from the reveal call (admin+, audited), stay in this component, and are
+	 * What the project gets from an add-on: each variable with its value, a password hidden, and the
+	 * project's own names for parts of the address (`REDIS_HOST`) behind them. The values come only from the reveal call (admin+, audited), stay in this component, and are
 	 * dropped again after a minute or when the page is left.
 	 */
 	let { addon, may, admin }: { addon: Addon; may: boolean; admin: boolean } = $props();
@@ -79,7 +79,7 @@
 		{/if}
 	{/snippet}
 	<dl class="rows" data-testid="addon-variables">
-		{#each addon.variables as one (one.name)}
+		{#each [...addon.variables, ...addon.names] as one (one.key)}
 			{@const open = shown[one.key] ? values?.get(one.key) : undefined}
 			<div class="row min-h-11 flex-wrap gap-x-4 gap-y-0 py-1.5 text-[13px]">
 				<dt class="w-full truncate font-mono font-medium sm:w-44 sm:shrink-0">{one.key}</dt>

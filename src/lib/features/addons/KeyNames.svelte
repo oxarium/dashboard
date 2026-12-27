@@ -4,7 +4,10 @@
 	import type { AddonVariable } from './api';
 
 	/** What the project's variables will be called, each with its value, and the way to other names. */
-	let { gives, onrename }: { gives: readonly AddonVariable[]; onrename: () => unknown } = $props();
+	let {
+		gives,
+		onrename
+	}: { gives: readonly Pick<AddonVariable, 'key' | 'text'>[]; onrename: () => unknown } = $props();
 
 	const uid = $props.id();
 </script>
@@ -19,7 +22,7 @@
 	<dl
 		class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1.5 font-mono text-xs"
 	>
-		{#each gives as one (one.name)}
+		{#each gives as one (one.key)}
 			<dt class="truncate">{one.key}</dt>
 			<dd class="truncate text-gray-11">{one.text}</dd>
 		{/each}
