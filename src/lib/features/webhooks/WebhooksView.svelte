@@ -414,7 +414,9 @@
 											</span>
 										</Table.Cell>
 										<Table.Cell>
-											<div class="flex items-center gap-2 whitespace-nowrap">
+											<div
+												class="flex items-center gap-2 whitespace-nowrap max-sm:flex-wrap max-sm:gap-y-0 max-sm:whitespace-normal"
+											>
 												<StatusBadge view={deliveryStatusView(delivery.status)} />
 												{#if delivery.next_attempt_at}
 													<span class="text-[12.5px] text-gray-11">
