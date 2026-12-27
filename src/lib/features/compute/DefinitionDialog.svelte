@@ -262,6 +262,7 @@
 						<Input
 							{...props}
 							bind:value={values.port}
+							placeholder={m.definitions_port_auto()}
 							inputmode="numeric"
 							maxlength={5}
 							readonly={fromFile.has('port')}

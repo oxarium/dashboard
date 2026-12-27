@@ -33,7 +33,8 @@ export function definitionValues(definition?: ServiceDefinition): DefinitionValu
 		build: config.build ?? '',
 		start: config.start ?? '',
 		output: config.output ?? '',
-		port: String(config.port ?? 8080),
+		// Nobody has set one: it is the port that the image names.
+		port: config.port ? String(config.port) : '',
 		schedule: config.schedule ?? ''
 	};
 }
@@ -61,7 +62,7 @@ export function validateDefinition(
 		if (!values.name) errors.name = 'required';
 		else if (!SERVICE_NAME.test(values.name)) errors.name = 'name_invalid';
 	}
-	if (shown.port) {
+	if (shown.port && values.port.trim()) {
 		const port = Number(values.port);
 		if (!/^\d{4,5}$/.test(values.port.trim()) || port < 1024 || port > 65535)
 			errors.port = 'port_invalid';
@@ -88,7 +89,7 @@ export function definitionConfig(
 	if (shown.build) config.build = text(values.build);
 	if (shown.start) config.start = text(values.start);
 	if (shown.output) config.output = text(values.output);
-	if (shown.port) config.port = Number(values.port);
+	if (shown.port) config.port = values.port.trim() ? Number(values.port) : null;
 	if (shown.schedule) config.schedule = text(values.schedule);
 	for (const key of fromFile) delete config[key as keyof ServiceConfigInput];
 	return config;

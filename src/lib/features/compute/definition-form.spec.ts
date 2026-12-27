@@ -11,7 +11,7 @@ const base = definitionValues();
 
 describe('definition form', () => {
 	it('starts as a web service at the repository root with detection', () => {
-		expect(base).toMatchObject({ kind: 'web', root: '.', builder: 'auto', port: '8080' });
+		expect(base).toMatchObject({ kind: 'web', root: '.', builder: 'auto', port: '' });
 	});
 
 	it('reads an existing definition, with empty text for what is not set', () => {
@@ -30,6 +30,11 @@ describe('definition form', () => {
 			build: '',
 			schedule: '0 18 * * *'
 		});
+		const port = (config: object) =>
+			definitionValues({ name: 'web', config } as ServiceDefinition).port;
+		expect(port({ port: 3000 })).toBe('3000');
+		// Nobody has set one: the image names it.
+		expect(port({ port: null })).toBe('');
 	});
 
 	it('shows only the fields the kind and builder have', () => {
@@ -58,6 +63,7 @@ describe('definition form', () => {
 		expect(validateDefinition({ ...base, name: 'web', port: '80' }, true)).toEqual({
 			port: 'port_invalid'
 		});
+		expect(validateDefinition({ ...base, name: 'web', port: ' ' }, true)).toEqual({});
 		// A worker has no port: a stale value in the field is not checked.
 		expect(validateDefinition({ ...base, name: 'jobs', kind: 'worker', port: '80' }, true)).toEqual(
 			{}
@@ -71,16 +77,16 @@ describe('definition form', () => {
 	});
 
 	it('sends cleared text as null and leaves out what the file sets', () => {
-		const values = { ...base, builder: 'node' as const, build: ' npm run build ', start: '' };
+		const values = { ...base, builder: 'node' as const, build: ' npm run build ', port: '3000' };
 		expect(definitionConfig(values)).toEqual({
 			builder: 'node',
 			build: 'npm run build',
 			start: null,
-			port: 8080
+			port: 3000
 		});
-		expect(definitionConfig(values, ['builder', 'start'])).toEqual({
+		expect(definitionConfig({ ...values, port: '' }, ['builder', 'start'])).toEqual({
 			build: 'npm run build',
-			port: 8080
+			port: null
 		});
 	});
 });

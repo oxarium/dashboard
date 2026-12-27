@@ -1,8 +1,8 @@
-// Service definitions of a project and new deployments, from the released contract
+// Service definitions of a project and new deployments, from the contract
 // (compute.md, "Services" and "Deployments"). Kept apart from `./api` so the project
 // settings page loads the definitions without the compute screens' code.
-import { api, unwrap } from '#lib/api/client.js';
-import type { components } from '#lib/api/schema.js';
+import { draftApi, unwrap } from '#lib/api/client.js';
+import type { components } from '#lib/api/schema-draft.js';
 import { queryOptions } from '@tanstack/svelte-query';
 import './errors';
 
@@ -23,6 +23,7 @@ export const KINDS = ['web', 'api', 'worker', 'cron'] as const satisfies readonl
 export const BUILDERS = [
 	'auto',
 	'dockerfile',
+	'php',
 	'nextjs',
 	'vite',
 	'static',
@@ -49,7 +50,7 @@ export const definitionsQuery = (projectId: string) =>
 		queryFn: async () =>
 			(
 				await unwrap(
-					api.GET('/v1/projects/{project_id}/services', {
+					draftApi.GET('/v1/projects/{project_id}/services', {
 						params: { path: { project_id: projectId } }
 					})
 				)
@@ -61,7 +62,7 @@ export function createDefinition(
 	body: DefinitionInput & { name: string; kind: DefinitionKind }
 ): Promise<ServiceDefinition> {
 	return unwrap(
-		api.POST('/v1/projects/{project_id}/services', {
+		draftApi.POST('/v1/projects/{project_id}/services', {
 			params: { path: { project_id: projectId } },
 			body: body as Schemas['CreateServiceRequest']
 		})
@@ -74,7 +75,7 @@ export function updateDefinition(
 	body: DefinitionInput
 ): Promise<ServiceDefinition> {
 	return unwrap(
-		api.PATCH('/v1/services/{service_id}', {
+		draftApi.PATCH('/v1/services/{service_id}', {
 			params: { path: { service_id: serviceId } },
 			body: body as Schemas['UpdateServiceRequest']
 		})
@@ -84,7 +85,7 @@ export function updateDefinition(
 /** Refused with 409 while any environment still runs the service. */
 export async function deleteDefinition(serviceId: string, confirmName: string): Promise<void> {
 	await unwrap(
-		api.DELETE('/v1/services/{service_id}', {
+		draftApi.DELETE('/v1/services/{service_id}', {
 			params: { path: { service_id: serviceId } },
 			body: { confirm_name: confirmName }
 		})
@@ -107,7 +108,7 @@ export function createDeployment(
 	source: DeploySource
 ): Promise<CreatedDeployment> {
 	return unwrap(
-		api.POST('/v1/environments/{environment_id}/deployments', {
+		draftApi.POST('/v1/environments/{environment_id}/deployments', {
 			params: { path: { environment_id: environmentId } },
 			body: { source }
 		})
