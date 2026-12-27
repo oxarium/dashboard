@@ -235,7 +235,16 @@ test('several apps in one repository: which ones run is one question', async ({ 
 	const services = page.getByRole('main');
 	await expect(services.getByText('mailer', { exact: true }).first()).toBeVisible();
 	await expect(services.getByText('web', { exact: true }).first()).toBeVisible();
-	await expect(services.getByText('docs', { exact: true })).toHaveCount(0);
+
+	// The third one stands below them, to follow later.
+	const left = page.getByTestId('app-found');
+	await expect(left).toHaveCount(1);
+	await expect(left).toContainText('apps/docs');
+	expect(await axe(page)).toEqual([]);
+	await left.getByRole('button', { name: 'Add: docs' }).click();
+	await expect(page.getByText('Deployment #3 started.')).toBeVisible();
+	await expect(left).toHaveCount(0);
+	await expect(services.getByText('docs', { exact: true })).toBeVisible({ timeout: 40_000 });
 	expect(problems).toEqual([]);
 });
 
