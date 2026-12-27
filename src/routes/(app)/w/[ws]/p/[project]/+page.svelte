@@ -47,6 +47,7 @@
 		keyUnconfirmed,
 		type BackupNeed
 	} from '#lib/features/instance/backups.js';
+	import { releaseNews, releaseQuery } from '#lib/features/instance/release.js';
 	import { storageQuery } from '#lib/features/instance/settings.js';
 	import { projectSummaryQuery } from '#lib/features/projects/summary.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -130,6 +131,17 @@
 		key: { text: m.today_backup_key, broken: false }
 	};
 
+	// And a newer release of the platform; one that is on its way asks for nothing.
+	const release = createQuery(() => ({
+		...releaseQuery(),
+		refetchInterval: false as const,
+		enabled: installation && shell.has('instance_release')
+	}));
+	const news = $derived.by(() => {
+		const found = installation && release.data ? releaseNews(release.data) : null;
+		return found?.kind === 'running' ? null : found;
+	});
+
 	const needs = $derived(
 		needsOf({
 			summary: summary.data,
@@ -151,6 +163,7 @@
 			(!summary.isPending &&
 				!(installation && platform.isPending) &&
 				!(keyOpen && storage.isPending) &&
+				!release.isLoading &&
 				!(admin && shell.has('approvals') && approvals.isPending) &&
 				!(reviewing && (auth.isPending || (auth.data?.enabled === true && billing.isPending))))
 	);
@@ -341,7 +354,7 @@
 			{#if env}<span class="font-normal text-gray-11">{env.name}</span>{/if}
 		</span>
 	{/if}
-	{#if settled && needs.length === 0 && !backup && !start && !summary.isError}
+	{#if settled && needs.length === 0 && !backup && !news && !start && !summary.isError}
 		<span
 			class="inline-flex items-center gap-1.5 text-[13px] text-gray-11"
 			data-testid="today-calm"
@@ -365,13 +378,28 @@
 	{/if}
 </header>
 
+{#snippet installed(id: string, text: string, broken: boolean)}
+	<li class="row py-2" data-testid={id}>
+		<a
+			href={to.serversInstallation()}
+			data-row
+			class="min-w-0 flex-1 text-[13px] leading-5 outline-none focus-visible:underline focus-visible:underline-offset-4"
+		>
+			<span class={cn('font-medium', broken && 'text-danger-text')}>{text}</span>
+		</a>
+		<Button size="sm" variant="outline" href={to.serversInstallation()} tabindex={-1}>
+			{m.overview_next_open()}
+		</Button>
+	</li>
+{/snippet}
+
 {#snippet needsCard()}
 	{#if summary.isError}
 		<Card title={m.today_needs()}>
 			<QueryError error={summary.error} retry={() => summary.refetch()} />
 		</Card>
-	{:else if settled && (needs.length > 0 || backup || (start && !firstDeploy))}
-		{@const count = needs.length + (backup ? 1 : 0)}
+	{:else if settled && (needs.length > 0 || backup || news || (start && !firstDeploy))}
+		{@const count = needs.length + (backup ? 1 : 0) + (news ? 1 : 0)}
 		<Card title={m.today_needs()} count={count > 0 ? formatNumber(count) : undefined} flush>
 			<ul class="rows" data-testid="today-needs">
 				{#each needs as need (need.id)}
@@ -428,20 +456,12 @@
 				{/each}
 				{#if backup}
 					{@const line = BACKUP[backup]}
-					<li class="row py-2" data-testid="today-backup">
-						<a
-							href={to.serversInstallation()}
-							data-row
-							class="min-w-0 flex-1 text-[13px] leading-5 outline-none focus-visible:underline focus-visible:underline-offset-4"
-						>
-							<span class={cn('font-medium', line.broken && 'text-danger-text')}>
-								{line.text()}
-							</span>
-						</a>
-						<Button size="sm" variant="outline" href={to.serversInstallation()} tabindex={-1}>
-							{m.overview_next_open()}
-						</Button>
-					</li>
+					{@render installed('today-backup', line.text(), line.broken)}
+				{/if}
+				{#if news?.kind === 'failed'}
+					{@render installed('today-release', m.release_failed({ version: news.version }), true)}
+				{:else if news}
+					{@render installed('today-release', m.today_release({ version: news.version }), false)}
 				{/if}
 				{#if start && !firstDeploy}
 					<li class="row py-2">
