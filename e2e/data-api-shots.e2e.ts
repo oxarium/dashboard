@@ -253,6 +253,10 @@ for (const theme of ['light', 'dark'] as const) {
 		});
 		await settle(page, '/w/acme/approvals');
 		await both('request');
+		await page.setViewportSize({ width: 390, height: 844 });
+		const detail = await row.getByTestId('approval-detail').boundingBox();
+		expect(detail!.width, 'the request has the width of the card').toBeGreaterThan(280);
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await approve();
 		await expect(page.getByTestId('data-api-preview')).toBeVisible();
 		await both('approve-on');

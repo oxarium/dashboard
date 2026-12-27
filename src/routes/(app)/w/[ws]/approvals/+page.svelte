@@ -109,9 +109,12 @@
 				{:else}
 					<ul class="rows">
 						{#each visiblePending as approval (approval.id)}
+							<!-- On a phone the request has the whole row, and the decision stands below it. -->
 							<li class="row flex-wrap gap-x-4 gap-y-3 py-3">
-								<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>
-								<div class="flex items-center gap-2 text-sm text-gray-11">
+								<div class="min-w-0 grow basis-full md:basis-0">
+									<ApprovalSummary {approval} workspace={ws.slug} />
+								</div>
+								<div class="ml-auto flex items-center gap-2 text-sm text-gray-11">
 									<span class="hidden md:inline">
 										{m.approvals_expires()}
 										<RelativeTime iso={approval.expires_at} />
@@ -164,8 +167,10 @@
 					<ul class="rows">
 						{#each history as approval (approval.id)}
 							<li class="row flex-wrap items-start gap-x-4 gap-y-2 py-3">
-								<div class="min-w-0 flex-1"><ApprovalSummary {approval} workspace={ws.slug} /></div>
-								<div class="grid justify-items-end gap-0.5 text-right text-sm">
+								<div class="min-w-0 grow basis-full md:basis-0">
+									<ApprovalSummary {approval} workspace={ws.slug} />
+								</div>
+								<div class="grid gap-0.5 text-sm md:justify-items-end md:text-right">
 									<span class={cn('font-medium', STATUS[approval.status].class)}>
 										{STATUS[approval.status].label()}
 									</span>
