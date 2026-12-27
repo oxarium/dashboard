@@ -31,13 +31,7 @@
 	import GoneInspector from '#lib/components/common/GoneInspector.svelte';
 	import DeploymentInspector from './DeploymentInspector.svelte';
 	import DeployStages from './DeployStages.svelte';
-	import {
-		deploymentFailure,
-		deploymentStatusView,
-		deploymentTitle,
-		imagesText,
-		shortSha
-	} from './status';
+	import { failureOf, deploymentStatusView, deploymentTitle, imagesText, shortSha } from './status';
 	import { useDeployments } from './useDeployments.svelte';
 
 	/**
@@ -121,7 +115,7 @@
 	{:else}
 		<ul class="rows" aria-label={m.compute_tab_deployments()}>
 			{#each list as deployment (deployment.id)}
-				{@const failure = deploymentFailure(deployment.status_message, shell.cloud)}
+				{@const failure = failureOf(deployment, shell.cloud)}
 				{@const active = IN_FLIGHT.has(deployment.status)}
 				<li class="row gap-x-4 text-[13px]">
 					<a

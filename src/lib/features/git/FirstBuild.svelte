@@ -15,6 +15,8 @@
 		deploymentQuery,
 		IN_FLIGHT
 	} from '#lib/features/compute/api.js';
+	import { Choice } from '#lib/features/compute/choice.svelte.js';
+	import ChooseApps from '#lib/features/compute/ChooseApps.svelte';
 	import type { CreatedDeployment } from '#lib/features/compute/definitions-api.js';
 	import DeployStages from '#lib/features/compute/DeployStages.svelte';
 	import {
@@ -26,7 +28,7 @@
 	import { Missing } from '#lib/features/compute/missing.svelte.js';
 	import MissingFields from '#lib/features/compute/MissingFields.svelte';
 	import { isUnheard, OtherPort } from '#lib/features/compute/other-port.js';
-	import { deploymentFailure } from '#lib/features/compute/status.js';
+	import { failureOf } from '#lib/features/compute/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { duration } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -109,13 +111,15 @@
 			busy = false;
 		}
 	}
-	const missing = new Missing(() => (developer && link ? current : undefined));
-	const other = new OtherPort(() => (developer && link ? current : undefined));
+	const mine = () => (developer && link ? current : undefined);
+	const missing = new Missing(mine);
+	const other = new OtherPort(mine);
+	const choice = new Choice(mine);
 	const again = () =>
 		act(async () => {
 			await missing.save();
 			await other.use();
-			onstarted(await deployRepository(projectId, environmentId, branch));
+			onstarted(await deployRepository(projectId, environmentId, branch, choice.picked));
 		});
 	const cancel = () =>
 		act(async () => {
@@ -160,7 +164,11 @@
 	{#snippet actions()}
 		{#if current && developer}
 			<div class="flex flex-wrap items-center gap-2">
-				{#if failed}
+				{#if choice.open}
+					<Button size="sm" disabled={busy || choice.picked.length === 0} onclick={again}>
+						{m.compute_new_submit()}
+					</Button>
+				{:else if failed}
 					{#if locked && shell.can('admin')}
 						<Button size="sm" variant="outline" disabled={busy} onclick={withKey}>
 							{m.git_use_key()}
@@ -194,11 +202,12 @@
 	{:else if !current}
 		<div class="px-5"><RowsSkeleton rows={2} columns={1} /></div>
 	{:else}
-		{#if failed}
+		{#if choice.open}
+			<ChooseApps {choice} class="px-5 pt-4 pb-1.5" />
+		{:else if failed}
 			<div class="grid gap-2 px-5 py-4 text-sm" role="alert">
 				<p class="font-medium text-danger-text">
-					{deploymentFailure(current.status_message, shell.cloud) ??
-						m.compute_deploy_status_failed()}
+					{failureOf(current, shell.cloud) ?? m.compute_deploy_status_failed()}
 				</p>
 				{#if current.status_detail}
 					<pre
@@ -214,7 +223,7 @@
 				<DeployStages status={current.status} source={current.source.type} labels />
 			</div>
 		{/if}
-		{#if lines.length > 0}
+		{#if lines.length > 0 && !choice.open}
 			<div
 				class="max-h-96 overflow-y-auto border-t border-line py-2 outline-none [--log-edge:1.25rem] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 				data-testid="first-build-log"

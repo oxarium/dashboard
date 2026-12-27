@@ -121,6 +121,11 @@ export const deploymentFailure = (
 	code: Deployment['status_message'],
 	hosted = false
 ): string | null => (code ? ((hosted && HOSTED_FAILURE[code]) || FAILURE[code])() : null);
+/** The same for one deployment: several apps are no framework that is missing. */
+export const failureOf = (
+	one: Pick<Deployment, 'status_message' | 'choice'>,
+	hosted = false
+): string | null => (one.choice ? m.choice_found() : deploymentFailure(one.status_message, hosted));
 
 /** The stages a deployment walks through, in order (compute.md, "Status"). */
 export const STAGES = ['queued', 'building', 'migrating', 'releasing', 'ready'] as const;
