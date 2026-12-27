@@ -327,7 +327,9 @@
 												<span class="truncate text-sm text-gray-11">{user.email}</span>
 											{/if}
 											<!-- On a phone the state is under the name, which then has the row. -->
-											<span class="flex items-center gap-2 pt-1 text-sm sm:hidden">
+											<span
+												class="flex items-center gap-2 pt-1 text-sm whitespace-normal sm:hidden"
+											>
 												{@render standing(user)}
 											</span>
 										</div>

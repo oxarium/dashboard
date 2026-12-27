@@ -172,7 +172,10 @@
 									</a>
 									<span class="truncate text-sm text-gray-11">{payment.product_name}</span>
 									<span class="pt-1 text-sm sm:hidden">
-										<StatusBadge view={paymentStatusView(payment.status)} />
+										<StatusBadge
+											view={paymentStatusView(payment.status)}
+											class="whitespace-normal"
+										/>
 									</span>
 								</div>
 							</Table.Cell>

@@ -141,7 +141,9 @@
 										{subscription.product_name || m.billing_product_gone()}
 									</span>
 									<!-- On a phone the state is under the customer, who then has the row. -->
-									<span class="flex flex-wrap items-center gap-x-2 pt-1 text-sm sm:hidden">
+									<span
+										class="flex flex-wrap items-center gap-x-2 pt-1 text-sm whitespace-normal sm:hidden"
+									>
 										<StatusBadge view={subscriptionStatusView(subscription.status)} />
 										<span class="text-gray-11 tabular-nums">
 											{m.billing_sub_col_until()}
