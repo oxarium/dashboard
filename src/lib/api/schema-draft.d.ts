@@ -3032,8 +3032,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * What adding it would create, and what it would be called
-         * @description Creates nothing. Answers as `POST /v1/workspaces/{workspace_id}/apps/check` does, so what is missing is part of the answer.
+         * What adding it would create, and what it would be called (who may add it)
+         * @description Creates nothing. Answers as `POST /v1/workspaces/{workspace_id}/apps/check` does, so what is missing is part of the answer. A `name` that something else here has is a `422` on `name` with `taken`; a name of its file that something else has, which no other `name` helps, stands in `errors` (`not_allowed`). Where nothing can be added it is a `409`, as adding it is.
          */
         post: {
             parameters: {
@@ -3060,6 +3060,7 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
                 429: components["responses"]["Problem"];
             };
@@ -3149,7 +3150,7 @@ export interface paths {
         head?: never;
         /**
          * Its settings, the names of its variables, and whether previews get one (developer+, in production admin+)
-         * @description Changed `values` restart it, and nothing else. A changed name restarts nothing: the project's services have it from their next start on. `409 conflict` for one that was removed.
+         * @description Changed `values` restart it, and nothing else. A password that was made when it was added stays: it is a `422` on `values.<NAME>` with `not_allowed`. A changed name restarts nothing: the project's services have it from their next start on. `409 conflict` for one that was removed, `409 not_in_preview` for `previews` in a preview.
          */
         patch: {
             parameters: {

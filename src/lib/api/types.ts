@@ -73,7 +73,9 @@ export type ProposedFeature =
 	// Apps from docker-compose (contract apps.md).
 	| 'apps'
 	// Redis, MySQL and others added to a project (contract addons.md).
-	| 'addons';
+	| 'addons'
+	// Any repository by its address, built on the server (contract compute.md, "Any other Git").
+	| 'git';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature
