@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Deployment } from '#lib/features/compute/api.js';
+import type { Addon } from '#lib/features/addons/api.js';
+import type { AppBackup, AppBackups } from '#lib/features/apps/backups.js';
+import type { Deployment, ServiceRuntime } from '#lib/features/compute/api.js';
+import type { ServiceDefinition } from '#lib/features/compute/definitions-api.js';
 import type { RepositoryLink } from '#lib/features/compute/deploys-api.js';
+import type { Disk } from '#lib/features/compute/disks.js';
 import type { Variable } from '#lib/api/types.js';
 import { demoDb, uuid } from './db';
 import { handle } from './handlers';
@@ -62,7 +66,33 @@ function demo() {
 		set: (key: string, body: object) =>
 			call<Variable>('PUT', `/v1/environments/${env.id}/variables/${key}`, body),
 		forgetVariable: (key: string) => call('DELETE', `/v1/environments/${env.id}/variables/${key}`),
-		add: (slug: string) => call('POST', `/v1/environments/${env.id}/addons`, { slug })
+		definition: async () =>
+			(await call<{ data: ServiceDefinition[] }>('GET', `/v1/projects/${project.id}/services`)).body
+				.data[0],
+		configure: (id: string, config: object) =>
+			call<ServiceDefinition>('PATCH', `/v1/services/${id}`, { config }),
+		runs: async () =>
+			(await call<{ data: ServiceRuntime[] }>('GET', `/v1/environments/${env.id}/services`)).body
+				.data[0],
+		disks: async () =>
+			(await call<{ data: Disk[] }>('GET', `/v1/environments/${env.id}/disks`)).body.data,
+		dropDisk: (id: string, confirm_name: string) =>
+			call('DELETE', `/v1/environments/${env.id}/disks/${id}`, { confirm_name }),
+		deployEmpty: () =>
+			call<Deployment>('POST', `/v1/environments/${env.id}/deployments`, {
+				source: { type: 'git' },
+				empty_disks: true
+			}),
+		restart: (body: object = {}) => call('POST', `/v1/environments/${env.id}/restart`, body),
+		backUp: () => call<AppBackup>('POST', `/v1/projects/${project.id}/app/backups`),
+		backups: async () =>
+			(await call<AppBackups>('GET', `/v1/projects/${project.id}/app/backups`)).body,
+		restore: (backup_id: string) =>
+			call<{ deployment_id: string }>('POST', `/v1/projects/${project.id}/app/restore`, {
+				backup_id
+			}),
+		add: (slug: string) => call<Addon>('POST', `/v1/environments/${env.id}/addons`, { slug }),
+		rename: (id: string, change: object) => call<Addon>('PATCH', `/v1/addons/${id}`, change)
 	};
 }
 /** The deployment as it is `ms` later. */
@@ -174,7 +204,19 @@ describe('what a repository needs beside its code in the mock', () => {
 		expect(managed).not.toContain('APP_KEY');
 
 		// Redis is there under the names that the code reads, and is not offered again.
-		expect((await at.add('redis')).status).toBe(201);
+		const redis = await at.add('redis');
+		expect(redis.status).toBe(201);
+		// What its code calls the parts of the address stands beside the variables of the catalogue.
+		expect(redis.body.names).toEqual([
+			{ key: 'REDIS_HOST', part: 'host', text: 'redis' },
+			{ key: 'REDIS_PASSWORD', part: 'password', text: '••••••••' },
+			{ key: 'REDIS_PORT', part: 'port', text: '6379' }
+		]);
+		const fewer = await at.rename(redis.body.id, {
+			names: { REDIS_HOST: 'host', REDIS_PASSWORD: 'password' }
+		});
+		expect(fewer.body.names.map((one) => one.key)).toEqual(['REDIS_HOST', 'REDIS_PASSWORD']);
+		expect((await at.variables()).map((one) => one.key)).not.toContain('REDIS_PORT');
 		await at.set('MAIL_HOST', { value: 'smtp.example.com' });
 		const second = await later(at, (await at.deploy()).body.id);
 		expect(second.needs).toMatchObject({ made: [], database: 'there', addons: [] });
@@ -210,5 +252,100 @@ describe('what a repository needs beside its code in the mock', () => {
 		expect(failed.needs?.variables.map((one) => one.key)).toEqual(['MAIL_FROM', 'RESEND_API_KEY']);
 		await at.set('RESEND_API_KEY', { value: 're_1' });
 		expect((await later(at, (await at.deploy()).body.id)).status).toBe('ready');
+	});
+});
+
+describe('the disks of a service in the mock', () => {
+	/** A repository whose first deployment is live. */
+	async function live(address: string) {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link(`https://gitlab.com/acme/${address}`);
+		return { at, first: await later(at, (await at.deploy()).body.id) };
+	}
+
+	it('gives a service that has never run the one that its code needs', async () => {
+		const { at, first } = await live('sqlite-notes');
+		expect(first.needs).toMatchObject({
+			made: ['SQLITE_FILE'],
+			disks: [{ service_name: 'web', path: '/data', made: true }]
+		});
+		expect(first.builds[0].strategy).toBe('rolling');
+		expect((await at.definition()).config.disks).toEqual({ data: '/data' });
+		expect((await at.variables()).map((one) => one.key)).toContain('SQLITE_FILE');
+		expect(await at.disks()).toMatchObject([
+			{ name: 'web/data', path: '/data', in_use: true, backed_up: true, lost_at: null }
+		]);
+		expect(await at.runs()).toMatchObject({ max_replicas: 1, replicas: 1 });
+		// It has it by now.
+		const second = await later(at, (await at.deploy()).body.id);
+		expect(second).toMatchObject({ status: 'ready', needs: null });
+		expect(second.builds[0].strategy).toBe('recreate');
+		expect(await at.disks()).toHaveLength(1);
+	});
+
+	it('asks where one runs already, and where only the code knows the file', async () => {
+		const { at, first } = await live('sqlite-later');
+		expect(first.needs).toBeNull();
+		const second = await later(at, (await at.deploy()).body.id);
+		expect(second.needs?.disks).toEqual([
+			{
+				service_name: 'web',
+				path: '/data',
+				variables: { SQLITE_FILE: '/data/app.db' },
+				made: false,
+				only_read: false
+			}
+		]);
+		expect(await at.disks()).toEqual([]);
+
+		const inside = await live('sqlite-inside');
+		expect(inside.first.needs?.disks).toMatchObject([{ path: null, variables: {}, made: false }]);
+	});
+
+	it('takes a folder of its own only', async () => {
+		const { at } = await live('sqlite-notes');
+		const { id } = await at.definition();
+		const said = async (disks: object) =>
+			(await at.configure(id, { disks })).body.errors?.map((one) => `${one.field} ${one.code}`);
+		expect(await said({ data: '/etc' })).toEqual(['config.disks.data invalid_value']);
+		expect(await said({ data: '/app' })).toEqual(['config.disks.data invalid_value']);
+		expect(await said({ data: 'data' })).toEqual(['config.disks.data invalid_value']);
+		expect(await said({ data: '/data/../etc' })).toEqual(['config.disks.data invalid_value']);
+		expect(await said({ a: '/data', b: '/data/b' })).toEqual(['config.disks.b invalid_value']);
+		expect(await said({ 'Big Files': '/data' })).toEqual(['config.disks.Big Files invalid_format']);
+		expect(await said({ data: '/app/data', files: '/var/lib/files' })).toBeUndefined();
+	});
+
+	it('keeps one that the settings do not name any more until its name is typed', async () => {
+		const { at } = await live('sqlite-notes');
+		const { id } = await at.definition();
+		const [disk] = await at.disks();
+		expect((await at.dropDisk(disk.id, disk.name)).body.code).toBe('volume_in_use');
+		await at.configure(id, { disks: {} });
+		expect((await at.dropDisk(disk.id, disk.name)).body.code).toBe('volume_in_use');
+		await later(at, (await at.deploy()).body.id);
+		expect(await at.disks()).toMatchObject([{ name: 'web/data', path: null, in_use: false }]);
+		expect((await at.dropDisk(disk.id, 'web')).body.code).toBe('confirmation_mismatch');
+		expect((await at.dropDisk(disk.id, disk.name)).status).toBe(204);
+		expect(await at.disks()).toEqual([]);
+	});
+
+	it('backs them up, and restarts what serves with those of a backup', async () => {
+		const { at } = await live('sqlite-notes');
+		const made = await at.backUp();
+		expect(made.status).toBe(201);
+		vi.setSystemTime(Date.now() + 10_000);
+		const { data, disks } = await at.backups();
+		expect(disks).toMatchObject([{ name: 'web/data', backed_up: true }]);
+		expect(data[0]).toMatchObject({ state: 'done', disks: [{ name: 'web/data' }] });
+		const { body } = await at.restore(data[0].id);
+		const back = await later(at, body.deployment_id);
+		expect(back).toMatchObject({
+			status: 'ready',
+			needs: null,
+			source: { type: 'deployment', kind: 'restart' }
+		});
+		expect((await at.backups()).restore?.state).toBe('done');
 	});
 });

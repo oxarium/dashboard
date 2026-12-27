@@ -63,6 +63,9 @@ export type MockSaves = {
 	restore: Restored | null;
 };
 
+/** What a backup is of: an app, or the services of a project (./disks). */
+export type Saving = Pick<MockApp, 'volumes' | 'databases' | 'saves'>;
+
 const text = (key: string) =>
 	typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(key);
 /** A switch for one time. */
@@ -83,12 +86,12 @@ function nightly(from: number): number {
 	return at.getTime() > from ? at.getTime() : at.getTime() + DAY;
 }
 
-const inBackup = (app: MockApp, saves: MockSaves): Disk[] =>
+const inBackup = (app: Saving, saves: MockSaves): Disk[] =>
 	app.volumes
 		.filter((disk) => disk.in_use && !saves.off.includes(disk.id))
 		.map((disk) => ({ key: disk.name, name: disk.name, bytes: disk.bytes_used ?? 0 }));
 /** Those in the shared Postgres. What is saved of one is smaller than it is there: no indexes. */
-const databasesOf = (app: MockApp): Databases =>
+const databasesOf = (app: Saving): Databases =>
 	app.databases
 		.filter((one) => one.shared)
 		.map(({ service, bytes_used }) => ({
@@ -98,7 +101,7 @@ const databasesOf = (app: MockApp): Databases =>
 		}));
 
 /** The nights before somebody looked, as many as the switch says. */
-function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[] {
+function nights(app: Saving, saves: MockSaves, serving: string | null): Saved[] {
 	const disks = inBackup(app, saves);
 	const last = nightly(Date.now()) - DAY;
 	return Array.from({ length: Number(text('oxarium-mock-app-nights') ?? 0) }, (_, i) => {
@@ -124,7 +127,7 @@ function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[]
 	});
 }
 
-export function savesOf(app: MockApp, serving: string | null): MockSaves {
+export function savesOf(app: Saving, serving: string | null): MockSaves {
 	if (!app.saves) {
 		app.saves = { rows: [], stop_app: false, check: true, off: [], restore: null };
 		app.saves.rows = nights(app, app.saves, serving);
@@ -134,7 +137,7 @@ export function savesOf(app: MockApp, serving: string | null): MockSaves {
 
 /** Begins one, unless there is nothing to back up. */
 export function save(
-	app: MockApp,
+	app: Saving,
 	why: AppBackup['why'],
 	serving: string | null
 ): Saved | undefined {
@@ -251,7 +254,7 @@ export function restoreView(saves: MockSaves, deployments: Deployment[]): AppRes
 
 export function backupsPage(
 	db: MockDb,
-	app: MockApp,
+	app: Saving,
 	deployments: Deployment[],
 	serving: string | null,
 	/** The disks went with their server, and nothing brings them back by itself. */

@@ -23,6 +23,7 @@ import type {
 } from '#lib/features/compute/deploys-api.js';
 import {
 	actorOf,
+	audit,
 	empty,
 	environmentById,
 	fail,
@@ -32,6 +33,7 @@ import {
 	paginate,
 	Problem,
 	projectById,
+	requireAccount,
 	requireOperator,
 	requireRole,
 	str,
@@ -41,7 +43,9 @@ import {
 	type Handler
 } from './context';
 import { uuid, type MockDb, type MockEnvironment, type MockProject } from './db';
+import type { Saving } from './app-backups';
 import { chooseSize, isCloud, withSize } from './cloud';
+import { diskRules, disksLostIn, disksView, emptyDisks, mountDisks, type MockDisk } from './disks';
 import { fitsOn, freeMemoryOn } from './fleet';
 import { FETCHED_AFTER, fetched, FINGERPRINT, linkByAddress, publicKey } from './git';
 import { builtWith, startedWith } from './needs';
@@ -88,6 +92,9 @@ export type MockCompute = {
 	holds?: Record<string, Hold>;
 	/** Services of an app that only do their work and end. */
 	jobs?: string[];
+	/** Those of its own services, and their backups (./disks). */
+	disks?: MockDisk[];
+	saving?: Saving;
 };
 /** Its disks come first: a backup of them before an update, or those of a restore (./app-backups). */
 export type Hold = {
@@ -138,6 +145,7 @@ export function dropEnvironmentCompute(db: MockDb, projectId: string, environmen
 	state.runtimes = state.runtimes.filter((r) => r.environment_id !== environmentId);
 	state.deployments = state.deployments.filter((d) => d.environment_id !== environmentId);
 	state.domains = state.domains.filter((d) => d.environment_id !== environmentId);
+	state.disks = state.disks?.filter((d) => d.environment_id !== environmentId);
 }
 
 /** Variables changed: running services keep the old values until a restart or a deployment. */
@@ -385,6 +393,13 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 		runtime.image = built.image;
 		runtime.status_message = null;
 		runtime.config_stale = false;
+		const definition = state.services.find((one) => one.id === built.service_id);
+		if (definition && deployment.source.type !== 'compose') {
+			// Two at once would write to one disk.
+			if (mountDisks(state, deployment.environment_id, definition) > 0)
+				Object.assign(runtime, { max_replicas: 1, replicas: Math.min(1, runtime.replicas) });
+			else if (runtime.max_replicas === 1) runtime.max_replicas = 10;
+		}
 		if (runtime.kind === 'cron') {
 			runtime.status = 'scheduled';
 			runtime.instances = [];
@@ -879,7 +894,7 @@ function tickApp(state: MockCompute, item: Deployment): void {
 			return;
 		}
 		entry.state = 'succeeded';
-		entry.strategy = 'recreate';
+		entry.strategy = update ? 'recreate' : 'rolling';
 		if (runtime.deployment_id !== item.id) {
 			runtime.status = up ? 'running' : 'starting';
 			runtime.status_message = null;
@@ -919,12 +934,34 @@ export function tickCompute(db: MockDb): void {
 				} else if (age >= from) entry.state = 'building';
 			}
 			if (link?.git && built && !before && !builtWith(db, link, item)) continue;
+			const hold = built ? state.holds?.[item.id] : undefined;
+			if (hold && Date.now() < hold.until) {
+				item.status = 'planned';
+				continue;
+			}
+			if (hold?.fails) {
+				Object.assign(item, {
+					status: 'failed',
+					status_message: hold.fails.message,
+					status_detail: hold.fails.detail,
+					finished_at: now()
+				});
+				continue;
+			}
 			if (stage) {
 				item.status = stage;
 				continue;
 			}
 			if (link?.git && !startedWith(db, link, item)) continue;
-			for (const entry of item.builds) entry.strategy = 'rolling';
+			// Two of a service with a disk never run side by side: the old one stops first.
+			const update = state.deployments.some(
+				(one) => one.environment_id === item.environment_id && one.status === 'ready'
+			);
+			for (const entry of item.builds) {
+				const { config } = state.services.find((one) => one.id === entry.service_id) ?? {};
+				const keeps = Object.keys(config?.disks ?? {}).length > 0;
+				entry.strategy = update && keeps ? 'recreate' : 'rolling';
+			}
 			item.status = 'ready';
 			item.finished_at = now();
 			activate(state, item);
@@ -1189,13 +1226,13 @@ function runtimeOf(ctx: Ctx, min: 'viewer' | 'developer' | 'admin') {
 	return fail(404, 'not_found');
 }
 
-/** A new deployment that reuses the images of `from` (rollback, promote). */
+/** A new deployment that reuses the images of `from` (rollback, promote, restart). */
 function redeploy(
 	ctx: Ctx,
 	state: MockCompute,
 	from: Deployment,
 	env: MockEnvironment,
-	kind: 'rollback' | 'promote'
+	kind: 'rollback' | 'promote' | 'restart'
 ): Deployment {
 	const numbers = state.deployments.filter((d) => d.environment_id === env.id).map((d) => d.number);
 	for (const other of state.deployments) {
@@ -1223,6 +1260,8 @@ function redeploy(
 		})),
 		approval_id: null,
 		schema_newer: false,
+		// What the code needs was read when it was built.
+		needs: null,
 		created_by: actorOf(ctx.principal!),
 		created_at: now(),
 		// No build: start the clock where migrations would begin.
@@ -1231,6 +1270,25 @@ function redeploy(
 	};
 	state.deployments.unshift(next);
 	return next;
+}
+
+/** What serves, once more, when `hold` is over: on the disks of a restore (./app-disks). */
+export function startAgain(
+	ctx: Ctx,
+	state: MockCompute,
+	env: MockEnvironment,
+	hold: Hold
+): Deployment {
+	const from = state.deployments.find(
+		(one) => one.environment_id === env.id && one.status === 'ready'
+	);
+	if (!from) return fail(409, 'conflict');
+	const next = redeploy(ctx, state, from, env, 'restart');
+	(state.holds ??= {})[next.id] = hold;
+	return Object.assign(next, {
+		status: 'planned',
+		started_at: new Date(hold.until - 15 * SEC).toISOString()
+	});
 }
 
 const HOSTNAME = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -1260,7 +1318,12 @@ function definitionView(project: MockProject, definition: Definition) {
 		name: definition.name,
 		kind: definition.kind,
 		root: definition.root ?? '.',
-		config: { builder: definition.builder, port: null, ...definition.config },
+		config: {
+			builder: definition.builder,
+			port: null,
+			...definition.config,
+			disks: definition.config?.disks ?? {}
+		},
 		config_keys_from_file: definition.created_at ? [] : ['builder'],
 		created_at: definition.created_at ?? project.created_at,
 		updated_at: definition.updated_at ?? project.created_at
@@ -1301,7 +1364,8 @@ function definitionRules(body: Record<string, unknown>): [string, boolean, strin
 				port === null ||
 				(Number.isInteger(port) && Number(port) >= 1024 && Number(port) <= 65535),
 			'invalid_format'
-		]
+		],
+		...diskRules(config.disks)
 	];
 }
 
@@ -1491,6 +1555,21 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				actor,
 				extra
 			});
+			if (ctx.body.empty_disks === true) emptyDisks(state, env.id);
+			// Disks that went with their server come back with it, from the newest backup.
+			else if (disksLostIn(state, env.id))
+				(state.holds ??= {})[item.id] = {
+					until: Date.now() + (source.type === 'git' ? 18 * SEC : 4 * SEC),
+					...(state.saving?.saves?.rows.some((one) => !one.fails)
+						? {}
+						: {
+								fails: {
+									message: 'restore_failed',
+									detail:
+										'no_backup: there is no backup of web/data. Deploy with `empty_disks` to begin with empty ones'
+								}
+							})
+				};
 			return json(201, item);
 		}
 	],
@@ -1697,11 +1776,16 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const all = only
 				? [state, ...addedTo(ctx.db, env.id)].flatMap((one) => one.runtimes)
 				: state.runtimes;
+			if (ctx.body.empty_disks === true) emptyDisks(state, env.id);
 			for (const runtime of all) {
 				if (runtime.environment_id !== env.id || !runtime.deployment_id) continue;
 				if (only && !only.includes(runtime.service_id)) continue;
 				runtime.config_stale = false;
 				if (runtime.kind === 'cron' || runtime.replicas === 0 || runtime.ended) continue;
+				if (runtime.status_message === 'disk_lost') {
+					if (ctx.body.empty_disks !== true) continue;
+					runtime.status_message = null;
+				}
 				const used = Math.round(runtime.resources.memory_bytes * 0.3);
 				runtime.status = 'starting';
 				runtime.instances = Array.from({ length: runtime.replicas }, () => ({
@@ -1710,6 +1794,41 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					healthy: null
 				}));
 			}
+			return empty();
+		}
+	],
+	[
+		// An app has those of its compose file: `GET /v1/projects/{id}/app`.
+		'GET',
+		'/v1/environments/:environment/disks',
+		(ctx) => {
+			const { env, project, state } = scope(ctx);
+			if (ctx.db.apps?.[project.id]) return fail(404, 'not_found');
+			return json(200, { data: disksView(state, env.id, env.kind === 'production') });
+		}
+	],
+	[
+		'DELETE',
+		'/v1/environments/:environment/disks/:disk',
+		(ctx) => {
+			const { env, project, state } = scope(ctx, 'admin');
+			requireAccount(ctx);
+			const disk = state.disks?.find(
+				(one) => one.id === ctx.params.disk && one.environment_id === env.id
+			);
+			if (!disk) return fail(404, 'not_found');
+			if (str(ctx.body, 'confirm_name') !== disk.name) return fail(422, 'confirmation_mismatch');
+			const [service, name = ''] = disk.name.split('/');
+			const named = state.services.find((one) => one.name === service)?.config?.disks;
+			if (disk.in_use || Object.keys(named ?? {}).includes(name)) return fail(409, 'volume_in_use');
+			state.disks = state.disks?.filter((one) => one !== disk);
+			audit(
+				ctx,
+				project.workspace_id,
+				'disk.deleted',
+				{ type: 'disk', id: disk.id, name: disk.name },
+				{ project_id: project.id, metadata: { environment_id: env.id } }
+			);
 			return empty();
 		}
 	],

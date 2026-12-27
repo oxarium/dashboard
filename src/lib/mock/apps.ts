@@ -5,8 +5,9 @@
 // Switches: sessionStorage['oxarium-mock-apps'] = '0' is a server without them;
 // ['oxarium-mock-app-update'] = '1' makes every installed app of the catalogue one revision old;
 // ['oxarium-mock-app-fails'] = '1' lets the next install fail (its last service does not come up);
-// ['oxarium-mock-app-disks-lost'] = '1' loses the disks of every app, as when the installation came
-// back on a new server and an app has no backup. The backups' own switches: ./app-backups.
+// ['oxarium-mock-app-disks-lost'] = '1' loses the disks of every app and of every service, as when
+// the installation came back on a new server and there is no backup. The backups' own switches:
+// ./app-backups.
 import type {
 	App,
 	AppCheck,
@@ -31,7 +32,7 @@ import {
 import catalogue from './apps-catalog.json';
 import { ComposeError, entry, pairs, placeholders, readYaml, scalar } from './compose-file';
 import type { Entry } from './compose-file';
-import { computeOf, deployApp, freeActiveLimit, type MockCompute } from './compute';
+import { computeOf, deployApp, freeActiveLimit, startAgain, type MockCompute } from './compute';
 import {
 	actorOf,
 	audit,
@@ -53,6 +54,7 @@ import {
 } from './context';
 import { createDatabase, databaseView } from './databases';
 import { randomToken, uuid, type MockDb, type MockProject } from './db';
+import { loseDisks, savingOf } from './disks';
 
 export type Settings = {
 	name?: string;
@@ -593,10 +595,27 @@ export function tickApps(db: MockDb): void {
 	const holders = [...Object.keys(db.apps ?? {}), ...(db.addons ?? []).map((one) => one.id)];
 	for (const runtime of holders.flatMap((id) => db.compute?.[id]?.runtimes ?? []))
 		Object.assign(runtime, { status: 'stopped', status_message: 'disk_lost', instances: [] });
+	for (const state of Object.values(db.compute ?? {})) loseDisks(state);
 }
 
-/** A project that is an app, as the calls about its disks see it. */
+/** A project as the calls about its disks see it: an app, or its own services in production. */
 function holder(ctx: Ctx, project: MockProject): Holder {
+	if (!ctx.db.apps?.[project.id]) {
+		const state = computeOf(ctx.db, project);
+		const env = production(ctx.db, project);
+		const here = (one: { environment_id: string }) => one.environment_id === env.id;
+		return {
+			app: savingOf(state, env.id),
+			state: {
+				...state,
+				runtimes: state.runtimes.filter(here),
+				deployments: state.deployments.filter(here)
+			},
+			start: (hold) => startAgain(ctx, state, env, hold),
+			note: (action) =>
+				audit(ctx, project.workspace_id, action, about(project), { project_id: project.id })
+		};
+	}
 	const app = appOf(ctx.db, project);
 	return {
 		app,

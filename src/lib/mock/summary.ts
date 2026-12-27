@@ -2,12 +2,14 @@
 // contract answers `null` for auth, billing and analytics (iterations 5 to 7); the Overview asks
 // those pillars itself where the mock offers them.
 import type { components } from '#lib/api/schema.js';
+import type { ProjectSummary } from '#lib/api/types.js';
 import { computeOf } from './compute';
 import { approvalView, fail, json, projectById, type Handler } from './context';
 import type { MockDb } from './db';
+import { disksView } from './disks';
 import { pillarsOf, workspaceAuthOf } from './pillars';
 
-type Summary = components['schemas']['ProjectSummary'];
+type Summary = ProjectSummary;
 type SummaryDeployment = components['schemas']['ProjectSummaryDeployment'];
 type Deployment = ReturnType<typeof computeOf>['deployments'][number];
 
@@ -43,7 +45,8 @@ function computeSummary(db: MockDb, projectId: string, environmentId: string): S
 		failed: count('failed', 'degraded'),
 		active_deployment: active ? deploymentView(active) : null,
 		latest_deployment: newest && newest.id !== active?.id ? deploymentView(newest) : null,
-		url: web?.url ?? null
+		url: web?.url ?? null,
+		disks: db.apps?.[projectId]?.volumes.length ?? disksView(state, environmentId, true).length
 	};
 }
 
@@ -82,7 +85,7 @@ export const summaryRoutes: [method: string, pattern: string, handler: Handler][
 				databases,
 				compute: off('oxarium-mock-pillars') ? null : computeSummary(db, project.id, env.id),
 				// Draft: the counts while the workspace has sign-in on.
-				auth: (workspaceAuthOf(db, project.workspace_id).enabled
+				auth: workspaceAuthOf(db, project.workspace_id).enabled
 					? {
 							enabled: true,
 							login_url: null,
@@ -90,7 +93,7 @@ export const summaryRoutes: [method: string, pattern: string, handler: Handler][
 							new_users_7d: 0,
 							sign_ins_24h: 0
 						}
-					: null) as Summary['auth'],
+					: null,
 				billing: null,
 				analytics: null,
 				approvals: {

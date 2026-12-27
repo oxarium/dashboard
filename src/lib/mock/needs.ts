@@ -4,7 +4,9 @@
 //   example lists a mail server;
 // - `checkout`: its build names a variable that builds do not see;
 // - `mailer`: it does not start without a key that nobody has set;
-// - `sqlite`: it keeps its data in a file beside its code.
+// - `sqlite`: it keeps its data in a file beside its code. Its first deployment makes a disk for it.
+//   With `later` the file comes with the second one, so somebody is asked; with `inside` only the
+//   code knows where the file is.
 import type { Deployment } from '#lib/features/compute/api.js';
 import { newestNeeds, type DeploymentNeeds } from '#lib/features/compute/needs.js';
 import type { RepositoryLink } from '#lib/features/compute/deploys-api.js';
@@ -15,7 +17,7 @@ import type { MockDb } from './db';
 const NOTHING: DeploymentNeeds = {
 	made: [],
 	database: null,
-	disk: false,
+	disks: [],
 	addons: [],
 	variables: [],
 	build: []
@@ -55,6 +57,29 @@ function ends(item: Deployment, message: Deployment['status_message'], detail: s
 	return false;
 }
 
+/** A service that has never run gets the disk by itself, and the variable that leads there. */
+function sqlite(db: MockDb, link: RepositoryLink, item: Deployment): DeploymentNeeds {
+	const { has, set } = environmentOf(db, item);
+	const state = db.compute?.[item.project_id];
+	const service = state?.services.find((one) => one.id === item.builds[0]?.service_id);
+	if (!service || Object.keys(service.config?.disks ?? {}).length > 0) return NOTHING;
+	const file = { service_name: service.name, made: false, only_read: false };
+	if (isNamed(link, 'inside'))
+		return { ...NOTHING, disks: [{ ...file, path: null, variables: {} }] };
+	const place = { path: '/data', variables: { SQLITE_FILE: '/data/app.db' } };
+	const runs = state?.runtimes.some(
+		(one) =>
+			one.environment_id === item.environment_id &&
+			one.service_id === service.id &&
+			one.deployment_id !== null
+	);
+	if (runs) return { ...NOTHING, disks: [{ ...file, ...place }] };
+	if (isNamed(link, 'later')) return NOTHING;
+	service.config = { ...service.config, disks: { data: place.path } };
+	if (!has('SQLITE_FILE')) set('SQLITE_FILE', place.variables.SQLITE_FILE, false);
+	return { ...NOTHING, made: ['SQLITE_FILE'], disks: [{ ...file, ...place, made: true }] };
+}
+
 /** The images are built, or the build failed for a variable (false: it ends there). */
 export function builtWith(db: MockDb, link: RepositoryLink, item: Deployment): boolean {
 	const { has, set } = environmentOf(db, item);
@@ -70,7 +95,10 @@ export function builtWith(db: MockDb, link: RepositoryLink, item: Deployment): b
 			'Error: STRIPE_SECRET_KEY is not set\n    at build/config.js:12'
 		);
 	}
-	if (isNamed(link, 'sqlite')) item.needs = { ...NOTHING, disk: true };
+	if (isNamed(link, 'sqlite')) {
+		const needs = sqlite(db, link, item);
+		item.needs = needs === NOTHING ? null : needs;
+	}
 	if (isNamed(link, 'mailer') && !has('RESEND_API_KEY'))
 		item.needs = {
 			...NOTHING,
@@ -136,14 +164,14 @@ export function startedWith(db: MockDb, link: RepositoryLink, item: Deployment):
 		: true;
 }
 
-/** What the project's code calls the parts of something that was added to it. */
+/** What the project's code calls the parts of something that was added to it: each name with its part. */
 export function namesFor(
 	db: MockDb,
 	addon: { project_id: string; environment_id: string; slug: string }
-): string[] {
+): Record<string, string> {
 	const deployments = (db.compute?.[addon.project_id]?.deployments ?? []).filter(
 		(one) => one.environment_id === addon.environment_id
 	);
 	const wanted = newestNeeds(deployments)?.addons.find((one) => one.slug === addon.slug);
-	return Object.keys(wanted?.variables ?? {});
+	return wanted?.variables ?? {};
 }

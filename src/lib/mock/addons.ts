@@ -4,7 +4,7 @@
 //
 // Switches: sessionStorage['oxarium-mock-addons'] = '0' is a server without them. Those of ./apps and
 // ./app-backups hold here too.
-import type { Addon, AddonVariable } from '#lib/features/addons/api.js';
+import type { Addon, AddonName, AddonVariable } from '#lib/features/addons/api.js';
 import type { AppCheck } from '#lib/features/apps/api.js';
 import type { Actor } from '#lib/api/types.js';
 import {
@@ -65,6 +65,8 @@ export type MockAddon = MockApp & {
 	name: string;
 	/** What each variable of `gives` is called in this project. */
 	keys: Record<string, string>;
+	/** The project's own names for parts of its address, once somebody said them; else as its code reads them. */
+	names?: Record<string, string>;
 	previews: Addon['previews'];
 	added_by: Actor;
 	removed_at: string | null;
@@ -118,6 +120,36 @@ function given(one: Listed, made: Made, result: AppCheck, open: boolean) {
 		key: made.keys[name] ?? name,
 		text: filled(template)
 	})) satisfies AddonVariable[];
+}
+
+/** A part of an address: the `port` of `redis://default:secret@redis:6379/0`. */
+function partOf(address: string, part: string): string {
+	if (part.startsWith('type:')) return part.slice(5);
+	if (part.endsWith('url')) return address;
+	const [, user, password, host, port, name] =
+		/^\w+:\/\/(?:([^:@/]*)(?::([^@/]*))?@)?([^:/]+)(?::(\d+))?(?:\/([^?]*))?/.exec(address) ?? [];
+	return { user, password, host, port, name }[part] ?? '';
+}
+
+/** And the names that the project has for its parts, as far as nothing else is called that. */
+function namesOf(
+	db: MockDb,
+	addon: Pick<MockAddon, 'project_id' | 'environment_id' | 'slug' | 'names'> & { id?: string },
+	gives: readonly AddonVariable[]
+): AddonName[] {
+	const address = gives.find((one) => one.text.includes('://'))?.text ?? '';
+	const taken = new Set([
+		...gives.map((one) => one.key),
+		...db.variables
+			.filter(
+				(one) =>
+					one.environment_id === addon.environment_id && !(addon.id && one.addon?.id === addon.id)
+			)
+			.map((one) => one.key)
+	]);
+	return Object.entries(addon.names ?? namesFor(db, addon))
+		.filter(([key]) => !taken.has(key))
+		.map(([key, part]) => ({ key, part, text: partOf(address, part) }));
 }
 
 // ------------------------------------------------------------------ names
@@ -212,13 +244,8 @@ function handOver(db: MockDb, addon: MockAddon, actor: Actor): void {
 			updated_at: now(),
 			updated_by: actor
 		});
-	for (const { key, text } of given(one, addon, result, true)) give(key, text);
-	// And the names that the project's code reads for its parts, as far as they are free.
-	for (const key of namesFor(db, addon))
-		if (
-			!db.variables.some((each) => each.environment_id === addon.environment_id && each.key === key)
-		)
-			give(key, HIDDEN);
+	const gives = given(one, addon, result, true);
+	for (const { key, text } of [...gives, ...namesOf(db, addon, gives)]) give(key, text);
 	markConfigStale(db, addon.project_id, addon.environment_id);
 }
 function takeBack(db: MockDb, addon: MockAddon): void {
@@ -230,6 +257,7 @@ type Wanted = {
 	one: Listed;
 	name: string;
 	keys: Record<string, string>;
+	names?: Record<string, string>;
 	values: Record<string, string>;
 	previews: Addon['previews'];
 };
@@ -259,6 +287,7 @@ function make(
 		volumes: disks(result),
 		databases: [],
 		keys: wanted.keys,
+		names: wanted.names,
 		previews: wanted.previews,
 		added_by: actor,
 		removed_at: null
@@ -286,8 +315,9 @@ export function addToPreview(db: MockDb, project: MockProject, env: MockEnvironm
 				return !rule?.generate && rule?.type !== 'secret';
 			})
 		);
-		const wanted = { one, name: addon.name, keys: addon.keys, values, previews: addon.previews };
-		make(db, project, env, wanted, addon.added_by);
+		const { name, keys, previews } = addon;
+		const names = addon.names ?? namesFor(db, addon);
+		make(db, project, env, { one, name, keys, names, values, previews }, addon.added_by);
 	}
 }
 
@@ -385,6 +415,7 @@ function view(db: MockDb, held: MockAddon): Addon {
 	const serving = servingOf(state);
 	const newest = state.deployments[0];
 	const old = !addon.before && !addon.removed_at && on('oxarium-mock-app-update');
+	const variables = given(one, addon, result, false);
 	return {
 		id: addon.id,
 		project_id: addon.project_id,
@@ -395,7 +426,8 @@ function view(db: MockDb, held: MockAddon): Addon {
 		logo_url: logo(one),
 		revision: addon.revision,
 		update: old ? { revision: one.revision, updated_at: one.updated_at } : null,
-		variables: given(one, addon, result, false),
+		variables,
+		names: addon.removed_at ? [] : namesOf(db, addon, variables),
 		previews: addon.previews,
 		questions: Object.entries(one.settings.values ?? {})
 			.filter(([, value]) => value.ask)
@@ -475,11 +507,10 @@ export const addonRoutes: [method: string, pattern: string, handler: Handler][] 
 			const { env, project } = placeOf(ctx);
 			const wanted = wantedIn(ctx, project, env, 422);
 			const result = checked(source(wanted.one, wanted.values));
-			return json(200, {
-				...result,
-				name: wanted.name,
-				gives: given(wanted.one, wanted, result, false)
-			});
+			const gives = given(wanted.one, wanted, result, false);
+			const place = { project_id: project.id, environment_id: env.id, slug: wanted.one.slug };
+			const names = namesOf(ctx.db, { ...place, names: wanted.names }, gives);
+			return json(200, { ...result, name: wanted.name, gives, names });
 		}
 	],
 	[
@@ -511,6 +542,7 @@ export const addonRoutes: [method: string, pattern: string, handler: Handler][] 
 			const actor = actorOf(ctx.principal!);
 			const values = (ctx.body.values ?? {}) as Record<string, string>;
 			const wished = (ctx.body.variables ?? {}) as Record<string, string>;
+			const names = ctx.body.names as Record<string, string> | undefined;
 			if (Object.keys(values).length > 0) {
 				if (state.deployments.some((each) => ['queued', 'releasing'].includes(each.status)))
 					fail(409, 'deployment_in_progress');
@@ -525,11 +557,10 @@ export const addonRoutes: [method: string, pattern: string, handler: Handler][] 
 				addon.values = { ...addon.values, ...values };
 				start(ctx.db, addon, actor);
 			}
-			if (Object.keys(wished).length > 0) {
-				const names = { ...addon.keys, ...wished };
-				addon.keys = keysFor(ctx.db, env, entry, addon.name, names, addon);
-				handOver(ctx.db, addon, actor);
-			}
+			if (Object.keys(wished).length > 0)
+				addon.keys = keysFor(ctx.db, env, entry, addon.name, { ...addon.keys, ...wished }, addon);
+			if (names) addon.names = names;
+			if (names || Object.keys(wished).length > 0) handOver(ctx.db, addon, actor);
 			if (ctx.body.previews === 'own' || ctx.body.previews === 'none')
 				addon.previews = ctx.body.previews;
 			note(ctx, one, 'addon.changed');
@@ -616,12 +647,10 @@ export const addonRoutes: [method: string, pattern: string, handler: Handler][] 
 			const entry = listed(one.addon.slug);
 			const result = checked(source(entry, one.addon.values));
 			note(ctx, one, 'addon.credentials_revealed');
+			const gives = given(entry, one.addon, result, true);
+			const names = namesOf(ctx.db, one.addon, gives).map((each) => ({ ...each, name: each.part }));
 			return json(200, {
-				data: given(entry, one.addon, result, true).map(({ name, key, text }) => ({
-					name,
-					key,
-					value: text
-				}))
+				data: [...gives, ...names].map(({ name, key, text }) => ({ name, key, value: text }))
 			});
 		}
 	],

@@ -1,5 +1,6 @@
 // The calls about the disks of an app and their backups (contract app-backups.md): the same for a
-// project that is an app (./apps) and for what was added to a project (./addons).
+// project that is an app (./apps), for one whose own services have disks (./disks) and for what was
+// added to a project (./addons).
 import type {
 	AppBackup,
 	AppBackups,
@@ -16,14 +17,14 @@ import {
 	save,
 	savesOf,
 	UNDO_MS,
-	type Restored
+	type Restored,
+	type Saving
 } from './app-backups';
-import type { MockApp } from './apps';
 import type { Hold, MockCompute } from './compute';
 import { fail, json, Problem, str, type Ctx } from './context';
 
 export type Holder = {
-	app: MockApp;
+	app: Saving;
 	/** Its services and its deployments. */
 	state: MockCompute;
 	/** Starts it once more, when `hold` is over. */
@@ -39,7 +40,7 @@ export const lostIn = (state: MockCompute): boolean =>
 	state.runtimes.some((one) => one.status_message === 'disk_lost');
 
 /** Before an update anything is touched only when `why`'s backup is there. */
-export function savedFirst(app: MockApp, why: AppBackup['why'], state: MockCompute) {
+export function savedFirst(app: Saving, why: AppBackup['why'], state: MockCompute) {
 	const saved = save(app, why, servingOf(state));
 	const hold: Hold | undefined = saved && {
 		until: Date.now() + BACKUP_MS,
