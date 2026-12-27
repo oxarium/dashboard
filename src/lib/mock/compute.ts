@@ -1098,7 +1098,7 @@ function buildLogs(item: Deployment): LogLine[] {
 	if (item.status === 'failed' && item.status_detail) {
 		say('system', null, 'Starting new instances');
 		for (const line of item.status_detail.split('\n')) say('stderr', null, line.trim(), 300);
-		say('system', null, 'New instances removed; the previous deployment keeps serving');
+		say('system', null, 'New instances removed');
 		return lines;
 	}
 	if (reached('migrating')) say('system', null, 'No pending migrations');
