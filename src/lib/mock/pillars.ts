@@ -810,7 +810,7 @@ function projectAuthView(db: MockDb, project: MockProject, state: MockPillars): 
 		state: ws.state ?? null,
 		state_reason: ws.state_reason ?? null,
 		unavailable: ws.unavailable,
-		login_url: ws.issuer ? `${ws.issuer}/authorize?client_id=${clientId}` : null,
+		login_url: ws.issuer ? `${ws.issuer}/signin?client_id=${clientId}` : null,
 		// What an app pastes into its client: the API host (a label of its own) and the public key.
 		// The released server does not send it yet.
 		...(db.installed
