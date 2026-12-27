@@ -1,7 +1,7 @@
 import type { components } from '#lib/api/schema-draft.js';
 import type { Deployment } from './api';
 
-export type FoundApp = components['schemas']['DeploymentChoice']['apps'][number];
+export type FoundApp = components['schemas']['FoundApp'];
 
 /** The one that most people mean: the site, and not what is written about it. */
 export function likely(apps: readonly Pick<FoundApp, 'name'>[]): string | undefined {
