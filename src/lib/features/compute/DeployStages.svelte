@@ -40,10 +40,7 @@
 			</span>
 			{#if labels}
 				<span
-					class={cn(
-						'truncate text-xs',
-						current ? 'font-medium text-foreground' : done ? 'text-gray-11' : 'text-gray-10'
-					)}
+					class={cn('truncate text-xs', current ? 'font-medium text-foreground' : 'text-gray-11')}
 				>
 					{STAGE_LABEL[stage]()}
 				</span>
