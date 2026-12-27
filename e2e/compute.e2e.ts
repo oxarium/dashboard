@@ -138,17 +138,18 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	await needs.getByRole('link', { name: 'Open' }).click();
 	await expect(page).toHaveURL(/\/env\/production\/compute\/deployments$/);
 	const failed = items(page, 'Deployments').first();
-	await expect(failed).toContainText('The new version did not pass its health check');
+	await expect(failed).toContainText('The new version did not get ready');
 	// What was serving before still is.
 	await expect(items(page, 'Deployments').nth(1)).toContainText('Live');
 	await failed.getByRole('link').click();
 	const sheet = page.getByRole('complementary', { name: 'Details' });
-	await expect(sheet.getByRole('alert')).toContainText('MIDTRANS_SERVER_KEY is not set');
+	await expect(sheet.getByRole('alert')).toContainText('exited with code 2');
 	await expect(sheet.getByRole('alert')).toContainText('The previous deployment keeps serving.');
 	// Its output is read from the end, where the reason stands. Earlier lines come in above, and
 	// what was on top stays in view.
 	const output = sheet.getByRole('log').locator('li');
 	await expect(output.last()).toContainText('New instances removed');
+	await expect(output.filter({ hasText: 'MIDTRANS_SERVER_KEY is not set' })).toBeVisible();
 	await expect(output).toHaveCount(500);
 	const top = /Fetched \d+ of 600 packages/.exec(await output.first().innerText())![0];
 	const older = sheet.getByRole('button', { name: 'Load older' });

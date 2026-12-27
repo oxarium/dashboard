@@ -1135,7 +1135,7 @@
 	"compute_deploy_failure_restore_failed": "The restore failed",
 	"compute_deploy_failure_source_fetch_failed": "The source could not be fetched",
 	"compute_deploy_failure_start_command_required": "A start command is needed",
-	"compute_deploy_failure_unhealthy": "The new version did not pass its health check",
+	"compute_deploy_failure_unhealthy": "The new version did not get ready",
 	"compute_deploy_live": "Live",
 	"compute_deploy_migrations": "Migrations",
 	"compute_deploy_migrations_none": "Nothing to apply",

@@ -1135,7 +1135,7 @@
 	"compute_deploy_failure_restore_failed": "Pemulihan gagal",
 	"compute_deploy_failure_source_fetch_failed": "Kode sumber tidak bisa diambil",
 	"compute_deploy_failure_start_command_required": "Perintah start diperlukan",
-	"compute_deploy_failure_unhealthy": "Versi baru tidak lolos health check",
+	"compute_deploy_failure_unhealthy": "Versi baru tidak kunjung siap",
 	"compute_deploy_live": "Aktif",
 	"compute_deploy_migrations": "Migrasi",
 	"compute_deploy_migrations_none": "Tidak ada yang diterapkan",

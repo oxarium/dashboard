@@ -654,11 +654,7 @@ export function seedDemoCompute(db: MockDb): void {
 					actor: pick(rand),
 					extra: {
 						status_message: 'unhealthy',
-						status_detail:
-							'api: GET /healthz did not answer 2xx within 60 s\n' +
-							'  listening on :8080\n' +
-							'  panic: MIDTRANS_SERVER_KEY is not set\n' +
-							'  exit status 2'
+						status_detail: NO_KEY
 					}
 				});
 			} else {
@@ -784,6 +780,10 @@ const APP_SERVICE_MS = 3 * SEC;
 const APP_IMAGE_MS = 3 * SEC;
 /** The app deployment whose last service will not come up (./apps). */
 const APP_FAILS = 'mock: does not come up';
+
+/** A version that ends at its start, and what it has printed. That stands in the deployment's log only. */
+const NO_KEY = 'service `api`: exited with code 2';
+const NO_KEY_SAYS = ['listening on :8080', 'panic: MIDTRANS_SERVER_KEY is not set'];
 
 /**
  * An app from a compose file: nothing is built, its images are downloaded and started in the
@@ -1134,7 +1134,10 @@ function buildLogs(item: Deployment): LogLine[] {
 		['migrating', 'releasing', 'ready'].indexOf(status);
 	if (item.status === 'failed' && item.status_detail) {
 		say('system', null, 'Starting new instances');
-		for (const line of item.status_detail.split('\n')) say('stderr', null, line.trim(), 300);
+		const api = item.builds.find((entry) => entry.service_name === 'api') ?? null;
+		if (item.status_detail === NO_KEY)
+			for (const line of NO_KEY_SAYS) say('stderr', api, line, 300);
+		say('system', null, item.status_detail, 300);
 		say('system', null, 'New instances removed');
 		return lines;
 	}
