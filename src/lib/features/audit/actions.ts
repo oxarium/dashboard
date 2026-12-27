@@ -275,6 +275,7 @@ const LABELS: Record<string, () => string> = {
 	'platform.recovery_key_confirmed': m.audit_platform_recovery_key_confirmed,
 	'platform.superseded': m.audit_platform_superseded,
 	'platform.names_changed': m.audit_platform_names_changed,
+	'platform.upgrade_requested': m.audit_platform_upgrade_requested,
 	'platform.plan_updated': m.audit_platform_plan_updated,
 	'platform.invoice_issued': m.audit_platform_invoice_issued,
 	'platform.invoice_voided': m.audit_platform_invoice_voided,
