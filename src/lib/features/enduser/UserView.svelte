@@ -37,7 +37,6 @@
 		createAccount,
 		deleteAccount,
 		endSessions,
-		eventText,
 		exportAccount,
 		invitationOf,
 		resetSecondStep,
@@ -52,6 +51,7 @@
 	} from './accounts';
 	import AttributesCard from './AttributesCard.svelte';
 	import BanDialog from './BanDialog.svelte';
+	import HistoryCard from './HistoryCard.svelte';
 	import SecondStepCard from './SecondStepCard.svelte';
 	import SecondStepReset from './SecondStepReset.svelte';
 
@@ -332,45 +332,14 @@
 				{/if}
 			</Card>
 
-			{#if factors.length > 0}<SecondStepCard {factors} />{/if}
+			{#if factors.length > 0}<SecondStepCard {factors} events={data.events ?? []} />{/if}
 
 			{#if data.events && data.events.length > 0}
-				<Card title={m.acct_events()} flush>
-					<Table.Root class={IN_CARD}>
-						<Table.Header>
-							<Table.Row class="hover:bg-transparent">
-								<Table.Head class="w-32">{m.acct_col_when()}</Table.Head>
-								<Table.Head>{m.acct_col_what()}</Table.Head>
-								{#if admin}
-									<Table.Head class="hidden w-12 sm:table-cell">
-										<span class="sr-only">{m.field_actions()}</span>
-									</Table.Head>
-								{/if}
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#each data.events as event (event.id)}
-								<Table.Row data-testid="account-event">
-									<Table.Cell class="text-gray-11 tabular-nums">{dayTime(event.at)}</Table.Cell>
-									{@const link =
-										admin && event.kind === 'password_ended' && data.email && !hasPassword}
-									<Table.Cell class="whitespace-normal">
-										{eventText(event)}
-										<!-- On a phone what can be done about it stands under it. -->
-										{#if link}
-											<span class="block pt-1.5 sm:hidden">{@render sendLink()}</span>
-										{/if}
-									</Table.Cell>
-									{#if admin}
-										<Table.Cell class="hidden text-right sm:table-cell">
-											{#if link}{@render sendLink()}{/if}
-										</Table.Cell>
-									{/if}
-								</Table.Row>
-							{/each}
-						</Table.Body>
-					</Table.Root>
-				</Card>
+				<HistoryCard
+					events={data.events}
+					{...admin ? { action: sendLink } : {}}
+					acts={(event) => event.kind === 'password_ended' && !!data.email && !hasPassword}
+				/>
 			{/if}
 
 			<Card title={m.enduser_sessions()} flush>

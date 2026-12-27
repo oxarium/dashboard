@@ -2,7 +2,7 @@
 // What a project's page does stays in that project: every call here is addressed under it.
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import type { components } from '#lib/api/schema-draft.js';
-import { shortDate } from '#lib/i18n/format.js';
+import { dayTime, shortDate } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/svelte-query';
 import type { AttributeValue } from './api';
@@ -106,7 +106,11 @@ export function eventText(event: AccountEvent): string {
 	const way = wayLabel(event.way ?? '');
 	switch (event.kind) {
 		case 'password_ended':
-			return m.acct_event_password_ended({ via: wayLabel(event.way ?? 'email_code') });
+			// Without a way nobody proved the address: it went with a second step that an admin
+			// reset, or with "That was not me".
+			return event.way
+				? m.acct_event_password_ended({ via: way })
+				: m.acct_event_password_removed();
 		case 'password_set':
 			return m.acct_event_password_set();
 		case 'address_confirmed':
@@ -123,8 +127,51 @@ export function eventText(event: AccountEvent): string {
 			return m.acct_event_banned();
 		case 'unbanned':
 			return m.acct_event_unbanned();
+		case 'not_me':
+			return event.about && event.changed_at
+				? m.acct_event_not_me({
+						what: NOT_ME[event.about](),
+						when: dayTime(event.changed_at)
+					})
+				: m.acct_event_not_me_elsewhere();
 	}
 }
+
+/** What the mail was about whose button "That was not me" was pressed. */
+const NOT_ME: Record<NonNullable<AccountEvent['about']>, () => string> = {
+	password_changed: m.acct_not_me_password_changed,
+	provider_added: m.acct_not_me_provider_added,
+	passkey_added: m.acct_not_me_passkey_added,
+	passkey_removed: m.acct_not_me_passkey_removed,
+	authenticator_added: m.acct_not_me_authenticator_added,
+	authenticator_removed: m.acct_not_me_authenticator_removed,
+	recovery_codes_made: m.acct_not_me_recovery_codes_made,
+	recovery_code_used: m.acct_not_me_recovery_code_used,
+	recovery_codes_deleted: m.acct_not_me_recovery_codes_deleted,
+	new_browser: m.acct_not_me_new_browser,
+	password_elsewhere: m.acct_not_me_password_elsewhere,
+	wrong_codes: m.acct_not_me_wrong_codes
+};
+
+/** An app is confirmed within this time of being started, and its `created_at` is the start. */
+const SETTING_UP = 5 * 60_000;
+
+/**
+ * An authenticator app that came between the change its owner reported and their press of "That
+ * was not me". The press takes everything else away and leaves an app alone (auth.md, Phase B),
+ * so this one may be a stranger's, and only a reset of the second step takes it off.
+ */
+export const maybeAStrangers = (factor: SecondStep, events: AccountEvent[]): boolean => {
+	const added = Date.parse(factor.created_at);
+	return (
+		factor.kind === 'totp' &&
+		events.some((event) => {
+			if (event.kind !== 'not_me' || !event.changed_at) return false;
+			const start = event.about === 'authenticator_added' ? SETTING_UP : 0;
+			return added >= Date.parse(event.changed_at) - start && added <= Date.parse(event.at);
+		})
+	);
+};
 
 // ------------------------------------------------------------------- calls
 

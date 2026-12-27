@@ -28,6 +28,7 @@
 	import { STATE_DOT, setByLabel, stateLabel, wayLabel, type AccountSession } from './accounts';
 	import AttributesCard from './AttributesCard.svelte';
 	import BanDialog from './BanDialog.svelte';
+	import HistoryCard from './HistoryCard.svelte';
 	import SecondStepCard from './SecondStepCard.svelte';
 	import SecondStepReset from './SecondStepReset.svelte';
 	import {
@@ -293,7 +294,11 @@
 				{/if}
 			</Card>
 
-			{#if data.factors.length > 0}<SecondStepCard factors={data.factors} />{/if}
+			{#if data.factors.length > 0}
+				<SecondStepCard factors={data.factors} events={data.events} />
+			{/if}
+
+			{#if data.events.length > 0}<HistoryCard events={data.events} />{/if}
 
 			{#if admin}
 				<!-- These reach every project of the workspace at once, and the ones they join later. -->

@@ -1271,14 +1271,17 @@ function accountDetailView(
 		last_used_at: user.last_seen_at
 	}));
 	// Every seventh account has a passkey and a second step, until an admin resets them.
-	const stepped = index % 7 === 3 && !state.step_reset?.includes(user.id);
+	// Their owner once called a new password not theirs: what came after it went, and only the
+	// authenticator app of that time is still there.
+	const reported = index % 7 === 3;
+	const stepped = reported && !state.step_reset?.includes(user.id);
 	if (stepped)
 		ways.push({
 			id: `${user.id}-passkey`,
 			kind: 'passkey',
 			detail: 'MacBook Pro',
 			set_by: 'user',
-			created_at: between(0.6),
+			created_at: between(0.5),
 			last_used_at: user.last_seen_at
 		});
 	const ended = state.ended_sessions?.[user.id] ?? [];
@@ -1312,6 +1315,24 @@ function accountDetailView(
 			: []),
 		...(person
 			? [{ id: 'e-join', kind: 'joined' as const, at: between(passwordEnded ? 0.49 : 0.01) }]
+			: []),
+		...(reported
+			? [
+					{
+						id: 'e-not-me',
+						kind: 'not_me' as const,
+						at: between(0.62),
+						by: 'user' as const,
+						about: 'password_changed' as const,
+						changed_at: between(0.59)
+					},
+					{
+						id: 'e-gone',
+						kind: 'password_ended' as const,
+						at: between(0.62),
+						by: 'user' as const
+					}
+				]
 			: []),
 		...ways
 			.filter((way) => way.created_at !== user.created_at)
@@ -1353,7 +1374,7 @@ function accountDetailView(
 						kind: 'recovery_code',
 						name: null,
 						set_by: 'user',
-						created_at: between(0.6),
+						created_at: between(0.65),
 						last_used_at: null,
 						codes_left: 8,
 						before_proof: false
@@ -1437,6 +1458,7 @@ function personDetailView(db: MockDb, workspaceId: string, person: MockPerson): 
 						}
 					]
 				: [],
+		events: [],
 		attributes: sharedValuesOf(db, workspaceId, person)
 	};
 }

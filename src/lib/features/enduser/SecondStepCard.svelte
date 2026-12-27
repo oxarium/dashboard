@@ -5,10 +5,10 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { formatNumber, shortDate } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { setByLabel, type SecondStep } from './accounts';
+	import { maybeAStrangers, setByLabel, type AccountEvent, type SecondStep } from './accounts';
 
 	/** What they prove after the password: the authenticator app and the recovery codes. */
-	let { factors }: { factors: SecondStep[] } = $props();
+	let { factors, events }: { factors: SecondStep[]; events: AccountEvent[] } = $props();
 </script>
 
 <Card title={m.acct_second_step()} flush>
@@ -39,6 +39,8 @@
 							{#if factor.before_proof}
 								<!-- Somebody who had the address before its owner may have set it up. -->
 								<span class="text-sm text-warning-text">{m.acct_factor_before_proof()}</span>
+							{:else if maybeAStrangers(factor, events)}
+								<span class="text-sm text-warning-text">{m.acct_factor_since_reported()}</span>
 							{/if}
 						</div>
 					</Table.Cell>
