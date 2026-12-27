@@ -85,7 +85,7 @@
 		const [environment] = await queryClient.ensureQueryData(environmentsQuery(project.id));
 		if (!environment) return;
 		for (const [key, value] of readEnvFile(variables).values)
-			await setVariable(environment.id, key, value);
+			await setVariable(environment.id, key, { value });
 		if (waits()) return;
 		// The project is there, and its page has the button for another try.
 		await deployRepository(project.id, environment.id).catch(toastFailure);

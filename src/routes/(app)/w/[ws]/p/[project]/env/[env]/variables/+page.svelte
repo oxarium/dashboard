@@ -17,12 +17,23 @@
 	import { approvalsQuery } from '#lib/features/approvals/api.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
-	import { computeKeys, restart, servicesQuery } from '#lib/features/compute/api.js';
+	import {
+		computeKeys,
+		deploymentsQuery,
+		restart,
+		servicesQuery
+	} from '#lib/features/compute/api.js';
+	import { lacking, newestNeeds } from '#lib/features/compute/needs.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { onClientReset } from '#lib/features/auth/session.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import VariableSheet, { type VariableDraft } from '#lib/features/variables/VariableSheet.svelte';
-	import { deleteVariable, setVariable, variablesQuery } from '#lib/features/variables/api.js';
+	import {
+		deleteVariable,
+		isPublicKey,
+		setVariable,
+		variablesQuery
+	} from '#lib/features/variables/api.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import ClockIcon from '@lucide/svelte/icons/clock';
@@ -83,6 +94,16 @@
 	/** Every change to this environment's keys that waits for a yes. */
 	const waiting = $derived([...pendingByKey.values()]);
 
+	/** This server builds: a variable can be there for that too, and a repository's example is known. */
+	const builds = $derived(shell.has('git'));
+	const deployments = createInfiniteQuery(() => ({
+		...deploymentsQuery(envId),
+		enabled: builds && canWrite
+	}));
+	const suggested = $derived(
+		lacking(newestNeeds(deployments.data?.pages[0]?.data ?? []), rows).variables
+	);
+
 	// Whether the services run the values: a key saved is used from the next start.
 	const services = createQuery(() => ({
 		...servicesQuery(envId),
@@ -114,11 +135,17 @@
 	let sheetError = $state<string>();
 	let sheetFields = $state<Record<string, string>>({});
 
-	function openEditor(key = '') {
-		draft = { key, value: '', editing: Boolean(key) };
+	function openEditor(of?: Variable) {
+		draft = { key: of?.key ?? '', value: '', editing: Boolean(of) };
+		if (of) draft.build = draft.built = of.build ?? false;
 		sheetError = undefined;
 		sheetFields = {};
 		sheetOpen = true;
+	}
+	function openSuggested(key: string, example: string) {
+		openEditor();
+		draft.key = key;
+		draft.example = example;
 	}
 
 	function dropDraft() {
@@ -142,14 +169,14 @@
 	let saving = false;
 
 	async function save(input: VariableDraft) {
-		const key = input.key;
-		const value = input.value;
+		const { key, value, editing, build, built } = input;
 		const queryKey = keys.variables(envId);
 		await queryClient.cancelQueries({ queryKey });
 		const previous = queryClient.getQueryData<Variable[]>(queryKey);
 		const optimistic: Variable = {
 			key,
 			managed: false,
+			build: build ?? isPublicKey(key),
 			updated_at: new Date().toISOString(),
 			updated_by: { type: 'account', id: shell.account.id, name: shell.account.name }
 		};
@@ -159,7 +186,10 @@
 		saving = true;
 		sheetOpen = false;
 		try {
-			const result = await setVariable(envId, key, value);
+			const result = await setVariable(envId, key, {
+				...(editing && !value ? {} : { value }),
+				...(build === built || build === undefined ? {} : { build })
+			});
 			dropDraft();
 			if (result.kind === 'pending') {
 				queryClient.setQueryData(queryKey, previous);
@@ -222,7 +252,7 @@
 	<RowsSkeleton rows={6} columns={3} />
 {:else if variables.isError}
 	<QueryError error={variables.error} retry={() => variables.refetch()} />
-{:else if rows.length === 0 && pendingOnly.length === 0}
+{:else if rows.length === 0 && pendingOnly.length === 0 && suggested.length === 0}
 	<EmptyState icon="settings" title={m.variables_empty()}>
 		{#snippet action()}
 			{#if canWrite}
@@ -261,6 +291,9 @@
 						<li class="row min-h-10 gap-3 text-[13px]">
 							<span class="min-w-0 flex-1 truncate md:w-72 md:flex-none">
 								<code class="font-mono">{variable.key}</code>
+								{#if builds && variable.build}
+									<span class="ml-2 text-xs text-gray-11">{m.variables_in_builds()}</span>
+								{/if}
 								{#if pending}
 									<a
 										href={to.approvals(ws.slug)}
@@ -287,7 +320,7 @@
 										variant="ghost"
 										size="icon-sm"
 										aria-label={m.variables_edit_named({ key: variable.key })}
-										onclick={() => openEditor(variable.key)}
+										onclick={() => openEditor(variable)}
 									>
 										<PencilIcon aria-hidden="true" />
 									</Button>
@@ -395,6 +428,30 @@
 					</ul>
 				</Card>
 			{/if}
+			{#if suggested.length > 0}
+				<Card title={m.variables_suggested()} count={formatNumber(suggested.length)} flush>
+					<ul class="rows" data-testid="variables-suggested">
+						{#each suggested as one (one.key)}
+							<li class="row min-h-11 gap-3 py-1.5 text-[13px]">
+								<span class="min-w-0 flex-1 font-mono">
+									<code class="block truncate">{one.key}</code>
+									{#if one.example}
+										<span class="block truncate text-xs text-gray-11">{one.example}</span>
+									{/if}
+								</span>
+								<Button
+									size="sm"
+									variant="outline"
+									aria-label="{m.action_add()}: {one.key}"
+									onclick={() => openSuggested(one.key, one.example)}
+								>
+									{m.action_add()}
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				</Card>
+			{/if}
 			{#if env && shell.has('compute') && list.length > 0}
 				{@const stale = list.filter((one) => one.config_stale)}
 				<Card title={m.compute_tab_services()} flush>
@@ -429,6 +486,7 @@
 		{managedKeys}
 		environmentName={env.name}
 		environmentKind={env.kind}
+		{builds}
 		error={sheetError}
 		fieldErrors={sheetFields}
 		onsubmit={save}

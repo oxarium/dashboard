@@ -1,5 +1,16 @@
 <script lang="ts" module>
-	export type VariableDraft = { key: string; value: string; editing: boolean };
+	export type VariableDraft = {
+		key: string;
+		/** Empty while editing: the value stays as it is. */
+		value: string;
+		editing: boolean;
+		/** Whether builds see it, once somebody has said so: until then its name decides. */
+		build?: boolean | undefined;
+		/** What it was when the editor opened. */
+		built?: boolean | undefined;
+		/** What the repository's example has for it. */
+		example?: string | undefined;
+	};
 </script>
 
 <script lang="ts">
@@ -7,12 +18,13 @@
 	import Field from '#lib/components/common/Field.svelte';
 	import FormError from '#lib/components/common/FormError.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { tick } from 'svelte';
-	import { normalizeKey, VARIABLE_KEY, VARIABLE_VALUE_MAX } from './api';
+	import { isPublicKey, normalizeKey, VARIABLE_KEY, VARIABLE_VALUE_MAX } from './api';
 
 	/**
 	 * Write-only editor. The value is typed here, sent once, then dropped from memory.
@@ -25,6 +37,7 @@
 		managedKeys = new Set<string>(),
 		environmentName,
 		environmentKind,
+		builds = false,
 		error,
 		fieldErrors = {},
 		onsubmit
@@ -36,6 +49,8 @@
 		managedKeys?: ReadonlySet<string>;
 		environmentName: string;
 		environmentKind: EnvironmentKind;
+		/** This server builds, so a variable can be there for a build too. */
+		builds?: boolean;
 		error?: string | undefined;
 		fieldErrors?: Record<string, string>;
 		onsubmit: (draft: VariableDraft) => void;
@@ -58,8 +73,15 @@
 						? m.field_required()
 						: undefined)
 	);
+	/** Nothing was changed yet: an empty field must not empty a value that is in use. */
+	const same = $derived(draft.editing && !draft.value && draft.build === draft.built);
 	const valueError = $derived(
-		fieldErrors.value ?? (draft.value.length > VARIABLE_VALUE_MAX ? m.field_too_long() : undefined)
+		fieldErrors.value ??
+			(draft.value.length > VARIABLE_VALUE_MAX
+				? m.field_too_long()
+				: touched && same
+					? m.field_required()
+					: undefined)
 	);
 
 	function submit(event: SubmitEvent) {
@@ -150,10 +172,21 @@
 							spellcheck={false}
 							data-1p-ignore
 							data-lpignore="true"
+							placeholder={draft.example ||
+								(draft.editing && builds ? m.variables_value_kept() : undefined)}
 							class="min-h-32 font-mono text-[13px] break-all"
 						/>
 					{/snippet}
 				</Field>
+				{#if builds}
+					<label class="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
+						<Checkbox
+							checked={draft.build ?? isPublicKey(draft.key)}
+							onCheckedChange={(next) => (draft.build = next)}
+						/>
+						{m.variables_for_builds()}
+					</label>
+				{/if}
 			</div>
 			<Sheet.Footer class="flex-row justify-end gap-2 border-t px-5 py-3">
 				<Sheet.Close>
