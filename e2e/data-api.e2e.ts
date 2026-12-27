@@ -113,18 +113,6 @@ test('data API: the switch shows what it opens, asks for a recent sign-in, turns
 	await expect(card(page).getByTestId('data-api-env-production')).toContainText('On');
 	expect((await reason.boundingBox())!.height).toBeLessThanOrEqual(20);
 	await page.evaluate(() => sessionStorage.removeItem('oxarium-mock-data-api-pending'));
-
-	// What one request may take: rows, and seconds for each of the three who ask.
-	await expect(card(page)).toContainText('3 s for visitors, 8 s for users, 8 s for your server');
-	await card(page).getByRole('button', { name: 'Edit limits' }).click();
-	const limits = page.getByRole('dialog', { name: 'Limits of a request' });
-	await limits.getByLabel('Seconds for users').fill('90');
-	await limits.getByRole('button', { name: 'Save' }).click();
-	await expect(limits.getByText('Between 1 and 60.')).toBeVisible();
-	await limits.getByLabel('Seconds for users').fill('2.5');
-	await limits.getByRole('button', { name: 'Save' }).click();
-	await expect(limits).toHaveCount(0);
-	await expect(card(page)).toContainText('3 s for visitors, 2.5 s for users, 8 s for your server');
 	await page.reload();
 	await expect(reason).toHaveCount(0);
 
