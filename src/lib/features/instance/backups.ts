@@ -12,7 +12,7 @@ export type InstanceBackup = {
 	started_at: string;
 	/** null: under way, or it ended with the server. */
 	finished_at: string | null;
-	/** null when it failed. */
+	/** Its name in the bucket: null when it failed, and for one that is kept as a file here. */
 	object: string | null;
 	bytes: number | null;
 	error: string | null;
@@ -50,12 +50,11 @@ export const confirmRecoveryKey = (keyId: string) =>
 	);
 
 export type BackupAttempt = 'running' | 'ok' | 'failed' | 'lost';
-/** How an attempt ended: a file, an error, still under way, or cut off with the server. */
+/** How an attempt ended: well, with an error, still under way, or cut off with the server. */
 export function attemptOf(backup: InstanceBackup, newest: boolean): BackupAttempt {
 	if (backup.error) return 'failed';
-	if (backup.object) return 'ok';
 	if (backup.finished_at === null) return newest ? 'running' : 'lost';
-	return 'failed';
+	return 'ok';
 }
 
 /** The key is there and nobody said yet that it is kept safe. */

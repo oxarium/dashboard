@@ -39,6 +39,12 @@ describe('attemptOf', () => {
 			'failed'
 		);
 	});
+	it('reads the file before an upgrade as done: it is in no bucket and has no name there', () => {
+		expect(attemptOf(attempt({ trigger: 'file', object: null }), true)).toBe('ok');
+		expect(attemptOf(attempt({ trigger: 'file', object: null, error: 'no room' }), true)).toBe(
+			'failed'
+		);
+	});
 	it('an open attempt runs when it is the newest, else it ended with the server', () => {
 		const open = attempt({ finished_at: null, object: null, bytes: null });
 		expect(attemptOf(open, true)).toBe('running');
