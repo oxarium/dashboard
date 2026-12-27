@@ -320,6 +320,20 @@ test('an app that does not start asks for what its example lists', async ({ page
 	expect(problems).toEqual([]);
 });
 
+test('an app that listens on another port gets that one with one press', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://gitlab.com/acme/kiosk');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	await expect(first.getByRole('alert')).toContainText('but on 3000', { timeout: 40_000 });
+	expect(await axe(page)).toEqual([]);
+	await first.getByRole('button', { name: 'Use port 3000' }).click();
+	await expect(live(page)).toBeVisible({ timeout: 40_000 });
+	expect(problems).toEqual([]);
+});
+
 test('a server that cannot build says why where a repository would be chosen', async ({ page }) => {
 	const problems = watch(page);
 	const why = 'Building from Git needs a server with 2 GB of memory.';

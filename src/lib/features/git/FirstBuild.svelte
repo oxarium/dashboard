@@ -25,6 +25,7 @@
 	import LogLines from '#lib/features/compute/LogLines.svelte';
 	import { Missing } from '#lib/features/compute/missing.svelte.js';
 	import MissingFields from '#lib/features/compute/MissingFields.svelte';
+	import { OtherPort } from '#lib/features/compute/other-port.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { duration } from '#lib/i18n/format.js';
@@ -109,9 +110,11 @@
 		}
 	}
 	const missing = new Missing(() => (developer && link ? current : undefined));
+	const other = new OtherPort(() => (developer && link ? current : undefined));
 	const again = () =>
 		act(async () => {
 			await missing.save();
+			await other.use();
 			onstarted(await deployRepository(projectId, environmentId, branch));
 		});
 	const cancel = () =>
@@ -139,6 +142,7 @@
 		});
 	/** Whether the reason lies in how the project is set up, or in what it is given. */
 	const place = $derived.by(() => {
+		if (other.port !== null) return null;
 		if (unread) return link?.git && link.git.auth !== 'key' && !locked ? 'settings' : null;
 		const code = current?.status_message ?? '';
 		if (['detection_failed', 'start_command_required', 'config_invalid'].includes(code))
@@ -167,7 +171,11 @@
 					{/if}
 					{#if link}
 						<Button size="sm" disabled={busy} onclick={again}>
-							{missing.answered ? m.missing_save_retry() : m.action_retry()}
+							{#if other.port !== null}
+								{m.compute_use_port({ port: other.port })}
+							{:else}
+								{missing.answered ? m.missing_save_retry() : m.action_retry()}
+							{/if}
 						</Button>
 					{/if}
 				{:else if canCancel(current)}

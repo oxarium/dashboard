@@ -1113,6 +1113,7 @@
 	"missing_unseen": "Variables that this build did not see",
 	"missing_unset": "Not set yet",
 	"missing_save_retry": "Save and try again",
+	"compute_use_port": "Use port {port}",
 	"compute_deploy_cancel": "Cancel deployment",
 	"compute_deploy_canceled": "Deployment #{number} canceled.",
 	"compute_deploy_commit": "Commit",

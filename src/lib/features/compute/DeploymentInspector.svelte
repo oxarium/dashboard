@@ -28,6 +28,7 @@
 	import { leftBehind, madeDisks } from './disks';
 	import MigrationPlanView from './MigrationPlanView.svelte';
 	import { Missing } from './missing.svelte.js';
+	import { OtherPort } from './other-port.js';
 	import MissingFields from './MissingFields.svelte';
 	import {
 		buildView,
@@ -101,9 +102,9 @@
 	);
 	const staged = $derived(moving || current.status === 'awaiting_approval');
 	const failure = $derived(deploymentFailure(current.status_message, shell.cloud));
-	const missing = new Missing(() =>
-		developer && newest && current.source.type === 'git' ? current : undefined
-	);
+	const mine = () => (developer && newest && current.source.type === 'git' ? current : undefined);
+	const missing = new Missing(mine);
+	const other = new OtherPort(mine);
 	/** The same branch once more. */
 	const anew = (empty = false) => {
 		const { git, environment_id } = current;
@@ -115,6 +116,7 @@
 		retrying = true;
 		try {
 			await missing.save();
+			await other.use();
 			onstarted(await anew());
 		} catch (error) {
 			toastFailure(error);
@@ -134,6 +136,7 @@
 				canPromote ||
 				canEmpty ||
 				missing.answered ||
+				other.port !== null ||
 				Boolean(current.approval_id))
 	);
 	/** Variables that it made by itself: keys that nobody has to think up, the database's address. */
@@ -303,7 +306,9 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if missing.answered}
+	{#if other.port !== null}
+		<Button disabled={retrying} onclick={again}>{m.compute_use_port({ port: other.port })}</Button>
+	{:else if missing.answered}
 		<Button disabled={retrying} onclick={again}>{m.missing_save_retry()}</Button>
 	{/if}
 	{#if canEmpty}

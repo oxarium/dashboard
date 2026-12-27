@@ -5,6 +5,7 @@ import type { Deployment, ServiceRuntime } from '#lib/features/compute/api.js';
 import type { ServiceDefinition } from '#lib/features/compute/definitions-api.js';
 import type { RepositoryLink } from '#lib/features/compute/deploys-api.js';
 import type { Disk } from '#lib/features/compute/disks.js';
+import { listensElsewhere } from '#lib/features/compute/other-port.js';
 import type { Variable } from '#lib/api/types.js';
 import { demoDb, uuid } from './db';
 import { handle } from './handlers';
@@ -252,6 +253,14 @@ describe('what a repository needs beside its code in the mock', () => {
 		expect(failed.needs?.variables.map((one) => one.key)).toEqual(['MAIL_FROM', 'RESEND_API_KEY']);
 		await at.set('RESEND_API_KEY', { value: 're_1' });
 		expect((await later(at, (await at.deploy()).body.id)).status).toBe('ready');
+	});
+
+	it('may listen on another port than the one it is asked on', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://gitlab.com/acme/kiosk');
+		const failed = await later(at, (await at.deploy()).body.id);
+		expect(listensElsewhere(failed)).toEqual({ service: 'web', port: 3000 });
 	});
 });
 

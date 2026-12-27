@@ -1113,6 +1113,7 @@
 	"missing_unseen": "Variabel yang tidak terlihat oleh build ini",
 	"missing_unset": "Belum diisi",
 	"missing_save_retry": "Simpan dan coba lagi",
+	"compute_use_port": "Pakai port {port}",
 	"compute_deploy_cancel": "Batalkan deployment",
 	"compute_deploy_canceled": "Deployment #{number} dibatalkan.",
 	"compute_deploy_commit": "Commit",

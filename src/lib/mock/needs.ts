@@ -4,6 +4,7 @@
 //   example lists a mail server;
 // - `checkout`: its build names a variable that builds do not see;
 // - `mailer`: it does not start without a key that nobody has set;
+// - `kiosk`: it listens on port 3000, whatever it is given;
 // - `sqlite`: it keeps its data in a file beside its code. Its first deployment makes a disk for it.
 //   With `later` the file comes with the second one, so somebody is asked; with `inside` only the
 //   code knows where the file is.
@@ -159,6 +160,15 @@ export function builtWith(db: MockDb, link: RepositoryLink, item: Deployment): b
 /** Its containers answer, or do not come up (false: it ends there). */
 export function startedWith(db: MockDb, link: RepositoryLink, item: Deployment): boolean {
 	if (item.release_command) item.release_command.state = 'succeeded';
+	const service = db.compute?.[item.project_id]?.services.find(
+		(one) => one.id === item.builds[0]?.service_id
+	);
+	if (isNamed(link, 'kiosk') && service?.config?.port !== 3000)
+		return ends(
+			item,
+			'unhealthy',
+			`service \`${service?.name ?? 'web'}\`: not ready within 60s: nothing listens on port 8080, but on 3000`
+		);
 	return isNamed(link, 'mailer') && !environmentOf(db, item).has('RESEND_API_KEY')
 		? ends(item, 'unhealthy', 'web: Error: RESEND_API_KEY is required')
 		: true;
