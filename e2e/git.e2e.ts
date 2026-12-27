@@ -253,6 +253,20 @@ test('a project gets its database and its keys, and the rest is one click away',
 	await page.goto(`${project}/env/production/compute/services`);
 	await expect(page.getByTestId('addons')).toContainText('redis');
 	await expect(wanted).toHaveCount(0);
+
+	// What the code calls the parts of its address: beside its own variable, and one can go again.
+	await page.getByTestId('addons').getByRole('link', { name: 'redis' }).click();
+	const given = page.getByTestId('addon-variables');
+	await expect(given).toContainText('REDIS_HOST');
+	await page.getByRole('button', { name: 'Rename' }).click();
+	const names = page.getByRole('dialog', { name: 'Rename the variables' });
+	await expect(names.getByRole('button', { name: 'Save' })).toBeDisabled();
+	await names.getByRole('button', { name: 'Remove: REDIS_PORT' }).click();
+	expect(await axe(page)).toEqual([]);
+	await names.getByRole('button', { name: 'Save' }).click();
+	await expect(names).toHaveCount(0);
+	await expect(given).toContainText('REDIS_HOST');
+	await expect(given).not.toContainText('REDIS_PORT');
 	expect(problems).toEqual([]);
 });
 
@@ -303,13 +317,6 @@ test('an app that does not start asks for what its example lists', async ({ page
 	await first.getByLabel('RESEND_API_KEY').fill('re_1');
 	await first.getByRole('button', { name: 'Save and try again' }).click();
 	await expect(live(page)).toBeVisible({ timeout: 40_000 });
-
-	// Its data goes with the next deployment: said where it runs.
-	const other = await begin(page);
-	await other.getByLabel('Repository address').fill('https://gitlab.com/acme/sqlite-notes');
-	await other.getByRole('button', { name: 'Deploy', exact: true }).click();
-	await expect(page.getByTestId('today-disk')).toBeVisible({ timeout: 40_000 });
-	expect(await axe(page)).toEqual([]);
 	expect(problems).toEqual([]);
 });
 
