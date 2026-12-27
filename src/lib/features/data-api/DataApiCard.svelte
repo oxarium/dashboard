@@ -93,8 +93,8 @@
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head class="w-32">{m.data_api_col_environment()}</Table.Head>
-						<Table.Head class="w-32">{m.field_status()}</Table.Head>
-						<Table.Head>{m.data_api_col_url()}</Table.Head>
+						<Table.Head class="sm:w-32">{m.field_status()}</Table.Head>
+						<Table.Head class="w-16 sm:w-auto">{m.data_api_col_url()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -102,16 +102,23 @@
 						{@const envState = ENV_STATE[env.state]}
 						<Table.Row data-testid="data-api-env-{env.name}">
 							<Table.Cell class="truncate font-medium" title={env.name}>{env.name}</Table.Cell>
-							<Table.Cell>
+							<Table.Cell class="max-sm:whitespace-normal">
 								<span class="inline-flex items-center gap-2 whitespace-nowrap">
 									<span class={envState.dot} aria-hidden="true"></span>
 									{envState.label()}
 								</span>
+								{#if env.state_reason}
+									<span class="block text-[12.5px] text-gray-11 sm:hidden">{env.state_reason}</span>
+								{/if}
 							</Table.Cell>
 							<Table.Cell>
 								{#if env.url}
 									<span class="flex min-w-0 items-center gap-1">
-										<span class="min-w-0 truncate font-mono text-[13px]" title={env.url}>
+										<!-- On a phone there is no room for an address: the button copies it. -->
+										<span
+											class="min-w-0 truncate font-mono text-[13px] max-sm:hidden"
+											title={env.url}
+										>
 											{env.url}
 										</span>
 										<CopyButton
@@ -125,10 +132,11 @@
 									<span class="text-gray-11">—</span>
 								{/if}
 								<!-- Why the state is what it is (failed, a change not applied yet, a sleeping
-								     database): one line in the wide column, not wrapped under the state. -->
+								     database): one line in the wide column, not wrapped under the state (a phone
+								     has no wide column). -->
 								{#if env.state_reason}
 									<span
-										class="block truncate text-[12.5px] text-gray-11"
+										class="block truncate text-[12.5px] text-gray-11 max-sm:hidden"
 										title={env.state_reason}
 										data-testid="data-api-env-reason"
 									>
