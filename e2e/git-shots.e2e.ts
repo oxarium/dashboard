@@ -131,6 +131,11 @@ for (const [locale, theme, width] of RUNS) {
 		await page.locator('ul.rows a[data-row]').first().click();
 		await expect(page.getByTestId('choose-apps')).toBeVisible();
 		await shot('14-several-deployment', false);
+		await page.getByRole('button', { name: 'Deploy', exact: true }).last().click();
+		await expect(page.getByTestId('choose-apps')).toHaveCount(0);
+		await page.goto(page.url().replace(/deployments.*/, 'services'));
+		await expect(page.getByTestId('app-found').first()).toBeVisible({ timeout: 40_000 });
+		await shot('15-several-left', false);
 
 		// One whose pushes deploy: its settings, and the dialog that changes them.
 		await page.goto('/w/acme/projects');
