@@ -36,9 +36,10 @@
 	} from '#lib/features/audit/actions.js';
 	import { auditLogQuery } from '#lib/features/audit/api.js';
 	import { billingSummaryQuery } from '#lib/features/billing/api.js';
-	import type { Deployment } from '#lib/features/compute/api.js';
+	import { deploymentsQuery, type Deployment } from '#lib/features/compute/api.js';
 	import type { CreatedDeployment } from '#lib/features/compute/definitions-api.js';
 	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
+	import { leftBehind } from '#lib/features/compute/disks.js';
 	import { deploymentFailure } from '#lib/features/compute/status.js';
 	import { statusMessageText } from '#lib/features/databases/status.js';
 	import { projectAuthQuery } from '#lib/features/enduser/api.js';
@@ -194,6 +195,17 @@
 	const compute = $derived(summary.data?.compute ?? null);
 	// The address is there from the first deploy on, an app only once a release went live.
 	const appUrl = $derived(compute?.active_deployment ? compute.url : null);
+	// The live deployment's own card says that the next one begins without a file; then something does need them.
+	const serving = $derived(project.app ? undefined : compute?.active_deployment?.id);
+	const deploys = createInfiniteQuery(() => ({
+		...deploymentsQuery(env?.id ?? ''),
+		enabled: serving !== undefined
+	}));
+	const losing = $derived(
+		(deploys.data?.pages[0]?.data ?? []).some(
+			(one) => one.id === serving && leftBehind(one).length > 0
+		)
+	);
 	/** The app from the store, or the compose file, that this project is. */
 	const app = $derived(shell.has('apps') ? (project.app ?? null) : null);
 
@@ -370,7 +382,7 @@
 			{#if env}<span class="font-normal text-gray-11">{env.name}</span>{/if}
 		</span>
 	{/if}
-	{#if settled && wanting.length === 0 && !backup && !news && !start && !summary.isError}
+	{#if settled && wanting.length === 0 && !backup && !news && !start && !summary.isError && !deploys.isLoading && !losing}
 		<span
 			class="inline-flex items-center gap-1.5 text-[13px] text-gray-11"
 			data-testid="today-calm"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
+	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Inspector from '#lib/components/common/Inspector.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -21,8 +22,10 @@
 		type Deployment
 	} from './api';
 	import DeployStages from './DeployStages.svelte';
+	import FileBesideCode from './FileBesideCode.svelte';
 	import LogLines from './LogLines.svelte';
 	import { createDeployment } from './definitions-api';
+	import { leftBehind, madeDisks } from './disks';
 	import MigrationPlanView from './MigrationPlanView.svelte';
 	import { Missing } from './missing.svelte.js';
 	import MissingFields from './MissingFields.svelte';
@@ -101,33 +104,41 @@
 	const missing = new Missing(() =>
 		developer && newest && current.source.type === 'git' ? current : undefined
 	);
+	/** The same branch once more. */
+	const anew = (empty = false) => {
+		const { git, environment_id } = current;
+		const branch = git?.branch ? { branch: git.branch } : {};
+		return createDeployment(environment_id, { type: 'git', ...branch }, empty);
+	};
 	let retrying = $state(false);
 	async function again() {
 		retrying = true;
 		try {
 			await missing.save();
-			const { git, environment_id } = current;
-			const { id } = await createDeployment(environment_id, {
-				type: 'git',
-				...(git?.branch ? { branch: git.branch } : {})
-			});
-			onstarted({ id });
+			onstarted(await anew());
 		} catch (error) {
 			toastFailure(error);
 		} finally {
 			retrying = false;
 		}
 	}
+	// The disks went with a lost server and did not come back: it can begin without what was on them.
+	let emptying = $state(false);
+	const canEmpty = $derived(
+		newest && current.source.type === 'git' && current.status_message === 'restore_failed'
+	);
 	const acts = $derived(
 		developer &&
 			(canCancel(current) ||
 				canRollback ||
 				canPromote ||
+				canEmpty ||
 				missing.answered ||
 				Boolean(current.approval_id))
 	);
 	/** Variables that it made by itself: keys that nobody has to think up, the database's address. */
 	const made = $derived(current.needs?.made ?? []);
+	const disks = $derived(madeDisks(current));
 	const TERM = 'text-[13px] text-gray-11';
 </script>
 
@@ -160,10 +171,11 @@
 				<dt class={TERM}>{m.compute_deploy_branch()}</dt>
 				<dd class="min-w-0 truncate font-mono text-[13px]">{current.git.branch}</dd>
 			{/if}
-			{#if made.length > 0 || current.needs?.database === 'made'}
+			{#if made.length > 0 || disks.length > 0 || current.needs?.database === 'made'}
 				<dt class={TERM}>{m.compute_deploy_made()}</dt>
 				<dd class="flex flex-wrap gap-x-2.5 gap-y-0.5" data-testid="deployment-made">
 					{#if current.needs?.database === 'made'}<span>{m.nav_database()}</span>{/if}
+					{#each disks as path (path)}<span>{m.compute_deploy_made_disk({ path })}</span>{/each}
 					{#each made as key (key)}<code class="font-mono text-[13px]">{key}</code>{/each}
 				</dd>
 			{/if}
@@ -197,11 +209,10 @@
 			<MissingFields {missing} />
 		{/if}
 
-		{#if current.needs?.disk}
-			<p class="relative text-sm">
-				<span class="hang dot text-amber" aria-hidden="true"></span>
-				{m.compute_deploy_disk()}
-			</p>
+		{#if live}
+			{#each leftBehind(current) as file (file.service_name)}
+				<FileBesideCode {file} deployment={current} may={developer && newest} {onstarted} />
+			{/each}
 		{/if}
 
 		{#if current.schema_newer}
@@ -295,6 +306,9 @@
 	{#if missing.answered}
 		<Button disabled={retrying} onclick={again}>{m.missing_save_retry()}</Button>
 	{/if}
+	{#if canEmpty}
+		<Button variant="outline" onclick={() => (emptying = true)}>{m.app_lost_empty()}</Button>
+	{/if}
 	{#if canPromote}
 		<Button onclick={() => onpromote(current)}>{m.compute_deploy_promote()}</Button>
 	{/if}
@@ -322,3 +336,11 @@
 >
 	{@render content()}
 </Inspector>
+
+<ConfirmDialog
+	bind:open={emptying}
+	title={m.app_lost_empty_title({ name: shell.project?.name ?? '' })}
+	description={m.disks_empty_text()}
+	confirmLabel={m.app_lost_empty()}
+	onConfirm={async () => onstarted(await anew(true))}
+/>

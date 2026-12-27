@@ -1,11 +1,16 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { queryClient } from '#lib/api/query-client.js';
+	import { keys } from '#lib/api/keys.js';
 	import ActorLabel from '#lib/components/common/ActorLabel.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { deploymentsQuery, type Deployment } from '#lib/features/compute/api.js';
+	import { computeKeys, deploymentsQuery, type Deployment } from '#lib/features/compute/api.js';
 	import { repositoryQuery } from '#lib/features/compute/deploys-api.js';
+	import { leftBehind } from '#lib/features/compute/disks.js';
+	import FileBesideCode from '#lib/features/compute/FileBesideCode.svelte';
 	import { lacking } from '#lib/features/compute/needs.js';
 	import { deploymentStatusView, shortSha } from '#lib/features/compute/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
@@ -70,6 +75,14 @@
 		first && set.data ? lacking(live?.needs ?? null, set.data).variables.length : 0
 	);
 
+	// Files that the next deployment begins without: while one is on its way it may be too late.
+	const beside = $derived(live && !(newer && !newer.finished_at) ? leftBehind(live) : []);
+	async function started({ id }: { id: string }) {
+		void queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) });
+		void queryClient.invalidateQueries({ queryKey: keys.projectSummaries(projectId) });
+		await goto(withQuery(deployments, { open: id }));
+	}
+
 	const took = (one: Deployment) =>
 		one.started_at && one.finished_at
 			? span(Date.parse(one.finished_at) - Date.parse(one.started_at))
@@ -123,11 +136,6 @@
 				/>
 				<Button size="sm" variant="outline" href={logs(live)}>{m.today_logs()}</Button>
 			</div>
-			{#if live.needs?.disk}
-				<p class="flex items-baseline gap-2 text-[13px]" data-testid="today-disk">
-					<span class="dot text-amber" aria-hidden="true"></span>{m.compute_deploy_disk()}
-				</p>
-			{/if}
 			{#if newer}
 				{@const view = deploymentStatusView(newer.status)}
 				<a
@@ -143,6 +151,15 @@
 				</a>
 			{/if}
 		</div>
+		{#each beside as file (file.service_name)}
+			<FileBesideCode
+				{file}
+				deployment={live}
+				may={shell.can('developer')}
+				onstarted={started}
+				class="border-t border-line px-5 py-2.5"
+			/>
+		{/each}
 		{#if suggested > 0}
 			<div
 				class="flex items-center gap-3 border-t border-line px-5 py-2.5 text-[13px]"
