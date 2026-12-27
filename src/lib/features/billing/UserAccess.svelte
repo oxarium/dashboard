@@ -106,11 +106,11 @@
 		<ul class="rows" aria-label={m.access_title()}>
 			{#each access.data as item (item.entitlement)}
 				<li class="row flex-wrap gap-y-1 py-1.5 text-sm">
-					<span class="min-w-0 flex-1 truncate font-mono text-[13px] font-medium">
+					<span class="min-w-0 flex-1 truncate font-mono text-[13px] font-medium max-sm:basis-full">
 						{item.entitlement}
 					</span>
 					<span class="text-gray-11">{SOURCE[item.source]()}</span>
-					<span class="w-28 text-right text-gray-11 tabular-nums">
+					<span class="w-28 text-right text-gray-11 tabular-nums max-sm:ml-auto max-sm:w-auto">
 						{item.expires_at ? shortDate(item.expires_at) : m.access_no_end()}
 					</span>
 					{#if admin}

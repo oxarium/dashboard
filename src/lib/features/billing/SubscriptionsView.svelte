@@ -104,8 +104,10 @@
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head>{m.billing_col_customer()}</Table.Head>
 						<Table.Head class="hidden md:table-cell">{m.billing_sub_col_plan()}</Table.Head>
-						<Table.Head>{m.field_status()}</Table.Head>
-						<Table.Head class="text-right">{m.billing_sub_col_until()}</Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_status()}</Table.Head>
+						<Table.Head class="hidden text-right sm:table-cell">
+							{m.billing_sub_col_until()}
+						</Table.Head>
 						<Table.Head class="hidden text-right lg:table-cell">
 							{m.billing_sub_col_since()}
 						</Table.Head>
@@ -138,6 +140,14 @@
 									<span class="truncate text-sm text-gray-11 md:hidden">
 										{subscription.product_name || m.billing_product_gone()}
 									</span>
+									<!-- On a phone the state is under the customer, who then has the row. -->
+									<span class="flex flex-wrap items-center gap-x-2 pt-1 text-sm sm:hidden">
+										<StatusBadge view={subscriptionStatusView(subscription.status)} />
+										<span class="text-gray-11 tabular-nums">
+											{m.billing_sub_col_until()}
+											{shortDate(subscription.current_period_end)}
+										</span>
+									</span>
 								</div>
 							</Table.Cell>
 							<Table.Cell class="hidden md:table-cell">
@@ -152,10 +162,10 @@
 									{/if}
 								</div>
 							</Table.Cell>
-							<Table.Cell>
+							<Table.Cell class="hidden sm:table-cell">
 								<StatusBadge view={subscriptionStatusView(subscription.status)} />
 							</Table.Cell>
-							<Table.Cell class="text-right">
+							<Table.Cell class="hidden text-right sm:table-cell">
 								<div class="ml-auto grid w-max leading-tight">
 									<span class="tabular-nums">{shortDate(subscription.current_period_end)}</span>
 									{#if subscription.status === 'ending' && subscription.reminder_sent_at}
