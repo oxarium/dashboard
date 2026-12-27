@@ -122,6 +122,16 @@ for (const [locale, theme, width] of RUNS) {
 		await expect(page.getByTestId('deploy-key')).toBeVisible();
 		await shot('8-key');
 
+		// Several apps in one repository: on the project's page, and beside the list of deployments.
+		await begin(page, 'https://github.com/acme/monorepo');
+		await submit.click();
+		await expect(page.getByTestId('choose-apps')).toBeVisible({ timeout: 20_000 });
+		await shot('13-several');
+		await page.goto(`${new URL(page.url()).pathname}/env/production/compute/deployments`);
+		await page.locator('ul.rows a[data-row]').first().click();
+		await expect(page.getByTestId('choose-apps')).toBeVisible();
+		await shot('14-several-deployment', false);
+
 		// One whose pushes deploy: its settings, and the dialog that changes them.
 		await page.goto('/w/acme/projects');
 		await page.getByRole('link', { name: 'Search', exact: true }).first().click();
