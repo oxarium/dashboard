@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+/** How many apps the sample catalogue has. */
+const OFFERED = JSON.parse(readFileSync('src/lib/mock/apps-catalog.json', 'utf8')).apps.length;
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -32,7 +36,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
-	await expect(list.getByRole('listitem')).toHaveCount(43);
+	await expect(list.getByRole('listitem')).toHaveCount(OFFERED);
 	await expect(list.getByRole('heading').first()).toHaveText('Websites');
 
 	// Looked for, the best match is the first: no groups.
