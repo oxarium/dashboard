@@ -19,9 +19,11 @@ export function listensElsewhere(
 	return service && port ? { service, port: Number(port) } : null;
 }
 
-/** Nobody answers on its port: that one and its command are in the project's settings. */
+/** Nobody answers on its port, or only the app itself: that one and its command are in the project's settings. */
 export const isUnheard = (one: Pick<Deployment, 'status_detail'> | undefined) =>
-	/\bnothing listens on port \d+/.test(one?.status_detail ?? '');
+	/\bnothing listens on port \d+|\bport \d+ is open only inside the app/.test(
+		one?.status_detail ?? ''
+	);
 
 /** An app with a port of its own: found where a deployment says why it failed, and taken with one press. */
 export class OtherPort {
