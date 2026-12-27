@@ -9,8 +9,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import Choice from '#lib/features/ledger/Choice.svelte';
-	import CopyButton from '#lib/components/common/CopyButton.svelte';
-	import { STORAGE_COMMAND } from '#lib/features/instance/settings.js';
+	import { CANNOT_BUILD } from '#lib/features/git/cannot-build.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
@@ -151,24 +150,10 @@
 						]}
 					/>
 				{:else}
-					{#if !builds && !shell.cloud}
-						<!-- A self-hosted server builds with its bucket: without one, images built elsewhere. -->
-						<div class="grid gap-1.5 text-sm text-gray-11">
-							<p>{m.storage_off_builds()}</p>
-							<p class="flex min-w-0 items-center gap-1">
-								<code class="min-w-0 truncate font-mono text-[13px]">{STORAGE_COMMAND}</code>
-								<CopyButton
-									value={STORAGE_COMMAND}
-									label={m.storage_off_copy()}
-									variant="ghost"
-									size="icon-sm"
-								/>
-							</p>
-						</div>
-					{:else}
-						<p class="text-sm text-gray-11">
-							{builds ? m.compute_new_no_repository() : m.compute_new_no_builds()}
-							{#if builds && shell.workspace}
+					<p class="text-sm text-gray-11">
+						{#if builds}
+							{m.compute_new_no_repository()}
+							{#if shell.workspace}
 								<a
 									class="font-medium text-foreground underline underline-offset-2"
 									href={to.projectSettings(shell.workspace.slug, projectId)}
@@ -176,8 +161,12 @@
 									{m.compute_new_settings_link()}
 								</a>
 							{/if}
-						</p>
-					{/if}
+						{:else if shell.cannotBuild && !shell.cloud}
+							{CANNOT_BUILD[shell.cannotBuild]()}
+						{:else}
+							{m.compute_new_no_builds()}
+						{/if}
+					</p>
 				{/if}
 
 				{#if source === 'git' && linked}

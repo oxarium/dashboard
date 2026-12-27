@@ -7,6 +7,8 @@ export type Problem = S['Problem'];
 /** Released codes and those of the contract drafts the dashboard already has screens for. */
 export type ProblemCode = Problem['code'] | DraftComponents['schemas']['Problem']['code'];
 export type Meta = S['Meta'];
+/** The contract's draft: why this server builds no repository. */
+export type CannotBuild = NonNullable<DraftComponents['schemas']['Meta']['cannot_build']>;
 export type Role = S['Role'];
 export type ActorType = S['ActorType'];
 export type Actor = S['Actor'];

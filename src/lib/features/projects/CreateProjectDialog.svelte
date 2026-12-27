@@ -9,6 +9,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { CANNOT_BUILD } from '#lib/features/git/cannot-build.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { patient } from '#lib/patient.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -26,6 +27,12 @@
 	const shell = useShell();
 	/** A repository is linked by an admin only, and built only where the server can. */
 	const git = $derived(shell.has('git') && shell.can('admin'));
+	const why = $derived(
+		!git && shell.can('admin') && !shell.cloud && shell.cannotBuild
+			? CANNOT_BUILD[shell.cannotBuild]()
+			: undefined
+	);
+	const ways = $derived(git || Boolean(why));
 	let start = $state<Start>('git');
 	const fromGit = $derived(git && start === 'git');
 	const loadFromGit = patient(() => import('#lib/features/git/FromGit.svelte'), true);
@@ -89,15 +96,16 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class={git ? 'sm:max-w-md' : undefined}>
+	<Dialog.Content class={ways ? 'sm:max-w-md' : undefined}>
 		<form bind:this={formEl} class="grid gap-4" onsubmit={submit} novalidate>
 			<Dialog.Header>
 				<Dialog.Title>{m.projects_create()}</Dialog.Title>
 			</Dialog.Header>
 			<FormError message={form.error} calm={form.calm} />
-			{#if git}
+			{#if ways}
 				<StartFrom
-					bind:value={start}
+					bind:value={() => (git ? start : 'computer'), (value) => (start = value)}
+					{why}
 					apps={shell.has('apps') ? to.apps(workspaceSlug) : undefined}
 					onleave={() => (open = false)}
 				/>
@@ -122,7 +130,7 @@
 				{@render called()}
 			{/if}
 			<Dialog.Footer>
-				{#if shell.has('apps') && !git}
+				{#if shell.has('apps') && !ways}
 					<!-- An app is a project too: who came for WordPress is one step away from it. -->
 					<Button
 						variant="ghost"

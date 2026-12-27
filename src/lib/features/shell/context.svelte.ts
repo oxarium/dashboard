@@ -1,4 +1,12 @@
-import type { Account, Environment, Feature, Project, Role, Workspace } from '#lib/api/types.js';
+import type {
+	Account,
+	CannotBuild,
+	Environment,
+	Feature,
+	Project,
+	Role,
+	Workspace
+} from '#lib/api/types.js';
 import { hasRole } from '#lib/api/types.js';
 import { getContext, setContext } from 'svelte';
 
@@ -19,6 +27,8 @@ export type ShellState = {
 	readonly cloud?: boolean;
 	/** The open project's own services keep something on disks. */
 	readonly disks?: boolean;
+	/** Why no repository is built here, where `git` is not among the features. */
+	readonly cannotBuild?: CannotBuild | undefined;
 };
 
 export class Shell {
@@ -54,6 +64,9 @@ export class Shell {
 	}
 	get disks(): boolean {
 		return this.#get().disks === true;
+	}
+	get cannotBuild(): CannotBuild | undefined {
+		return this.#get().cannotBuild;
 	}
 	get role(): Role | undefined {
 		return this.workspace?.role;

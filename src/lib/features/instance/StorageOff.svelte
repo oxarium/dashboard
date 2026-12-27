@@ -11,12 +11,11 @@
 	 * sentence, the command that sets the bucket, and for an operator the form for its values.
 	 * Not a failure: no colour of trouble.
 	 */
-	let { what, onsetup }: { what: 'backups' | 'logs' | 'builds'; onsetup?: () => void } = $props();
+	let { what, onsetup }: { what: 'backups' | 'logs'; onsetup?: () => void } = $props();
 	const shell = useShell();
 	const SAID = {
 		backups: { title: m.storage_off_backups, icon: 'database' },
-		logs: { title: m.storage_off_logs, icon: 'scroll-text' },
-		builds: { title: m.storage_off_builds, icon: 'container' }
+		logs: { title: m.storage_off_logs, icon: 'scroll-text' }
 	} as const;
 </script>
 
