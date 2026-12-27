@@ -60,11 +60,13 @@ export type PeopleFeature = 'people';
  * (`/v1/instance/backups…`), `auth_accounts` one project account's page and its actions
  * (`/v1/projects/{id}/users/{user_id}…`, adding a user), `auth_custom_domain` the workspace sign-in's
  * own domain (`custom_domain` in `PUT /v1/workspaces/{id}/auth`, which v0.1.0-rc.1 refuses as
- * `not_supported`). In the contract with `people`; a screen that needs them stays out of sight
- * without them.
+ * `not_supported`), `instance_release` the newest release and its upgrade
+ * (`/v1/instance/release…`). In the contract with `people`; a screen that needs them stays out of
+ * sight without them.
  */
 export type ProposedFeature =
 	| 'instance_backups'
+	| 'instance_release'
 	| 'auth_accounts'
 	| 'auth_custom_domain'
 	// Apps from docker-compose (contract apps.md).
