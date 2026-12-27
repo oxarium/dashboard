@@ -2,8 +2,9 @@
  * End-user sign-in (auth.md) on the int stack: the sign-in host `<workspace>.<AUTH_DOMAIN>` is
  * served through the edge's HTTP router (TLS with a certificate of the stack's CA), and the
  * backend's mail goes to the stack's catcher. Chrome reaches the host through
- * `--host-resolver-rules` (playwright.int-stack.config.ts); Node calls (token, userinfo) go to
- * AUTH_ADDRESS with the host as SNI and `Host`. scripts/int-stack-e2e.sh sets:
+ * `--host-resolver-rules` (playwright.int-stack.config.ts); Node calls (token and userinfo, at
+ * the project's issuer) go to AUTH_ADDRESS with the host as SNI and `Host`.
+ * scripts/int-stack-e2e.sh sets:
  *
  *   AUTH_DOMAIN    auth.int.test
  *   AUTH_ADDRESS   <edge address>:443
@@ -38,7 +39,7 @@ export function authorizeUrl(host: string, clientId: string, challenge: string, 
 		code_challenge: challenge,
 		code_challenge_method: 'S256'
 	});
-	return `https://${host}/authorize?${query}`;
+	return `https://${host}/oauth/authorize?${query}`;
 }
 
 /** A request to the sign-in host from Node; the test certificate is self-signed. */
@@ -164,9 +165,19 @@ export async function catchCallback(page: Page): Promise<() => Promise<URL>> {
 	};
 }
 
+/** A call at the project's issuer, `https://<project>.<API domain>/auth/v1`. */
+export function issuerCall(
+	issuer: string,
+	path: string,
+	options: { form?: Record<string, string>; bearer?: string }
+) {
+	const { host, pathname } = new URL(issuer);
+	return authCall(host, pathname + path, options);
+}
+
 /** Redeems an authorization code; returns the token response. */
-export async function redeem(host: string, clientId: string, code: string, verifier: string) {
-	const token = await authCall(host, '/token', {
+export async function redeem(issuer: string, clientId: string, code: string, verifier: string) {
+	const token = await issuerCall(issuer, '/oauth/token', {
 		form: {
 			grant_type: 'authorization_code',
 			code,

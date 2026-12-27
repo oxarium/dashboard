@@ -16,6 +16,7 @@ import {
 	authCall,
 	authorizeUrl,
 	catchCallback,
+	issuerCall,
 	mailCount,
 	mailFor,
 	pkce,
@@ -35,7 +36,7 @@ const endUser = {
 	/** When the sign-up code was mailed: the backend sends one message per address a minute. */
 	mailedAt: 0
 };
-const signin = { host: '', clientId: '' };
+const signin = { host: '', issuer: '', clientId: '' };
 
 /** The operator's session on the stack's API (password, then TOTP when enrolled). */
 async function operator() {
@@ -93,12 +94,13 @@ test.beforeAll(async () => {
 	const project = await call<{ id: string }>('POST', `/v1/workspaces/${workspace.id}/projects`, {
 		name: `Sign-in e2e ${Date.now().toString(36)}`
 	});
-	const auth = await call<{ oidc: { issuer: string; client_id: string } }>(
+	const auth = await call<{ login_url: string; oidc: { issuer: string; client_id: string } }>(
 		'PATCH',
 		`/v1/projects/${project.id}/auth`,
 		{ redirect_uris: [APP_CALLBACK] }
 	);
-	signin.host = new URL(auth.oidc.issuer).host;
+	signin.host = new URL(auth.login_url).host;
+	signin.issuer = auth.oidc.issuer;
 	signin.clientId = auth.oidc.client_id;
 	expect(signin.host).toBe(`${workspace.slug}.${AUTH_DOMAIN}`);
 	// The workspace's sign-in database is created when sign-in turns on: the pages answer 503
@@ -136,14 +138,14 @@ test('sign-up in Chrome: mailed code, password, consent, back to the app', async
 
 	const back = await arrived();
 	expect(back.searchParams.get('state')).toBe('sign-up');
-	expect(back.searchParams.get('iss')).toBe(`https://${signin.host}`);
+	expect(back.searchParams.get('iss')).toBe(signin.issuer);
 	const tokens = await redeem(
-		signin.host,
+		signin.issuer,
 		signin.clientId,
 		back.searchParams.get('code')!,
 		verifier
 	);
-	const me = await authCall(signin.host, '/userinfo', { bearer: tokens.access_token });
+	const me = await issuerCall(signin.issuer, '/oauth/userinfo', { bearer: tokens.access_token });
 	expect(me.status).toBe(200);
 	expect(JSON.parse(me.body)).toMatchObject({ email: endUser.email, email_verified: true });
 	expect(problems).toEqual([]);
@@ -168,7 +170,7 @@ test('password sign-in in a new browser: back to the app', async ({ browser }) =
 
 	const back = await arrived();
 	expect(back.searchParams.get('state')).toBe('password');
-	await redeem(signin.host, signin.clientId, back.searchParams.get('code')!, verifier);
+	await redeem(signin.issuer, signin.clientId, back.searchParams.get('code')!, verifier);
 	expect(problems).toEqual([]);
 	await done();
 });
@@ -205,7 +207,7 @@ test('magic link: the link from the mail, in the same browser', async ({ browser
 
 	const back = await arrived();
 	expect(back.searchParams.get('state')).toBe('link');
-	await redeem(signin.host, signin.clientId, back.searchParams.get('code')!, verifier);
+	await redeem(signin.issuer, signin.clientId, back.searchParams.get('code')!, verifier);
 	expect(problems).toEqual([]);
 	await done();
 });
