@@ -10,8 +10,8 @@
 export type Composition = 'ledger' | 'horizon';
 export type Theme = 'light' | 'dark';
 
-export const HEADLINE = ['Your entire infrastructure,', 'under 100 MB'];
-export const LINE = ['Apps, Postgres, auth and payments,', 'run by your AI agents.'];
+export const HEADLINE = ['Your entire infra', 'on one tiny server'];
+export const LINE = ['Apps, Postgres, auth and payments.', 'Your agents deploy, you approve.'];
 
 // The ox mark of Logo.svelte, in ink.
 const MARK = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5c.5 6 4.6 9.4 11 9.4s10.5-3.4 11-9.4"/><circle cx="16" cy="21.2" r="7.3"/></svg>`;
@@ -55,24 +55,24 @@ p { position: absolute; margin: 0; color: var(--graphite); line-height: 1.3; tex
 .sheet img { display: block; width: 100%; height: auto; }
 `;
 
-// 2400 wide. Sizes for a picture shown 360 px wide: the headline 168 px (25 px there), the line 66 px (10 px).
+// 2400 wide. Sizes for a picture shown 360 px wide: the headline 208 px (31 px there), the line 72 px (11 px).
 // The console runs out of the lower edge only: nothing of it is cut at the sides.
 const LAYOUT: Record<Composition, string> = {
 	ledger: `
 body { width: 2400px; height: 1540px; }
 .brand { left: 160px; top: 110px; gap: 26px; font-size: 64px; }
 .brand svg { width: 64px; height: 64px; }
-h1 { left: 152px; top: 240px; font-size: 168px; }
-p { left: 160px; top: 620px; width: 1800px; font-size: 66px; }
-.print { right: -60px; top: 430px; width: 1600px; }
-.sheet { left: 240px; top: 870px; width: 2000px; border-radius: 28px; }
+h1 { left: 150px; top: 230px; font-size: 208px; }
+p { left: 160px; top: 696px; width: 1800px; font-size: 72px; }
+.print { right: -150px; top: 490px; width: 1600px; }
+.sheet { left: 240px; top: 960px; width: 2000px; border-radius: 28px; }
 `,
 	horizon: `
 body { width: 2400px; height: 1500px; }
 .brand { left: 0; right: 0; top: 110px; justify-content: center; gap: 24px; font-size: 60px; }
 .brand svg { width: 60px; height: 60px; }
-h1 { left: 0; right: 0; top: 250px; text-align: center; font-size: 168px; }
-p { left: 0; right: 0; top: 636px; margin: 0 auto; width: 1500px; text-align: center; font-size: 66px; }
+h1 { left: 0; right: 0; top: 230px; text-align: center; font-size: 208px; }
+p { left: 0; right: 0; top: 696px; margin: 0 auto; width: 1500px; text-align: center; font-size: 72px; }
 .print { right: -80px; top: 560px; width: 1800px; }
 .sheet { left: 220px; top: 940px; width: 1960px; border-radius: 28px; }
 `
@@ -83,10 +83,10 @@ const CARD = `
 body { width: 1280px; height: 640px; }
 .brand { left: 72px; top: 52px; gap: 14px; font-size: 30px; }
 .brand svg { width: 30px; height: 30px; }
-h1 { left: 68px; top: 116px; font-size: 76px; }
-p { left: 72px; top: 296px; width: 900px; font-size: 28px; }
+h1 { left: 67px; top: 108px; font-size: 92px; }
+p { left: 72px; top: 316px; width: 900px; font-size: 32px; }
 .print { right: -40px; top: 150px; width: 860px; }
-.sheet { left: 120px; top: 412px; width: 1088px; border-radius: 16px; border-width: 1.5px; }
+.sheet { left: 120px; top: 436px; width: 1088px; border-radius: 16px; border-width: 1.5px; }
 `;
 
 export function heroHtml(o: {
