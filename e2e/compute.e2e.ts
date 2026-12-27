@@ -203,7 +203,9 @@ test('deploys: connect a repository, add a GitHub account, settings, disconnect'
 	await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
 	await expect(dialog.getByText('Choose a repository.')).toBeVisible();
 	await dialog.getByRole('searchbox', { name: 'Search repositories' }).fill('check');
-	const repositories = dialog.locator('label').filter({ has: page.locator('input[type=radio]') });
+	const repositories = dialog
+		.locator('label')
+		.filter({ has: page.locator('input[name=repository]') });
 	await expect(repositories).toHaveCount(1);
 	await repositories.filter({ hasText: 'acme-id/checkout' }).click();
 	await expect(dialog.getByLabel('Production branch')).toHaveAttribute(
@@ -457,7 +459,7 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 	await expect(page.getByText('GitHub App removed.')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'No GitHub App yet' })).toBeVisible();
 
-	// A project cannot connect a repository now, and an operator is shown the way.
+	// A project cannot connect one of its repositories now, and an operator is shown the way.
 	await page.goto('/w/acme/projects');
 	await page.getByRole('link', { name: 'Checkout', exact: true }).first().click();
 	await projectNav(page).getByRole('link', { name: 'Settings' }).click();
@@ -466,6 +468,9 @@ test('operators: remove the GitHub App, a project says so, register it again', a
 		.getByRole('button', { name: 'Connect a repository' })
 		.click();
 	const dialog = page.getByRole('dialog', { name: 'Connect a repository' });
+	// By its address a repository needs no app.
+	await expect(dialog.getByLabel('Repository address')).toBeVisible();
+	await dialog.getByText('GitHub App', { exact: true }).click();
 	await expect(dialog.getByText('GitHub is not set up on this server yet.')).toBeVisible();
 	await dialog.getByRole('link', { name: 'Register the GitHub App' }).click();
 	await expect(page).toHaveURL(/\/servers\/github$/);

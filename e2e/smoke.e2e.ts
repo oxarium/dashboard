@@ -72,6 +72,7 @@ test('setup, sign in, project, variable, token change held for approval, approve
 		.click();
 	await page.getByRole('button', { name: 'Create project' }).first().click();
 	const createProject = page.getByRole('dialog');
+	await createProject.getByText('Your computer').click();
 	await createProject.getByLabel('Name').fill('Billing API');
 	await createProject.getByRole('button', { name: 'Create project' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/p\/[^/]+$/);

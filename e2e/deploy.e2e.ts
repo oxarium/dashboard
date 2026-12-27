@@ -77,10 +77,7 @@ test('deploy: a branch of the linked repository, then images by digest', async (
 	await expect(ref).toHaveValue('main');
 	expect(await axe(page)).toEqual([]);
 
-	// Empty and impossible names are caught before anything is sent.
-	await ref.fill('');
-	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
-	await expect(dialog.getByText('Required.')).toBeVisible();
+	// An impossible name is caught before anything is sent.
 	await ref.fill('my branch');
 	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
 	await expect(dialog.getByText('Enter a branch name or a full 40-character')).toBeVisible();

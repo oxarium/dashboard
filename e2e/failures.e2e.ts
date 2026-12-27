@@ -290,6 +290,7 @@ test('failures: a form keeps what was typed through every failure', async ({ pag
 	await page.goto(`${at.workspace}/projects`);
 	await page.getByRole('button', { name: 'Create project' }).click();
 	const dialog = page.getByRole('dialog');
+	await dialog.getByText('Your computer').click();
 	const name = dialog.getByLabel('Name');
 	await name.fill('Half done');
 	const send = dialog.getByRole('button', { name: 'Create project' });

@@ -33,7 +33,7 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.goto('/w/acme/projects');
 	await expect(page.getByRole('link', { name: 'Install an app' })).toBeVisible();
 	await page.getByRole('button', { name: 'Create project' }).click();
-	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
+	await page.getByRole('dialog').getByRole('link', { name: 'App store' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
 	// The popular ones first, then every one by what it is for.
