@@ -53,9 +53,8 @@
 	>
 		<div class="grid min-w-0 gap-0.5 py-1">
 			<h2 id="{id}-title" class={['text-[15px] font-semibold', danger && 'text-danger-text']}>
-				{title}{#if count}<span class="ml-2 font-normal text-gray-11 tabular-nums">
-						{count}
-					</span>{/if}
+				{title}
+				{#if count}<span class="ml-1 font-normal text-gray-11 tabular-nums">{count}</span>{/if}
 			</h2>
 			{#if note}<p class="text-[13px] text-gray-11">{note}</p>{/if}
 		</div>
