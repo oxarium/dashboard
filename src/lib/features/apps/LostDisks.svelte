@@ -11,11 +11,14 @@
 	 */
 	let {
 		name,
+		text,
 		backups,
 		may,
 		onempty
 	}: {
 		name: string;
+		/** What it means to start it empty, where it is not an app with a set-up page. */
+		text?: string | undefined;
 		/** Where its backups are listed, for whoever may bring back one that is there. */
 		backups?: ResolvedPathname | undefined;
 		/** Whoever sees this may start it empty. */
@@ -47,7 +50,7 @@
 <ConfirmDialog
 	bind:open={asking}
 	title={m.app_lost_empty_title({ name })}
-	description={m.app_lost_empty_text()}
+	description={text ?? m.app_lost_empty_text()}
 	confirmLabel={m.app_lost_empty()}
 	onConfirm={onempty}
 />

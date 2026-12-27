@@ -32,6 +32,7 @@
 		type ServiceRuntime
 	} from './api';
 	import ScaleDialog from './ScaleDialog.svelte';
+	import ServiceSettings from './ServiceSettings.svelte';
 	import StaleServices from './StaleServices.svelte';
 	import {
 		canScale,
@@ -44,6 +45,7 @@
 		serviceProblem,
 		serviceStatusView
 	} from './status';
+	import { useDeployments } from './useDeployments.svelte';
 
 	/** What this environment runs of each service, and the few things one does to it. */
 	let {
@@ -54,6 +56,8 @@
 
 	const shell = useShell();
 	const services = createQuery(() => servicesQuery(environmentId));
+	// One that is on its way changes them.
+	useDeployments(() => environmentId);
 	/** Those of the project's own code: what was added to it has a list of its own. */
 	const own = $derived((services.data ?? []).filter((service) => !service.addon));
 	const developer = $derived(shell.can('developer'));
@@ -62,6 +66,8 @@
 
 	let scaling = $state<ServiceRuntime | null>(null);
 	let scaleOpen = $state(false);
+	let setting = $state<string | null>(null);
+	let settingsOpen = $state(false);
 	let busy = $state<string | null>(null);
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) });
@@ -77,6 +83,11 @@
 		deployWanted = true;
 		deploying = true;
 	}
+
+	// What an app's compose file says is changed there, and its lost disks stand on its own page.
+	const project = $derived(shell.project?.app ? undefined : shell.project);
+	const diskLost = $derived(own.some((service) => service.status_message === 'disk_lost'));
+	const loadLost = patient(() => import('#lib/features/apps/LostOwnDisks.svelte'));
 
 	async function restartService(serviceId: string) {
 		busy = serviceId;
@@ -180,9 +191,18 @@
 	{:else}
 		<!-- A change waits for a restart: said at the top of the list it is about. -->
 		<StaleServices {environmentId} {environmentName} services={own} disabled={busy !== null} />
+		{#if diskLost && project}
+			{#await loadLost() then { default: LostOwnDisks }}
+				<LostOwnDisks {project} {environmentId} {production} />
+			{/await}
+		{/if}
 		<ul class="rows" aria-label={m.compute_tab_services()}>
 			{#each own as service (service.service_id)}
-				{@const problem = serviceProblem(service.status_message, shell.cloud)}
+				<!-- A project's own that wait for their disks: said once, above all of them. -->
+				{@const problem =
+					project && service.status_message === 'disk_lost'
+						? null
+						: serviceProblem(service.status_message, shell.cloud)}
 				{@const used = memoryUsed(service)}
 				{@const limit = memoryLimit(service)}
 				{@const ready = service.instances.filter((one) => one.state === 'running').length}
@@ -403,6 +423,16 @@
 										{m.compute_tab_terminal()}
 									</DropdownMenu.Item>
 								{/if}
+								{#if project}
+									<DropdownMenu.Item
+										onSelect={() => {
+											setting = service.service_name;
+											settingsOpen = true;
+										}}
+									>
+										{m.nav_settings()}
+									</DropdownMenu.Item>
+								{/if}
 								{#if !service.ended}
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item
@@ -426,6 +456,11 @@
 </Card>
 
 <ScaleDialog bind:open={scaleOpen} runtime={scaling} />
+{#if setting && project}
+	{#key setting}
+		<ServiceSettings bind:open={settingsOpen} projectId={project.id} name={setting} />
+	{/key}
+{/if}
 {#if deployWanted && shell.project && shell.workspace}
 	{@const project = shell.project}
 	{@const ws = shell.workspace}
