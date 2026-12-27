@@ -17,12 +17,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
-	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { createQuery } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import {
 		cancelDeployment,
 		computeKeys,
-		deploymentsQuery,
 		IN_FLIGHT,
 		promote,
 		rollback,
@@ -39,6 +38,7 @@
 		imagesText,
 		shortSha
 	} from './status';
+	import { useDeployments } from './useDeployments.svelte';
 
 	/**
 	 * Every deployment of the environment, newest first; the one that runs is marked. The open
@@ -51,7 +51,7 @@
 	}: { environmentId: string; environmentName: string; production: boolean } = $props();
 
 	const shell = useShell();
-	const deployments = createInfiniteQuery(() => deploymentsQuery(environmentId));
+	const deployments = useDeployments(() => environmentId);
 	const services = createQuery(() => servicesQuery(environmentId));
 	const list = $derived(deployments.data?.pages.flatMap((each) => each.data) ?? []);
 	/** What runs now: the deployments whose images the services use. */
@@ -61,15 +61,6 @@
 	const numbers = $derived(new Map(list.map((d) => [d.id, d.number] as const)));
 	const titleOf = (deployment: Deployment) =>
 		deploymentTitle(deployment, (id) => numbers.get(id) ?? null);
-
-	// When a deployment finishes, the services changed too.
-	let moving = false;
-	$effect(() => {
-		const now = list.some((d) => IN_FLIGHT.has(d.status));
-		if (moving && !now)
-			void queryClient.invalidateQueries({ queryKey: computeKeys.services(environmentId) });
-		moving = now;
-	});
 
 	const here = $derived(page.url.pathname as ResolvedPathname);
 	const openId = $derived(page.url.searchParams.get('open'));
