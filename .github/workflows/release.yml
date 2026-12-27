@@ -1,7 +1,7 @@
 # Release of the console's static build.
 # - tag v<version>: builds the production bundle and makes a GitHub release with
 #   oxarium-dashboard-<version>.tar.gz (index.html at the archive's top level) and SHA256SUMS.
-#   A 0.x or suffixed version (v0.1.0-rc.1) is a pre-release.
+#   A version with a suffix (v0.1.0-rc.1) is a pre-release.
 # - workflow_dispatch: the same build and archive, kept as a workflow artifact; nothing is published.
 # The archive is reproducible: sorted entries, owner 0/0, every mtime set to the commit's time.
 # Actions are pinned by commit SHA; only GITHUB_TOKEN is used, with write access for the release job.
@@ -55,7 +55,7 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" == 0.* || "$version" == *-* ]]; then
+          if [[ "$version" == *-* ]]; then
             echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT"
           fi
 

@@ -84,6 +84,8 @@ export type MockCompute = {
 	registries?: RegistryCredential[];
 	/** What an app's deployment waits for, by its id. */
 	holds?: Record<string, Hold>;
+	/** Services of an app that only do their work and end. */
+	jobs?: string[];
 };
 /** Its disks come first: a backup of them before an update, or those of a restore (./app-backups). */
 export type Hold = {
@@ -384,6 +386,8 @@ function activate(state: MockCompute, deployment: Deployment, sleeping: string[]
 		if (runtime.kind === 'cron') {
 			runtime.status = 'scheduled';
 			runtime.instances = [];
+		} else if (state.jobs?.includes(runtime.service_id)) {
+			Object.assign(runtime, { status: 'stopped', ended: true, instances: [] });
 		} else if (sleeping.includes(runtime.service_name)) {
 			runtime.status = 'sleeping';
 			runtime.instances = [];
@@ -750,7 +754,14 @@ export function deployApp(
 	db: MockDb,
 	project: MockProject,
 	env: MockEnvironment,
-	services: { name: string; kind: ServiceKind; image: string; disk: boolean; memory?: number }[],
+	services: {
+		name: string;
+		kind: ServiceKind;
+		image: string;
+		disk: boolean;
+		job?: boolean;
+		memory?: number;
+	}[],
 	actor: Actor,
 	fails = false,
 	hold?: Hold
@@ -758,6 +769,7 @@ export function deployApp(
 	const state = computeOf(db, project);
 	const rand = random(Date.now() % 100_000);
 	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
+	state.jobs = definitions.filter((_, i) => services[i].job).map((one) => one.id);
 	for (const [i, definition] of definitions.entries())
 		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
 			// Without a limit in its file it takes what the server has (apps.md "Memory and CPU"), and
@@ -986,6 +998,19 @@ function runtimeLogs(all: ServiceRuntime[], environmentId: string, since: number
 	return lines.sort((a, b) => b.ts.localeCompare(a.ts));
 }
 
+/** One page of `lines`, from the cursor on. */
+function logPage(ctx: Ctx, lines: LogLine[]) {
+	const query = ctx.url.searchParams;
+	const from = Number(query.get('cursor')) || 0;
+	const to = from + Math.min(1000, Math.max(1, Number(query.get('limit')) || 200));
+	const more = to < lines.length;
+	return json(200, {
+		data: lines.slice(from, to),
+		next_cursor: more ? String(to) : null,
+		complete: !more
+	});
+}
+
 function buildLogs(item: Deployment): LogLine[] {
 	const start = Date.parse(item.started_at ?? item.created_at);
 	const lines: LogLine[] = [];
@@ -1014,6 +1039,9 @@ function buildLogs(item: Deployment): LogLine[] {
 		);
 		say('build', entry, 'Restoring layer cache');
 		say('build', entry, 'Installing dependencies', 2_400);
+		// The one that failed fetched everything anew: an output longer than a page.
+		if (item.status === 'failed' && entry === item.builds[0])
+			for (let i = 1; i <= 600; i += 1) say('build', entry, `Fetched ${i} of 600 packages`, 5);
 		if (entry.state === 'building') continue;
 		say('build', entry, 'Building', 3_800);
 		say(
@@ -1624,7 +1652,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 				if (runtime.environment_id !== env.id || !runtime.deployment_id) continue;
 				if (only && !only.includes(runtime.service_id)) continue;
 				runtime.config_stale = false;
-				if (runtime.kind === 'cron' || runtime.replicas === 0) continue;
+				if (runtime.kind === 'cron' || runtime.replicas === 0 || runtime.ended) continue;
 				const used = Math.round(runtime.resources.memory_bytes * 0.3);
 				runtime.status = 'starting';
 				runtime.instances = Array.from({ length: runtime.replicas }, () => ({
@@ -1706,7 +1734,9 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'/v1/deployments/:deployment/logs',
 		(ctx) => {
 			const { item } = owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'developer');
-			return json(200, { data: buildLogs(item), next_cursor: null, complete: true });
+			const lines = buildLogs(item);
+			if (ctx.url.searchParams.get('direction') === 'backward') lines.reverse();
+			return logPage(ctx, lines);
 		}
 	],
 	[
@@ -1792,8 +1822,6 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const needle = (query.get('q') ?? '').toLowerCase();
 			const service = query.get('service_id');
 			const stream = query.get('stream');
-			const limit = Math.min(1000, Math.max(1, Number(query.get('limit')) || 200));
-			const offset = Number(query.get('cursor')) || 0;
 			const all = [state, ...addedTo(ctx.db, env.id)].flatMap((one) => one.runtimes);
 			const lines = runtimeLogs(all, env.id, since, until).filter(
 				(line) =>
@@ -1801,13 +1829,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					(!stream || line.stream === stream) &&
 					(!needle || line.line.toLowerCase().includes(needle))
 			);
-			const page = lines.slice(offset, offset + limit);
-			const more = offset + limit < lines.length;
-			return json(200, {
-				data: page,
-				next_cursor: more ? String(offset + limit) : null,
-				complete: !more
-			});
+			return logPage(ctx, lines);
 		}
 	],
 	[

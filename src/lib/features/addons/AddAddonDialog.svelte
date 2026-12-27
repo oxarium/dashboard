@@ -44,7 +44,10 @@
 			{#if apps.isError}
 				<QueryError error={apps.error} retry={() => apps.refetch()} />
 			{:else}
-				<div class="-mx-5 -mb-5 overflow-hidden rounded-b-2xl border-t border-line">
+				<div
+					class="-mx-5 -mb-5 overflow-hidden rounded-b-2xl border-t border-line"
+					data-testid="apps"
+				>
 					<AppCells
 						apps={apps.data && addable(apps.data)}
 						onintent={(app) => void queryClient.prefetchQuery(appQuery(app.slug))}

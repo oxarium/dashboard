@@ -116,15 +116,16 @@
 							<span class="ml-auto w-16 text-right text-gray-11 tabular-nums">{bytes(memory)}</span>
 						{/if}
 					</span>
-					<!-- How far it is scaled: a cron job runs on its schedule, so it has no count. -->
+					<!-- How far it is scaled: a cron job runs on its schedule, so it has no count, and neither
+					has what is done. -->
 					<span class="hidden w-16 shrink-0 text-right text-gray-11 tabular-nums @xl:block">
-						{#if service.kind !== 'cron'}
+						{#if service.kind !== 'cron' && !service.ended}
 							<span class="sr-only">{m.compute_scale_instances()}</span>
 							{m.compute_replicas({ ready, wanted: service.replicas })}
 						{/if}
 					</span>
 					<span class="flex shrink-0 justify-end">
-						<StatusBadge pill view={serviceStatusView(service.status)} />
+						<StatusBadge pill view={serviceStatusView(service)} />
 					</span>
 				</li>
 			{/each}

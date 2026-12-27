@@ -70,6 +70,7 @@
 	const BOTTOM = 24;
 
 	let width = $state(0);
+	let tipWidth = $state(0);
 	let asTable = $state(false);
 
 	const values = $derived(points.map((p) => p.value).filter((v): v is number => v !== null));
@@ -150,6 +151,8 @@
 	// One label per ~72 px, so dates never touch.
 	const labels = $derived(labelIndexes(points.length, plotWidth / 72));
 	const current = $derived(active === undefined ? undefined : points[active]);
+	// How far the middle of the tooltip stays from both edges.
+	const tipEdge = $derived(Math.max(64, tipWidth / 2));
 
 	/** What explains the point at `index`: the bands over it and the markers inside its step. */
 	function notes(index: number): PointNote[] {
@@ -298,8 +301,10 @@
 						</text>
 					{/each}
 					{#each labels as index (index)}
+						{@const text = when(points[index]?.at ?? '')}
+						<!-- Under its bar, but the last of many narrow ones never past the edge. -->
 						<text
-							x={x(index)}
+							x={kind === 'bars' ? Math.min(x(index), width - text.length * 3.2) : x(index)}
 							y={height - 6}
 							text-anchor={kind === 'bars'
 								? 'middle'
@@ -310,7 +315,7 @@
 										: 'middle'}
 							class="fill-gray-11 text-[11px] tabular-nums"
 						>
-							{when(points[index]?.at ?? '')}
+							{text}
 						</text>
 					{/each}
 					{#if ceiling}
@@ -414,8 +419,9 @@
 			{#if current && active !== undefined}
 				{@const extra = notes(active)}
 				<div
-					class="pointer-events-none absolute z-10 grid max-w-64 -translate-x-1/2 gap-0.5 rounded-lg overlay px-2.5 py-1.5 text-center"
-					style:left="{Math.max(64, Math.min(width - 64, x(active)))}px"
+					class="pointer-events-none absolute z-10 grid w-max max-w-64 -translate-x-1/2 gap-0.5 rounded-lg overlay px-2.5 py-1.5 text-center"
+					bind:clientWidth={tipWidth}
+					style:left="{Math.max(tipEdge, Math.min(width - tipEdge, x(active)))}px"
 					style:top="{Math.max(
 						0,
 						(current.value === null ? TOP + plotHeight / 2 : y(current.value)) -

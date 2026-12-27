@@ -218,7 +218,7 @@
 								{/if}
 							</p>
 							{#if service.last_run}
-								<p class="flex items-center gap-1.5 text-xs text-gray-11">
+								<p class="flex flex-wrap items-center gap-x-1.5 text-xs text-gray-11">
 									{m.compute_last_run()}
 									<StatusBadge view={runView(service.last_run)} class="text-xs" />
 									{#if service.last_run.started_at}
@@ -336,7 +336,7 @@
 										</dd>
 									</div>
 								{/if}
-								{#if service.status !== 'sleeping'}
+								{#if service.status !== 'sleeping' && !service.ended}
 									<div class="text-xs text-gray-11 xl:pl-19">
 										<dt class="sr-only">{m.compute_scale_instances()}</dt>
 										<dd class="whitespace-nowrap">
@@ -350,7 +350,7 @@
 
 					<!-- Every state says its word, in a pill of its colour, in one column. -->
 					<span class="flex shrink-0 xl:w-24">
-						<StatusBadge pill view={serviceStatusView(service.status)} />
+						<StatusBadge pill view={serviceStatusView(service)} />
 					</span>
 					{#if developer && service.status === 'paused'}
 						<!-- The one thing to do with a paused service is in view, not in a menu. -->
@@ -403,15 +403,17 @@
 										{m.compute_tab_terminal()}
 									</DropdownMenu.Item>
 								{/if}
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item
-									onSelect={() => {
-										pausing = service;
-										pauseOpen = true;
-									}}
-								>
-									{m.compute_pause()}
-								</DropdownMenu.Item>
+								{#if !service.ended}
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item
+										onSelect={() => {
+											pausing = service;
+											pauseOpen = true;
+										}}
+									>
+										{m.compute_pause()}
+									</DropdownMenu.Item>
+								{/if}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 					{:else}

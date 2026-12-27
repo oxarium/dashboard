@@ -20,6 +20,8 @@ async function box(locator: Locator) {
 
 /** Dialog top to title block = the padding; dialog bottom to footer bottom at most 6 px. */
 async function atRest(dialog: Locator) {
+	// It grows a little while it opens.
+	await dialog.evaluate((el) => Promise.all(el.getAnimations().map((one) => one.finished)));
 	const outer = await box(dialog);
 	const header = await box(dialog.locator('[data-slot="dialog-header"]').first());
 	const footer = await box(dialog.locator('[data-slot="dialog-footer"]').first());

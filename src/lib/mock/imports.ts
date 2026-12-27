@@ -10,6 +10,9 @@
  *   `source_auth_failed`; database `broken` → `internal`;
  * - database `rows_mismatch` → ready, but the verification failed (a row count differs);
  * - database `interrupted` → the first cutover attempt comes back `ready` with `interrupted`;
+ * - database `api_off` → the project's Data API is off, so no rule comes along;
+ * - database `host_taken` → another project has the source's name, so the app needs its line;
+ * - database `too_many_tables` → `target_too_small`;
  * - Vercel token starting with `refused` → answered `201` already `failed`
  *   (`vercel_unauthorized`), project `missing` → `vercel_not_found`.
  *
@@ -24,6 +27,7 @@ import {
 	approvalView,
 	audit,
 	changeReason,
+	empty,
 	fail,
 	json,
 	now,
@@ -39,6 +43,8 @@ type Scenario = {
 	fail?: ImportErrorCode;
 	mismatch?: boolean;
 	interrupt?: boolean;
+	apiOff?: boolean;
+	hostTaken?: boolean;
 };
 
 type MockImport = Import & {
@@ -49,6 +55,8 @@ type MockImport = Import & {
 		ready_at?: number;
 		cutover_at?: number;
 		attempts: number;
+		/** The users' sessions come along: what the last cutover was asked with. */
+		sessions: boolean;
 		scenario: Scenario;
 		/** Staged production values from Vercel (keys only: the mock has no real values). */
 		staged: string[];
@@ -78,7 +86,132 @@ function expiryMs(): number {
 
 // ------------------------------------------------------------------ report fixtures
 
-function databaseReport(mismatch: boolean): NonNullable<ImportReport['database']> {
+type Rls = NonNullable<NonNullable<ImportReport['database']>['rls']>;
+
+/** What visitors reach and what not: with the Data API off nothing came, so all of it is closed. */
+function rulesReport(apiOff: boolean): Rls {
+	const policy = (
+		table: string,
+		name: string,
+		command: string,
+		using: string,
+		status: 'created' | 'failed',
+		error?: string
+	): NonNullable<Rls['policies']>[number] => ({
+		schema: 'public',
+		table,
+		name,
+		command,
+		permissive: true,
+		roles: ['authenticated'],
+		using,
+		with_check: command === 'UPDATE' ? using : null,
+		...(apiOff ? {} : { status, ...(error ? { error } : {}) })
+	});
+	const policies = [
+		policy(
+			'profiles',
+			'Profiles are visible to their owner',
+			'SELECT',
+			'(auth.uid() = id)',
+			'created'
+		),
+		policy('profiles', 'Owners update their profile', 'UPDATE', '(auth.uid() = id)', 'created'),
+		policy(
+			'orders',
+			'Customers read their orders',
+			'SELECT',
+			'(auth.uid() = customer_id)',
+			'created'
+		),
+		policy(
+			'coupons',
+			'Members read coupons',
+			'SELECT',
+			"storage.is_member(auth.uid(), 'coupons')",
+			'failed',
+			'schema "storage" does not exist'
+		)
+	];
+	const both = { anon: ['select' as const], authenticated: ['select' as const] };
+	const only = { anon: [], authenticated: ['select' as const] };
+	const table = { schema: 'public', kind: 'table' as const };
+	const rlsOff = 'ALTER TABLE public.products ENABLE ROW LEVEL SECURITY';
+	const common = {
+		exposed: ['public'],
+		tables: ['public.profiles', 'public.orders', 'public.coupons'],
+		forced: [],
+		policies,
+		schemas_closed: ['reports']
+	};
+	const search = {
+		schema: 'public',
+		name: 'search_products',
+		signature: 'text',
+		state: 'off' as const,
+		reason: 'not_switched_on' as const,
+		security_definer: false,
+		used_by: [],
+		open_with: apiOff
+			? null
+			: 'GRANT EXECUTE ON FUNCTION public.search_products(text) TO anon, authenticated'
+	};
+	if (apiOff)
+		return {
+			...common,
+			lost: { tables: 4, functions: 1, server: 0 },
+			carried: false,
+			policy_counts: { total: 4, created: 0, failed: 0, not_needed: 0 },
+			closed: [
+				{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: null },
+				...['coupons', 'orders', 'profiles'].map((name) => ({
+					...table,
+					...only,
+					name,
+					reason: 'api_off' as const,
+					open_with: null
+				}))
+			],
+			waiting: [],
+			functions: [search],
+			server: []
+		};
+	return {
+		...common,
+		lost: { tables: 3, functions: 2, server: 1 },
+		carried: true,
+		policy_counts: { total: 4, created: 3, failed: 1, not_needed: 0 },
+		closed: [
+			{ ...table, ...both, name: 'products', reason: 'rls_off', open_with: rlsOff },
+			{ ...table, ...only, name: 'coupons', reason: 'policy_failed', open_with: null }
+		],
+		waiting: [{ schema: 'public', name: 'orders', needs: ['public.is_staff(uuid)'] }],
+		functions: [
+			{
+				schema: 'public',
+				name: 'is_staff',
+				signature: 'uuid',
+				state: 'off',
+				reason: 'search_path_not_fixed',
+				security_definer: true,
+				used_by: ['public.orders'],
+				open_with: null
+			},
+			search
+		],
+		server: [
+			{
+				name: 'public.sales_by_month',
+				kind: 'materialized_view',
+				reason: 'kind_not_supported',
+				privileges: ['select']
+			}
+		]
+	};
+}
+
+function databaseReport(scenario: Scenario): NonNullable<ImportReport['database']> {
+	const { mismatch, apiOff } = scenario;
 	const tables = [
 		['profiles', 118],
 		['products', 1_240],
@@ -113,45 +246,28 @@ function databaseReport(mismatch: boolean): NonNullable<ImportReport['database']
 			{ name: 'pg_graphql', version: '1.5.7', status: 'not_allowed', supabase: true },
 			{ name: 'pg_stat_statements', version: '1.10', status: 'installed', supabase: false }
 		],
-		rls: {
-			tables: ['public.profiles', 'public.orders'],
-			policies: [
-				{
-					schema: 'public',
-					table: 'profiles',
-					name: 'Profiles are visible to their owner',
-					command: 'SELECT',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = id)',
-					with_check: null
-				},
-				{
-					schema: 'public',
-					table: 'profiles',
-					name: 'Owners update their profile',
-					command: 'UPDATE',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = id)',
-					with_check: '(auth.uid() = id)'
-				},
-				{
-					schema: 'public',
-					table: 'orders',
-					name: 'Customers read their orders',
-					command: 'SELECT',
-					permissive: true,
-					roles: ['authenticated'],
-					using: '(auth.uid() = customer_id)',
-					with_check: null
-				}
-			]
-		},
+		rls: rulesReport(Boolean(apiOff)),
+		...(apiOff
+			? {}
+			: {
+					time_limits: [
+						{ kind: 'role', name: 'anon', source_ms: 15_000, here_ms: 3_000 },
+						{ kind: 'function', name: 'public.sales_report()', source_ms: 120_000, here_ms: 60_000 }
+					]
+				}),
 		roles: [
-			{ source: 'authenticated', mapped_to: 'app', grants: 12 },
-			{ source: 'anon', mapped_to: 'app', grants: 4 },
-			{ source: 'service_role', mapped_to: 'app', grants: 18 }
+			{ source: 'authenticated', mapped_to: apiOff ? 'app' : 'authenticated', grants: 12 },
+			{ source: 'anon', mapped_to: apiOff ? 'app' : 'anon', grants: 4 },
+			{ source: 'service_role', mapped_to: apiOff ? 'app' : 'service_role', grants: 18 }
+		],
+		unmet: [
+			{
+				kind: 'auth_trigger',
+				name: 'on_auth_user_created',
+				calls: 'public.handle_new_user()',
+				names: ['auth.users']
+			},
+			{ kind: 'function', name: 'public.my_avatar()', names: ['storage.objects'] }
 		],
 		skipped: [
 			{ kind: 'storage', name: 'avatars', reason: '214 objects: there is no object storage here' },
@@ -174,14 +290,33 @@ function databaseReport(mismatch: boolean): NonNullable<ImportReport['database']
 	};
 }
 
-const authReport = (): NonNullable<ImportReport['auth']> => ({
+const authReport = (hostTaken: boolean): NonNullable<ImportReport['auth']> => ({
 	users: 124,
 	importable: 120,
 	with_password: 108,
-	providers: { email: 108, google: 9, github: 5, apple: 2 },
-	unsupported_providers: { github: 5, apple: 2 },
-	skipped: { anonymous: 3, no_email: 1 },
-	unsupported_hash: 0
+	providers: { email: 108, google: 9, github: 5, 'custom:okta': 2 },
+	logins: { google: 9, github: 5 },
+	unsupported_providers: { 'custom:okta': 2 },
+	skipped: { deleted: 1, duplicate_email: 2 },
+	not_imported: 3,
+	existing: 0,
+	address_taken: 1,
+	taken_addresses: ['rani@example.com'],
+	unsupported_hash: 2,
+	unconfirmed: 4,
+	with_second_step: 14,
+	second_step_left: 1,
+	factors_left: 2,
+	with_passkey: 3,
+	api_host: {
+		label: 'abcdefghijklmnopqrst',
+		url: 'https://abcdefghijklmnopqrst.api.example.com',
+		state: hostTaken ? 'taken' : 'free'
+	},
+	providers_to_set_up: [
+		{ provider: 'github', callback: 'https://acme.auth.example.com/signin/github/callback' }
+	],
+	sessions: { users: 96, importable: 140, left: { older: 2 }, unread: false }
 });
 
 function vercelReport(project: string): NonNullable<ImportReport['vercel']> {
@@ -220,6 +355,14 @@ function vercelReport(project: string): NonNullable<ImportReport['vercel']> {
 	};
 }
 
+function longer(limits: NonNullable<NonNullable<ImportReport['database']>['time_limits']>): string {
+	const each = limits.map(
+		(l) =>
+			`${l.name} ${l.source_ms ? `${l.source_ms / 1000} s` : 'no limit'} (here ${l.here_ms / 1000} s)`
+	);
+	return `a request may take longer at the source: ${each.join(', ')}`;
+}
+
 function verification(report: ImportReport): NonNullable<ImportReport['verification']> {
 	const checks: NonNullable<NonNullable<ImportReport['verification']>['checks']> = [];
 	const db = report.database;
@@ -227,7 +370,27 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 		const tables = db.tables ?? [];
 		const off = tables.filter((t) => t.rows_read !== t.rows_written);
 		const rows = tables.reduce((sum, t) => sum + (t.rows_written ?? 0), 0);
+		// The server's order: what visitors lose comes first.
+		const lost = db.rls?.lost;
+		const counts = db.rls?.policy_counts;
+		const closed = `${lost?.tables} tables and ${lost?.functions} functions that visitors reached at the source are closed here`;
 		checks.push(
+			{
+				name: 'rls',
+				status: 'warning',
+				detail: db.rls?.carried
+					? `${closed}; closed to the app's own server: ${lost?.server}; ${counts?.created} of ${counts?.total} policies`
+					: `${closed}. The project's Data API is off, so ${counts?.total} policies and row level security did not come: switch it on, then import again`
+			},
+			...(db.time_limits?.length
+				? [
+						{
+							name: 'time_limits' as const,
+							status: 'warning' as const,
+							detail: longer(db.time_limits)
+						}
+					]
+				: []),
 			off.length
 				? {
 						name: 'rows',
@@ -240,20 +403,24 @@ function verification(report: ImportReport): NonNullable<ImportReport['verificat
 				status: db.failed?.length ? 'warning' : 'passed',
 				detail: `${db.failed?.length ?? 0} statements failed`
 			},
-			{ name: 'extensions', status: 'warning', detail: 'uuid-ossp, pg_graphql not allowed' },
+			{ name: 'extensions', status: 'warning', detail: 'uuid-ossp, pg_graphql not allowed' }
+		);
+	}
+	if (report.auth) {
+		const { users, importable, with_password, sessions } = report.auth;
+		checks.push(
 			{
-				name: 'rls',
+				name: 'users',
 				status: 'warning',
-				detail: `${db.rls?.policies?.length ?? 0} policies not carried over`
+				detail: `${importable} of ${users} users, ${with_password} with a password. skipped: duplicate_email 2. 3 do not come: rows of the project that name them belong to nobody afterwards (auth.uid()). 3 have passkeys, which are bound to the source's domain and do not come along.`
+			},
+			{
+				name: 'sessions',
+				status: 'warning',
+				detail: `${sessions?.importable} sessions of ${sessions?.users} users come along, and each opens once with the refresh token that the browser has. 2 stay behind that nobody used since the source has sessions (August 2022). Whoever has a second step passes it once more. What the source's dashboard sets for sessions (a time box, an end without use, one session for each user) is not known here and does not go on.`
 			}
 		);
 	}
-	if (report.auth)
-		checks.push({
-			name: 'users',
-			status: 'passed',
-			detail: `${report.auth.importable} users, ${report.auth.with_password} with a password`
-		});
 	if (report.vercel) {
 		checks.push(
 			{ name: 'variables', status: 'warning', detail: '3 imported, 1 unreadable' },
@@ -293,7 +460,14 @@ function fileApproval(db: MockDb, item: MockImport, ctx: Ctx | null): MockApprov
 			`restore ${(report.database.tables ?? []).length} tables (${rows} rows) into production`
 		);
 	}
-	if (report.auth) parts.push(`import ${report.auth.importable} users`);
+	if (report.auth) {
+		const { importable, sessions } = report.auth;
+		parts.push(
+			`import ${importable} users ${item.sim.sessions ? `with ${sessions?.importable} sessions` : 'without their sessions'}`
+		);
+		if (item.sim.sessions && sessions?.importable)
+			parts.push('keep the sealed connection to the source for up to 24 hours for these sessions');
+	}
 	if (report.vercel)
 		parts.push(
 			`${item.sim.staged.length} variables, ${(report.vercel.domains ?? []).filter((d) => d.status === 'staged').length} domains`
@@ -365,13 +539,15 @@ export function tickImports(db: MockDb): void {
 				const messages: Partial<Record<ImportErrorCode, string>> = {
 					source_unreachable: 'No connection to the source within 10 s.',
 					source_auth_failed: 'The source refused the password for user "postgres".',
+					target_too_small:
+						'A restore is one transaction, and with 1520 tables and what belongs to them this one needs 9120 locks: more than the target database has room for. Delete at the source what the app does not use, then import again.',
 					internal: 'An internal error stopped the import.'
 				};
 				failImport(item, s.scenario.fail, messages[s.scenario.fail] ?? '', s.started + 2 * SEC);
 				continue;
 			}
 			if (item.sources.includes('supabase') && !item.report.database && age >= 1.5 * SEC)
-				item.report.database = databaseReport(Boolean(s.scenario.mismatch));
+				item.report.database = databaseReport(s.scenario);
 			if (age >= 3.5 * SEC) {
 				if (item.report.database) item.report.database.restored = true;
 				finish(item, 'verifying', s.started + 3.5 * SEC);
@@ -438,6 +614,22 @@ export function tickImports(db: MockDb): void {
 					existing: 2,
 					with_password: report.auth.with_password
 				};
+			if (report.auth?.sessions && s.sessions)
+				cut.sessions = {
+					wanted: true,
+					users: report.auth.sessions.users,
+					written: report.auth.sessions.importable,
+					left: report.auth.sessions.left,
+					looks: {
+						source_kept_until: new Date(t + DAY).toISOString(),
+						source_erased_at: null,
+						ended_by: null,
+						silent_since: null,
+						renewed: 0,
+						ended: 0
+					}
+				};
+			else if (report.auth) cut.sessions = { wanted: false, users: 0, written: 0, left: {} };
 			if (report.vercel) {
 				writeProduction(db, item);
 				cut.variables = { written: s.staged, managed: [] };
@@ -448,6 +640,8 @@ export function tickImports(db: MockDb): void {
 				};
 				for (const d of report.vercel.domains ?? []) if (d.status === 'staged') d.status = 'added';
 			}
+			// Named only while they may still be deleted before a cutover.
+			if (report.auth) delete report.auth.taken_addresses;
 			report.cutover = cut;
 			item.error = null;
 			finish(item, 'completed');
@@ -472,6 +666,9 @@ function scenarioOf(url: string | null, vercel: { token: string; project: string
 		else if (database === 'broken') scenario.fail = 'internal';
 		else if (database === 'rows_mismatch') scenario.mismatch = true;
 		else if (database === 'interrupted') scenario.interrupt = true;
+		else if (database === 'api_off') scenario.apiOff = true;
+		else if (database === 'host_taken') scenario.hostTaken = true;
+		else if (database === 'too_many_tables') scenario.fail = 'target_too_small';
 	}
 	return scenario;
 }
@@ -569,6 +766,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 					workspace_id: project.workspace_id,
 					started: Date.now(),
 					attempts: 0,
+					sessions: true,
 					scenario,
 					staged: []
 				}
@@ -595,7 +793,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 			};
 			ctx.db.environments.push(env);
 			item.preview_environment_id = env.id;
-			if (sources.includes('supabase')) item.report.auth = authReport();
+			if (sources.includes('supabase')) item.report.auth = authReport(Boolean(scenario.hostTaken));
 			if (request.vercel) {
 				const report = vercelReport(request.vercel.project);
 				item.report.vercel = report;
@@ -672,6 +870,7 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 			if (item.state !== 'ready') fail(409, 'import_not_ready');
 			if ((item.report.auth?.importable ?? 0) > 0 && !authEnabled(ctx.db, workspaceId))
 				fail(409, 'auth_disabled');
+			item.sim.sessions = ctx.body.sessions !== false;
 			const approval = fileApproval(ctx.db, item, ctx);
 			if (!approval) return fail(500, 'internal');
 			finish(item, 'awaiting_approval');
@@ -684,6 +883,29 @@ export const importRoutes: [method: string, pattern: string, handler: Handler][]
 				metadata: { approval_id: approval.id }
 			});
 			return json(202, approvalView(approval));
+		}
+	],
+	[
+		'DELETE',
+		'/v1/imports/:id/source',
+		(ctx) => {
+			tickImports(ctx.db);
+			const { item, workspaceId } = importOr404(ctx);
+			requireRole(ctx, workspaceId, 'developer');
+			if (!ENDED.has(item.state)) fail(409, 'conflict');
+			const looks = item.report.cutover?.sessions?.looks;
+			if (looks?.source_kept_until) {
+				Object.assign(looks, {
+					source_kept_until: null,
+					source_erased_at: now(),
+					ended_by: 'admin'
+				});
+				audit(ctx, workspaceId, 'migration.source_erased', resource(item), {
+					project_id: item.project_id,
+					metadata: { ended_by: 'admin', renewed: looks.renewed, ended: looks.ended }
+				});
+			}
+			return empty();
 		}
 	]
 ];

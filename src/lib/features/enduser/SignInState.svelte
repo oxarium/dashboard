@@ -6,16 +6,23 @@
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import type { StatusView } from '#lib/features/fleet/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
+	import { dateTime } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { workspaceAuthQuery, type SignInState, type SignInStateReason } from './api';
+	import {
+		workspaceAuthQuery,
+		type SignInState,
+		type SignInStateReason,
+		type SignInUnavailableReason
+	} from './api';
 
 	/**
-	 * Whether the workspace's sign-in pages serve: a dot and one word. While they do not, selecting
-	 * it shows the reason beside the page (`?open=sign-in-state`). Nothing while sign-in is off or
-	 * the server does not say.
+	 * Whether the workspace's sign-in pages serve: a dot and one word. While they do not, or nobody
+	 * can sign in because the workspace's database does not answer, selecting it shows the reason
+	 * beside the page (`?open=sign-in-state`). Nothing while sign-in is off or the server does not
+	 * say.
 	 */
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -23,11 +30,19 @@
 	const auth = createQuery(() => workspaceAuthQuery(workspaceId));
 	const state = $derived(auth.data?.enabled ? (auth.data.state ?? null) : null);
 	const reason = $derived(auth.data?.state_reason ?? null);
+	const away = $derived(state === 'ready' ? (auth.data?.unavailable ?? null) : null);
 
 	const VIEW: Record<SignInState, () => StatusView> = {
 		preparing: () => ({ label: m.signin_state_preparing(), tone: 'progress' }),
 		ready: () => ({ label: m.signin_state_ready(), tone: 'success' }),
 		failed: () => ({ label: m.signin_state_failed(), tone: 'danger' })
+	};
+	const viewOf = (state: SignInState): StatusView =>
+		away ? { label: m.signin_state_away(), tone: 'danger' } : VIEW[state]();
+	const AWAY: Record<SignInUnavailableReason, () => string> = {
+		database: m.signin_away_database,
+		router: m.signin_away_router,
+		refused: m.signin_away_refused
 	};
 	const REASON: Record<SignInStateReason, () => string> = {
 		creating_database: m.signin_reason_creating_database,
@@ -54,8 +69,8 @@
 {/snippet}
 
 {#if state}
-	{@const view = VIEW[state]()}
-	{#if state === 'ready'}
+	{@const view = viewOf(state)}
+	{#if state === 'ready' && !away}
 		<!-- Serving needs no explaining: the word is not a way in to anything. -->
 		<span data-testid="sign-in-state"><StatusBadge {view} /></span>
 	{:else}
@@ -78,7 +93,18 @@
 				<dl class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 text-sm">
 					<dt class={TERM}>{m.field_status()}</dt>
 					<dd><StatusBadge {view} class="text-sm" /></dd>
-					{#if reason && REASON[reason]}
+					{#if away}
+						{#if AWAY[away.reason]}
+							<dt class={TERM}>{m.field_reason()}</dt>
+							<dd>
+								{away.reason === 'router' && shell.cloud
+									? m.signin_away_router_hosted()
+									: AWAY[away.reason]()}
+							</dd>
+						{/if}
+						<dt class={TERM}>{m.field_since()}</dt>
+						<dd class="tabular-nums">{dateTime(away.since)}</dd>
+					{:else if reason && REASON[reason]}
 						<dt class={TERM}>{m.field_reason()}</dt>
 						<dd>
 							{reason === 'unschedulable' && shell.cloud

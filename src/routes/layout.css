@@ -735,6 +735,10 @@
 		align-items: center;
 		column-gap: 1rem;
 		border-bottom: 1px solid var(--line);
+		/* On a phone a label takes two or three lines: they keep clear of the hairlines. */
+		@media (width < 40rem) {
+			padding-block: 0.375rem;
+		}
 		&::before {
 			position: absolute;
 			inset-block: 0;
@@ -958,6 +962,8 @@
 		@apply border-border;
 	}
 	html {
+		/* Radios and ticks are the browser's own, and blue unless told otherwise. */
+		accent-color: var(--accent-9);
 		-webkit-text-size-adjust: 100%;
 		text-rendering: optimizeLegibility;
 		-webkit-font-smoothing: antialiased;

@@ -5,8 +5,7 @@
 The web console of Oxarium: a static single-page app (SvelteKit, Svelte 5, TypeScript) that talks
 only to the control plane's public API. Interface languages: Indonesian (default) and English.
 
-**Status:** early development, version 0.1, with no release yet. APIs, configuration and the
-self-host layout may still change before 1.0.
+APIs, configuration and the self-host layout may still change before 1.0.
 
 Using Oxarium? Start at **[oxarium/oxarium](https://github.com/oxarium/oxarium)**: installation, documentation and issues.
 

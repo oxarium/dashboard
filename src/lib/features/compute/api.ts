@@ -123,18 +123,38 @@ export const deploymentQuery = (deploymentId: string) =>
 			while_(() => Boolean(query.state.data && IN_FLIGHT.has(query.state.data.status)), 2_000)()
 	});
 
-/** Build, migration and release-command output, oldest first. */
-export const deploymentLogsQuery = (deploymentId: string, live: boolean) =>
-	queryOptions({
-		queryKey: computeKeys.deploymentLogs(deploymentId),
-		queryFn: () =>
+/** The last lines of a build come a little after its end, at most this much. */
+const LAST_LINES_MS = 2 * 60_000;
+type Ends = Pick<Deployment, 'status' | 'finished_at'>;
+export const linesStillCome = ({ status, finished_at }: Ends, now = Date.now()): boolean =>
+	IN_FLIGHT.has(status) || (finished_at !== null && now - Date.parse(finished_at) < LAST_LINES_MS);
+
+/**
+ * Build, migration and release-command output from its end, where the reason for a failure
+ * stands: the newest line first, and with each further page those before.
+ */
+export const deploymentLogsQuery = (deployment: Ends & Pick<Deployment, 'id'>) =>
+	infiniteQueryOptions({
+		queryKey: computeKeys.deploymentLogs(deployment.id),
+		queryFn: ({ pageParam }) =>
 			unwrap(
 				draftApi.GET('/v1/deployments/{deployment_id}/logs', {
-					params: { path: { deployment_id: deploymentId }, query: { limit: 1000 } }
+					params: {
+						path: { deployment_id: deployment.id },
+						query: {
+							limit: 500,
+							direction: 'backward',
+							...(pageParam ? { cursor: pageParam } : {})
+						}
+					}
 				})
 			),
+		initialPageParam: '',
+		getNextPageParam: (last) => last.next_cursor ?? undefined,
 		staleTime: 2_000,
-		refetchInterval: while_(() => live, 2_000)
+		// Every page is asked for again: the more there are, the slower.
+		refetchInterval: (query) =>
+			while_(() => linesStillCome(deployment), 2_000 * (query.state.data?.pages.length ?? 1))()
 	});
 
 export const domainsQuery = (environmentId: string) =>

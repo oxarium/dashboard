@@ -76,25 +76,32 @@
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
-					<Table.Head class="w-32">{m.data_api_col_level()}</Table.Head>
+					<Table.Head class="hidden w-32 sm:table-cell">{m.data_api_col_level()}</Table.Head>
 					<Table.Head>{m.data_api_col_finding()}</Table.Head>
-					<Table.Head class="w-36"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+					<Table.Head class="sm:w-36"><span class="sr-only">{m.field_actions()}</span></Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each advice.data ?? [] as item, i (i)}
 					{@const level = ADVICE_LEVEL[item.level]}
 					<Table.Row data-testid="advice-{item.rule}">
-						<Table.Cell>
+						<Table.Cell class="hidden sm:table-cell">
 							<span class="inline-flex items-center gap-2 whitespace-nowrap">
 								<span class={level.dot} aria-hidden="true"></span>
 								{level.label()}
 							</span>
 						</Table.Cell>
-						<!-- The finding is a sentence: it wraps in a half-width card rather than widen it. -->
+						<!-- The finding is a sentence: it wraps in a half-width card rather than widen it. On a
+						     phone its level is above it, so that the way to fix it stays in sight. -->
 						<Table.Cell class="w-full whitespace-normal">
+							<span class="flex items-center gap-2 pb-0.5 text-sm text-gray-11 sm:hidden">
+								<span class={level.dot} aria-hidden="true"></span>
+								{level.label()}
+							</span>
 							<span class="block">{adviceText(item)}</span>
-							<span class="block font-mono text-[12.5px] text-gray-11">{where(item)}</span>
+							<span class="block font-mono text-[12.5px] wrap-anywhere text-gray-11">
+								{where(item)}
+							</span>
 						</Table.Cell>
 						<Table.Cell class="text-right">
 							{#if item.fix}

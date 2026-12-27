@@ -90,7 +90,7 @@
 		{#if apps.isError}
 			<div class="p-5"><QueryError error={apps.error} retry={() => apps.refetch()} /></div>
 		{:else}
-			<div class="overflow-hidden rounded-b-lg">
+			<div class="overflow-hidden rounded-b-lg" data-testid="apps">
 				<AppCells
 					apps={apps.data && addable(apps.data)}
 					onintent={(app) => {

@@ -71,7 +71,9 @@
 		// Until everything answers the list moves by itself.
 		refetchInterval: !live && latest && IN_FLIGHT.has(latest.status) ? 1_500 : false
 	}));
-	const running = $derived((services.data ?? []).filter((one) => one.status === 'running').length);
+	/** Those that are there to run: one that has done its work is not missing. */
+	const lasting = $derived((services.data ?? []).filter((one) => !one.ended));
+	const running = $derived(lasting.filter((one) => one.status === 'running').length);
 	const failed = $derived(!live && latest?.status === 'failed');
 
 	const refresh = () => refreshApp(project.id, environmentId);
@@ -134,7 +136,7 @@
 	<Card
 		title={failed ? m.apps_install_failed() : m.apps_installing()}
 		count={services.data && services.data.length > 0 && !failed
-			? `${formatNumber(running)}/${formatNumber(services.data.length)}`
+			? `${formatNumber(running)}/${formatNumber(lasting.length)}`
 			: undefined}
 		flush
 	>
@@ -172,7 +174,7 @@
 							pill
 							view={service.status === 'not_deployed' && !failed
 								? { label: m.compute_deploy_build_pending(), tone: 'neutral' }
-								: serviceStatusView(service.status)}
+								: serviceStatusView(service)}
 						/>
 					</li>
 				{/each}

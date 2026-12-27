@@ -152,14 +152,14 @@
 				{#each methods as method (method)}
 					{@const on = data.methods[method] === true}
 					{@const last = on && shown === 1 && method !== 'passkey'}
-					<li class="row gap-3">
-						<span id="method-{method}" class="flex-1">{METHOD[method]()}</span>
+					<li class="row flex-wrap gap-x-3 gap-y-1">
+						<span id="method-{method}" class="flex-1 whitespace-nowrap">{METHOD[method]()}</span>
 						{#if offForWorkspace(data, method)}
 							<span class="text-gray-11">{m.enduser_method_off_workspace()}</span>
 							{#if admin}
 								<a
 									href={to.workspaceAuth(ws)}
-									class="rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+									class="ml-auto rounded text-sm text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 								>
 									{m.signup_enable_workspace()}
 								</a>

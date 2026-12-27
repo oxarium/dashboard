@@ -5,12 +5,17 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { updateDataApi, type DataApi } from './api';
+	import { formatNumber } from '#lib/i18n/format.js';
+	import { LIMITS, limitMs, limitRows, MOST_ROWS, type LimitField } from './limits';
 
-	/** How much one request may take: rows, and seconds for each of the three who ask. */
+	/**
+	 * What one request may take: how many rows it gives, and how long it runs, by who sends it
+	 * (seconds here, milliseconds in the API).
+	 */
 	let {
 		open = $bindable(false),
 		projectId,
@@ -23,78 +28,100 @@
 		onsaved: (next: DataApi) => void;
 	} = $props();
 
-	const FIELDS = [
-		{ key: 'max_rows', label: m.data_api_max_rows, per: 1, max: 10_000 },
-		{ key: 'anon_timeout_ms', label: m.data_api_limit_anon, per: 1000, max: 60 },
-		{ key: 'user_timeout_ms', label: m.data_api_limit_user, per: 1000, max: 60 },
-		{ key: 'server_timeout_ms', label: m.data_api_limit_server, per: 1000, max: 60 }
-	] as const;
-	type Key = (typeof FIELDS)[number]['key'];
-
-	let typed = $state<Record<Key, string>>({
-		max_rows: '',
+	let formEl = $state<HTMLFormElement | null>(null);
+	const form = new FormController(() => formEl);
+	let rows = $state<string | number>('');
+	let values = $state<Record<LimitField, string | number>>({
 		anon_timeout_ms: '',
 		user_timeout_ms: '',
 		server_timeout_ms: ''
 	});
-	let formEl = $state<HTMLFormElement | null>(null);
-	const form = new FormController(() => formEl);
+	// What is set now, each time it opens; an answer that comes while it is open changes nothing.
 	$effect(() => {
 		if (!open) return;
-		for (const { key, per } of FIELDS) typed[key] = String(api[key] / per);
-		form.fields = {};
-		form.error = undefined;
+		untrack(() => {
+			rows = api.max_rows;
+			for (const { field } of LIMITS) values[field] = api[field] / 1000;
+			form.setFields({});
+		});
 	});
 
-	async function submit(event: SubmitEvent) {
+	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		const errors: Record<string, string> = {};
-		const change: Partial<Record<Key, number>> = {};
-		for (const { key, per, max } of FIELDS) {
-			const value = Number(typed[key]);
-			// Seconds may have a fraction, rows not.
-			const whole = per > 1 || Number.isInteger(value);
-			if (!whole || !(value >= 1 && value <= max))
-				errors[key] = m.data_api_limit_range({ max: formatNumber(max) });
-			else change[key] = Math.round(value * per);
+		const change: Partial<Record<LimitField | 'max_rows', number>> = {};
+		const wrong: Record<string, string> = {};
+		const most = limitRows(rows);
+		if (most === undefined)
+			wrong.max_rows = m.data_api_rows_range({ max: formatNumber(MOST_ROWS) });
+		else if (most !== api.max_rows) change.max_rows = most;
+		for (const { field } of LIMITS) {
+			const ms = limitMs(values[field]);
+			if (ms === undefined) wrong[field] = m.data_api_limit_range();
+			else if (ms !== api[field]) change[field] = ms;
 		}
-		if (!form.setFields(errors)) return;
+		if (!form.setFields(wrong)) return;
 		await form.run(async () => {
-			onsaved(await updateDataApi(projectId, api, change));
+			if (Object.keys(change).length > 0) {
+				onsaved(await updateDataApi(projectId, api, change));
+				toast.success(m.data_api_saved());
+			}
 			open = false;
-			toast.success(m.data_api_saved());
 		});
 	}
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-md">
-		<form bind:this={formEl} onsubmit={submit} novalidate class="grid gap-4">
+	<Dialog.Content>
+		<form bind:this={formEl} class="grid gap-4" onsubmit={save} novalidate>
 			<Dialog.Header>
 				<Dialog.Title>{m.data_api_limits()}</Dialog.Title>
-				<Dialog.Description>{m.data_api_limits_body()}</Dialog.Description>
 			</Dialog.Header>
 			<FormError message={form.error} calm={form.calm} />
-			<div class="grid gap-4 sm:grid-cols-2">
-				{#each FIELDS as field (field.key)}
-					<Field id="limit-{field.key}" label={field.label()} error={form.fields[field.key]}>
+			<Field id="data-api-max_rows" label={m.data_api_rows()} error={form.fields.max_rows}>
+				{#snippet children(props)}
+					<Input
+						{...props}
+						type="number"
+						inputmode="numeric"
+						min="1"
+						max={MOST_ROWS}
+						step="1"
+						bind:value={rows}
+						class="tabular-nums"
+					/>
+				{/snippet}
+			</Field>
+			<fieldset class="grid gap-4">
+				<legend class="mb-1 text-sm font-medium">{m.data_api_time_limits()}</legend>
+				<p class="text-[13px] text-gray-11">{m.data_api_limit_line()}</p>
+				{#each LIMITS as { field, label } (field)}
+					<Field id="data-api-{field}" label={label()} error={form.fields[field]}>
 						{#snippet children(props)}
-							<Input
-								{...props}
-								type="number"
-								inputmode="decimal"
-								min={1}
-								max={field.max}
-								step="any"
-								bind:value={
-									() => typed[field.key], (value) => (typed[field.key] = String(value ?? ''))
-								}
-								oninput={() => form.clear(field.key)}
-							/>
+							<div class="relative">
+								<Input
+									{...props}
+									aria-describedby={[props['aria-describedby'], `data-api-${field}-unit`]
+										.filter(Boolean)
+										.join(' ')}
+									type="number"
+									inputmode="decimal"
+									min="1"
+									max="60"
+									step="any"
+									bind:value={values[field]}
+									class="pr-16 tabular-nums"
+								/>
+								<span
+									id="data-api-{field}-unit"
+									class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-11"
+								>
+									{m.db_seconds_unit()}
+								</span>
+							</div>
 						{/snippet}
 					</Field>
 				{/each}
-			</div>
+			</fieldset>
 			<Dialog.Footer>
 				<Dialog.Close>
 					{#snippet child({ props })}

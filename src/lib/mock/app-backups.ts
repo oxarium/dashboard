@@ -11,6 +11,7 @@ import type { Deployment } from '#lib/features/compute/api.js';
 import type { MockApp } from './apps';
 import { uuid, type MockDb } from './db';
 import { instanceOf } from './instance';
+import { shop } from './sample';
 
 const SEC = 1_000;
 const DAY = 24 * 60 * 60 * SEC;
@@ -116,9 +117,9 @@ function nights(app: MockApp, saves: MockSaves, serving: string | null): Saved[]
 			at: last - i * DAY,
 			...has,
 			new_bytes: first ? sum(has) : Math.round(sum(has) * (0.004 + (i % 3) * 0.002)),
-			whole: i !== 2,
-			stood_still_ms: i === 5 ? 2_600 : 310,
-			fails: i === 1 ? 'storage_unreachable' : null
+			whole: shop() || i !== 2,
+			stood_still_ms: i === 5 && !shop() ? 2_600 : 310,
+			fails: i === 1 && !shop() ? 'storage_unreachable' : null
 		};
 	});
 }

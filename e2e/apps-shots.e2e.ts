@@ -97,6 +97,15 @@ for (const run of RUNS) {
 		await shot('0-home', false);
 
 		await settle(page, '/w/acme/apps');
+		// Logos load as they come near: the picture is of the whole page.
+		await page.evaluate(() =>
+			Promise.all(
+				[...document.images].map((image) => {
+					image.loading = 'eager';
+					return image.decode().catch(() => undefined);
+				})
+			)
+		);
 		await shot('1-list');
 		await page.getByRole('searchbox').first().fill('kubernetes');
 		await expect(page.getByText(t.nothing)).toBeVisible();

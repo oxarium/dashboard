@@ -145,6 +145,17 @@ test('compute: a failed deploy says why, and the first-run state says what to do
 	const sheet = page.getByRole('complementary', { name: 'Details' });
 	await expect(sheet.getByRole('alert')).toContainText('MIDTRANS_SERVER_KEY is not set');
 	await expect(sheet.getByRole('alert')).toContainText('The previous deployment keeps serving.');
+	// Its output is read from the end, where the reason stands. Earlier lines come in above, and
+	// what was on top stays in view.
+	const output = sheet.getByRole('log').locator('li');
+	await expect(output.last()).toContainText('the previous deployment keeps serving');
+	await expect(output).toHaveCount(500);
+	const top = /Fetched \d+ of 600 packages/.exec(await output.first().innerText())![0];
+	const older = sheet.getByRole('button', { name: 'Load older' });
+	await older.click();
+	await expect(output.first()).toContainText('Detected');
+	await expect(older).toHaveCount(0);
+	await expect(output.filter({ hasText: top })).toBeInViewport();
 	await page.keyboard.press('Escape');
 
 	// A project with nothing deployed: one line and the command, no numbers.

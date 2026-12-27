@@ -309,7 +309,8 @@ function check(source: Source): AppCheck {
 				service: name,
 				type: 'postgres',
 				shared,
-				reason: shared ? null : manageable ? 'chosen' : 'not_manageable'
+				reason: shared ? null : manageable ? 'chosen' : 'not_manageable',
+				bytes_used: null
 			});
 			if (shared) continue;
 		}
@@ -530,6 +531,7 @@ export const services = (result: AppCheck) =>
 			compose_name: one.compose_name,
 			kind: one.kind,
 			image: one.image,
+			job: one.job,
 			disk: result.volumes.some((volume) => volume.services.includes(one.compose_name))
 		}));
 

@@ -197,6 +197,40 @@ describe('the app store in the mock', () => {
 		expect(changed.body.errors.map((one) => one.code)).toEqual(['needs_answer']);
 	});
 
+	it('lets a service end that is only there to do its work', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const { db, ws } = demo();
+		const compose = `services:
+  web:
+    image: ghcr.io/example/shop:4.2
+    restart: always
+    ports: ["80:80"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+  setup:
+    image: ghcr.io/example/shop:4.2
+    restart: "no"
+`;
+		const made = await call<AppInstalled>(db, 'POST', ws, { compose, name: 'Shop' });
+		expect(made.status).toBe(201);
+		const env = db.environments.find((e) => e.project_id === made.body.project.id)!;
+		const at = `/v1/environments/${env.id}`;
+		const services = async () =>
+			(await call<{ data: ServiceRuntime[] }>(db, 'GET', `${at}/services`)).body.data;
+		expect((await services()).some((one) => one.ended)).toBe(false);
+		vi.setSystemTime(Date.now() + 60_000);
+		const seen = async () =>
+			(await services()).map((one) => [one.service_name, one.status, one.ended ?? false]);
+		const good = [
+			['setup', 'stopped', true],
+			['web', 'running', false]
+		];
+		expect((await seen()).sort()).toEqual(good);
+		expect((await call(db, 'POST', `${at}/restart`, {})).status).toBe(204);
+		vi.setSystemTime(Date.now() + 60_000);
+		expect((await seen()).sort()).toEqual(good);
+	});
+
 	it('makes the secrets of an own file, and leaves the others to whoever knows them', async () => {
 		const { db, ws } = demo();
 		const compose = `services:

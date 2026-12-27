@@ -10,6 +10,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Card from '#lib/components/common/Card.svelte';
 	import UsageMeter from '#lib/components/data/Meter.svelte';
+	import NumbersCard from '#lib/features/data-api/NumbersCard.svelte';
+	import { dataApiQuery, hasLimits } from '#lib/features/data-api/api.js';
 	import { bytes, percent } from '#lib/features/fleet/units.js';
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -33,6 +35,11 @@
 	const sessions = createQuery(() => ({
 		...sessionsQuery(db.id),
 		enabled: database.gate('view').allowed
+	}));
+	// Its traffic stands here while it is on.
+	const dataApi = createQuery(() => ({
+		...dataApiQuery(db.project_id ?? ''),
+		enabled: db.kind === 'project' && Boolean(db.project_id) && database.gate('view').allowed
 	}));
 	const active = $derived(
 		(sessions.data ?? []).filter((s) => Date.parse(s.expires_at) > Date.now())
@@ -78,6 +85,9 @@
 		<PlannedMaintenance {db} />
 		{#if database.gate('view').allowed}
 			<DatabaseHealth {db} sizeHref="{database.tab('settings')}#db-memory" />
+		{/if}
+		{#if db.project_id && db.environment_id && dataApi.data?.enabled && hasLimits(dataApi.data)}
+			<NumbersCard projectId={db.project_id} environmentId={db.environment_id} />
 		{/if}
 		<!-- A database that is still being made has no migrations to list (the API answers 409). -->
 		{#if database.gate('view').allowed && isQueryable(db.status)}

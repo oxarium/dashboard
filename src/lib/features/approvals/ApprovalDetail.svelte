@@ -25,7 +25,7 @@
 	const long = $derived(approval.status === 'pending' && hasMore(approval.action));
 	const one = createQuery(() => ({ ...approvalQuery(approval.id), enabled: long }));
 	const exec = $derived(long ? (one.data?.resource.exec ?? null) : null);
-	const FACTS = 'mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]';
+	const FACTS = 'mt-2 grid grid-cols-[fit-content(55%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]';
 	const onOff = (on: boolean) => (on ? m.data_api_state_on() : m.data_api_state_off());
 	const text = $derived(
 		visible(

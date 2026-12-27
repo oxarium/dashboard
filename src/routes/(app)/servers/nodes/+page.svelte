@@ -145,7 +145,7 @@
 					<Table.Header>
 						<Table.Row class="hover:bg-transparent">
 							<Table.Head>{m.field_hostname()}</Table.Head>
-							<Table.Head>{m.field_pool()}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">{m.field_pool()}</Table.Head>
 							<Table.Head>{m.field_status()}</Table.Head>
 							<Table.Head>{m.field_health()}</Table.Head>
 							<Table.Head class="hidden lg:table-cell">{m.servers_col_cpu()}</Table.Head>

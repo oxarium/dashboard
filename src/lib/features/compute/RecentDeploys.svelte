@@ -51,10 +51,11 @@
 					one.started_at && one.finished_at
 						? span(Date.parse(one.finished_at) - Date.parse(one.started_at))
 						: null}
-				<li class="row min-h-11 text-[13px]">
+				<!-- On a phone what was deployed has the first line, its state and time the second. -->
+				<li class="row min-h-11 text-[13px] max-sm:flex-wrap">
 					<a
 						href={withQuery(deployments, { open: one.id })}
-						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4"
+						class="flex min-w-0 flex-1 items-baseline gap-2 self-stretch py-2.5 outline-none focus-visible:underline focus-visible:underline-offset-4 max-sm:basis-full max-sm:pt-1 max-sm:pb-0.5"
 					>
 						<span class="shrink-0 font-medium tabular-nums">#{one.number}</span>
 						<span class="min-w-0 truncate">{one.git?.message?.split('\n')[0] ?? ''}</span>
@@ -75,7 +76,7 @@
 					</span>
 					<RelativeTime
 						iso={one.created_at}
-						class="w-20 shrink-0 text-right text-gray-11 tabular-nums"
+						class="w-20 shrink-0 text-right text-gray-11 tabular-nums max-sm:ml-auto"
 					/>
 				</li>
 			{/each}

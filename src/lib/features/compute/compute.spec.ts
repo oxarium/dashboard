@@ -1,12 +1,13 @@
 import { overwriteGetLocale } from '#lib/paraglide/runtime.js';
 import { describe, expect, it } from 'vitest';
 import type { Deployment, Domain, ServiceRuntime } from './api';
-import { canCancel, IN_FLIGHT } from './api';
+import { canCancel, IN_FLIGHT, linesStillCome } from './api';
 import {
 	canScale,
 	deploymentFailure,
 	deploymentTitle,
 	idleDuration,
+	lineKeys,
 	memoryLimit,
 	memoryUsed,
 	needsRecords,
@@ -14,6 +15,7 @@ import {
 	refusedByCa,
 	retryAt,
 	serviceProblem,
+	serviceStatusView,
 	shortSha,
 	stageIndex,
 	stageOf,
@@ -112,6 +114,25 @@ describe('deployment stages', () => {
 	});
 });
 
+describe("a deployment's output", () => {
+	it('is asked for while it moves, and for two minutes after its end', () => {
+		const ended = { status: 'failed', finished_at: '2026-12-12T00:10:00Z' } as const;
+		const at = (seconds: number) => Date.parse(ended.finished_at) + seconds * 1000;
+		expect(linesStillCome({ status: 'building', finished_at: null })).toBe(true);
+		expect(linesStillCome(ended, at(119))).toBe(true);
+		expect(linesStillCome(ended, at(121))).toBe(false);
+		expect(linesStillCome({ status: 'awaiting_approval', finished_at: null })).toBe(false);
+	});
+	it('has a key for each line, also for those of one moment', () => {
+		expect(lineKeys([{ ts: 'a' }, { ts: 'b' }, { ts: 'b' }])).toEqual(['a-0', 'b-0', 'b-1']);
+	});
+	it('keeps the keys when lines come in before and after', () => {
+		const some = [{ ts: 'b' }, { ts: 'c' }];
+		const more = lineKeys([{ ts: 'a' }, ...some, { ts: 'd' }]);
+		expect(more.slice(1, 3)).toEqual(lineKeys(some));
+	});
+});
+
 describe('deploymentTitle', () => {
 	const numberOf = (id: string) => (id === 'd0' ? 2 : null);
 	it('prefers the commit message', () => {
@@ -198,6 +219,15 @@ describe('units', () => {
 		// The page itself may sleep when nobody visits it.
 		expect(canScale(service('web', 1))).toBe(true);
 		expect(canScale(service('worker', 1, false))).toBe(true);
+	});
+	it('calls a service done that has ended as it should', () => {
+		overwriteGetLocale(() => 'en');
+		expect(serviceStatusView({ status: 'stopped' }).label).toBe('Stopped');
+		expect(serviceStatusView({ status: 'stopped', ended: false }).label).toBe('Stopped');
+		const done = { status: 'stopped', ended: true } as const;
+		expect(serviceStatusView(done)).toEqual({ label: 'Done', tone: 'neutral' });
+		const resources = { cpu_millis: 250, memory_bytes: 256 };
+		expect(canScale({ ...done, kind: 'worker', max_replicas: 10, resources })).toBe(false);
 	});
 });
 

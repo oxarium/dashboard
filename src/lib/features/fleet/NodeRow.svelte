@@ -18,7 +18,7 @@
 			{node.hostname}
 		</a>
 	</Table.Cell>
-	<Table.Cell class="font-mono text-[13px]">{node.pool}</Table.Cell>
+	<Table.Cell class="hidden font-mono text-[13px] sm:table-cell">{node.pool}</Table.Cell>
 	<Table.Cell><StatusBadge view={statusView(node.status)} /></Table.Cell>
 	<Table.Cell><StatusBadge view={healthView(node.health)} /></Table.Cell>
 	<Table.Cell class="hidden lg:table-cell">

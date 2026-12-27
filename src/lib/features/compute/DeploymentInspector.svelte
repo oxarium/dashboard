@@ -10,7 +10,8 @@
 	import { dateTime, duration } from '#lib/i18n/format.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
+	import { tick } from 'svelte';
 	import {
 		canCancel,
 		deploymentLogsQuery,
@@ -64,10 +65,19 @@
 	);
 	const moving = $derived(IN_FLIGHT.has(current.status));
 	// Logs can contain what the app prints: developers and up (compute.md, permissions).
-	const logs = createQuery(() => ({
-		...deploymentLogsQuery(deployment.id, moving),
+	const logs = createInfiniteQuery(() => ({
+		...deploymentLogsQuery(current),
 		enabled: developer
 	}));
+	const lines = $derived((logs.data?.pages.flatMap((page) => page.data) ?? []).reverse());
+	let output = $state<HTMLElement>();
+	/** Earlier lines come in above: the one that was on top stays in view. */
+	async function loadOlder() {
+		const top = output?.querySelector('li');
+		await logs.fetchNextPage();
+		await tick();
+		top?.scrollIntoView({ block: 'center' });
+	}
 	const took = $derived(
 		current.finished_at && current.started_at
 			? Date.parse(current.finished_at) - Date.parse(current.started_at)
@@ -199,13 +209,22 @@
 					<div class="grid gap-2" aria-busy="true">
 						<Skeleton class="h-3.5 w-2/3" /><Skeleton class="h-3.5 w-1/2" />
 					</div>
-				{:else if logs.data && logs.data.data.length > 0}
-					<div
-						class="-mx-5 border-y border-line py-2 [--log-edge:1.25rem]"
-						role="log"
-						aria-live={moving ? 'polite' : 'off'}
-					>
-						<LogLines lines={logs.data.data} showService />
+				{:else if lines.length > 0}
+					<div class="-mx-5 border-y border-line py-2 [--log-edge:1.25rem]">
+						{#if logs.hasNextPage}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="mx-2.5 mb-1"
+								disabled={logs.isFetchingNextPage}
+								onclick={loadOlder}
+							>
+								{logs.isFetchingNextPage ? m.state_loading() : m.compute_logs_older()}
+							</Button>
+						{/if}
+						<div bind:this={output} role="log" aria-live={moving ? 'polite' : 'off'}>
+							<LogLines {lines} showService />
+						</div>
 					</div>
 				{:else}
 					<p class="text-[13px] text-gray-11">{m.compute_logs_empty()}</p>

@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+/** How many apps the sample catalogue has. */
+const OFFERED = JSON.parse(readFileSync('src/lib/mock/apps-catalog.json', 'utf8')).apps.length;
 
 /** Fails the test on any CSP / Trusted Types violation, uncaught error or console error. */
 function watch(page: Page): string[] {
@@ -32,10 +36,14 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await page.getByRole('dialog').getByRole('link', { name: 'Install an app' }).click();
 	await expect(page).toHaveURL(/\/w\/acme\/apps$/);
 	const list = page.getByTestId('apps');
-	await expect(list.getByRole('listitem')).toHaveCount(51);
+	// The popular ones first, then every one by what it is for.
+	await expect(list.getByRole('listitem')).toHaveCount(8 + OFFERED);
+	await expect(list.getByRole('heading').first()).toHaveText('Popular');
 
+	// Looked for, the best match is the first: no groups.
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('blog');
 	await expect(list.getByRole('link').first()).toHaveText('Ghost');
+	await expect(list.getByRole('heading')).toHaveCount(0);
 	await page.getByRole('searchbox', { name: 'Search apps' }).fill('wordpress');
 	await list.getByRole('link', { name: 'WordPress' }).click();
 
@@ -203,6 +211,8 @@ test('a file that cannot be read names its line', async ({ page }) => {
 });
 
 test('a newer version is one confirmed click', async ({ page }) => {
+	// An install, half an update and a whole one.
+	test.slow();
 	await page.goto('/w/acme/apps/memos');
 	await page.getByRole('button', { name: 'Install' }).click();
 	await expect(page.getByRole('link', { name: 'Open app' })).toBeVisible({ timeout: 20_000 });

@@ -32,7 +32,7 @@
 </script>
 
 {#if apps}
-	<ul class={CELLS} data-testid="apps">
+	<ul class={CELLS}>
 		{#each apps as app (app.slug)}
 			<li class="{CELL} hover:bg-gray-2">
 				<AppLogo name={app.name} src={app.logo_url} />

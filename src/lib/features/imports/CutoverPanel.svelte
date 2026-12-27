@@ -9,6 +9,7 @@
 	import FormError from '#lib/components/common/FormError.svelte';
 	import RelativeTime from '#lib/components/common/RelativeTime.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import ApprovalSummary from '#lib/features/approvals/ApprovalSummary.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
 	import { approve, reject } from '#lib/features/approvals/api.js';
@@ -36,6 +37,14 @@
 	const steps = $derived(cutoverSteps(item.report));
 	const verificationFailed = $derived(item.report.verification?.passed === false);
 	const lastError = $derived(isCutoverError(item) ? item.error : null);
+	/** The sessions of the source's users that can come along. */
+	const sessions = $derived(item.report.auth?.sessions?.importable ?? 0);
+	let keepSessions = $state(true);
+	/** What visitors reached at the source and do not reach here. */
+	const closed = $derived(
+		(item.report.database?.rls?.lost?.tables ?? 0) +
+			(item.report.database?.rls?.lost?.functions ?? 0)
+	);
 
 	// Owners and admins read the approval (nobody else may); it is also who approved, afterwards.
 	const approval = createQuery(() => ({
@@ -74,7 +83,7 @@
 		askError = undefined;
 		authOff = false;
 		try {
-			const filed = await requestCutover(item.id);
+			const filed = await requestCutover(item.id, keepSessions);
 			queryClient.setQueryData<Import>(importKeys.detail(item.id), (current) =>
 				current
 					? { ...current, state: 'awaiting_approval', approval_id: filed.id, error: null }
@@ -129,6 +138,14 @@
 					{#if lastError.message}
 						<p class="font-mono text-[12.5px] break-words text-gray-11">{lastError.message}</p>
 					{/if}
+					{#if steps.taken_back}
+						<p>
+							{m.import_cutover_taken_back({
+								count: formatNumber(steps.taken_back.accounts),
+								stay: formatNumber(steps.taken_back.still_here)
+							})}
+						</p>
+					{/if}
 				</div>
 			{/if}
 			<p class="max-w-prose text-sm">{m.import_cutover_lead()}</p>
@@ -154,6 +171,12 @@
 					{/if}
 				</ul>
 			</div>
+			{#if sessions > 0 && canRequest}
+				<label class="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium">
+					<Checkbox bind:checked={keepSessions} />
+					{m.import_keep_sessions()}
+				</label>
+			{/if}
 			{#if verificationFailed}
 				<p class="notice text-sm">
 					{m.import_cutover_verification_failed()}
@@ -268,6 +291,13 @@
 							})}
 						</li>
 					{/if}
+					{#if steps.sessions}
+						<li>
+							{steps.sessions.wanted
+								? m.import_done_sessions({ count: formatNumber(steps.sessions.written) })
+								: m.import_done_sessions_left()}
+						</li>
+					{/if}
 					{#if steps.variables}
 						<li>
 							{m.import_done_variables({ count: formatNumber(steps.variables.written.length) })}
@@ -294,8 +324,16 @@
 						<li>{m.import_next_dns()}</li>
 					{/if}
 					{#if item.sources.includes('supabase')}
-						<li>{m.import_next_rls()}</li>
+						{#if !item.report.database?.rls?.carried}
+							<li>{m.import_next_rls()}</li>
+						{:else if closed > 0}
+							<li>{m.import_next_closed({ count: formatNumber(closed) })}</li>
+						{/if}
 						<li>{m.import_next_connection()}</li>
+						{#if steps.sessions?.written}
+							<li>{m.import_next_address()}</li>
+							<li>{m.import_next_pause()}</li>
+						{/if}
 					{/if}
 				</ul>
 			</div>

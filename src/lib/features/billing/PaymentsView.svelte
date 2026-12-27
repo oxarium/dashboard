@@ -145,10 +145,12 @@
 						<Table.Head class="hidden md:table-cell">{m.billing_col_customer()}</Table.Head>
 						<Table.Head class="hidden xl:table-cell">{m.billing_col_method()}</Table.Head>
 						<Table.Head class="text-right">{m.billing_col_amount()}</Table.Head>
-						<Table.Head>{m.field_status()}</Table.Head>
+						<Table.Head class="hidden sm:table-cell">{m.field_status()}</Table.Head>
 						<Table.Head class="hidden text-right lg:table-cell">{m.field_created()}</Table.Head>
 						{#if admin}
-							<Table.Head class="w-20"><span class="sr-only">{m.field_actions()}</span></Table.Head>
+							<Table.Head class="sm:w-20">
+								<span class="sr-only">{m.field_actions()}</span>
+							</Table.Head>
 						{/if}
 					</Table.Row>
 				</Table.Header>
@@ -169,6 +171,12 @@
 										{payment.reference}
 									</a>
 									<span class="truncate text-sm text-gray-11">{payment.product_name}</span>
+									<span class="pt-1 text-sm sm:hidden">
+										<StatusBadge
+											view={paymentStatusView(payment.status)}
+											class="whitespace-normal"
+										/>
+									</span>
 								</div>
 							</Table.Cell>
 							<Table.Cell
@@ -183,7 +191,7 @@
 							<Table.Cell class="text-right font-medium tabular-nums">
 								{money(payment.amount, payment.currency)}
 							</Table.Cell>
-							<Table.Cell>
+							<Table.Cell class="hidden sm:table-cell">
 								<StatusBadge view={paymentStatusView(payment.status)} />
 							</Table.Cell>
 							<Table.Cell class="hidden text-right text-gray-11 lg:table-cell">

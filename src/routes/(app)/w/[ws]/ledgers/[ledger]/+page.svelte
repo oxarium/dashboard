@@ -196,11 +196,13 @@
 								<Table.Header>
 									<Table.Row class="hover:bg-transparent">
 										<Table.Head>{m.ledger_col_user()}</Table.Head>
-										<Table.Head class="text-right">{m.ledger_balance()}</Table.Head>
+										<Table.Head class="hidden text-right sm:table-cell">
+											{m.ledger_balance()}
+										</Table.Head>
 										<Table.Head class="hidden text-right sm:table-cell">
 											{m.ledger_col_updated()}
 										</Table.Head>
-										<Table.Head class="w-40">
+										<Table.Head class="sm:w-40">
 											<span class="sr-only">{m.field_actions()}</span>
 										</Table.Head>
 									</Table.Row>
@@ -208,10 +210,21 @@
 								<Table.Body>
 									{#each accounts as account (account.user_id)}
 										<Table.Row>
-											<Table.Cell class="max-w-64 truncate font-medium">{account.email}</Table.Cell>
+											<Table.Cell class="max-w-64 truncate font-medium max-sm:max-w-40">
+												{account.email}
+												<!-- On a phone the balance is under the address, and the buttons in sight. -->
+												<span
+													class={cn(
+														'block text-sm font-normal tabular-nums sm:hidden',
+														account.balance < 0 ? 'text-danger-text' : 'text-gray-11'
+													)}
+												>
+													{ledgerAmount(account.balance, ledger)}
+												</span>
+											</Table.Cell>
 											<Table.Cell
 												class={cn(
-													'text-right whitespace-nowrap tabular-nums',
+													'hidden text-right whitespace-nowrap tabular-nums sm:table-cell',
 													account.balance < 0 && 'text-danger-text'
 												)}
 											>

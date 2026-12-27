@@ -172,11 +172,16 @@
 								<RelativeTime iso={event.occurred_at} />
 							</span>
 							<span class="hidden w-44 shrink-0 md:block"><ActorLabel actor={event.actor} /></span>
-							<span class="flex min-w-0 flex-1 items-baseline gap-2">
-								<span class="shrink-0">{actionLabel(event.action)}</span>
+							<!-- On a phone what it was done to is under the action; the row keeps its height. -->
+							<span
+								class="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0 max-sm:leading-tight"
+							>
+								<span class="shrink-0 max-sm:max-w-full max-sm:truncate">
+									{actionLabel(event.action)}
+								</span>
 								{#if event.resource?.name}
 									<span
-										class="truncate font-mono text-[12.5px] text-gray-11"
+										class="max-w-full truncate font-mono text-[12.5px] text-gray-11"
 										data-tooltip={event.resource.name}
 									>
 										{event.resource.name}

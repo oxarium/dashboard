@@ -30,6 +30,7 @@ export type InstanceBackups = {
 
 export const instanceKeys = {
 	backups: ['instance', 'backups'] as const,
+	signIn: ['instance', 'sign-in'] as const,
 	setting: (group: string) => ['instance', 'settings', group] as const
 };
 

@@ -5,6 +5,7 @@ import {
 	categoriesOf,
 	findApps,
 	freeName,
+	inGroups,
 	inOrder,
 	isSettingsFile,
 	lineRange,
@@ -77,6 +78,20 @@ describe('finding an app', () => {
 			'files',
 			'website',
 			'monitoring'
+		]);
+	});
+	it('opens with the popular ones, then all by what they are for, also of a category it does not know', () => {
+		const later = app('Doom', { category: 'games' as AppSummary['category'] });
+		const groups = inGroups(
+			[...findApps(APPS, ''), later],
+			['files', 'website', 'monitoring', 'other']
+		);
+		expect(groups.map(({ category, apps }) => [category, ...apps.map((one) => one.name)])).toEqual([
+			['popular', 'WordPress', 'Nextcloud', 'Ghost', 'Uptime Kuma'],
+			['files', 'Nextcloud'],
+			['website', 'Ghost', 'WordPress'],
+			['monitoring', 'Uptime Kuma'],
+			['other', 'Doom']
 		]);
 	});
 });

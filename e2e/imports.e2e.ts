@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { spilled } from './screens';
 
 /** WCAG 2.2 AA violations of what is on screen now, one line per element. */
 async function axe(page: Page): Promise<string[]> {
@@ -119,25 +120,76 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	await ready(page);
 	await expect(page.getByText('Ready to check').first()).toBeVisible();
 
-	// The report: rows, extensions, RLS, users, variables, domains, verification.
+	// The report: what visitors lose first, then rows, extensions, RLS, users, variables, domains.
 	const verification = page.getByRole('region', { name: 'Verification' });
 	await expect(verification).toContainText('Passed');
-	await expect(page.getByRole('row', { name: /public\.orders/ })).toContainText('Counts match');
+	await expect(verification.getByRole('listitem').first()).toContainText(
+		'3 tables and 2 functions that visitors reached at the source are closed here'
+	);
+	await expect(verification.getByRole('listitem').nth(1)).toContainText(
+		'anon 15 s (here 3 s), public.sales_report() 120 s (here 60 s)'
+	);
+	const closed = page.getByRole('region', { name: 'Closed to visitors' });
+	await expect(closed.getByRole('row', { name: /public\.products/ })).toContainText('RLS off');
+	await expect(
+		closed.getByRole('button', { name: 'Copy SQL that opens public.products' })
+	).toBeVisible();
+	await expect(closed.getByRole('row', { name: /public\.orders/ })).toContainText(
+		'Needs public.is_staff(uuid)'
+	);
+	await expect(page.getByRole('region', { name: "Closed to your app's server" })).toContainText(
+		'public.sales_by_month'
+	);
+	await expect(page.getByRole('region', { name: 'Needs a change' })).toContainText(
+		'Use the webhook user.created.'
+	);
+	await expect(
+		page.getByRole('region', { name: 'Tables' }).getByRole('row', { name: /public\.orders/ })
+	).toContainText('Counts match');
 	await expect(page.getByRole('list', { name: 'Not available here' })).toContainText(
 		'use gen_random_uuid() instead'
 	);
-	await expect(page.getByText('3 policies on 2 tables were not carried over.')).toBeVisible();
-	await expect(page.getByText('Move each rule below into your backend')).toBeVisible();
+	await expect(page.getByText('3 of 4 policies came along.')).toBeVisible();
+	await expect(page.getByText('schema "storage" does not exist')).toBeVisible();
+	// The users: who comes and with what, who does not, and what has to be ready for them.
+	const providers = page.getByRole('region', { name: 'Sign-in providers to switch on' });
+	await expect(providers).toContainText('GitHub');
 	await expect(
-		page.getByRole('list', { name: 'Sign-in providers not supported here' })
-	).toContainText('signed in with GitHub');
+		providers.getByRole('button', { name: 'Copy callback URL for GitHub' })
+	).toBeVisible();
+	const users = page.getByRole('region', { name: /^Users/ });
+	await expect(users.getByRole('list', { name: 'Come along' })).toContainText(/140\s*sessions/);
+	await expect(users.getByRole('list', { name: 'Come with less' })).toContainText(
+		'their second step cannot come'
+	);
+	await expect(users.getByRole('list', { name: 'Do not come' })).toContainText(
+		'same email as another user'
+	);
+	await expect(users).toContainText('rani@example.com');
+	// The project answers at the source's name, so the app needs no storage key.
+	const app = page.getByRole('region', { name: 'In your app' });
+	await expect(app).toContainText('supabase.auth.refreshSession()');
+	await expect(app).not.toContainText('storageKey');
 	await expect(page.getByRole('list', { name: 'Set these by hand' })).toContainText(
 		'SENTRY_AUTH_TOKEN'
 	);
 	await expect(page.getByRole('list', { name: 'Domains' })).toContainText('shop.example.com');
 	expect(await axe(page)).toEqual([]);
 
+	// On a phone too, why something is closed stands beside its name.
+	const desktop = page.viewportSize()!;
+	await page.setViewportSize({ width: 320, height: 640 });
+	const beyond = await closed.getByRole('table').evaluate((table) => {
+		const list = table.closest('.overflow-x-auto')!;
+		const main = document.querySelector('main')!;
+		return [list.scrollWidth - list.clientWidth, main.scrollWidth - main.clientWidth];
+	});
+	expect(beyond).toEqual([0, 0]);
+	expect(await spilled(page)).toEqual([]);
+	await page.setViewportSize(desktop);
+
 	// The cutover is held for approval: nothing reaches production yet.
+	await expect(page.getByRole('checkbox', { name: 'Users stay signed in' })).toBeChecked();
 	await page.getByRole('button', { name: 'Ask for cutover' }).click();
 	await expect(
 		page.getByText('Held for approval. Nothing has been written to production.')
@@ -164,8 +216,44 @@ test('imports: start, progress, report, cutover held for approval, approved, don
 	const wrote = page.getByRole('list', { name: 'What the cutover wrote' });
 	await expect(wrote).toContainText('5 tables and 30,719 rows restored into production');
 	await expect(wrote).toContainText('RESEND_API_KEY');
+	await expect(wrote).toContainText('Sessions that came along: 140.');
 	await expect(page.getByText('Completed').first()).toBeVisible();
+
+	// The connection to the source is kept for the sessions, and ends here when somebody says so.
+	const source = page.getByRole('region', { name: 'Connection to Supabase' });
+	await expect(source).toContainText('Kept until');
+	expect(await axe(page)).toEqual([]);
+	await source.getByRole('button', { name: 'Erase connection' }).click();
+	const confirm = page.getByRole('alertdialog');
+	await expect(confirm).toContainText('may have to sign in again');
+	await confirm.getByRole('button', { name: 'Erase connection' }).click();
+	await expect(source).toContainText('by hand');
+	await expect(source).not.toContainText('Kept until');
+	await expect(source.getByRole('button', { name: 'Erase connection' })).toHaveCount(0);
 	await expectNoSecret(page);
+	expect(problems).toEqual([]);
+});
+
+test('imports: a project that cannot answer at the old name, and a cutover without the sessions', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	const problems = watch(page);
+	await openImports(page);
+	await startSupabase(page, databaseUrl('host_taken'));
+	await ready(page);
+	await expect(page.getByRole('region', { name: 'In your app' })).toContainText(
+		"auth: { storageKey: 'sb-abcdefghijklmnopqrst-auth-token' }"
+	);
+	await page.getByRole('checkbox', { name: 'Users stay signed in' }).click();
+	await page.getByRole('button', { name: 'Ask for cutover' }).click();
+	await expect(page.getByText(/without their sessions/)).toBeVisible();
+	await page.getByRole('button', { name: 'Approve cutover' }).click();
+	await expect(page.getByRole('list', { name: 'What the cutover wrote' })).toContainText(
+		'everybody signs in again',
+		{ timeout: 15_000 }
+	);
+	await expect(page.getByRole('region', { name: 'Connection to Supabase' })).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
 
@@ -197,7 +285,7 @@ test('imports: a failed import, a cutover that stops, and an import that expires
 	await expect(page.getByText('Cutover approved. It is writing production now.')).toBeVisible();
 	const stopped = page.getByRole('alert').filter({ hasText: 'The last cutover attempt stopped' });
 	await expect(stopped).toBeVisible({ timeout: 15_000 });
-	await expect(stopped).toContainText('continue where it stopped');
+	await expect(stopped).toContainText('does what is still missing');
 	await expect(page.getByRole('button', { name: 'Ask for cutover again' })).toBeVisible();
 
 	// Canceled, then a fresh one that nobody cuts over expires.
@@ -211,6 +299,30 @@ test('imports: a failed import, a cutover that stops, and an import that expires
 	// Nobody reloads: the page looks again when the import is due to expire.
 	await expect(page.getByText('This import expired.')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByRole('button', { name: 'Ask for cutover' })).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test('imports: with the Data API off no rule comes, and the report says so first', async ({
+	page
+}) => {
+	const problems = watch(page);
+	await openImports(page);
+	await startSupabase(page, databaseUrl('api_off'));
+	await ready(page);
+	await expect(
+		page.getByRole('region', { name: 'Verification' }).getByRole('listitem').first()
+	).toContainText('4 policies and row level security did not come');
+	const closed = page.getByRole('region', { name: 'Closed to visitors' });
+	await expect(closed.getByRole('row', { name: /profiles/ })).toContainText('Data API off');
+	// No statement opens anything while nobody serves it.
+	await expect(closed.getByRole('button', { name: /^Copy SQL/ })).toHaveCount(0);
+	const rules = page.getByRole('region', { name: 'Row level security' });
+	await expect(rules).toContainText("Nothing limits which rows your app's server sees.");
+	await expect(rules.getByRole('link', { name: "Open the Data API's settings" })).toHaveAttribute(
+		'href',
+		/\/database\/settings$/
+	);
 	expect(await axe(page)).toEqual([]);
 	expect(problems).toEqual([]);
 });

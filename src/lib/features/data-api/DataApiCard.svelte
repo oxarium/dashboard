@@ -16,13 +16,15 @@
 	import {
 		dataApiKeys,
 		dataApiQuery,
+		hasLimits,
 		updateDataApi,
 		type DataApi,
 		type DataApiUpdate
 	} from './api';
 	import EnableDialog from './EnableDialog.svelte';
-	import LimitsDialog from './LimitsDialog.svelte';
 	import { ENV_STATE } from './labels';
+	import { LIMITS, limitText } from './limits';
+	import LimitsDialog from './LimitsDialog.svelte';
 
 	/**
 	 * One switch for the project's Data API, every environment at once. Off: what switching on would
@@ -91,8 +93,8 @@
 				<Table.Header>
 					<Table.Row class="hover:bg-transparent">
 						<Table.Head class="w-32">{m.data_api_col_environment()}</Table.Head>
-						<Table.Head class="w-32">{m.field_status()}</Table.Head>
-						<Table.Head>{m.data_api_col_url()}</Table.Head>
+						<Table.Head class="sm:w-32">{m.field_status()}</Table.Head>
+						<Table.Head class="w-16 sm:w-auto">{m.data_api_col_url()}</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -100,16 +102,23 @@
 						{@const envState = ENV_STATE[env.state]}
 						<Table.Row data-testid="data-api-env-{env.name}">
 							<Table.Cell class="truncate font-medium" title={env.name}>{env.name}</Table.Cell>
-							<Table.Cell>
+							<Table.Cell class="max-sm:whitespace-normal">
 								<span class="inline-flex items-center gap-2 whitespace-nowrap">
 									<span class={envState.dot} aria-hidden="true"></span>
 									{envState.label()}
 								</span>
+								{#if env.state_reason}
+									<span class="block text-[12.5px] text-gray-11 sm:hidden">{env.state_reason}</span>
+								{/if}
 							</Table.Cell>
 							<Table.Cell>
 								{#if env.url}
 									<span class="flex min-w-0 items-center gap-1">
-										<span class="min-w-0 truncate font-mono text-[13px]" title={env.url}>
+										<!-- On a phone there is no room for an address: the button copies it. -->
+										<span
+											class="min-w-0 truncate font-mono text-[13px] max-sm:hidden"
+											title={env.url}
+										>
 											{env.url}
 										</span>
 										<CopyButton
@@ -123,10 +132,11 @@
 									<span class="text-gray-11">—</span>
 								{/if}
 								<!-- Why the state is what it is (failed, a change not applied yet, a sleeping
-								     database): one line in the wide column, not wrapped under the state. -->
+								     database): one line in the wide column, not wrapped under the state (a phone
+								     has no wide column). -->
 								{#if env.state_reason}
 									<span
-										class="block truncate text-[12.5px] text-gray-11"
+										class="block truncate text-[12.5px] text-gray-11 max-sm:hidden"
 										title={env.state_reason}
 										data-testid="data-api-env-reason"
 									>
@@ -155,27 +165,41 @@
 					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_schemas()}</dt>
 					<dd class="min-w-0 flex-1 font-mono text-[13px]">{data.schemas.join(', ')}</dd>
 				</div>
-				<div class="row gap-3">
-					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
-					<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
-				</div>
-				<div class="row gap-3">
-					<dt class="w-44 shrink-0 text-gray-11">{m.data_api_time_limits()}</dt>
-					<dd class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-						<span class="tabular-nums">
-							{m.data_api_time_limits_each({
-								anon: formatNumber(data.anon_timeout_ms / 1000),
-								user: formatNumber(data.user_timeout_ms / 1000),
-								server: formatNumber(data.server_timeout_ms / 1000)
-							})}
-						</span>
+				{#if hasLimits(data)}
+					<!-- On a phone the four stand below their name and the button. -->
+					<div
+						class="row gap-3 py-1.5 max-sm:flex-wrap max-sm:gap-y-1"
+						data-testid="data-api-limits"
+					>
+						<dt class="w-44 shrink-0 text-gray-11 max-sm:flex-1">{m.data_api_limits()}</dt>
+						<dd
+							class="flex min-w-0 flex-1 flex-wrap gap-x-4 tabular-nums max-sm:order-last max-sm:basis-full"
+						>
+							<span class="whitespace-nowrap">
+								<span class="text-gray-11">{m.data_api_rows()}</span>
+								{formatNumber(data.max_rows)}
+							</span>
+							{#each LIMITS as { field, label } (field)}
+								<span class="whitespace-nowrap">
+									<span class="text-gray-11">{label()}</span>
+									{limitText(data[field])}
+								</span>
+							{/each}
+						</dd>
 						{#if admin}
-							<Button variant="outline" size="sm" onclick={() => (limitsOpen = true)}>
-								{m.data_api_limits_edit()}
-							</Button>
+							<dd>
+								<Button variant="outline" size="sm" onclick={() => (limitsOpen = true)}>
+									{m.action_edit()}<span class="sr-only"> {m.data_api_limits()}</span>
+								</Button>
+							</dd>
 						{/if}
-					</dd>
-				</div>
+					</div>
+				{:else}
+					<div class="row gap-3">
+						<dt class="w-44 shrink-0 text-gray-11">{m.data_api_max_rows()}</dt>
+						<dd class="min-w-0 flex-1 tabular-nums">{formatNumber(data.max_rows)}</dd>
+					</div>
+				{/if}
 				<div class="row gap-3">
 					<dt id="data-api-auto-rls" class="flex-1 text-gray-11">{m.data_api_auto_rls()}</dt>
 					<dd>
@@ -215,14 +239,16 @@
 				</div>
 				{#if admin}
 					<div class="row gap-3">
-						<span class="flex-1 text-gray-11">
+						<dt class="flex-1 text-gray-11">
 							{data.enabled_by
 								? m.data_api_on_since({ name: data.enabled_by.name })
 								: m.data_api_state_on()}
-						</span>
-						<Button variant="outline" size="sm" onclick={() => (offOpen = true)}>
-							{m.data_api_turn_off()}
-						</Button>
+						</dt>
+						<dd>
+							<Button variant="outline" size="sm" onclick={() => (offOpen = true)}>
+								{m.data_api_turn_off()}
+							</Button>
+						</dd>
 					</div>
 				{/if}
 			</dl>
@@ -232,7 +258,8 @@
 
 {#if api.data && !api.data.enabled}
 	<EnableDialog bind:open={enableOpen} {projectId} api={api.data} onenabled={settled} />
-{:else if api.data}
+{/if}
+{#if api.data && hasLimits(api.data)}
 	<LimitsDialog bind:open={limitsOpen} {projectId} api={api.data} onsaved={settled} />
 {/if}
 <ConfirmDialog

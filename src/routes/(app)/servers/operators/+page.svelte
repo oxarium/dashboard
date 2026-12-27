@@ -82,6 +82,12 @@
 	}
 </script>
 
+{#snippet secondStep(on: boolean)}
+	<StatusBadge
+		view={on ? { label: m.mfa_on(), tone: 'success' } : { label: m.mfa_off(), tone: 'warning' }}
+	/>
+{/snippet}
+
 <PageHeader title={m.nav_operators()} />
 
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
@@ -102,7 +108,7 @@
 							<Table.Row class="hover:bg-transparent">
 								<Table.Head>{m.field_name()}</Table.Head>
 								<Table.Head class="hidden md:table-cell">{m.field_email()}</Table.Head>
-								<Table.Head>{m.mfa_title()}</Table.Head>
+								<Table.Head class="hidden sm:table-cell">{m.mfa_title()}</Table.Head>
 								<Table.Head class="hidden text-right sm:table-cell">
 									{m.operator_since()}
 								</Table.Head>
@@ -119,18 +125,17 @@
 										{#if operator.account_id === shell.account.id}
 											<span class="ml-1 text-sm text-gray-11">{m.members_you()}</span>
 										{/if}
+										<span class="block pt-0.5 sm:hidden">
+											{@render secondStep(operator.mfa_enabled)}
+										</span>
 									</Table.Cell>
 									<Table.Cell class="hidden text-gray-11 md:table-cell">
 										<span class="block max-w-56 truncate" data-tooltip={operator.email}>
 											{operator.email}
 										</span>
 									</Table.Cell>
-									<Table.Cell>
-										<StatusBadge
-											view={operator.mfa_enabled
-												? { label: m.mfa_on(), tone: 'success' }
-												: { label: m.mfa_off(), tone: 'warning' }}
-										/>
+									<Table.Cell class="hidden sm:table-cell">
+										{@render secondStep(operator.mfa_enabled)}
 									</Table.Cell>
 									<Table.Cell class="hidden text-right text-gray-11 sm:table-cell">
 										<RelativeTime iso={operator.granted_at} />

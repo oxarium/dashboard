@@ -18,6 +18,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
 	import ApprovalDetail from '#lib/features/approvals/ApprovalDetail.svelte';
+	import ApproveButton from '#lib/features/approvals/ApproveButton.svelte';
 	import RejectDialog from '#lib/features/approvals/RejectDialog.svelte';
 	import {
 		approvalActionLabel,
@@ -25,7 +26,7 @@
 		decisionToast,
 		isRetryApproval
 	} from '#lib/features/approvals/actions.js';
-	import { approvalsQuery, approve, reject } from '#lib/features/approvals/api.js';
+	import { approvalsQuery, reject } from '#lib/features/approvals/api.js';
 	import { refreshAfterDecision } from '#lib/features/approvals/decide.js';
 	import {
 		actionLabel,
@@ -300,14 +301,12 @@
 <!-- Before anything is live the decision is the page's next step, afterwards "Open app" is. -->
 {#snippet decide(approval: Approval)}
 	{@const busy = decided.has(approval.id)}
-	<Button
-		size="sm"
+	<ApproveButton
+		{approval}
 		variant={appUrl ? 'outline' : 'default'}
 		disabled={busy}
-		onclick={() => send(approval, () => approve(approval.id))}
-	>
-		{m.approvals_approve()}
-	</Button>
+		ondecide={(decision) => void send(approval, decision)}
+	/>
 	<Button
 		size="sm"
 		variant="ghost"

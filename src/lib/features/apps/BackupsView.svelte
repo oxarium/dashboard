@@ -299,8 +299,8 @@
 						</div>
 					{/if}
 					<div class="row min-h-11 gap-x-4 py-2">
-						<dt class={[TERM, 'shrink-0']}>{m.app_backup_kept()}</dt>
-						<dd class="text-right">
+						<dt class="text-gray-11">{m.app_backup_kept()}</dt>
+						<dd class="min-w-0 flex-1 text-right">
 							{backups.on_this_server ? m.app_backup_kept_server() : m.app_backup_kept_bucket()}
 						</dd>
 					</div>

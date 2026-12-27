@@ -10,7 +10,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import AppCells from '#lib/features/apps/AppCells.svelte';
 	import { appQuery, appsQuery, type AppCategory } from '#lib/features/apps/api.js';
-	import { categoriesOf, findApps } from '#lib/features/apps/model.js';
+	import { categoriesOf, findApps, inGroups } from '#lib/features/apps/model.js';
 	import { projectsQuery } from '#lib/features/projects/api.js';
 	import { CATEGORIES, CATEGORY } from '#lib/features/apps/words.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
@@ -20,9 +20,9 @@
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 
 	/**
-	 * The app store: every app of the catalogue on one sheet, found by name, by what it is for or
-	 * by category. An app opens on its own page, where one button installs it. The other way in is
-	 * somebody's own compose file.
+	 * The app store: every app of the catalogue on one sheet, the popular ones first and then by what
+	 * they are for, until somebody looks for one. An app opens on its own page, where one button
+	 * installs it. The other way in is somebody's own compose file.
 	 */
 	const shell = useShell();
 	const ws = $derived(shell.workspace!);
@@ -32,6 +32,10 @@
 	let category = $state<AppCategory | ''>('');
 	const shown = $derived(findApps(apps.data ?? [], search, category));
 	const categories = $derived(categoriesOf(apps.data ?? [], CATEGORIES));
+	// Looked for, the best match comes first: one list without groups.
+	const groups = $derived(
+		search.trim() || category ? [{ category: null, apps: shown }] : inGroups(shown, CATEGORIES)
+	);
 	const canInstall = $derived(shell.can('developer'));
 
 	// The Postgres they share has a page as soon as there is an app that could be in it.
@@ -106,11 +110,22 @@
 					{/if}
 				</div>
 			{:else}
-				<AppCells
-					apps={shown}
-					href={(app) => to.app(ws.slug, app.slug)}
-					onintent={(app) => void queryClient.prefetchQuery(appQuery(app.slug))}
-				/>
+				<div data-testid="apps">
+					{#each groups as group (group.category)}
+						{#if group.category}
+							<h3
+								class="border-y border-line px-5 pt-6 pb-2.5 text-[11px] leading-4 font-medium tracking-[0.14em] text-gray-11 uppercase first:border-t-0"
+							>
+								{group.category === 'popular' ? m.apps_popular() : CATEGORY[group.category]()}
+							</h3>
+						{/if}
+						<AppCells
+							apps={group.apps}
+							href={(app) => to.app(ws.slug, app.slug)}
+							onintent={(app) => void queryClient.prefetchQuery(appQuery(app.slug))}
+						/>
+					{/each}
+				</div>
 			{/if}
 		</Card>
 	{/if}

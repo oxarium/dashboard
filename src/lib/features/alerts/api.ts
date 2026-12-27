@@ -16,6 +16,7 @@ export const RULE_GROUPS: Record<RuleGroup, readonly AlertRuleName[]> = {
 	compute: ['deploy_failed', 'error_spike', 'crash_loop', 'cron_failed'],
 	infrastructure: [
 		'database_failed',
+		'sign_in_unavailable',
 		'app_backup_late',
 		'app_backup_damaged',
 		'server_disk_low',
