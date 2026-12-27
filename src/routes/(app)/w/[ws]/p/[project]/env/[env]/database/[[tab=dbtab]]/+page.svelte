@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { hasCode } from '#lib/api/errors.js';
 	import { keys } from '#lib/api/keys.js';
 	import { queryClient } from '#lib/api/query-client.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
@@ -57,7 +59,12 @@
 			void queryClient.invalidateQueries({ queryKey: keys.environments(data.projectId) });
 			void queryClient.invalidateQueries({ queryKey: computeKeys.services(data.environmentId) });
 		} catch (error) {
-			toastFailure(error);
+			// An add-on has the name that the database's address would have: nothing is written over.
+			if (hasCode(error, 'conflict'))
+				toast.error(m.db_create_addon(), {
+					action: { label: m.nav_variables(), onClick: () => void goto(variablesHref) }
+				});
+			else toastFailure(error);
 			void list.refetch();
 		} finally {
 			creating = false;

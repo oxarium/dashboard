@@ -603,6 +603,11 @@ export const databaseRoutes: [method: string, pattern: string, handler: Handler]
 					{ kind: 'create', environment_id: env.id }
 				);
 			}
+			// Nothing is written over in silence (contract addons.md).
+			const taken = ctx.db.variables.some(
+				(one) => one.environment_id === env.id && one.key === 'DATABASE_URL' && one.addon
+			);
+			if (taken) fail(409, 'conflict');
 			return json(201, databaseView(ctx.db, doCreate(ctx, env, project)));
 		}
 	],

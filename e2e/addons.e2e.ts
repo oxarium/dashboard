@@ -141,6 +141,34 @@ test('a second one finds names that are free, and says which are not', async ({ 
 	expect(problems).toEqual([]);
 });
 
+test('a database is not made where an add-on has its name', async ({ page }) => {
+	const problems = watch(page);
+	await page.goto('/w/acme/projects');
+	await page.getByRole('button', { name: 'Create project' }).click();
+	const fresh = page.getByRole('dialog', { name: 'Create project' });
+	await fresh.getByText('Your computer').click();
+	await fresh.getByLabel('Name').fill('Ledger');
+	await fresh.getByRole('button', { name: 'Create project' }).click();
+	await page.waitForURL(/\/p\/[^/]+$/);
+	const project = `${new URL(page.url()).pathname}/env/production`;
+	await page.goto(`${project}/compute/services`);
+	await page.getByTestId('apps').getByRole('button', { name: 'MySQL', exact: true }).click();
+	const dialog = adding(page, 'MySQL');
+	await dialog.getByRole('button', { name: 'Rename' }).click();
+	await dialog.getByLabel('MYSQL_URL').fill('DATABASE_URL');
+	await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(dialog).toHaveCount(0);
+
+	// The code works with that add-on by this name: nothing is written over, and the way out is one press.
+	await page.goto(`${project}/database`);
+	await page.getByRole('button', { name: 'Create database' }).click();
+	await expect(page.getByText('DATABASE_URL leads to an add-on here.')).toBeVisible();
+	await page.getByRole('button', { name: 'Variables', exact: true }).click();
+	await expect(page).toHaveURL(/\/variables$/);
+	await expect(page.getByRole('main')).toContainText('DATABASE_URL');
+	expect(problems).toEqual([]);
+});
+
 test('the store leads into a project', async ({ page }) => {
 	const problems = watch(page);
 	await page.goto('/w/acme/apps/redis');
