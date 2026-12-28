@@ -226,6 +226,7 @@
 					schema={selected.schema}
 					table={selected.table}
 					api={apiState.get(`${selected.schema}\u0000${selected.table.name}`)}
+					realtime={api.data?.realtime === true}
 				/>
 			{/key}
 		{:else}

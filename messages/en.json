@@ -1404,6 +1404,7 @@
 	"data_api_policy_signed_in_read": "Signed-in users can read",
 	"data_api_policy_signed_in_read_line": "Nobody who hasn't signed in sees anything.",
 	"data_api_realtime": "Realtime",
+	"data_api_realtime_needs_key": "Needs a primary key",
 	"data_api_realtime_off_body": "Open connections end, and apps no longer hear messages or changes.",
 	"data_api_realtime_off_title": "Turn off Realtime?",
 	"data_api_realtime_on_body": "Anyone with the publishable key can join any channel, listen and send. Changed rows only reach people who may read them.",

@@ -1,6 +1,10 @@
 <script lang="ts">
-	import type { DataApiObject } from '#lib/features/data-api/api.js';
+	import { dataApiKeys, type DataApiObject } from '#lib/features/data-api/api.js';
 	import { isUnprotected, objectStateDot, objectStateText } from '#lib/features/data-api/labels.js';
+	import { ident, runStatements } from '#lib/features/data-api/sql.js';
+	import { queryClient } from '#lib/api/query-client.js';
+	import { toastFailure } from '#lib/components/common/failure-toast.js';
+	import Switch from '#lib/components/common/Switch.svelte';
 	import { cn } from '#lib/utils.js';
 	import EmptyState from '#lib/components/common/EmptyState.svelte';
 	import { goto } from '$app/navigation';
@@ -17,6 +21,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+	import { toast } from 'svelte-sonner';
 	import { rowsQuery } from './api';
 	import { consoleMemory } from './console.svelte';
 	import { useDatabase } from './context.svelte';
@@ -33,12 +38,15 @@
 	let {
 		schema,
 		table,
-		api
+		api,
+		realtime = false
 	}: {
 		schema: string;
 		table: TableInfo;
 		/** What the project's Data API lets callers do with it; absent while the API is off. */
-		api?: DataApiObject;
+		api?: DataApiObject | undefined;
+		/** The project has Realtime on, so each table says whether its changes are told. */
+		realtime?: boolean;
 	} = $props();
 	const database = useDatabase();
 
@@ -108,6 +116,33 @@
 		void goto(database.tab('sql'));
 	}
 
+	const writeGate = $derived(database.gate('query_write'));
+	let publishing = $state(false);
+	/** Why its changes cannot be told, if they cannot: without a key nobody knows which row it was. */
+	const unheard = $derived(
+		!writeGate.allowed
+			? writeGate.reason
+			: spec.key.length === 0 && !api?.realtime
+				? m.data_api_realtime_needs_key()
+				: undefined
+	);
+	async function publish(on: boolean) {
+		publishing = true;
+		try {
+			const outcome = await runStatements(database.db.id, [
+				`alter publication supabase_realtime ${on ? 'add' : 'drop'} table ${ident(schema)}.${ident(table.name)};`
+			]);
+			await queryClient.invalidateQueries({
+				queryKey: dataApiKeys.all(database.db.project_id ?? '')
+			});
+			toast.success(outcome === 'pending' ? m.db_change_pending() : m.data_api_saved());
+		} catch (error) {
+			toastFailure(error);
+		} finally {
+			publishing = false;
+		}
+	}
+
 	const KIND: Record<TableInfo['kind'], () => string> = {
 		table: m.db_kind_table,
 		view: m.db_kind_view,
@@ -143,6 +178,18 @@
 			{/if}
 		{/if}
 		<div class="ml-auto flex items-center gap-1">
+			{#if realtime && api && api.realtime !== null}
+				<span class="mr-2 flex items-center gap-2 text-xs text-gray-11">
+					<span id="table-realtime">{m.data_api_realtime()}</span>
+					<Switch
+						checked={api.realtime}
+						labelledby="table-realtime"
+						disabled={publishing || Boolean(unheard)}
+						reason={unheard}
+						onchange={publish}
+					/>
+				</span>
+			{/if}
 			<Button
 				variant="ghost"
 				size="icon-sm"
