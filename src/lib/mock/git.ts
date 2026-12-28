@@ -142,7 +142,14 @@ const SEVERAL: DeploymentChoice = {
 
 type DeploymentChoice = NonNullable<Deployment['choice']>;
 /** Repositories with a compose file: the apps in them, and the file itself. */
-const FILES: Record<string, { file: string; compose: string; apps: DeploymentChoice['apps'] }> = {
+type ComposeFile = {
+	file: string;
+	compose: string;
+	apps: DeploymentChoice['apps'];
+	/** What its documents have people run by hand in a service. */
+	byHand?: Record<string, string>;
+};
+const FILES: Record<string, ComposeFile> = {
 	voting: {
 		file: 'docker-compose.yml',
 		apps: [
@@ -188,6 +195,7 @@ volumes:
 			{ ...found('backend', 'FastAPI'), root: 'backend' },
 			{ ...found('frontend', 'Vite'), root: 'frontend' }
 		],
+		byHand: { backend: 'bash scripts/prestart.sh' },
 		compose: `services:
   db:
     image: postgres:17

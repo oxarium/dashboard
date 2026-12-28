@@ -100,6 +100,8 @@ export type MockCompute = {
 	file?: { path: string } & RepositoryAnswers;
 	/** What an app's deployment waits for, by its id. */
 	holds?: Record<string, Hold>;
+	/** Deployment → what runs before one of its services and ends with an error. */
+	breaks?: Record<string, string>;
 	/** Services of an app that only do their work and end. */
 	jobs?: string[];
 	/** Those of its own services, and their backups (./disks). */
@@ -974,6 +976,18 @@ function tickApp(state: MockCompute, item: Deployment): void {
 		);
 		if (since < 0 || !runtime) continue;
 		const up = since >= APP_SERVICE_MS;
+		if (up && entry.service_name === state.breaks?.[item.id]) {
+			const service = entry.service_name.replace(/-release$/, '');
+			Object.assign(runtime, { status: 'failed', status_message: 'crash_loop' });
+			entry.state = 'failed';
+			Object.assign(item, {
+				status: 'failed',
+				status_message: 'release_command_failed',
+				status_detail: `service \`${service}\`: the release command exited with code 1`,
+				finished_at: now()
+			});
+			return;
+		}
 		if (up && fails && i === item.builds.length - 1) {
 			runtime.status = 'failed';
 			runtime.status_message = 'unhealthy';
