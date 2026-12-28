@@ -22,6 +22,13 @@ describe('token permissions', () => {
 		expect(scopeSet([])).toBeNull();
 	});
 
+	it('a server without sandboxes has the same sets without their permission', () => {
+		const known = (scope: (typeof TOKEN_SCOPES)[number]) => scope !== 'sandboxes:run';
+		expect(scopeSet(AGENT_SCOPES.filter(known), known)).toBe('agent');
+		expect(scopeSet(AGENT_SCOPES, known)).toBeNull();
+		expect(scopeSet(DEPLOY_SCOPES, known)).toBe('deploy');
+	});
+
 	it('the areas hold every permission once', () => {
 		const shown = SCOPE_AREAS.flatMap((a) => [a.read, a.change]).filter((s) => s !== null);
 		expect([...shown].sort()).toEqual([...TOKEN_SCOPES].sort());
@@ -44,6 +51,8 @@ describe('token permissions', () => {
 		expect(AGENT_SCOPES).toEqual(expect.arrayContaining(DEPLOY_SCOPES));
 		const changes = AGENT_SCOPES.filter((s) => s.endsWith(':write'));
 		expect(changes).toEqual(['deployments:write']);
+		// A sandbox gets nothing of the project.
+		expect(AGENT_SCOPES).toContain('sandboxes:run');
 		expect(AGENT_SCOPES).not.toContain('billing:read');
 		// A list of customers' addresses is nothing an agent needs by default.
 		expect(AGENT_SCOPES).not.toContain('auth:read');

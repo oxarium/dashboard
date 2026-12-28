@@ -16,6 +16,7 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { onClientReset } from '#lib/features/auth/session.js';
 	import { loginLine } from '#lib/features/compute/first-deploy.js';
+	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
 	import { createToken } from './api';
@@ -49,6 +50,13 @@
 		role: Role | undefined;
 	} = $props();
 
+	const shell = useShell();
+	/** A server without sandboxes may be one that does not know their permission: not offered. */
+	const known = (scope: TokenScope) => scope !== 'sandboxes:run' || shell.has('sandboxes');
+	const areas = $derived(
+		SCOPE_AREAS.filter((area) => [area.read, area.change].some((scope) => scope && known(scope)))
+	);
+
 	let name = $state('');
 	let scopes = $state<TokenScope[]>([...DEFAULT_SCOPES]);
 	let projectId = $state<string>('');
@@ -77,7 +85,7 @@
 	onDestroy(onClientReset(reset));
 
 	const login = loginLine();
-	const chosenSet = $derived(scopeSet(scopes));
+	const chosenSet = $derived(scopeSet(scopes, known));
 	const expiryLabel = (days: Expiry) => m.tokens_expiry_days({ days });
 	const projectLabel = $derived(
 		projects.find((p) => p.id === projectId)?.name ?? m.tokens_all_projects()
@@ -178,7 +186,7 @@
 										value={set.id}
 										checked={chosenSet === set.id}
 										onchange={() => {
-											scopes = [...set.scopes];
+											scopes = set.scopes.filter(known);
 											form.clear('scopes');
 										}}
 										class="sr-only"
@@ -198,7 +206,7 @@
 								<span class="text-center text-[13px] text-gray-11">{m.tokens_read()}</span>
 								<span class="text-center text-[13px] text-gray-11">{m.tokens_change()}</span>
 							</div>
-							{#each SCOPE_AREAS as area (area.id)}
+							{#each areas as area (area.id)}
 								<div
 									class="grid h-10 grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center border-t border-line"
 									data-testid="token-scope-row"

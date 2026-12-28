@@ -64,7 +64,12 @@ addErrorCopy(copy, {
 				: m.field_invalid_format(),
 	taken: () => m.field_taken(),
 	invalid_value: () => m.field_invalid_value(),
-	too_many: (field) => (field === 'writers' ? m.field_writers_too_many() : m.field_too_many()),
+	too_many: (field) =>
+		field === 'writers'
+			? m.field_writers_too_many()
+			: field === 'port'
+				? m.field_port_too_many()
+				: m.field_too_many(),
 	// A shared attribute's writers (auth.md, user attributes).
 	unknown_project: (field) =>
 		field === 'writers' ? m.field_writers_unknown() : m.field_invalid_format(),

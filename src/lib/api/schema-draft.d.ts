@@ -9707,6 +9707,574 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/environments/{environment_id}/sandboxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The sandboxes that live and those of the last 7 days, the newest first
+         * @description Viewer+. A token sees those that it has made itself.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                    /** @description `name:value`; may be there more than once, then all of them have to fit */
+                    label?: string[];
+                    state?: components["schemas"]["SandboxState"];
+                };
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SandboxList"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Make a sandbox
+         * @description Developer+; tokens need `sandboxes:run`. It gets nothing of the project, so nobody has to approve it, on production neither. An image of the server's own registry has to be one of this project, and a token needs `deployments:write` for it too. `403`: the project's switch (`DeploySettings.sandboxes`). `409 no_room`: its memory, its disk or an address for it is not free now. `501`: `Meta.cannot_sandbox` says why.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSandboxRequest"];
+                };
+            };
+            responses: {
+                /** @description It runs, it has failed, or wait_s is over */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Sandbox"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/environments/{environment_id}/sandboxes/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                environment_id: components["parameters"]["EnvironmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Files in, one command, files out; in a sandbox made for it, or in one that is there
+         * @description What can be refused is refused first. Then `200` and a first byte go out at once, a space every 10 s, and the JSON when the command has ended: what goes wrong in between stands in `problem` and never as a status. Starting may take 10 minutes, the command `timeout_s`. Whoever hangs up ends the command, and the sandbox too without `keep_s` or `sandbox_id`. The body may have 6 MB.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    environment_id: components["parameters"]["EnvironmentId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RunInSandboxRequest"];
+                };
+            };
+            responses: {
+                /** @description The command has ended, or will never run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SandboxRun"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+                501: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        /** One sandbox, until 7 days after its end */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Sandbox"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * End it at once, with everything in it
+         * @description Whoever has made it; somebody else's developer+, on production admin+. The same goes for everything below.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ended, or it had ended before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let it live for so long from now on, 24 hours after its start at most */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExtendSandboxRequest"];
+                };
+            };
+            responses: {
+                /** @description It never takes time away */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Sandbox"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a command in it
+         * @description At most once, as in a service's container (exec.md). It waits while the sandbox starts.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSandboxCommandRequest"];
+                };
+            };
+            responses: {
+                /** @description It has ended, wait_s is over, or with `detach` it runs */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SandboxCommand"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/commands/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        /** A command and what came out of it, until an hour after its end; of a detached one what it has printed so far */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Answers when it has ended or after so long */
+                    wait_s?: number;
+                };
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                    command_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SandboxCommand"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** End a command, SIGTERM first and SIGKILL 5 s later */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                    command_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asked for, or it had ended before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/terminal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * WebSocket to a process in it (subprotocol oxarium-exec.v1, exec.md)
+         * @description As at a service, refusals included; tokens on production too.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Switching protocols */
+                101: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                426: components["responses"]["Problem"];
+                429: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/files": {
+        parameters: {
+            query: {
+                /** @description Begins in the sandbox's `folder` unless it begins with `/` */
+                path: string;
+            };
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A file's bytes, 100 MB at most, or what is in a folder
+         * @description A file is always `application/octet-stream`, an attachment and `nosniff`. No browser shows what a stranger's code has written under this address.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Begins in the sandbox's `folder` unless it begins with `/` */
+                    path: string;
+                };
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                        "application/json": components["schemas"]["SandboxFolder"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        /** Write one file, 100 MB at most; folders on the way are made */
+        put: {
+            parameters: {
+                query: {
+                    /** @description Begins in the sandbox's `folder` unless it begins with `/` */
+                    path: string;
+                };
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description The whole file is there */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                507: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Delete a file, or a folder with all that is in it */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Begins in the sandbox's `folder` unless it begins with `/` */
+                    path: string;
+                };
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted, or nothing was there */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{sandbox_id}/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sandbox_id: components["parameters"]["SandboxId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An address for one of its ports; the same port gives the same answer again
+         * @description For whoever has the key and for nobody else. `409 no_address`: no certificate covers every name below the apps' domain, and those that were made beforehand are used up.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sandbox_id: components["parameters"]["SandboxId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpenSandboxPortRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SandboxPort"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/environments/{environment_id}/disks": {
         parameters: {
             query?: never;
@@ -11444,7 +12012,8 @@ export interface paths {
         put?: never;
         /**
          * New secret key for the environment's backend (admin; human-only)
-         * @description The old key stays valid for 24 hours. `OXARIUM_SECRET_KEY` is updated.
+         * @description The old key stays valid for 24 hours. `OXARIUM_SECRET_KEY` is updated. Without sign-in only a project whose own
+         *     code may have sandboxes (`sandboxes: people_and_app`) has one; every other is `409 auth_disabled`.
          */
         post: {
             parameters: {
@@ -16669,7 +17238,7 @@ export interface components {
          */
         InstanceSetting: {
             /** @enum {string} */
-            group: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
+            group: "smtp" | "storage" | "oauth" | "telegram" | "analytics" | "sandboxes";
             /** @enum {string} */
             source: "environment" | "api" | "server" | "unset";
             applied: boolean;
@@ -16787,7 +17356,7 @@ export interface components {
             error: string | null;
         };
         /** @description The fields of the group in the path (others are refused). Secrets are write-only. */
-        InstanceSettingInput: components["schemas"]["SmtpSettingsInput"] | components["schemas"]["StorageSettingsInput"] | components["schemas"]["OauthSettingsInput"] | components["schemas"]["TelegramSettingsInput"] | components["schemas"]["AnalyticsSettingsInput"];
+        InstanceSettingInput: components["schemas"]["SmtpSettingsInput"] | components["schemas"]["StorageSettingsInput"] | components["schemas"]["OauthSettingsInput"] | components["schemas"]["TelegramSettingsInput"] | components["schemas"]["AnalyticsSettingsInput"] | components["schemas"]["SandboxesSettingsInput"];
         SmtpSettingsInput: {
             /** @description Secret. smtps://user:pass@host:465 or smtp://user:pass@host:587 (STARTTLS); as MAIL_SMTP_URL */
             url?: string;
@@ -16833,6 +17402,11 @@ export interface components {
             shard_tls_sha256?: string;
             /** @description Secret; a TCP shard's token */
             shard_token?: string;
+        };
+        /** @description Sandboxes (sandboxes.md "The server"). */
+        SandboxesSettingsInput: {
+            /** @description What all sandboxes of one server may have together. 0: there are none, and those that are there end. 1 to 127 are refused, the smallest sandbox has 128. null: a quarter of what the containers of the server may hold */
+            memory_mb?: number | null;
         };
         /** @enum {string} */
         PlatformPlanName: "free" | "pro" | "team" | "enterprise" | "self_host";
@@ -17392,12 +17966,12 @@ export interface components {
              * @description Stable machine code
              * @enum {string}
              */
-            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "addon_limit_reached" | "service_not_running" | "too_many_commands" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "request_timeout" | "disk_full" | "internal";
+            code: "bad_request" | "validation_failed" | "unauthenticated" | "invalid_credentials" | "mfa_invalid" | "recent_sign_in_required" | "session_expired" | "csrf_rejected" | "forbidden" | "not_found" | "conflict" | "workspace_pending_deletion" | "payment_required" | "already_set_up" | "setup_token_invalid" | "name_taken" | "email_taken" | "sign_in_required" | "last_owner" | "confirmation_mismatch" | "production_protected" | "approval_not_pending" | "mfa_setup_required" | "last_operator" | "account_disabled" | "account_is_operator" | "project_suspended" | "node_not_drained" | "variable_managed" | "compose_invalid" | "compose_not_supported" | "volume_in_use" | "backup_running" | "disks_lost" | "addon_limit_reached" | "service_not_running" | "too_many_commands" | "no_room" | "no_address" | "sandbox_ended" | "sandbox_starting" | "agent_outdated" | "database_exists" | "database_busy" | "database_not_ready" | "query_failed" | "query_too_large" | "extension_not_allowed" | "extension_in_use" | "rotation_in_progress" | "restore_arch_mismatch" | "restore_target_out_of_range" | "approval_invalid" | "compute_not_ready" | "data_api_not_ready" | "builds_unavailable" | "source_too_large" | "deployment_in_progress" | "deployment_not_promotable" | "no_rollback_target" | "domain_taken" | "preview_limit" | "import_in_progress" | "import_not_ready" | "data_api_changed" | "migration_changed" | "migration_lock_timeout" | "github_not_configured" | "repository_not_linked" | "github_state_invalid" | "plan_required" | "plan_limit" | "credit_exhausted" | "free_active_limit" | "capacity" | "mail_quota_exceeded" | "tier_limit_exceeded" | "not_supported" | "auth_not_ready" | "auth_disabled" | "not_in_preview" | "issuer_in_use" | "session_attributes_too_large" | "webhook_limit_reached" | "database_unavailable" | "billing_not_ready" | "ledger_not_enabled" | "no_payment_connection" | "connection_check_failed" | "set_in_environment" | "user_required" | "insufficient_balance" | "idempotency_key_reused" | "rate_limited" | "overloaded" | "payload_too_large" | "request_timeout" | "disk_full" | "internal";
             errors?: {
                 field: string;
                 /** @description e.g. required, too_short, too_long, invalid_format, tier_limit, does_not_fit */
                 code: string;
-                /** @description With tier_limit: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free). With does_not_fit: the largest value of this field the server has room for now (bytes per instance, instances, or millicores); for a restore the bytes that are free */
+                /** @description With tier_limit: the most the service's tier allows for this field (null = the tier does not allow the value at all, e.g. sleep_after_s null on free). With does_not_fit: the largest value of this field the server has room for now (bytes per instance, instances, or millicores); for a restore the bytes that are free; for a sandbox's `memory_mb` what all sandboxes of the server may have together, in MB */
                 limit?: number | null;
                 /**
                  * @description does_not_fit only: what the server is short of
@@ -17440,8 +18014,13 @@ export interface components {
              * @enum {string|null}
              */
             cannot_build?: "agent_too_old" | "too_small" | "no_sandbox" | "switched_off" | "no_server" | "not_set_up" | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `compose_builds` = what a compose file of a repository builds runs too (0.3.0, apps.md "A compose file in a repository"): where there are `apps`, and `builds` or `git`; `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons" | "compose_builds")[];
+            /**
+             * @description Why there are no sandboxes here, null when `sandboxes` is among the features (sandboxes.md): the agent has to be updated; the smallest sandbox does not fit into what all of them may have; apps run without gVisor; the server's kernel cannot count connections; the server's setting is 0; no server has joined, or none is in service; no apps.
+             * @enum {string|null}
+             */
+            cannot_sandbox?: "agent_too_old" | "too_small" | "no_sandbox" | "no_connection_limit" | "switched_off" | "no_server" | "not_set_up" | null;
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `compose_builds` = what a compose file of a repository builds runs too (0.3.0, apps.md "A compose file in a repository"): where there are `apps`, and `builds` or `git`; `sandboxes` = containers for code that nobody has read yet (sandboxes.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials, sandboxes), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons" | "compose_builds" | "sandboxes")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -17874,7 +18453,7 @@ export interface components {
             build?: boolean;
         };
         /** @enum {string} */
-        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write" | "billing:read" | "billing:write" | "metrics:read" | "services:exec";
+        TokenScope: "projects:read" | "projects:write" | "variables:read" | "variables:write" | "approvals:read" | "audit:read" | "members:read" | "databases:read" | "databases:write" | "deployments:read" | "deployments:write" | "logs:read" | "auth:read" | "auth:write" | "billing:read" | "billing:write" | "metrics:read" | "services:exec" | "sandboxes:run";
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -19825,6 +20404,279 @@ export interface components {
             /** Format: date-time */
             ended_at: string | null;
         };
+        /** @enum {string} */
+        SandboxState: "starting" | "running" | "ended";
+        /**
+         * @description ended: somebody did it, or the call that made it was over. server_restarted: also when it was taken away. switched_off: for the project or the server
+         * @enum {string}
+         */
+        SandboxEnd: "ended" | "time_over" | "out_of_memory" | "too_many_processes" | "failed" | "server_restarted" | "switched_off";
+        SandboxMaker: {
+            /**
+             * @description app: the project's own code with its secret key
+             * @enum {string}
+             */
+            type: "account" | "token" | "app";
+            /**
+             * Format: uuid
+             * @description null for an app
+             */
+            id: string | null;
+            /** @description For an app the name of its project */
+            name: string;
+        };
+        /** @description For whoever makes it, to find it again */
+        SandboxLabels: {
+            [key: string]: string;
+        };
+        Sandbox: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            environment_id: string;
+            /** @description As it was asked for */
+            image: string;
+            /** @example sha256:… */
+            image_digest: string;
+            state: components["schemas"]["SandboxState"];
+            /** @description With ended */
+            end: null | components["schemas"]["SandboxEnd"];
+            /** @description With failed: a sentence about it */
+            detail: string | null;
+            memory_mb: number;
+            cpus: number;
+            disk_mb: number;
+            folder: string;
+            internet: boolean;
+            labels: components["schemas"]["SandboxLabels"];
+            created_by: components["schemas"]["SandboxMaker"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /**
+             * Format: date-time
+             * @description When its time is over; null until it runs
+             */
+            ends_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        SandboxList: {
+            data: components["schemas"]["Sandbox"][];
+            next_cursor: string | null;
+        };
+        CreateSandboxRequest: {
+            /** @description Any public one for linux/amd64, or one of this project in the server's registry. Without it ghcr.io/oxarium/sandbox: Debian with Python, Node, git, curl and ripgrep */
+            image?: string;
+            /** @description Without it 512, or half of what all sandboxes of the server may have when that is less */
+            memory_mb?: number;
+            /** @default 1 */
+            cpus: number;
+            /** @default 1024 */
+            disk_mb: number;
+            /**
+             * @description How long it lives, from the moment it runs
+             * @default 900
+             */
+            timeout_s: number;
+            env?: components["schemas"]["SandboxEnv"];
+            /**
+             * @description Where commands and paths begin; absolute
+             * @default /work
+             */
+            folder: string;
+            /** @default true */
+            internet: boolean;
+            labels?: components["schemas"]["SandboxLabels"];
+            /**
+             * @description From the beginning of the call
+             * @default 20
+             */
+            wait_s: number;
+        };
+        /** @description 32 KiB together. Secret: sealed until it is used and deleted then; never logged, audited or shown */
+        SandboxEnv: {
+            [key: string]: string;
+        };
+        ExtendSandboxRequest: {
+            timeout_s: number;
+        };
+        SandboxFileContent: string | {
+            base64: string;
+        };
+        RunInSandboxRequest: {
+            /** @description As in CreateSandboxRequest */
+            image?: string;
+            /**
+             * Format: uuid
+             * @description In place of `image`: one that is there. `memory_mb`, `cpus`, `disk_mb`, `internet` and `labels` are for a new one only
+             */
+            sandbox_id?: string;
+            /** @description Path → content, written before the command starts */
+            files?: {
+                [key: string]: components["schemas"]["SandboxFileContent"];
+            };
+            /** @description 8 KiB together. No shell reads it */
+            command: string[];
+            /** @description Text, 64 KiB at most. Secret, as env is */
+            stdin?: string | null;
+            env?: components["schemas"]["SandboxEnv"];
+            /** @description Where the command and all paths begin. Without it /work, or the folder of the sandbox that is there */
+            folder?: string;
+            /**
+             * @description The command's own time
+             * @default 60
+             */
+            timeout_s: number;
+            memory_mb?: number;
+            /** @default 1 */
+            cpus: number;
+            /** @default 1024 */
+            disk_mb: number;
+            /** @default false */
+            internet: boolean;
+            labels?: components["schemas"]["SandboxLabels"];
+            /** @description Which files come back: `*` and `?` within a name, `**` over folders */
+            collect?: string[];
+            /**
+             * @description How long it goes on living after the command
+             * @default 0
+             */
+            keep_s: number;
+        };
+        /**
+         * @description not_found: it has no such program that can be started. not_started: the command has not run and never will. out_of_memory, too_many_processes: the sandbox has ended with it. unknown_end: no word came, it may have run
+         * @enum {string}
+         */
+        SandboxProblem: "not_found" | "not_started" | "timed_out" | "out_of_memory" | "too_many_processes" | "container_ended" | "unknown_end";
+        SandboxFile: {
+            /** @description As the pattern began: from the folder, or from / */
+            path: string;
+            /** Format: int64 */
+            bytes: number;
+            /** @description UTF-8 without a zero byte */
+            text: string | null;
+            /** @description Everything else */
+            base64: string | null;
+            /**
+             * @description Above 1 MB, or no room in the 8 MB of all: neither text nor base64
+             * @enum {string|null}
+             */
+            left_out: "too_large" | null;
+        };
+        SandboxRun: {
+            /** Format: uuid */
+            sandbox_id: string;
+            /**
+             * Format: date-time
+             * @description null when it has ended
+             */
+            ends_at: string | null;
+            /** @description 128 + n when signal n ended it */
+            exit_code: number | null;
+            problem: null | components["schemas"]["SandboxProblem"];
+            /** @description A sentence about `problem` */
+            detail: string | null;
+            /** @description The disk was full when the command ended */
+            disk_full: boolean;
+            /** @description The last 64 KiB, as text */
+            stdout: string;
+            /** @description The last 64 KiB, as text */
+            stderr: string;
+            /** @description There was more in front of it */
+            truncated: boolean;
+            files: components["schemas"]["SandboxFile"][];
+            /** @description There were more than 100, or not all of them have come */
+            files_truncated: boolean;
+        };
+        CreateSandboxCommandRequest: {
+            /** @description 8 KiB together. No shell reads it */
+            command: string[];
+            env?: components["schemas"]["SandboxEnv"];
+            /** @description Text, 64 KiB at most. Secret, as env is; not with detach */
+            stdin?: string | null;
+            /** @description The sandbox's own without it */
+            folder?: string;
+            /** @description Without it 60, with detach as long as the sandbox lives. At most 3600 without detach */
+            timeout_s?: number | null;
+            /**
+             * @description It runs on, and the answer comes when it has started
+             * @default false
+             */
+            detach: boolean;
+            /**
+             * @description From the beginning of the call
+             * @default 20
+             */
+            wait_s: number;
+        };
+        SandboxCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sandbox_id: string;
+            command: string[];
+            detached: boolean;
+            /** @enum {string} */
+            state: "waiting" | "running" | "ended" | "failed";
+            /** @description With ended. 128 + n when signal n ended it */
+            exit_code: number | null;
+            /** @description With failed */
+            problem: null | components["schemas"]["SandboxProblem"];
+            /** @description The disk was full when the command ended */
+            disk_full: boolean;
+            /** @description The last 64 KiB, as text */
+            stdout: string;
+            /** @description The last 64 KiB, as text */
+            stderr: string;
+            /** @description There was more in front of it */
+            truncated: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        SandboxFolder: {
+            path: string;
+            entries: {
+                name: string;
+                /** @enum {string} */
+                kind: "file" | "folder" | "link" | "other";
+                /**
+                 * Format: int64
+                 * @description Of a file
+                 */
+                bytes: number | null;
+                /** Format: date-time */
+                modified_at: string | null;
+            }[];
+            truncated: boolean;
+        };
+        OpenSandboxPortRequest: {
+            port: number;
+            /**
+             * @description The program is asked as localhost:<port>. For development servers that refuse a name they do not know (Next.js, webpack)
+             * @default false
+             */
+            as_localhost: boolean;
+        };
+        SandboxPort: {
+            port: number;
+            /**
+             * Format: uri
+             * @description For a person: the address with its key. The first visit takes the key out of it
+             */
+            url: string;
+            /**
+             * Format: uri
+             * @description For a program, with the key in the header x-oxarium-sandbox-key
+             */
+            address: string;
+            key: string;
+        };
         /**
          * @description Why a process at a terminal ended without an exit code of its own: the message `ended` of oxarium-exec.v1 (exec.md)
          * @enum {string}
@@ -20918,6 +21770,11 @@ export interface components {
             preview_ttl_days: number;
             /** @description Set by the instance; read-only */
             preview_limit: number;
+            /**
+             * @description Who may start sandboxes here (sandboxes.md): nobody; people and their tokens, as it begins; the project's own code too, with its secret key
+             * @enum {string}
+             */
+            sandboxes?: "off" | "people" | "people_and_app";
         };
         UpdateDeploySettingsRequest: {
             /** @enum {string} */
@@ -20925,6 +21782,11 @@ export interface components {
             /** Format: uuid */
             preview_variables_from?: string | null;
             preview_ttl_days?: number;
+            /**
+             * @description What it no longer allows ends at once
+             * @enum {string}
+             */
+            sandboxes?: "off" | "people" | "people_and_app";
         };
         RepositoryLink: {
             /**
@@ -22827,10 +23689,11 @@ export interface components {
         };
     };
     parameters: {
-        SettingsGroup: "smtp" | "storage" | "oauth" | "telegram" | "analytics";
+        SettingsGroup: "smtp" | "storage" | "oauth" | "telegram" | "analytics" | "sandboxes";
         WorkspaceId: string;
         ProjectId: string;
         AddonId: string;
+        SandboxId: string;
         AppSlug: string;
         EnvironmentId: string;
         AccountId: string;

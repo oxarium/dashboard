@@ -14,6 +14,7 @@ export const SCOPE_LABEL: Record<TokenScope, () => string> = {
 	'databases:write': m.scope_databases_write,
 	'deployments:read': m.scope_deployments_read,
 	'deployments:write': m.scope_deployments_write,
+	'sandboxes:run': m.scope_sandboxes_run,
 	'logs:read': m.scope_logs_read,
 	'auth:read': m.scope_auth_read,
 	'auth:write': m.scope_auth_write,
@@ -34,13 +35,15 @@ export const DEPLOY_SCOPES: TokenScope[] = [
 
 /**
  * For an AI agent (Claude Code through the MCP server, a CI bot): it reads what explains a fault
- * (deployments, logs, variables, the databases' schema, metrics) and deploys; it changes nothing
- * else and sees no customers (sign-in), payments, members or audit log: one tick adds any.
+ * (deployments, logs, variables, the databases' schema, metrics), deploys, and tries code out in
+ * sandboxes, which get nothing of the project; it changes nothing else and sees no customers
+ * (sign-in), payments, members or audit log: one tick adds any.
  */
 export const AGENT_SCOPES: TokenScope[] = [
 	'projects:read',
 	'deployments:read',
 	'deployments:write',
+	'sandboxes:run',
 	'logs:read',
 	'variables:read',
 	'databases:read',
@@ -71,6 +74,7 @@ export const SCOPE_AREAS: readonly {
 		read: 'deployments:read',
 		change: 'deployments:write'
 	},
+	{ id: 'sandboxes', label: m.sandboxes_title, read: null, change: 'sandboxes:run' },
 	{ id: 'logs', label: m.scope_area_logs, read: 'logs:read', change: null },
 	{
 		id: 'variables',
@@ -114,9 +118,14 @@ export function toggleScope(
 }
 
 /** The set that `scopes` is exactly, or null for a choice of one's own. */
-export function scopeSet(scopes: readonly TokenScope[]): (typeof SCOPE_SETS)[number]['id'] | null {
-	const same = (set: readonly TokenScope[]) =>
-		set.length === scopes.length && set.every((scope) => scopes.includes(scope));
+export function scopeSet(
+	scopes: readonly TokenScope[],
+	known: (scope: TokenScope) => boolean = () => true
+): (typeof SCOPE_SETS)[number]['id'] | null {
+	const same = (set: readonly TokenScope[]) => {
+		const offered = set.filter(known);
+		return offered.length === scopes.length && offered.every((scope) => scopes.includes(scope));
+	};
 	return SCOPE_SETS.find((set) => same(set.scopes))?.id ?? null;
 }
 
@@ -137,6 +146,7 @@ const SCOPE_ROLE: Record<TokenScope, Role> = {
 	'variables:write': 'developer',
 	'databases:write': 'developer',
 	'deployments:write': 'developer',
+	'sandboxes:run': 'developer',
 	'logs:read': 'developer',
 	'auth:write': 'developer',
 	'billing:write': 'developer',

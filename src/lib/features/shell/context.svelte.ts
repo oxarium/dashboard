@@ -1,6 +1,7 @@
 import type {
 	Account,
 	CannotBuild,
+	CannotSandbox,
 	Environment,
 	Feature,
 	Project,
@@ -29,6 +30,8 @@ export type ShellState = {
 	readonly disks?: boolean;
 	/** Why no repository is built here, where `git` is not among the features. */
 	readonly cannotBuild?: CannotBuild | undefined;
+	/** Why there are no sandboxes here, where `sandboxes` is not among the features. */
+	readonly cannotSandbox?: CannotSandbox | undefined;
 };
 
 export class Shell {
@@ -67,6 +70,9 @@ export class Shell {
 	}
 	get cannotBuild(): CannotBuild | undefined {
 		return this.#get().cannotBuild;
+	}
+	get cannotSandbox(): CannotSandbox | undefined {
+		return this.#get().cannotSandbox;
 	}
 	get role(): Role | undefined {
 		return this.workspace?.role;
