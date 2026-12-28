@@ -292,7 +292,7 @@ test('a compose file that asks for something, and one that wants too much', asyn
 	await dialog.getByLabel('Repository address').fill('https://github.com/acme/full-stack');
 	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
 	const first = build(page, 1);
-	const file = first.getByTestId('file-questions');
+	const file = page.getByTestId('file-questions');
 	const deploy = first.getByRole('button', { name: 'Deploy', exact: true });
 	const email = file.getByLabel('The e-mail address of the first account');
 	await expect(email).toBeVisible({ timeout: 20_000 });
@@ -303,8 +303,20 @@ test('a compose file that asks for something, and one that wants too much', asyn
 	await expect(file.getByText('Required.')).toHaveCount(2);
 	await email.fill('rani@example.com');
 	await file.getByLabel('Its password').fill('correct horse');
+	// What its documents have people run by hand is there already, and can be another command.
+	const before = file.getByLabel('Run before backend starts');
+	await expect(before).toHaveValue('bash scripts/prestart.sh');
+	await before.fill('exit 1');
 	await deploy.click();
-	await expect(page.getByTestId('app-card')).toContainText('compose.yml', { timeout: 90_000 });
+	const why = page.getByRole('alert').filter({ hasText: 'The release command failed' });
+	await expect(why).toBeVisible({ timeout: 60_000 });
+	await expect(before).toHaveValue('exit 1');
+	expect(await axe(page)).toEqual([]);
+	await before.fill('');
+	await expect(before).toHaveAttribute('placeholder', 'Nothing runs');
+	await page.getByRole('button', { name: 'Save and try again' }).click();
+	const card = page.getByTestId('app-card');
+	await expect(card).toContainText('compose.yml', { timeout: 90_000 });
 
 	dialog = await begin(page);
 	await dialog.getByLabel('Repository address').fill('https://github.com/acme/homelab');

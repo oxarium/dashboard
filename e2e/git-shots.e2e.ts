@@ -218,6 +218,16 @@ for (const run of RUNS) {
 		await start.click();
 		await page.getByTestId('app-more').locator('summary').click();
 		await shot('9-required');
+		// What runs before a service has failed: the same form has it again.
+		const file = page.getByTestId('file-questions');
+		await file.locator('input[type="text"], input[type="email"]').first().fill('rani@example.com');
+		await file.locator('input[type="password"]').first().fill('correct horse');
+		await file.locator('input[maxlength="500"]').fill('exit 1');
+		await start.click();
+		await expect(page.getByTestId('app-installing')).toBeVisible({ timeout: 40_000 });
+		await expect(page.getByRole('alert')).toBeVisible({ timeout: 60_000 });
+		await expect(file.locator('input[maxlength="500"]')).toBeVisible();
+		await shot('11-command-failed');
 		await deploy('https://github.com/acme/homelab');
 		await expect(page.getByTestId('app-errors')).toBeVisible({ timeout: 40_000 });
 		await shot('10-refused');
