@@ -10,6 +10,7 @@ import {
 import { changesOf, schemasOpened } from './changes';
 import { limitMs, limitText } from './limits';
 import { barsOf, milliseconds, spanText, stepText } from './numbers';
+import { realtimeQuestion } from './realtime';
 
 vi.mock('$app/env/public', () => ({ PUBLIC_API_URL: 'https://api.example.com' }));
 
@@ -21,6 +22,7 @@ const SETTING: DataApiSetting = {
 	max_rows: 1000,
 	anon_exact_count: true,
 	realtime: false,
+	realtime_private_only: false,
 	anon_timeout_ms: 3000,
 	user_timeout_ms: 8000,
 	server_timeout_ms: 8000
@@ -75,12 +77,33 @@ describe('what a request of the Data API changes', () => {
 				label: 'Realtime',
 				from: 'Off',
 				to: 'On',
-				risk: 'Anyone with the publishable key can join any channel, listen and send.'
+				risk: 'Anyone with the publishable key can join any public channel, listen and send.'
 			}
 		]);
 		expect(changesOf(now({ realtime: true }), SETTING)).toEqual([
 			{ field: 'realtime', label: 'Realtime', from: 'On', to: 'Off' }
 		]);
+	});
+
+	it('says it as well when public channels are allowed again, and not where they stay closed', () => {
+		const only = { ...SETTING, realtime: true, realtime_private_only: true };
+		const label = 'Private channels only';
+		expect(changesOf(now(only), { ...only, realtime_private_only: false })).toEqual([
+			{
+				field: 'realtime_private_only',
+				label,
+				from: 'On',
+				to: 'Off',
+				risk: 'Anyone with the publishable key can join any public channel, listen and send.'
+			}
+		]);
+		expect(changesOf(now(), only)).toEqual([
+			{ field: 'realtime', label: 'Realtime', from: 'Off', to: 'On' },
+			{ field: 'realtime_private_only', label, from: 'Off', to: 'On' }
+		]);
+		// The dialog of the switch itself says who can join, by the setting as it is.
+		expect(realtimeQuestion({ realtime: true }, false).body).toContain('any public channel');
+		expect(realtimeQuestion({ realtime: true }, true).body).not.toContain('any public channel');
 	});
 
 	it('says what a switch-on opens, also where it stays as it is', () => {

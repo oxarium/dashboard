@@ -315,7 +315,7 @@ test('data API: realtime is switched on for the project, then for one table', as
 	await expect(whole).not.toBeChecked();
 	await whole.click();
 	const ask = page.getByRole('alertdialog');
-	await expect(ask).toContainText('Anyone with the publishable key can join any channel');
+	await expect(ask).toContainText('Anyone with the publishable key can join any public channel');
 	expect(await axe(page)).toEqual([]);
 	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
 	await ask.getByRole('button', { name: 'Turn on' }).click();
@@ -323,6 +323,23 @@ test('data API: realtime is switched on for the project, then for one table', as
 	await recent(page).getByRole('button', { name: 'Confirm' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(whole).toBeChecked();
+
+	// Private channels only: closing asks for no sign-in, opening again does.
+	const only = card(page).getByRole('switch', { name: 'Private channels only' });
+	await expect(only).not.toBeChecked();
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await only.click();
+	await expect(ask).toContainText('Open public channels end');
+	expect(await axe(page)).toEqual([]);
+	await ask.getByRole('button', { name: 'Turn on' }).click();
+	await expect(only).toBeChecked();
+	await expect(recent(page)).toHaveCount(0);
+	await only.click();
+	await expect(ask).toContainText('Allow public channels?');
+	await ask.getByRole('button', { name: 'Allow' }).click();
+	await recent(page).getByLabel('Authenticator code or recovery code').fill('demo-rec1-0001');
+	await recent(page).getByRole('button', { name: 'Confirm' }).click();
+	await expect(only).not.toBeChecked();
 
 	// One switch per table; a view has none, and a table's own stays after a reload.
 	await page.goto(tables);

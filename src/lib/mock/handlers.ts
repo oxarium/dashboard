@@ -1906,7 +1906,8 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 			b.enabled === true ||
 			Array.isArray(b.schemas) ||
 			b.server_bypasses_rls === true ||
-			b.realtime === true
+			b.realtime === true ||
+			b.realtime_private_only === false
 	],
 	['PUT', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
 	['POST', /^\/v1\/workspaces\/[^/]+\/auth\/providers$/],

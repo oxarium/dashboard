@@ -65,7 +65,7 @@ describe('the mock of the Data API', () => {
 			resource: { environment_kind: 'production', data_api: { anon_timeout_ms: 10_000 } }
 		});
 		expect(held.body.resource.detail).toBe(
-			"switch the Data API on; in production 2 tables open, 1 without a policy, 3 stay closed; the app's server skips RLS; statement limits: visitors 10 s; schemas public"
+			"switch the Data API on; in production 2 tables open, 1 without a policy, 3 stay closed; the app's server skips RLS; time limits: visitors 10 s; schemas public"
 		);
 		// What it was asked over stays with the server.
 		expect(held.body).not.toHaveProperty('value');
@@ -141,6 +141,9 @@ describe('the mock of the Data API', () => {
 		const switched = await call('PATCH', `/v1/projects/${project}/data-api`, change);
 		expect(switched).toMatchObject({ status: 200, body: { realtime: true } });
 		expect(await published()).toEqual([]);
+		const held = await ask({ realtime_private_only: true });
+		expect(held.body.resource.detail).toBe('change the Data API; realtime: private channels only');
+		expect(await setting()).toMatchObject({ realtime_private_only: false });
 
 		recordStatement(database, 'alter publication supabase_realtime add table public.orders;');
 		recordStatement(database, 'alter publication supabase_realtime add table "public"."products"');

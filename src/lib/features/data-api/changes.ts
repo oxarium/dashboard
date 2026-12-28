@@ -59,13 +59,17 @@ export function changesOf(now: DataApi, asked: DataApiSetting): Change[] {
 		}
 	);
 	say('auto_rls', m.data_api_auto_rls(), now.auto_rls, asked.auto_rls, onOff);
+	// Said where a change lets everybody into the public channels, by whichever of the two switches.
+	const open = asked.realtime && !asked.realtime_private_only;
+	const risk = open ? { risk: m.data_api_realtime_risk() } : {};
+	say('realtime', m.data_api_realtime(), now.realtime, asked.realtime, onOff, risk);
 	say(
-		'realtime',
-		m.data_api_realtime(),
-		now.realtime,
-		asked.realtime,
+		'realtime_private_only',
+		m.data_api_private_only(),
+		now.realtime_private_only,
+		asked.realtime_private_only,
 		onOff,
-		asked.realtime ? { risk: m.data_api_realtime_risk() } : {}
+		risk
 	);
 	say('max_rows', m.data_api_max_rows(), now.max_rows, asked.max_rows, (n) => formatNumber(n));
 	say(

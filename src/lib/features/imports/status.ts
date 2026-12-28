@@ -286,7 +286,9 @@ export const unmetWhy = (u: Unmet) =>
 	u.kind === 'auth_trigger'
 		? m.import_unmet_auth_trigger()
 		: u.kind === 'realtime_off'
-			? m.import_unmet_realtime_off({ names: (u.names ?? []).join(', ') })
+			? u.name === 'realtime.messages'
+				? m.import_unmet_channels_off()
+				: m.import_unmet_realtime_off({ names: (u.names ?? []).join(', ') })
 			: m.import_unmet_names({ names: (u.names ?? []).join(', ') });
 
 /** `{a: 2, b: 1}` as entries, largest first; zero counts left out. */
