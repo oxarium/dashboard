@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DataApi, DataApiMetrics, DataApiObject } from '#lib/features/data-api/api.js';
+import { recordStatement } from './data-api';
 import { demoDb, uuid, type MockDb } from './db';
 import { handle } from './handlers';
 
@@ -64,7 +65,7 @@ describe('the mock of the Data API', () => {
 			resource: { environment_kind: 'production', data_api: { anon_timeout_ms: 10_000 } }
 		});
 		expect(held.body.resource.detail).toBe(
-			"switch the Data API on; in production 2 tables open, 1 without a policy, 3 stay closed; the app's server skips RLS; statements may take 10 s for visitors; schemas public"
+			"switch the Data API on; in production 2 tables open, 1 without a policy, 3 stay closed; the app's server skips RLS; statement limits: visitors 10 s; schemas public"
 		);
 		// What it was asked over stays with the server.
 		expect(held.body).not.toHaveProperty('value');
@@ -121,6 +122,31 @@ describe('the mock of the Data API', () => {
 		// Granted by the project's own SQL with RLS off: open while it is served.
 		expect(events((await list('')).body)).toMatchObject({ state: 'open', reason: 'rls_off' });
 		expect((await list('&schemas=api')).body.data).toEqual([]);
+	});
+
+	it('has realtime for the project, and in it the tables that somebody has published', async () => {
+		const production = db.environments.find(
+			(e) => e.project_id === project && e.kind === 'production'
+		)!;
+		const database = db.databases.find((d) => d.environment_id === production.id)!;
+		const published = async () => {
+			const { body } = await call<{ data: DataApiObject[] }>(
+				'GET',
+				`/v1/projects/${project}/data-api/objects?environment_id=${production.id}`
+			);
+			return body.data.filter((o) => o.realtime).map((o) => o.name);
+		};
+		expect(await setting()).toMatchObject({ realtime: false });
+		const change = { realtime: true };
+		const switched = await call('PATCH', `/v1/projects/${project}/data-api`, change);
+		expect(switched).toMatchObject({ status: 200, body: { realtime: true } });
+		expect(await published()).toEqual([]);
+
+		recordStatement(database, 'alter publication supabase_realtime add table public.orders;');
+		recordStatement(database, 'alter publication supabase_realtime add table "public"."products"');
+		expect(await published()).toEqual(['orders', 'products']);
+		recordStatement(database, 'ALTER PUBLICATION supabase_realtime DROP TABLE orders;');
+		expect(await published()).toEqual(['products']);
 	});
 
 	it("counts production's requests, and none where nobody has called", async () => {

@@ -808,6 +808,7 @@ const OBJECT_KINDS = new Set([
 	'function',
 	'type',
 	'policy',
+	'publication',
 	'materialized'
 ]);
 

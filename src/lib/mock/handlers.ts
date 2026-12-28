@@ -1902,7 +1902,11 @@ const RECENT_SIGN_IN: [string, RegExp, ((body: Record<string, unknown>) => boole
 	[
 		'PATCH',
 		/^\/v1\/projects\/[^/]+\/data-api$/,
-		(b) => b.enabled === true || Array.isArray(b.schemas) || b.server_bypasses_rls === true
+		(b) =>
+			b.enabled === true ||
+			Array.isArray(b.schemas) ||
+			b.server_bypasses_rls === true ||
+			b.realtime === true
 	],
 	['PUT', /^\/v1\/workspaces\/[^/]+\/auth\/providers\/[^/]+$/],
 	['POST', /^\/v1\/workspaces\/[^/]+\/auth\/providers$/],
