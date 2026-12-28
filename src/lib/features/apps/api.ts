@@ -18,7 +18,10 @@ export type AppCategory = S['AppCategory'];
 export type App = S['App'];
 export type AppQuestion = S['AppQuestion'];
 export type AppSource = S['AppSource'];
+/** What can be looked at: also the file that a build has found in its project's repository. */
+export type CheckSource = Omit<S['CheckAppRequest'], 'project_id'>;
 export type AppCheck = S['AppCheck'];
+export type AppPort = S['AppPort'];
 export type AppFinding = S['AppFinding'];
 export type AppDatabase = S['AppDatabase'];
 export type AppInstalled = S['AppInstalled'];
@@ -43,7 +46,7 @@ export const logoSrc = (url: string): string =>
 export const appKeys = {
 	catalogue: ['apps'] as const,
 	app: (slug: string) => ['apps', slug] as const,
-	check: (workspaceId: string, source: AppSource, projectId?: string) =>
+	check: (workspaceId: string, source: CheckSource, projectId?: string) =>
 		['workspace', workspaceId, 'apps', 'check', projectId ?? '', source] as const,
 	database: (workspaceId: string) => ['workspace', workspaceId, 'apps', 'database'] as const,
 	/** Under the project, so that what refreshes the project refreshes this. */
@@ -72,7 +75,7 @@ export const appQuery = (slug: string) =>
  * What an install of `source` makes and what stands in its way. Makes nothing. The last answer
  * stays on screen while the next one is asked for (every pause in typing asks).
  */
-export const checkQuery = (workspaceId: string, source: AppSource, projectId?: string) =>
+export const checkQuery = (workspaceId: string, source: CheckSource, projectId?: string) =>
 	queryOptions({
 		queryKey: appKeys.check(workspaceId, source, projectId),
 		queryFn: () =>

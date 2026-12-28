@@ -10,7 +10,7 @@
 	import AppLogo from '#lib/features/apps/AppLogo.svelte';
 	import MemoryNeed from '#lib/features/apps/MemoryNeed.svelte';
 	import { appQuery } from '#lib/features/apps/api.js';
-	import { answers, questionsIn, unanswered } from '#lib/features/apps/model.js';
+	import { answers, inTheWay, questionsIn, unanswered } from '#lib/features/apps/model.js';
 	import { findingText } from '#lib/features/apps/words.js';
 	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -77,7 +77,7 @@
 	const seen = $derived(check.isError ? toApiError(check.error).fields : {});
 	const name = $derived(typed ?? answer?.name ?? '');
 	/** What stands in its way, whatever is typed here: no room, or a name of its file is taken. */
-	const blocked = $derived((answer?.errors ?? []).filter((one) => one.code !== 'needs_answer'));
+	const blocked = $derived(inTheWay(answer?.errors ?? []));
 
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);

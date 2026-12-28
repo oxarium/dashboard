@@ -185,6 +185,10 @@ export function lineRange(text: string, line: number): { start: number; end: num
 	return { start, end: start + (lines[index]?.length ?? 0) };
 }
 
+/** What stands in the way of a file. A question without an answer is asked, and is no mistake. */
+export const inTheWay = (findings: readonly AppFinding[]): AppFinding[] =>
+	findings.filter((one) => one.code !== 'needs_answer');
+
 /** What stands in the way first, then what is done differently, each from top to bottom. */
 export const inOrder = (findings: readonly AppFinding[]): AppFinding[] =>
 	[...findings].sort((a, b) => (a.line ?? Infinity) - (b.line ?? Infinity) || 0);

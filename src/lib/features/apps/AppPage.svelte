@@ -23,7 +23,7 @@
 	import Findings from './Findings.svelte';
 	import { appQuery, checkQuery, installApp } from './api';
 	import { openInstalled } from './install';
-	import { answers, freeName, questionsIn, textsIn, unanswered } from './model';
+	import { answers, freeName, inTheWay, questionsIn, textsIn, unanswered } from './model';
 
 	/**
 	 * One app of the catalogue: what it is, what an install makes, and the one button. Nothing has
@@ -61,11 +61,7 @@
 
 	let refused = $state.raw<readonly ComposeFinding[]>([]);
 	/** What the last press of the button was refused for, or what is known to stand in its way. */
-	const blocked = $derived(
-		refused.length > 0
-			? refused
-			: (check.data?.errors ?? []).filter((one) => one.code !== 'needs_answer')
-	);
+	const blocked = $derived(refused.length > 0 ? refused : inTheWay(check.data?.errors ?? []));
 	let formEl = $state<HTMLFormElement | null>(null);
 	const form = new FormController(() => formEl);
 
