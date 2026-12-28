@@ -4,12 +4,14 @@
 import { draftApi, unwrap, unwrapWithStatus } from '#lib/api/client.js';
 import { addErrorCopy, ApiError, describeError, hasCode } from '#lib/api/errors.js';
 import type { components } from '#lib/api/schema-draft.js';
+import { queryClient } from '#lib/api/query-client.js';
 import { restartEmpty, type ServiceRuntime } from '#lib/features/compute/api.js';
+import { createDeployment } from '#lib/features/compute/definitions-api.js';
 import { bytes } from '#lib/features/fleet/units.js';
 import { formatNumber, listOf } from '#lib/i18n/format.js';
 import { m } from '#lib/paraglide/messages.js';
 import { queryOptions } from '@tanstack/svelte-query';
-import { appKeys, updateApp } from './api';
+import { appKeys, projectAppQuery, updateApp } from './api';
 
 type S = components['schemas'];
 export type AppBackups = S['AppBackups'];
@@ -72,7 +74,7 @@ export type DiskHolder = {
 	emptyText?: () => string;
 };
 
-export function appDisks(projectId: string): DiskHolder {
+export function appDisks(projectId: string, environmentId: string): DiskHolder {
 	const path = { params: { path: { project_id: projectId } } };
 	const backups = '/v1/projects/{project_id}/app/backups';
 	const restore = '/v1/projects/{project_id}/app/restore';
@@ -84,7 +86,13 @@ export function appDisks(projectId: string): DiskHolder {
 		restore: (backupId, version) =>
 			asked(draftApi.POST(restore, { ...path, body: { backup_id: backupId, version } })),
 		undo: () => asked(draftApi.DELETE(restore, path)),
-		update: (change) => updateApp(projectId, change)
+		update: async (change) => {
+			// What a repository's compose file lists is built anew from there.
+			const { file } = await queryClient.ensureQueryData(projectAppQuery(projectId));
+			return file
+				? (await createDeployment(environmentId, { type: 'git' }, change)).id
+				: updateApp(projectId, change);
+		}
 	};
 }
 
@@ -93,7 +101,7 @@ export function appDisks(projectId: string): DiskHolder {
  * code: here they only begin anew.
  */
 export const ownDisks = (projectId: string, environmentId: string): DiskHolder => ({
-	...appDisks(projectId),
+	...appDisks(projectId, environmentId),
 	update: async () => {
 		await restartEmpty(environmentId);
 		return null;

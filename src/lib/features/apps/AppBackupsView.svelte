@@ -17,7 +17,7 @@
 </script>
 
 <BackupsView
-	holder={project.app ? appDisks(project.id) : ownDisks(project.id, environmentId)}
+	holder={(project.app ? appDisks : ownDisks)(project.id, environmentId)}
 	name={project.app?.name ?? project.name}
 	production
 	services={services.data}

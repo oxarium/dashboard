@@ -37,6 +37,8 @@
 	const admin = $derived(shell.can('admin'));
 	const linkable = $derived(shell.has('github') || shell.has('git'));
 	const offered = $derived(shell.has('deploys'));
+	/** What a compose file lists has no previews. */
+	const previews = $derived(!shell.project?.app);
 	const settings = createQuery(() => ({ ...deploySettingsQuery(projectId), enabled: offered }));
 	const repository = createQuery(() => ({
 		...repositoryQuery(projectId),
@@ -128,7 +130,9 @@
 										branch: link.production_branch ?? m.git_branch_default()
 									})}
 								</span>
-								<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
+								{#if previews}
+									<span>{m.deploys_previews()}: {PREVIEWS[link.previews]().toLowerCase()}</span>
+								{/if}
 							</span>
 						</div>
 						{#if admin}
