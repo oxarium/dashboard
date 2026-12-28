@@ -20,6 +20,7 @@ const SETTING: DataApiSetting = {
 	server_bypasses_rls: true,
 	max_rows: 1000,
 	anon_exact_count: true,
+	realtime: false,
 	anon_timeout_ms: 3000,
 	user_timeout_ms: 8000,
 	server_timeout_ms: 8000
@@ -64,6 +65,22 @@ describe('what a request of the Data API changes', () => {
 			['Time limit per request: Secret key', '2.5 s', '8 s']
 		]);
 		expect(said(now(), SETTING)).toEqual([]);
+	});
+
+	it('says what realtime lets everybody do, and nothing when it is switched off', () => {
+		const on = { ...SETTING, realtime: true };
+		expect(changesOf(now(), on)).toEqual([
+			{
+				field: 'realtime',
+				label: 'Realtime',
+				from: 'Off',
+				to: 'On',
+				risk: 'Anyone with the publishable key can join any channel, listen and send.'
+			}
+		]);
+		expect(changesOf(now({ realtime: true }), SETTING)).toEqual([
+			{ field: 'realtime', label: 'Realtime', from: 'On', to: 'Off' }
+		]);
 	});
 
 	it('says what a switch-on opens, also where it stays as it is', () => {
