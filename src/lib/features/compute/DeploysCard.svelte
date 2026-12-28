@@ -27,6 +27,7 @@
 		unlinkRepository,
 		updateDeploySettings,
 		type PreviewMode,
+		type SandboxUse,
 		type UpdateDeploySettings
 	} from './deploys-api';
 
@@ -53,18 +54,41 @@
 
 	// Each setting applies at once; the answer replaces what is shown.
 	let saving = $state(false);
+	const save = async (body: UpdateDeploySettings) =>
+		queryClient.setQueryData(
+			deployKeys.settings(projectId),
+			await updateDeploySettings(projectId, body)
+		);
 	async function change(body: UpdateDeploySettings) {
 		saving = true;
 		try {
-			queryClient.setQueryData(
-				deployKeys.settings(projectId),
-				await updateDeploySettings(projectId, body)
-			);
+			await save(body);
 		} catch (error) {
 			toastFailure(error);
 		} finally {
 			saving = false;
 		}
+	}
+
+	const SANDBOXES: Record<SandboxUse, () => string> = {
+		off: m.deploys_sandboxes_off,
+		people: m.deploys_sandboxes_people,
+		people_and_app: m.deploys_sandboxes_app
+	};
+	/** Less than now: what is no longer allowed ends at once, so it is asked first. */
+	let fewer = $state<Exclude<SandboxUse, 'people_and_app'>>('off');
+	let fewerOpen = $state(false);
+	function allow(use: SandboxUse) {
+		const order = Object.keys(SANDBOXES);
+		if (
+			use === 'people_and_app' ||
+			order.indexOf(use) >= order.indexOf(settings.data?.sandboxes ?? 'off')
+		) {
+			void change({ sandboxes: use });
+			return;
+		}
+		fewer = use;
+		fewerOpen = true;
 	}
 
 	// Follows the saved value until the person types.
@@ -240,6 +264,32 @@
 						{m.deploys_preview_limit({ count: formatNumber(data.preview_limit) })}
 					</p>
 				</div>
+				{#if shell.has('sandboxes') && data.sandboxes}
+					<div class="grid gap-1.5 border-t border-line py-3">
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<span id="deploys-sandboxes" class="min-w-40 flex-1 text-sm">
+								{m.sandboxes_title()}
+							</span>
+							<Select.Root
+								type="single"
+								bind:value={() => data.sandboxes, (use) => use && allow(use)}
+								disabled={!admin || saving}
+							>
+								<Select.Trigger class="w-auto" aria-labelledby="deploys-sandboxes">
+									{SANDBOXES[data.sandboxes]()}
+								</Select.Trigger>
+								<Select.Content>
+									{#each Object.entries(SANDBOXES) as [use, label] (use)}
+										<Select.Item value={use} label={label()}>{label()}</Select.Item>
+									{/each}
+								</Select.Content>
+							</Select.Root>
+						</div>
+						{#if data.sandboxes === 'people_and_app'}
+							<p class="text-[13px] text-gray-11">{m.deploys_sandboxes_app_note()}</p>
+						{/if}
+					</div>
+				{/if}
 			{/if}
 		</div>
 	</Card>
@@ -257,6 +307,15 @@
 		/>
 	{/await}
 {/if}
+<ConfirmDialog
+	bind:open={fewerOpen}
+	title={fewer === 'off' ? m.deploys_sandboxes_off_title() : m.deploys_sandboxes_app_off_title()}
+	description={fewer === 'off'
+		? m.deploys_sandboxes_off_text()
+		: m.deploys_sandboxes_app_off_text()}
+	confirmLabel={m.deploys_sandboxes_turn_off()}
+	onConfirm={() => save({ sandboxes: fewer })}
+/>
 {#if repository.data}
 	<ConfirmDialog
 		bind:open={unlinkOpen}
