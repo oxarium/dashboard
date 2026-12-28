@@ -2435,6 +2435,7 @@
 	"import_unmet": "Perlu diubah",
 	"import_unmet_auth_trigger": "Tidak ada yang menjalankannya di sini: akun tidak ada di database ini. Pakai webhook user.created.",
 	"import_unmet_names": "Memakai {names}, yang tidak ada di database ini.",
+	"import_unmet_realtime_off": "Realtime mati di proyek ini, jadi perubahan di {names} tidak dikirim. Aktifkan di pengaturan database.",
 	"import_url_parts": "Harus ada user, kata sandi, dan host: postgresql://user:password@host:5432/postgres.",
 	"import_url_scheme": "Awalnya postgresql:// atau postgres://.",
 	"import_url_sslmode": "sslmode harus require, verify-ca, atau verify-full.",

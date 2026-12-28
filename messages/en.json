@@ -2435,6 +2435,7 @@
 	"import_unmet": "Needs a change",
 	"import_unmet_auth_trigger": "Nothing runs it here: accounts are not in this database. Use the webhook user.created.",
 	"import_unmet_names": "Uses {names}, which this database does not have.",
+	"import_unmet_realtime_off": "Realtime is off in this project, so nobody hears of changes in {names}. Turn it on in the database's settings.",
 	"import_url_parts": "It needs a user, a password and a host: postgresql://user:password@host:5432/postgres.",
 	"import_url_scheme": "It starts with postgresql:// or postgres://.",
 	"import_url_sslmode": "sslmode must be require, verify-ca or verify-full.",

@@ -348,6 +348,9 @@ describe('what is closed here', () => {
 		expect(unmetWhy({ kind: 'function', name: 'f()', names: ['vault.a', 'net.b'] })).toContain(
 			'vault.a, net.b'
 		);
+		expect(unmetWhy({ kind: 'realtime_off', name: 'p', names: ['public.a'] })).toContain(
+			'changes in public.a'
+		);
 	});
 });
 
