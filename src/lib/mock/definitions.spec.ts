@@ -89,16 +89,18 @@ describe('service definitions', () => {
 		expect((await call(db, 'GET', `/v1/services/${id}`)).status).toBe(404);
 	});
 
-	it('keeps a definition that an environment still runs', async () => {
+	it('stops a service everywhere only when that was asked for', async () => {
 		const db = demoDb();
 		as(db, 'Rani');
-		const { project } = storefront(db);
+		const { project, production } = storefront(db);
 		const list = await call(db, 'GET', `/v1/projects/${project.id}/services`);
 		const running = list.body.data![0];
-		const refused = await call(db, 'DELETE', `/v1/services/${running.id as string}`, {
-			confirm_name: running.name
-		});
-		expect(refused.status).toBe(409);
+		const path = `/v1/services/${running.id as string}`;
+		const name = { confirm_name: running.name };
+		expect((await call(db, 'DELETE', path, name)).status).toBe(409);
+		expect((await call(db, 'DELETE', path, { ...name, everywhere: true })).status).toBe(204);
+		const runtimes = await call(db, 'GET', `/v1/environments/${production.id}/services`);
+		expect(runtimes.body.data!.map((one) => one.service_id)).not.toContain(running.id);
 	});
 
 	it('is read-only for a viewer', async () => {

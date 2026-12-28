@@ -511,3 +511,23 @@ test('compute: a service is paused and resumed', async ({ page }) => {
 	await expect(worker).toContainText(/Starting|Running/);
 	await expect(worker.getByRole('button', { name: 'Resume: worker' })).toHaveCount(0);
 });
+
+test('a service that runs is deleted where it runs, in one step', async ({ page }) => {
+	const problems = watch(page);
+	await openProject(page, 'Storefront');
+	await projectNav(page).getByRole('link', { name: 'Compute' }).click();
+	await tabs(page).getByRole('link', { name: 'Services' }).click();
+	const services = items(page, 'Services');
+	const worker = services.filter({ hasText: 'worker' });
+	await worker.getByRole('button', { name: 'Actions: worker' }).click();
+	await page.getByRole('menuitem', { name: 'Delete' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Delete the service worker?' });
+	await expect(dialog).toContainText('It stops in every environment');
+	expect(await axe(page)).toEqual([]);
+	await dialog.getByRole('textbox').fill('worker');
+	await dialog.getByRole('button', { name: 'Delete service' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText('Service worker deleted.')).toBeVisible();
+	await expect(worker).toHaveCount(0);
+	expect(problems).toEqual([]);
+});

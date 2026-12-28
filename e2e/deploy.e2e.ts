@@ -162,15 +162,14 @@ test('service definitions: add, edit and delete in project settings', async ({ p
 	await expect(edit).toHaveCount(0);
 	await expect(page.getByText('Service web saved.')).toBeVisible();
 
-	// Delete: typed name; refused while an environment still runs the service.
+	// Delete: typed name. One that the repository's file names comes back, unless it goes there too.
 	await list.filter({ hasText: 'web' }).getByRole('button', { name: 'Delete web' }).click();
 	const running = page.getByRole('dialog', { name: 'Delete the service web?' });
-	await running.getByRole('textbox').fill('web');
-	await running.getByRole('button', { name: 'Delete service' }).click();
-	await expect(running.getByRole('alert')).toBeVisible();
+	await expect(running).toContainText('oxarium.toml lists it too');
 	await running.getByRole('button', { name: 'Cancel' }).click();
 	await mailer.getByRole('button', { name: 'Delete mailer' }).click();
 	const remove = page.getByRole('dialog', { name: 'Delete the service mailer?' });
+	await expect(remove).not.toContainText('oxarium.toml');
 	await remove.getByRole('textbox').fill('mailer');
 	await remove.getByRole('button', { name: 'Delete service' }).click();
 	await expect(list).toHaveCount(4);
