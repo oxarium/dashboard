@@ -13,8 +13,8 @@
 
 	/**
 	 * What will happen when it is approved, from the server: plain text, and all of it, for this is
-	 * what is approved. A command and a statement stand in full only in the answer for the one
-	 * approval; a list has their beginning, which says that it is one.
+	 * what is approved. A command, a statement and what a deployment brings stand in full only in
+	 * the answer for the one approval; a list has their beginning, which says that it is one.
 	 */
 	let { approval, class: className = '' }: { approval: Approval; class?: string } = $props();
 
@@ -22,16 +22,17 @@
 	const dataApi = $derived(
 		(approval.resource as components['schemas']['Approval']['resource']).data_api ?? null
 	);
-	const long = $derived(approval.status === 'pending' && hasMore(approval.action));
+	const long = $derived(approval.status === 'pending' && hasMore(approval));
 	const one = createQuery(() => ({ ...approvalQuery(approval.id), enabled: long }));
-	const exec = $derived(long ? (one.data?.resource.exec ?? null) : null);
+	const whole = $derived(long ? one.data?.resource : undefined);
+	const exec = $derived(whole?.exec ?? null);
 	const FACTS = 'mt-2 grid grid-cols-[fit-content(55%)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]';
 	const onOff = (on: boolean) => (on ? m.data_api_state_on() : m.data_api_state_off());
 	const text = $derived(
 		visible(
 			exec
 				? commandLine(exec.command)
-				: ((long ? one.data?.resource.sql : null) ?? approval.resource.detail ?? '')
+				: (whole?.sql ?? whole?.detail ?? approval.resource.detail ?? '')
 		)
 	);
 </script>

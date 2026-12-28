@@ -458,7 +458,7 @@
 									<RelativeTime iso={approval.requested_at} />
 								</span>
 							</a>
-							{#if hasMore(approval.action)}
+							{#if hasMore(approval)}
 								<Button
 									size="sm"
 									variant="outline"

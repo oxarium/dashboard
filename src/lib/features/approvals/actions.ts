@@ -57,9 +57,11 @@ export function isRetryApproval(action: string): boolean {
 	return action === 'database.session' || action === 'database.query' || action === 'service.exec';
 }
 
-/** A list may have only the beginning of what these run: it is read in full before a decision. */
-export function hasMore(action: string): boolean {
-	return action === 'database.query' || action === 'service.exec';
+/** A list may have only the beginning of what these do: it is read in full before a decision. */
+export function hasMore({ action, resource }: Pick<Approval, 'action' | 'resource'>): boolean {
+	const all: string = action;
+	if (all === 'database.query' || all === 'service.exec') return true;
+	return all === 'deployment.release' && !!resource.detail?.startsWith('[the first ');
 }
 
 /** The toast after a decision, worded for what the action is. */
