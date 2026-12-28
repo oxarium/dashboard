@@ -267,7 +267,16 @@ function databaseReport(scenario: Scenario): NonNullable<ImportReport['database'
 				calls: 'public.handle_new_user()',
 				names: ['auth.users']
 			},
-			{ kind: 'function', name: 'public.my_avatar()', names: ['storage.objects'] }
+			{ kind: 'function', name: 'public.my_avatar()', names: ['storage.objects'] },
+			...(apiOff
+				? []
+				: [
+						{
+							kind: 'realtime_off' as const,
+							name: 'supabase_realtime',
+							names: ['public.orders']
+						}
+					])
 		],
 		skipped: [
 			{ kind: 'storage', name: 'avatars', reason: '214 objects: there is no object storage here' },
