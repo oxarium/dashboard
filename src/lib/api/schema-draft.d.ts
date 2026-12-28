@@ -17941,7 +17941,7 @@ export interface components {
                 addon_id?: string | null;
                 /** @description data_api.update only: every setting as it was asked for, so the approver sees more than `detail` has room for */
                 data_api?: components["schemas"]["DataApiSetting"] | null;
-                /** @description database.*, deployment.*, service.*, billing.*, ledger.adjust, auth.passkeys and data_api.update: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials", "passkeys for shop.com instead of app.shop.com: 12 stop working". Never a credential. A longer text begins with "[the first 240 of 1893 characters]". */
+                /** @description database.*, deployment.*, service.*, billing.*, ledger.adjust, auth.passkeys and data_api.update: what will happen, e.g. "restore to 2026-12-11T10:00:00Z", "migration login for 1 h", a query, "credit 5000 credits to ana@example.com", "midtrans (live): new credentials", "passkeys for shop.com instead of app.shop.com: 12 stop working". Never a credential. A longer text begins with "[the first 240 of 1893 characters]"; that of a deployment.release is whole in the answer for one approval. */
                 detail?: string | null;
                 /** @description database.query: the whole statement. Only in the answer for one approval, not in lists */
                 sql?: string | null;
@@ -19912,7 +19912,7 @@ export interface components {
             project_id?: string;
             /**
              * Format: uuid
-             * @description In place of `slug` and `compose`: the compose file that the build of this deployment has found in its repository, for its project (0.3.0). `422` with the code `not_found` for this field when it has none, or a newer deployment has been built since
+             * @description In place of `slug` and `compose`: the compose file that the build of this deployment has found in its repository, for its project (0.3.0). `422` with the code `not_found` for this field when it has none, or when its build has failed and a newer deployment has been built since
              */
             deployment_id?: string;
         };
@@ -19921,6 +19921,15 @@ export interface components {
             name: string;
             /** @description null: of somebody's own file, for whoever may not read that file (viewers and tokens): people paste passwords into it */
             default: string | null;
+        };
+        AppRelease: {
+            /**
+             * @description Its name in the compose file
+             * @example backend
+             */
+            service: string;
+            /** @example bash scripts/prestart.sh */
+            command: string;
         };
         AppPort: {
             /** @description Its name in the compose file */
@@ -19966,6 +19975,8 @@ export interface components {
             web_choices: components["schemas"]["AppPort"][];
             questions: components["schemas"]["AppQuestion"][];
             variables: components["schemas"]["AppVariable"][];
+            /** @description What runs once before each new version of a service starts (0.3.0): as `release` of the settings says, else what the documents of the repository have people run by hand */
+            release: components["schemas"]["AppRelease"][];
             /** @description What is done differently from the file */
             notes: components["schemas"]["AppFinding"][];
             /** @description What stands in the way of an install */
