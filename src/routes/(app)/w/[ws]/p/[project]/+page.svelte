@@ -253,11 +253,14 @@
 		// An app from the store arrived with everything it needs.
 		if (!env || !developer || !summary.data || app) return null;
 		if (summary.data.compute?.services === 0)
-			return {
-				text: m.overview_next_deploy({ env: env.name }),
-				href: to.compute(ws.slug, project.id, env.name),
-				action: m.overview_next_open()
-			};
+			// The first build says for itself how far it is.
+			return first
+				? null
+				: {
+						text: m.overview_next_deploy({ env: env.name }),
+						href: to.compute(ws.slug, project.id, env.name),
+						action: m.overview_next_open()
+					};
 		// What runs may well do without one: its page is in the navigation.
 		if (!summary.data.compute && shell.has('databases') && !summary.data.database)
 			return {
@@ -268,7 +271,7 @@
 		return null;
 	});
 	// Nothing deployed yet: the first deploy fills the wide column instead of a line in the rail.
-	const firstDeploy = $derived(Boolean(start) && !first && summary.data?.compute?.services === 0);
+	const firstDeploy = $derived(Boolean(start) && summary.data?.compute?.services === 0);
 
 	// The other way to begin: a repository, with the deployments tab's own dialog.
 	const linkable = $derived((shell.has('github') || shell.has('git')) && shell.has('deploys'));
