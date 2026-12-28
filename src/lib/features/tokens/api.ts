@@ -1,4 +1,4 @@
-import { api, unwrap } from '#lib/api/client.js';
+import { api, draftApi, unwrap } from '#lib/api/client.js';
 import { keys } from '#lib/api/keys.js';
 import type { ApiTokenCreated, CreateTokenRequest } from '#lib/api/types.js';
 import { queryOptions } from '@tanstack/svelte-query';
@@ -20,12 +20,13 @@ export function createToken(
 	workspaceId: string,
 	body: CreateTokenRequest
 ): Promise<ApiTokenCreated> {
+	// The draft's: `sandboxes:run` is not in the released contract yet.
 	return unwrap(
-		api.POST('/v1/workspaces/{workspace_id}/tokens', {
+		draftApi.POST('/v1/workspaces/{workspace_id}/tokens', {
 			params: { path: { workspace_id: workspaceId } },
 			body
 		})
-	);
+	) as Promise<ApiTokenCreated>;
 }
 
 export async function revokeToken(workspaceId: string, tokenId: string): Promise<void> {

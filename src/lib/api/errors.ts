@@ -232,6 +232,9 @@ export function doesNotFitMessage(item: unknown): string | null {
 			return m.field_does_not_fit_database({ limit: size(limit) });
 		case 'backup_id':
 			return m.field_does_not_fit_restore({ limit: size(limit) });
+		// Of a sandbox: its sizes are in MiB.
+		case 'memory_mb':
+			return m.field_does_not_fit_sandbox({ limit: size(limit * 1024 ** 2) });
 		default:
 			return null;
 	}

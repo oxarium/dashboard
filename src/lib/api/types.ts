@@ -9,6 +9,8 @@ export type ProblemCode = Problem['code'] | DraftComponents['schemas']['Problem'
 export type Meta = S['Meta'];
 /** The contract's draft: why this server builds no repository. */
 export type CannotBuild = NonNullable<DraftComponents['schemas']['Meta']['cannot_build']>;
+/** The contract's draft: why this server has no sandboxes. */
+export type CannotSandbox = NonNullable<DraftComponents['schemas']['Meta']['cannot_sandbox']>;
 export type Role = S['Role'];
 export type ActorType = S['ActorType'];
 export type Actor = S['Actor'];
@@ -37,10 +39,11 @@ export type Variable = S['Variable'] & {
 	addon?: { id: string; name: string } | null;
 	build?: boolean;
 };
-export type TokenScope = S['TokenScope'];
+/** `sandboxes:run` is in the contract's draft. */
+export type TokenScope = S['TokenScope'] | 'sandboxes:run';
 export type ApiToken = S['ApiToken'];
 export type ApiTokenCreated = S['ApiTokenCreated'];
-export type CreateTokenRequest = S['CreateTokenRequest'];
+export type CreateTokenRequest = DraftComponents['schemas']['CreateTokenRequest'];
 export type Approval = S['Approval'];
 export type ApprovalStatus = S['ApprovalStatus'];
 export type ApprovalPage = S['ApprovalPage'];
@@ -81,7 +84,9 @@ export type ProposedFeature =
 	// Redis, MySQL and others added to a project (contract addons.md).
 	| 'addons'
 	// Any repository by its address, built on the server (contract compute.md, "Any other Git").
-	| 'git';
+	| 'git'
+	// Containers for code that nobody has read yet (contract sandboxes.md).
+	| 'sandboxes';
 export type Feature =
 	| Meta['features'][number]
 	| PlannedFeature
@@ -196,6 +201,7 @@ export const TOKEN_SCOPES = [
 	'projects:write',
 	'deployments:read',
 	'deployments:write',
+	'sandboxes:run',
 	'logs:read',
 	'variables:read',
 	'variables:write',

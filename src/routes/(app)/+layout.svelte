@@ -52,7 +52,8 @@
 			features,
 			cloud: meta.data?.edition === 'cloud',
 			disks: pulse.disks,
-			cannotBuild: meta.data?.cannot_build ?? undefined
+			cannotBuild: meta.data?.cannot_build ?? undefined,
+			cannotSandbox: meta.data?.cannot_sandbox ?? undefined
 		}))
 	);
 </script>
