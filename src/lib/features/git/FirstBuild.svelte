@@ -7,6 +7,7 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { scrollFocus } from '#lib/components/common/scroll-focus.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { RepositoryFile } from '#lib/features/apps/repository-file.svelte.js';
 	import {
 		canCancel,
 		cancelDeployment,
@@ -31,6 +32,7 @@
 	import { failureOf } from '#lib/features/compute/status.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { duration } from '#lib/i18n/format.js';
+	import { patient } from '#lib/patient.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ResolvedPathname } from '$app/types';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
@@ -78,6 +80,9 @@
 		enabled: developer && current !== undefined
 	}));
 	const lines = $derived((logs.data?.pages.flatMap((page) => page.data) ?? []).reverse());
+	const several = $derived(
+		new Set(lines.flatMap(({ service_name }) => service_name ?? [])).size > 1
+	);
 
 	let clock = $state(Date.now());
 	$effect(() => {
@@ -99,6 +104,13 @@
 		// The first build says which branch it took, and which key the Git server showed.
 		void queryClient.invalidateQueries({ queryKey: deployKeys.repository(projectId) });
 	});
+	// What a compose file lists is an app as soon as it is built: then its own card says how it starts.
+	const listed = $derived(
+		Boolean(current?.source.compose_file) && ['releasing', 'ready'].includes(current?.status ?? '')
+	);
+	$effect(() => {
+		if (listed) void queryClient.invalidateQueries({ queryKey: keys.project(projectId) });
+	});
 
 	let busy = $state(false);
 	async function act(action: () => Promise<unknown>) {
@@ -115,11 +127,19 @@
 	const missing = new Missing(mine);
 	const other = new OtherPort(mine);
 	const choice = new Choice(mine);
+	const file = new RepositoryFile(
+		() => shell.workspace?.id ?? '',
+		() => choice.file
+	);
+	const loadQuestions = patient(() => import('#lib/features/apps/FileQuestions.svelte'));
 	const again = () =>
 		act(async () => {
 			await missing.save();
 			await other.use();
-			onstarted(await deployRepository(projectId, environmentId, branch, choice.picked));
+			await file.send(async (chosen) => {
+				const what = chosen ? { file: chosen } : { apps: choice.picked };
+				onstarted(await deployRepository(projectId, environmentId, branch, what));
+			});
 		});
 	const cancel = () =>
 		act(async () => {
@@ -146,7 +166,7 @@
 		});
 	/** Whether the reason lies in how the project is set up, or in what it is given. */
 	const place = $derived.by(() => {
-		if (other.port !== null) return null;
+		if (other.port !== null || current?.source.compose_file) return null;
 		if (unread) return link?.git && link.git.auth !== 'key' && !locked ? 'settings' : null;
 		const code = current?.status_message ?? '';
 		if (
@@ -160,13 +180,26 @@
 	});
 </script>
 
+{#snippet questions()}
+	{#if file.open}
+		{#await loadQuestions() then { default: FileQuestions }}
+			<FileQuestions
+				{file}
+				fresh
+				onsubmit={() => void again()}
+				class="border-t border-line px-5 py-4"
+			/>
+		{/await}
+	{/if}
+{/snippet}
+
 <Card title={m.compute_deploy_numbered({ number: deployment.number })} count={took} flush>
 	{#snippet actions()}
 		{#if current && developer}
 			<div class="flex flex-wrap items-center gap-2">
 				{#if choice.open}
-					<Button size="sm" disabled={busy || choice.picked.length === 0} onclick={again}>
-						{m.compute_new_submit()}
+					<Button size="sm" disabled={busy || !choice.made || file.loading} onclick={again}>
+						{file.blocked ? m.action_retry() : m.compute_new_submit()}
 					</Button>
 				{:else if failed}
 					{#if locked && shell.can('admin')}
@@ -185,7 +218,7 @@
 							{#if other.port !== null}
 								{m.compute_use_port({ port: other.port })}
 							{:else}
-								{missing.answered ? m.missing_save_retry() : m.action_retry()}
+								{missing.answered || file.answered ? m.missing_save_retry() : m.action_retry()}
 							{/if}
 						</Button>
 					{/if}
@@ -204,6 +237,7 @@
 	{:else}
 		{#if choice.open}
 			<ChooseApps {choice} class="px-5 pt-4 pb-1.5" />
+			{@render questions()}
 		{:else if failed}
 			<div class="grid gap-2 px-5 py-4 text-sm" role="alert">
 				<p class="font-medium text-danger-text">
@@ -214,7 +248,11 @@
 						class="overflow-x-auto rounded-md well p-2.5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap">{current.status_detail}</pre>
 				{/if}
 			</div>
-			<MissingFields {missing} class="border-t border-line px-5 py-4" />
+			{#if file.open}
+				{@render questions()}
+			{:else}
+				<MissingFields {missing} class="border-t border-line px-5 py-4" />
+			{/if}
 			{#if unread && link?.git?.auth === 'key'}
 				<div class="border-t border-line px-5 py-4"><DeployKey git={link.git} /></div>
 			{/if}
@@ -230,7 +268,7 @@
 				use:followEnd
 				use:scrollFocus={m.compute_deploy_output()}
 			>
-				<LogLines {lines} />
+				<LogLines {lines} showService={several} />
 			</div>
 		{/if}
 	{/if}

@@ -8,8 +8,10 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes } from '#lib/features/fleet/units.js';
+	import { RepositoryFile } from '#lib/features/apps/repository-file.svelte.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { dateTime, duration } from '#lib/i18n/format.js';
+	import { patient } from '#lib/patient.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { to } from '#lib/routes.js';
 	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
@@ -24,7 +26,7 @@
 	import DeployStages from './DeployStages.svelte';
 	import FileBesideCode from './FileBesideCode.svelte';
 	import LogLines from './LogLines.svelte';
-	import { createDeployment } from './definitions-api';
+	import { createDeployment, type ChosenFile } from './definitions-api';
 	import { leftBehind, madeDisks } from './disks';
 	import MigrationPlanView from './MigrationPlanView.svelte';
 	import { Choice } from './choice.svelte.js';
@@ -102,11 +104,16 @@
 	const missing = new Missing(mine);
 	const other = new OtherPort(mine);
 	const choice = new Choice(mine);
+	const file = new RepositoryFile(
+		() => shell.workspace?.id ?? '',
+		() => choice.file
+	);
+	const loadQuestions = patient(() => import('#lib/features/apps/FileQuestions.svelte'));
 	/** The same branch once more. */
-	const anew = (more?: Parameters<typeof createDeployment>[2]) => {
+	const anew = (more?: Parameters<typeof createDeployment>[2], chosen?: ChosenFile) => {
 		const { git, environment_id } = current;
 		const branch = git?.branch ? { branch: git.branch } : {};
-		return createDeployment(environment_id, { type: 'git', ...branch }, more);
+		return createDeployment(environment_id, { type: 'git', ...branch, ...chosen }, more);
 	};
 	let retrying = $state(false);
 	async function again() {
@@ -114,7 +121,9 @@
 		try {
 			await missing.save();
 			await other.use();
-			onstarted(await anew(choice.open ? { apps: choice.picked } : {}));
+			await file.send(async (chosen) => {
+				onstarted(await anew(choice.open && !chosen ? { apps: choice.picked } : {}, chosen));
+			});
 		} catch (error) {
 			toastFailure(error);
 		} finally {
@@ -133,6 +142,7 @@
 				canPromote ||
 				canEmpty ||
 				missing.answered ||
+				file.answered ||
 				other.port !== null ||
 				choice.open ||
 				Boolean(current.approval_id))
@@ -144,6 +154,14 @@
 	const address = $derived(current.needs?.address ?? []);
 	const TERM = 'text-[13px] text-gray-11';
 </script>
+
+{#snippet questions()}
+	{#if file.open}
+		{#await loadQuestions() then { default: FileQuestions }}
+			<FileQuestions {file} fresh={!serving} onsubmit={() => void again()} />
+		{/await}
+	{/if}
+{/snippet}
 
 {#snippet content()}
 	<div class="grid content-start gap-6">
@@ -204,6 +222,7 @@
 
 		{#if choice.open}
 			<ChooseApps {choice} />
+			{@render questions()}
 		{:else if current.status === 'failed'}
 			<div class="grid gap-2 text-sm" role="alert">
 				<p class="font-medium text-danger-text">
@@ -217,7 +236,7 @@
 					<p class="text-[13px] text-gray-11">{m.compute_deploy_still_serving()}</p>
 				{/if}
 			</div>
-			<MissingFields {missing} />
+			{#if file.open}{@render questions()}{:else}<MissingFields {missing} />{/if}
 		{/if}
 
 		{#if live}
@@ -315,12 +334,12 @@
 
 {#snippet actions()}
 	{#if choice.open}
-		<Button disabled={retrying || choice.picked.length === 0} onclick={again}>
-			{m.compute_new_submit()}
+		<Button disabled={retrying || !choice.made || file.loading} onclick={again}>
+			{file.blocked ? m.action_retry() : m.compute_new_submit()}
 		</Button>
 	{:else if other.port !== null}
 		<Button disabled={retrying} onclick={again}>{m.compute_use_port({ port: other.port })}</Button>
-	{:else if missing.answered}
+	{:else if missing.answered || file.answered}
 		<Button disabled={retrying} onclick={again}>{m.missing_save_retry()}</Button>
 	{/if}
 	{#if canEmpty}

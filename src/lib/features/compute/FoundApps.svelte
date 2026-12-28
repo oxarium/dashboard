@@ -20,7 +20,9 @@
 	async function add(name: string) {
 		busy = true;
 		try {
-			const { number } = await deployRepository(projectId, environmentId, null, [name]);
+			const { number } = await deployRepository(projectId, environmentId, null, {
+				apps: [name]
+			});
 			toast.success(m.compute_new_started({ number }));
 			await queryClient.invalidateQueries({ queryKey: definitionKeys.list(projectId) });
 		} catch (error) {

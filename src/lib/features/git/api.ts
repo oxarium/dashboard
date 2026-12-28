@@ -5,7 +5,11 @@ import { addErrorCopy } from '#lib/api/errors.js';
 import { queryClient } from '#lib/api/query-client.js';
 import { keys } from '#lib/api/keys.js';
 import { computeKeys } from '#lib/features/compute/api.js';
-import { createDeployment, type CreatedDeployment } from '#lib/features/compute/definitions-api.js';
+import {
+	createDeployment,
+	type ChosenFile,
+	type CreatedDeployment
+} from '#lib/features/compute/definitions-api.js';
 import type { LinkRepository, RepositoryLink } from '#lib/features/compute/deploys-api.js';
 import { ADDRESS_PROBLEM } from './words';
 
@@ -44,17 +48,18 @@ export const reopened = (
 
 /**
  * Builds the head of a branch, or of the production branch, and puts it into the environment.
- * `apps`: the ones that run, where the repository holds several.
+ * `apps`: the ones that run, where the repository holds several. `file`: the compose file in it
+ * that says what runs.
  */
 export async function deployRepository(
 	projectId: string,
 	environmentId: string,
 	branch?: string | null,
-	apps: string[] = []
+	{ apps = [], file }: { apps?: string[]; file?: ChosenFile | undefined } = {}
 ): Promise<CreatedDeployment> {
 	const deployment = await createDeployment(
 		environmentId,
-		{ type: 'git', ...(branch ? { branch } : {}) },
+		{ type: 'git', ...(branch ? { branch } : {}), ...file },
 		apps.length > 0 ? { apps } : {}
 	);
 	await Promise.all([

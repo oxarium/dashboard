@@ -42,3 +42,44 @@ describe('several apps in one repository', () => {
 		expect([choice.open, choice.picked]).toEqual([false, []]);
 	});
 });
+
+describe('a compose file beside them', () => {
+	const compose = { file: 'docker-compose.yml', services: [] };
+	const found = (...names: string[]) =>
+		({
+			id: 'one',
+			choice: { service_name: 'web', apps: names.map(app), compose }
+		}) as unknown as Deployment;
+
+	it('runs whole unless somebody wants only some of the apps', () => {
+		const choice = new Choice(() => found('vote', 'worker'));
+		expect([choice.whole, choice.made]).toEqual([true, true]);
+		expect(choice.file).toEqual({ deployment: 'one', path: 'docker-compose.yml' });
+		choice.whole = false;
+		expect(choice.file).toBeNull();
+		expect(choice.picked).toEqual(['vote']);
+		choice.pick('vote', false);
+		expect(choice.made).toBe(false);
+		choice.whole = true;
+		expect([choice.made, choice.picked]).toEqual([true, []]);
+	});
+
+	it('is all there is to choose in a repository without a known app', () => {
+		const choice = new Choice(() => found());
+		choice.whole = false;
+		expect([choice.open, choice.whole]).toEqual([true, true]);
+	});
+
+	it('is asked about again when a deployment of it lacks an answer', () => {
+		const one = {
+			id: 'two',
+			status_message: 'config_invalid',
+			source: { type: 'git', compose_file: 'compose.yml' }
+		} as unknown as Deployment;
+		const choice = new Choice(() => one);
+		expect(choice.open).toBe(false);
+		expect(choice.file).toEqual({ deployment: 'two', path: 'compose.yml' });
+		const other = { ...one, status_message: 'build_failed' } as Deployment;
+		expect(new Choice(() => other).file).toBeNull();
+	});
+});
