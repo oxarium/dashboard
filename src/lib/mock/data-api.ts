@@ -43,6 +43,8 @@ export type MockDataApi = {
 	server_bypasses_rls: boolean | null;
 	max_rows: number;
 	anon_exact_count: boolean;
+	/** Messages between browsers and changes of tables; missing in state from before it existed. */
+	realtime?: boolean;
 	/** How long one request may take; a project that nobody has changed them for has none here. */
 	anon_timeout_ms?: number;
 	user_timeout_ms?: number;
@@ -58,6 +60,8 @@ export type MockTableSecurity = {
 	/** The project's own SQL granted the API's roles on it although RLS is off. */
 	granted?: boolean;
 	security_invoker?: boolean;
+	/** It is in the publication `supabase_realtime`. */
+	realtime?: boolean;
 	/** Columns with an index of their own, from the console's `create index`. */
 	indexed?: string[];
 };
@@ -148,6 +152,7 @@ const settingOf = (api: MockDataApi): DataApiSetting => ({
 	server_bypasses_rls: api.server_bypasses_rls ?? null,
 	max_rows: api.max_rows,
 	anon_exact_count: api.anon_exact_count,
+	realtime: api.realtime ?? false,
 	anon_timeout_ms: api.anon_timeout_ms ?? 3000,
 	user_timeout_ms: api.user_timeout_ms ?? 8000,
 	server_timeout_ms: api.server_timeout_ms ?? 8000
@@ -328,6 +333,7 @@ export function objectsOf(
 				state: 'closed',
 				reason: 'kind_not_supported',
 				rls: null,
+				realtime: null,
 				policies: [],
 				anon: [],
 				authenticated: []
@@ -341,6 +347,7 @@ export function objectsOf(
 				state: open ? 'open' : 'closed',
 				reason: open ? null : 'not_security_invoker',
 				rls: null,
+				realtime: null,
 				policies: [],
 				anon: open ? ['select'] : [],
 				authenticated: open ? ['select'] : []
@@ -362,6 +369,7 @@ export function objectsOf(
 						: 'open',
 			reason: !security.rls ? 'rls_off' : security.revoked ? 'revoked' : null,
 			rls: security.rls,
+			realtime: security.realtime === true,
 			policies: security.policies,
 			anon: open ? all : [],
 			authenticated: open ? all : []
@@ -377,6 +385,7 @@ export function objectsOf(
 			state: 'closed',
 			reason: 'not_switched_on',
 			rls: null,
+			realtime: null,
 			policies: [],
 			anon: [],
 			authenticated: []
@@ -537,6 +546,15 @@ export function recordStatement(database: MockDatabase, sql: string): void {
 		securityOf(database, `${schema}.${table}`).rls = rls[2].toLowerCase() === 'enable';
 		return;
 	}
+	const published =
+		/^\s*alter publication supabase_realtime\s+(add|drop) table\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s*;?\s*$/i.exec(
+			sql
+		);
+	if (published) {
+		const { schema, name: table } = name(published[2]);
+		securityOf(database, `${schema}.${table}`).realtime = published[1].toLowerCase() === 'add';
+		return;
+	}
 	const index =
 		/^\s*create index\s+(?:\w+\s+)?on\s+((?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))?)\s*\(\s*(\w+)\s*\)\s*;?\s*$/i.exec(
 			sql
@@ -684,10 +702,12 @@ function detailOf(
 		user_timeout_ms: 'users',
 		server_timeout_ms: 'the server'
 	};
+	if (next.realtime !== was.realtime || (turningOn && next.realtime))
+		parts.push(`realtime ${next.realtime ? 'on' : 'off'}`);
 	const limits = LIMITS.filter((field) => next[field] !== was[field]).map(
-		(field) => `${next[field] / 1000} s for ${who[field]}`
+		(field) => `${who[field]} ${next[field] / 1000} s`
 	);
-	if (limits.length > 0) parts.push(`statements may take ${limits.join(', ')}`);
+	if (limits.length > 0) parts.push(`statement limits: ${limits.join(', ')}`);
 	if (opened.length > 0) parts.push(`schemas ${next.schemas.join(', ')}`);
 	return parts.join('; ');
 }

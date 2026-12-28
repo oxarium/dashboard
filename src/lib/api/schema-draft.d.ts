@@ -12093,8 +12093,8 @@ export interface paths {
          * @description One switch for the project: production's database and every preview's. It answers at once; each environment
          *     reports in `environments[].state` when its database has it.
          *
-         *     Switching on, exposing another schema and `server_bypasses_rls: true` need a recent sign-in, because they open
-         *     data. Everything that closes something does not: switching off has to be quick in an emergency.
+         *     Switching on, exposing another schema, `realtime: true` and `server_bypasses_rls: true` need a recent sign-in, because
+         *     they open something. Everything that closes something does not: switching off has to be quick in an emergency.
          *
          *     A token with `databases:write` may ask for the same (its creator needs the developer role, as for production's
          *     database): its request is checked as a person's is and then always held (`202`, action `data_api.update`), also when
@@ -18787,16 +18787,16 @@ export interface components {
                 /** @description What does not work here without a change although no statement failed (migration.md) */
                 unmet?: {
                     /**
-                     * @description `auth_trigger`: a trigger on `auth.users`, which does not come
+                     * @description `auth_trigger`: a trigger on `auth.users`, which does not come. `realtime_off`: tables whose changes nobody hears of while the project has `realtime` off
                      * @enum {string}
                      */
-                    kind: "auth_trigger" | "function";
-                    /** @description The trigger, or `schema.function(argument types)` */
+                    kind: "auth_trigger" | "function" | "realtime_off";
+                    /** @description The trigger, `schema.function(argument types)`, or the publication */
                     name: string;
                     /** @description `auth_trigger`: the function that nothing calls here */
                     calls?: string | null;
                     /**
-                     * @description As the source had them. The last one is of an extension, which is in another schema here or not at all
+                     * @description As the source had them. The last one is of an extension, which is in another schema here or not at all. `realtime_off`: the tables
                      * @example [
                      *       "auth.users",
                      *       "storage.objects",
@@ -22284,6 +22284,8 @@ export interface components {
             user_timeout_ms: number;
             /** @description The same for a request with the secret key */
             server_timeout_ms: number;
+            /** @description Whether `/realtime/v1` is served while the Data API is on: messages between the app's users, who is there, and changes of the tables in the publication `supabase_realtime` (docs/data-api.md section 10) */
+            realtime: boolean;
             environments: {
                 /** Format: uuid */
                 environment_id: string;
@@ -22318,6 +22320,7 @@ export interface components {
             anon_timeout_ms: number;
             user_timeout_ms: number;
             server_timeout_ms: number;
+            realtime: boolean;
         };
         DataApiUpdate: {
             enabled?: boolean;
@@ -22348,6 +22351,11 @@ export interface components {
             user_timeout_ms: number;
             /** @default 8000 */
             server_timeout_ms: number;
+            /**
+             * @description Every channel is public: whoever has the publishable key may join it, hear and speak. Of changed rows they hear only what they may read (docs/data-api.md section 10)
+             * @default false
+             */
+            realtime: boolean;
         };
         /**
          * @description Counted by the service that answers: every request to the environment's address, also one with a wrong key. A
@@ -22419,6 +22427,8 @@ export interface components {
             reason: "rls_off" | "revoked" | "not_security_invoker" | "not_switched_on" | "search_path_not_fixed" | "kind_not_supported" | null;
             /** @description null for views and functions */
             rls: boolean | null;
+            /** @description Whether the table is in the publication `supabase_realtime`: with `realtime` on, its changes are told to whoever may read the rows (docs/data-api.md section 10). null for views and functions */
+            realtime: boolean | null;
             policies: components["schemas"]["DataApiPolicy"][];
             anon: components["schemas"]["DataApiPrivilege"][];
             authenticated: components["schemas"]["DataApiPrivilege"][];
