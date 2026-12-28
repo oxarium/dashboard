@@ -25,6 +25,7 @@
 	import { ENV_STATE } from './labels';
 	import { LIMITS, limitText } from './limits';
 	import LimitsDialog from './LimitsDialog.svelte';
+	import { realtimeQuestion, type RealtimeChange } from './realtime';
 
 	/**
 	 * One switch for the project's Data API, every environment at once. Off: what switching on would
@@ -40,13 +41,19 @@
 	let limitsOpen = $state(false);
 	let realtimeOpen = $state(false);
 	/** What the question about realtime is for; it stays the same while its dialog closes. */
-	let realtimeNext = $state(true);
+	let asked = $state<RealtimeChange>({ realtime: true });
+	const question = $derived(realtimeQuestion(asked, api.data?.realtime_private_only === true));
 	let saving = $state<keyof DataApiUpdate>();
 
 	function settled(next: DataApi) {
 		queryClient.setQueryData(dataApiKeys.all(projectId), next);
 		// What is open, and the findings, follow the switch and the options.
 		void queryClient.invalidateQueries({ queryKey: dataApiKeys.all(projectId) });
+	}
+	/** Every change of realtime asks first: it opens channels to everybody, or ends open ones. */
+	function askRealtime(change: RealtimeChange) {
+		asked = change;
+		realtimeOpen = true;
 	}
 	async function set(change: Partial<DataApiUpdate>) {
 		if (!api.data) return;
@@ -244,15 +251,26 @@
 					<div class="row gap-3">
 						<dt id="data-api-realtime" class="flex-1 text-gray-11">{m.data_api_realtime()}</dt>
 						<dd>
-							<!-- Both ways ask first: on opens channels to everybody, off ends open connections. -->
 							<Switch
 								checked={data.realtime}
 								labelledby="data-api-realtime"
 								disabled={!admin || saving !== undefined}
-								onchange={(next) => {
-									realtimeNext = next;
-									realtimeOpen = true;
-								}}
+								onchange={(next) => askRealtime({ realtime: next })}
+							/>
+						</dd>
+					</div>
+				{/if}
+				{#if data.realtime && data.realtime_private_only !== undefined}
+					<div class="row gap-3">
+						<dt id="data-api-private-only" class="flex-1 text-gray-11">
+							{m.data_api_private_only()}
+						</dt>
+						<dd>
+							<Switch
+								checked={data.realtime_private_only}
+								labelledby="data-api-private-only"
+								disabled={!admin || saving !== undefined}
+								onchange={(next) => askRealtime({ realtime_private_only: next })}
 							/>
 						</dd>
 					</div>
@@ -295,13 +313,13 @@
 />
 <ConfirmDialog
 	bind:open={realtimeOpen}
-	tone={realtimeNext ? 'default' : 'danger'}
-	title={realtimeNext ? m.data_api_realtime_on_title() : m.data_api_realtime_off_title()}
-	description={realtimeNext ? m.data_api_realtime_on_body() : m.data_api_realtime_off_body()}
-	confirmLabel={realtimeNext ? m.data_api_turn_on() : m.data_api_turn_off()}
+	tone={question.ends ? 'danger' : 'default'}
+	title={question.title}
+	description={question.body}
+	confirmLabel={question.confirm}
 	onConfirm={async () => {
 		if (!api.data) return;
-		settled(await updateDataApi(projectId, api.data, { realtime: realtimeNext }));
+		settled(await updateDataApi(projectId, api.data, asked));
 		toast.success(m.data_api_saved());
 	}}
 />
