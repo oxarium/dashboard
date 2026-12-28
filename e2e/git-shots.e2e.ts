@@ -43,30 +43,54 @@ const RUNS = [
 	['en', 'dark', 390]
 ] as const;
 
-for (const [locale, theme, width] of RUNS) {
+/**
+ * The demo in one language, by day or by night, at one width: a picture of it, and a new project from
+ * a repository's address. Answers the project's page.
+ */
+async function open(page: Page, [locale, theme, width]: (typeof RUNS)[number], prefix: string) {
+	const t = TEXT[locale];
+	await page.setViewportSize({ width, height: 900 });
+	await page.addInitScript(
+		([theme, locale]) => {
+			localStorage.setItem('theme', theme);
+			localStorage.setItem('locale', locale);
+			sessionStorage.setItem('oxarium-mock-latency', '0');
+		},
+		[theme, locale] as const
+	);
+	await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+	await page.goto('/?mock=demo');
+	await expect(page).toHaveURL(/\/w\/acme$/);
+	const shot = async (name: string, full = true) => {
+		await page.waitForTimeout(300);
+		await page.screenshot({
+			path: `${DIR}/${prefix}-${name}-${locale}-${theme}-${width}.png`,
+			fullPage: full
+		});
+	};
+	const dialog = page.getByRole('dialog');
+	async function deploy(url: string, variables = '', name = '') {
+		await page.goto('/w/acme/projects');
+		await page.locator('main button').first().click();
+		await dialog.getByText(t.address, { exact: true }).click();
+		await dialog.locator('#project-address').fill(url);
+		if (name) await dialog.locator('#project-name').fill(name);
+		if (variables) {
+			await dialog.getByText(t.variables, { exact: true }).click();
+			await dialog.locator('textarea').fill(variables);
+		}
+		await dialog.locator('button[type="submit"]').click();
+		await page.waitForURL(/\/p\/[^/]+$/);
+		return new URL(page.url()).pathname;
+	}
+	return { t, shot, dialog, deploy };
+}
+
+for (const run of RUNS) {
+	const [locale, theme, width] = run;
 	test(`from a repository, ${locale} ${theme} ${width}`, async ({ page }) => {
 		test.setTimeout(180_000);
-		const t = TEXT[locale];
-		await page.setViewportSize({ width, height: 900 });
-		await page.addInitScript(
-			([theme, locale]) => {
-				localStorage.setItem('theme', theme);
-				localStorage.setItem('locale', locale);
-				sessionStorage.setItem('oxarium-mock-latency', '0');
-			},
-			[theme, locale] as const
-		);
-		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-		await page.goto('/?mock=demo');
-		await expect(page).toHaveURL(/\/w\/acme$/);
-		const shot = async (name: string, full = true) => {
-			await page.waitForTimeout(300);
-			await page.screenshot({
-				path: `${DIR}/git-${name}-${locale}-${theme}-${width}.png`,
-				fullPage: full
-			});
-		};
-		const dialog = page.getByRole('dialog');
+		const { t, shot, dialog } = await open(page, run, 'git');
 		const submit = dialog.locator('button[type="submit"]');
 		const address = dialog.locator('#project-address');
 		async function begin(page: Page, url: string) {
@@ -150,45 +174,59 @@ for (const [locale, theme, width] of RUNS) {
 		await shot('10-new-secret', false);
 	});
 
+	test(`a compose file in a repository, ${locale} ${theme} ${width}`, async ({ page }) => {
+		test.setTimeout(300_000);
+		page.setDefaultTimeout(30_000);
+		const { shot, deploy } = await open(page, run, 'file');
+		const choice = page.getByTestId('choose-apps');
+		const start = page.getByRole('button', { name: 'Deploy', exact: true });
+
+		// Everything in it or some of the apps, on the project's page and beside the deployments.
+		const voting = await deploy('https://github.com/acme/voting-app');
+		await expect(page.getByTestId('file-questions').locator('details')).toBeVisible({
+			timeout: 40_000
+		});
+		await shot('0-choice');
+		await page.getByTestId('file-questions').locator('summary').click();
+		await shot('1-differently');
+		await choice.getByRole('radio').last().click();
+		await shot('2-some');
+		await page.goto(`${voting}/env/production/compute/deployments`);
+		await page.locator('ul.rows a[data-row]').first().click();
+		await expect(page.getByTestId('file-questions').locator('details')).toBeVisible();
+		await shot('3-deployment', false);
+		await page.goto(voting);
+		await expect(page.getByTestId('file-questions').locator('details')).toBeVisible();
+		await start.click();
+		await expect(page.getByTestId('first-build-log')).toContainText('worker', { timeout: 30_000 });
+		await shot('4-building');
+		await expect(page.getByTestId('app-installing')).toBeVisible({ timeout: 40_000 });
+		await shot('5-starting');
+		await expect(page.getByTestId('app-card')).toBeVisible({ timeout: 90_000 });
+		await shot('6-live');
+		await page.goto(`${voting}/env/production/compute/deployments`);
+		await page.locator('ul.rows a[data-row]').first().click();
+		await expect(page.getByRole('complementary').last()).toBeVisible();
+		await shot('7-live-deployment', false);
+
+		// What it asks, and what it may not have.
+		await deploy('https://github.com/acme/full-stack');
+		await expect(page.getByTestId('file-questions').locator('input').first()).toBeVisible({
+			timeout: 40_000
+		});
+		await shot('8-asks');
+		await start.click();
+		await page.getByTestId('app-more').locator('summary').click();
+		await shot('9-required');
+		await deploy('https://github.com/acme/homelab');
+		await expect(page.getByTestId('app-errors')).toBeVisible({ timeout: 40_000 });
+		await shot('10-refused');
+	});
+
 	test(`what a project needs, ${locale} ${theme} ${width}`, async ({ page }) => {
 		test.setTimeout(240_000);
 		page.setDefaultTimeout(30_000);
-		const t = TEXT[locale];
-		await page.setViewportSize({ width, height: 900 });
-		await page.addInitScript(
-			([theme, locale]) => {
-				localStorage.setItem('theme', theme);
-				localStorage.setItem('locale', locale);
-				sessionStorage.setItem('oxarium-mock-latency', '0');
-			},
-			[theme, locale] as const
-		);
-		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-		await page.goto('/?mock=demo');
-		await expect(page).toHaveURL(/\/w\/acme$/);
-		const shot = async (name: string, full = true) => {
-			await page.waitForTimeout(300);
-			await page.screenshot({
-				path: `${DIR}/needs-${name}-${locale}-${theme}-${width}.png`,
-				fullPage: full
-			});
-		};
-		const dialog = page.getByRole('dialog');
-		async function deploy(url: string, variables = '', name = '') {
-			await page.goto('/w/acme/projects');
-			await page.locator('main button').first().click();
-			await dialog.getByText(t.address, { exact: true }).click();
-			await dialog.locator('#project-address').fill(url);
-			if (name) await dialog.locator('#project-name').fill(name);
-			if (variables) {
-				await dialog.getByText(t.variables, { exact: true }).click();
-				await dialog.locator('textarea').fill(variables);
-			}
-			await dialog.locator('button[type="submit"]').click();
-			await page.waitForURL(/\/p\/[^/]+$/);
-			return new URL(page.url()).pathname;
-		}
-
+		const { shot, dialog, deploy } = await open(page, run, 'needs');
 		const project = await deploy('https://gitlab.com/acme/laravel-shop');
 		await expect(page.getByTestId('today-suggested')).toBeVisible({ timeout: 40_000 });
 		await expect(page.getByTestId('addon-wanted')).toBeVisible();
@@ -237,37 +275,7 @@ for (const [locale, theme, width] of RUNS) {
 	test(`the disks of a project, ${locale} ${theme} ${width}`, async ({ page }) => {
 		test.setTimeout(420_000);
 		page.setDefaultTimeout(30_000);
-		const t = TEXT[locale];
-		await page.setViewportSize({ width, height: 900 });
-		await page.addInitScript(
-			([theme, locale]) => {
-				localStorage.setItem('theme', theme);
-				localStorage.setItem('locale', locale);
-				sessionStorage.setItem('oxarium-mock-latency', '0');
-			},
-			[theme, locale] as const
-		);
-		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-		await page.goto('/?mock=demo');
-		await expect(page).toHaveURL(/\/w\/acme$/);
-		const shot = async (name: string, full = true) => {
-			await page.waitForTimeout(300);
-			await page.screenshot({
-				path: `${DIR}/disks-${name}-${locale}-${theme}-${width}.png`,
-				fullPage: full
-			});
-		};
-		const dialog = page.getByRole('dialog');
-		async function deploy(url: string) {
-			await page.goto('/w/acme/projects');
-			await page.locator('main button').first().click();
-			await dialog.getByText(t.address, { exact: true }).click();
-			await dialog.locator('#project-address').fill(url);
-			await dialog.locator('button[type="submit"]').click();
-			await page.waitForURL(/\/p\/[^/]+$/);
-			return new URL(page.url()).pathname;
-		}
-
+		const { t, shot, dialog, deploy } = await open(page, run, 'disks');
 		const inside = await deploy('https://gitlab.com/acme/sqlite-inside');
 		const beside = page.getByTestId('file-beside');
 		await expect(beside).toBeVisible({ timeout: 40_000 });

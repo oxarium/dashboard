@@ -248,6 +248,75 @@ test('several apps in one repository: which ones run is one question', async ({ 
 	expect(problems).toEqual([]);
 });
 
+test('a compose file in the repository: everything in it runs with one press', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	const dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://github.com/acme/voting-app');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	const question = first.getByRole('group', { name: 'What should run?' });
+	const whole = question.getByRole('radio', { name: /^Everything in docker-compose\.yml/ });
+	const deploy = first.getByRole('button', { name: 'Deploy', exact: true });
+	await expect(whole).toBeChecked({ timeout: 20_000 });
+	await expect(question).toContainText('vote, result, worker, redis, db');
+	await expect(question.getByRole('checkbox')).toHaveCount(0);
+	// It asks nothing, and what is done differently waits closed.
+	const file = first.getByTestId('file-questions');
+	await expect(file.getByText(/^Done differently/)).toBeVisible();
+	await expect(file.getByRole('textbox')).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+
+	await question.getByText('Only some of the apps').click();
+	await expect(question.getByRole('checkbox')).toHaveCount(3);
+	await expect(question.getByRole('checkbox', { name: /^result/ })).toBeChecked();
+	await expect(file).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+	await whole.click();
+	await expect(question.getByRole('checkbox')).toHaveCount(0);
+	await deploy.click();
+
+	// Built, it is an app like every other, and its file is changed where it lies.
+	await expect(page.getByTestId('app-installing')).toBeVisible({ timeout: 40_000 });
+	const card = page.getByTestId('app-card');
+	await expect(card).toContainText('docker-compose.yml', { timeout: 60_000 });
+	await expect(page.getByRole('link', { name: 'Change the file' })).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
+test('a compose file that asks for something, and one that wants too much', async ({ page }) => {
+	test.slow();
+	const problems = watch(page);
+	let dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://github.com/acme/full-stack');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const first = build(page, 1);
+	const file = first.getByTestId('file-questions');
+	const deploy = first.getByRole('button', { name: 'Deploy', exact: true });
+	const email = file.getByLabel('The e-mail address of the first account');
+	await expect(email).toBeVisible({ timeout: 20_000 });
+	expect(await axe(page)).toEqual([]);
+
+	// What is missing is said at its field, and nothing is sent.
+	await deploy.click();
+	await expect(file.getByText('Required.')).toHaveCount(2);
+	await email.fill('rani@example.com');
+	await file.getByLabel('Its password').fill('correct horse');
+	await deploy.click();
+	await expect(page.getByTestId('app-card')).toContainText('compose.yml', { timeout: 90_000 });
+
+	dialog = await begin(page);
+	await dialog.getByLabel('Repository address').fill('https://github.com/acme/homelab');
+	await dialog.getByRole('button', { name: 'Deploy', exact: true }).click();
+	const other = build(page, 1);
+	await expect(other.getByTestId('app-errors')).toContainText('Docker socket', { timeout: 20_000 });
+	await expect(other.getByRole('button', { name: 'Try again' })).toBeEnabled();
+	await expect(other.getByRole('button', { name: 'Deploy', exact: true })).toHaveCount(0);
+	expect(await axe(page)).toEqual([]);
+	expect(problems).toEqual([]);
+});
+
 test('a project gets its database and its keys, and the rest is one click away', async ({
 	page
 }) => {
