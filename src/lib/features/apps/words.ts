@@ -31,6 +31,12 @@ const FINDING: Record<Exclude<AppFinding['code'], 'invalid'>, () => string> = {
 	capability: m.apps_find_capability,
 	build_not_here: m.apps_find_build_not_here,
 	file_not_here: m.apps_find_file_not_here,
+	outside_repository: m.apps_find_outside_repository,
+	dockerfile_missing: m.apps_find_dockerfile_missing,
+	stage_missing: m.apps_find_stage_missing,
+	code_missing: m.apps_find_code_missing,
+	file_missing: m.apps_find_file_missing,
+	file_unfit: m.apps_find_file_unfit,
 	image_missing: m.apps_find_image_missing,
 	image_not_found: m.apps_find_image_not_found,
 	image_wrong_platform: m.apps_find_image_wrong_platform,
@@ -40,10 +46,14 @@ const FINDING: Record<Exclude<AppFinding['code'], 'invalid'>, () => string> = {
 	folder_to_disk: m.apps_find_folder_to_disk,
 	disk_added: m.apps_find_disk_added,
 	env_file: m.apps_find_env_file,
+	for_developing: m.apps_find_for_developing,
+	own_address: m.apps_find_own_address,
 	needs_answer: m.apps_find_needs_answer,
 	port_not_opened: m.apps_find_port_not_opened,
 	not_followed: m.apps_find_not_followed,
 	not_started: m.apps_find_not_started,
+	replaced: m.apps_find_replaced,
+	not_needed: m.apps_find_not_needed,
 	too_much_memory: m.apps_find_too_much_memory,
 	disk_full: m.apps_find_disk_full
 };
@@ -52,10 +62,11 @@ const FINDING: Record<Exclude<AppFinding['code'], 'invalid'>, () => string> = {
  * One finding as a sentence. A mistake in the file itself keeps the reader's own words, as a
  * database's do in the SQL console: they say what is wrong with this line, ours could not.
  */
-export const findingText = (finding: AppFinding): string =>
-	finding.code === 'invalid'
-		? finding.message.slice(0, 300) || m.error_compose_invalid()
-		: (FINDING[finding.code] ?? (() => finding.message.slice(0, 300)))();
+export function findingText(finding: AppFinding): string {
+	const own = finding.message.slice(0, 300);
+	if (finding.code === 'invalid') return own || m.error_compose_invalid();
+	return FINDING[finding.code]?.() ?? own;
+}
 
 /** Whose Postgres a service of the app gets. */
 export const databaseText = (database: Pick<AppDatabase, 'shared'>): string =>
