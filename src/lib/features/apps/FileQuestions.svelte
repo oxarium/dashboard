@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import AppAnswers from './AppAnswers.svelte';
 	import Findings from './Findings.svelte';
+	import ReleaseCommands from './ReleaseCommands.svelte';
 	import WebPage from './WebPage.svelte';
 	import type { RepositoryFile } from './repository-file.svelte.js';
 
@@ -36,6 +37,10 @@
 </script>
 
 {#snippet page()}<WebPage {check} {form} />{/snippet}
+{#snippet inSight()}
+	{#if check.unclear}{@render page()}{/if}
+	<ReleaseCommands {check} />
+{/snippet}
 
 <form
 	bind:this={file.element}
@@ -71,7 +76,7 @@
 					{fresh}
 					own
 					{form}
-					children={check.unclear ? page : undefined}
+					children={check.unclear || check.commands.length > 0 ? inSight : undefined}
 					extra={!check.unclear && check.offered.length > 0 ? page : undefined}
 				/>
 			</div>
