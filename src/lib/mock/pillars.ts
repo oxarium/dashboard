@@ -43,6 +43,7 @@ import type {
 } from '#lib/features/enduser/accounts.js';
 import type { Person, PersonDetail } from '#lib/features/enduser/people.js';
 import { safePattern, valueProblem, valueText } from '#lib/features/enduser/values.js';
+import { computeOf } from './compute';
 import { hosts } from './hosts';
 import { projectRef } from './ref';
 import {
@@ -2041,7 +2042,9 @@ export const pillarRoutes: [method: string, pattern: string, handler: Handler][]
 		(ctx) => {
 			const { project } = environmentById(ctx, ctx.params.environment ?? '');
 			requireRole(ctx, project.workspace_id, 'admin');
-			authOn(ctx, project.workspace_id);
+			// Its own code has one for its sandboxes too, without sign-in.
+			if (computeOf(ctx.db, project).deploySettings?.sandboxes !== 'people_and_app')
+				authOn(ctx, project.workspace_id);
 			return json(200, {
 				secret_key: `oxs_${randomToken(30)}`,
 				previous_valid_until: new Date(Date.now() + DAY).toISOString()

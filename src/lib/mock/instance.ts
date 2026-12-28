@@ -22,6 +22,7 @@ import {
 } from './context';
 import { uuid, type MockDb } from './db';
 import { instanceSignIn } from './pillars';
+import { endSandboxes } from './sandboxes';
 
 export type MockStorage = {
 	endpoint: string;
@@ -234,7 +235,38 @@ function storageView(inst: MockInstallation) {
 	};
 }
 
+const sandboxesView = (db: MockDb) => ({
+	group: 'sandboxes',
+	source: db.sandboxes_mb === undefined ? 'unset' : 'api',
+	applied: true,
+	values: { memory_mb: db.sandboxes_mb ?? null },
+	secrets: {}
+});
+
 export const instanceRoutes: [method: string, pattern: string, handler: Handler][] = [
+	[
+		'GET',
+		'/v1/instance/settings/sandboxes',
+		(ctx) => {
+			operatorHere(ctx);
+			return json(200, sandboxesView(ctx.db));
+		}
+	],
+	[
+		'PUT',
+		'/v1/instance/settings/sandboxes',
+		(ctx) => {
+			operatorHere(ctx);
+			const memory = (ctx.body.memory_mb ?? null) as number | null;
+			validate([['memory_mb', memory === null || memory === 0 || memory >= 128, 'out_of_range']]);
+			ctx.db.sandboxes_mb = memory;
+			// Without any, those that are there end as well.
+			if (memory === 0)
+				for (const project of ctx.db.projects) endSandboxes(ctx.db, project.id, 'off');
+			audit(ctx, null, 'instance.settings_changed', null, { metadata: { group: 'sandboxes' } });
+			return json(200, { ...sandboxesView(ctx.db), restart: true });
+		}
+	],
 	[
 		'GET',
 		'/v1/instance/backups',

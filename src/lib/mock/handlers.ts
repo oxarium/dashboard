@@ -100,6 +100,7 @@ import { adminConsoleRoutes } from './admin';
 import { leavingRoutes } from './leaving';
 import { analyticsV2Embedded, analyticsV2On, analyticsV2Routes } from './analytics-v2';
 import { cannotBuild, gitOn, gitRoutes } from './git';
+import { sandboxesOn, sandboxMeta, sandboxRoutes, tickSandboxes } from './sandboxes';
 import { isPublicKey } from '#lib/features/variables/api.js';
 import { INSTALLED_FEATURES, installedRefusal } from './installed';
 
@@ -120,7 +121,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 				sign_in_methods: isCloud(db)
 					? ['password', 'github', 'google', 'email_link']
 					: ['password'],
-				...(db.installed ? {} : { cannot_build: cannotBuild() }),
+				...(db.installed ? {} : { cannot_build: cannotBuild(), ...sandboxMeta(db) }),
 				features: db.installed
 					? INSTALLED_FEATURES.filter((feature) => feature !== 'logs' || backedUp(db))
 					: [
@@ -184,6 +185,8 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 										...(addonsOn() ? (['addons'] as const) : []),
 										// Any repository by its address (./git).
 										...(gitOn() ? (['git'] as const) : []),
+										// Containers for code that nobody has read yet (./sandboxes).
+										...(sandboxesOn(db) ? (['sandboxes'] as const) : []),
 										// oxa-analytics (insights.md "Web analytics v2"); off with
 										// sessionStorage['oxarium-mock-analytics-v2'] = '0', the self-hosted
 										// default (overview and realtime only) with 'embedded'.
@@ -1773,6 +1776,7 @@ const routes: [method: string, pattern: string, handler: Handler][] = [
 	// ------------------------------------------- apps from docker-compose (./apps)
 	...appRoutes,
 	...addonRoutes,
+	...sandboxRoutes,
 	...gitRoutes
 ];
 
@@ -2011,6 +2015,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	tickFiles(db);
 	tickApps(db);
 	tickAddons(db);
+	tickSandboxes(db);
 	try {
 		return await route.handler({ db, req, url, params, body, principal });
 	} catch (error) {
