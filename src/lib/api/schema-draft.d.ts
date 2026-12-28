@@ -8597,6 +8597,15 @@ export interface paths {
                         "application/json": components["schemas"]["Service"];
                     };
                 };
+                /** @description Held for approval (API token): production is built with it from the next deployment on */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
+                    };
+                };
                 409: components["responses"]["Problem"];
                 422: components["responses"]["Problem"];
             };
@@ -8645,7 +8654,7 @@ export interface paths {
         post?: never;
         /**
          * Delete the definition (admin+, humans only; confirm_name = service name)
-         * @description Refused with 409 while any environment still runs the service.
+         * @description Refused with 409 while any environment still runs the service or a deployment with it is under way. With `everywhere` it stops in every environment first, in the same step (0.3.0). Its disks stay until somebody deletes them.
          */
         delete: {
             parameters: {
@@ -8658,7 +8667,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ConfirmNameRequest"];
+                    "application/json": components["schemas"]["DeleteServiceRequest"];
                 };
             };
             responses: {
@@ -8698,6 +8707,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Service"];
+                    };
+                };
+                /** @description Held for approval (API token), when it changes something: production is built with it from the next deployment on */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Approval"];
                     };
                 };
                 409: components["responses"]["Problem"];
@@ -17931,7 +17949,7 @@ export interface components {
                 deployment_id?: string | null;
                 /**
                  * Format: uuid
-                 * @description service.* only
+                 * @description service.* only. Null for a new service, which `detail` names
                  */
                 service_id?: string | null;
                 /**
@@ -19518,7 +19536,7 @@ export interface components {
             /** @description Directory in the repository, "." = its root */
             root: string;
             config: components["schemas"]["ServiceConfig"];
-            /** @description Keys of `config` that the last deployment's oxarium.toml set; PATCH cannot override them */
+            /** @description Keys of `config`, and `root`, that oxarium.toml has set (compute.md "A file speaks for its own version"); PATCH cannot change them */
             config_keys_from_file: string[];
             /** Format: date-time */
             created_at: string;
@@ -19527,7 +19545,7 @@ export interface components {
         };
         ServiceList: {
             data: components["schemas"]["Service"][];
-            /** @description Of several apps in the project's repository, those that no service runs: `apps` of a deployment starts them. Absent on an older server */
+            /** @description Of several apps that production's newest build with a `choice` has found, those that no service runs: `apps` of a deployment starts them. Absent on an older server */
             found?: components["schemas"]["FoundApp"][];
         };
         CreateServiceRequest: {
@@ -19541,6 +19559,15 @@ export interface components {
         UpdateServiceRequest: {
             root?: string;
             config?: components["schemas"]["ServiceConfig"];
+        };
+        DeleteServiceRequest: {
+            /** @description The service's name */
+            confirm_name: string;
+            /**
+             * @description It stops in every environment that runs it, in the same step (0.3.0)
+             * @default false
+             */
+            everywhere: boolean;
         };
         ServiceResources: {
             cpu_millis: number;
@@ -20744,7 +20771,7 @@ export interface components {
             empty_disks?: boolean;
             /** @description As in `UpdateAppRequest`, for a project with a `compose_file`; any other has `not_allowed` (0.3.0) */
             without_backup?: boolean;
-            /** @description git and upload: names out of the `choice` of the project's newest deployment that has one. Each becomes a service before the deployment begins (0.3.0) */
+            /** @description git and upload: names out of the `choice` of the environment's newest deployment that has one, else of the project's. Each becomes a service before the deployment begins. From an API token in production, and in another environment, they count for this deployment, and for the project once it is live in production (0.3.0) */
             apps?: string[];
             source: {
                 /** @enum {string} */
