@@ -45,6 +45,8 @@ export type MockDataApi = {
 	anon_exact_count: boolean;
 	/** Messages between browsers and changes of tables; missing in state from before it existed. */
 	realtime?: boolean;
+	/** Nobody joins a channel there that is not private. */
+	realtime_private_only?: boolean;
 	/** How long one request may take; a project that nobody has changed them for has none here. */
 	anon_timeout_ms?: number;
 	user_timeout_ms?: number;
@@ -153,6 +155,7 @@ const settingOf = (api: MockDataApi): DataApiSetting => ({
 	max_rows: api.max_rows,
 	anon_exact_count: api.anon_exact_count,
 	realtime: api.realtime ?? false,
+	realtime_private_only: api.realtime_private_only ?? false,
 	anon_timeout_ms: api.anon_timeout_ms ?? 3000,
 	user_timeout_ms: api.user_timeout_ms ?? 8000,
 	server_timeout_ms: api.server_timeout_ms ?? 8000
@@ -702,12 +705,17 @@ function detailOf(
 		user_timeout_ms: 'users',
 		server_timeout_ms: 'the server'
 	};
+	const only = next.realtime_private_only;
 	if (next.realtime !== was.realtime || (turningOn && next.realtime))
-		parts.push(`realtime ${next.realtime ? 'on' : 'off'}`);
+		parts.push(
+			!next.realtime ? 'realtime off' : only ? 'realtime on, private channels only' : 'realtime on'
+		);
+	else if (only !== was.realtime_private_only)
+		parts.push(`realtime: ${only ? 'private channels only' : 'public channels too'}`);
 	const limits = LIMITS.filter((field) => next[field] !== was[field]).map(
 		(field) => `${who[field]} ${next[field] / 1000} s`
 	);
-	if (limits.length > 0) parts.push(`statement limits: ${limits.join(', ')}`);
+	if (limits.length > 0) parts.push(`time limits: ${limits.join(', ')}`);
 	if (opened.length > 0) parts.push(`schemas ${next.schemas.join(', ')}`);
 	return parts.join('; ');
 }
