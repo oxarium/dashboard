@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Addon } from '#lib/features/addons/api.js';
+import type { AppCheck, ProjectApp } from '#lib/features/apps/api.js';
 import type { AppBackup, AppBackups } from '#lib/features/apps/backups.js';
 import type { Deployment, ServiceRuntime } from '#lib/features/compute/api.js';
 import type { ServiceDefinition } from '#lib/features/compute/definitions-api.js';
@@ -84,6 +85,17 @@ function demo() {
 				source: { type: 'git' },
 				empty_disks: true
 			}),
+		pick: (...apps: string[]) =>
+			call<Deployment>('POST', `/v1/environments/${env.id}/deployments`, {
+				source: { type: 'git' },
+				apps
+			}),
+		check: (deployment_id: string, more: object = {}) =>
+			call<AppCheck>('POST', `/v1/workspaces/${project.workspace_id}/apps/check`, {
+				deployment_id,
+				...more
+			}),
+		app: async () => (await call<ProjectApp>('GET', `/v1/projects/${project.id}/app`)).body,
 		restart: (body: object = {}) => call('POST', `/v1/environments/${env.id}/restart`, body),
 		backUp: () => call<AppBackup>('POST', `/v1/projects/${project.id}/app/backups`),
 		backups: async () =>
@@ -357,5 +369,83 @@ describe('the disks of a service in the mock', () => {
 			source: { type: 'deployment', kind: 'restart' }
 		});
 		expect((await at.backups()).restore?.state).toBe('done');
+	});
+});
+
+describe('a compose file of a repository in the mock', () => {
+	it('is offered beside the apps, and becomes an app of its own', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://github.com/acme/voting-app');
+		const asked = await later(at, (await at.deploy()).body.id);
+		expect(asked).toMatchObject({ status: 'failed', status_message: 'detection_failed' });
+		expect(asked.choice?.apps.map((one) => one.name)).toEqual(['result', 'vote', 'worker']);
+		const listed = asked.choice?.compose?.services ?? [];
+		expect(listed.filter((one) => one.started)).toHaveLength(5);
+		expect(listed.find((one) => one.name === 'seed')).toMatchObject({
+			built: true,
+			started: false
+		});
+
+		const { body: check } = await at.check(asked.id);
+		expect(check).toMatchObject({ errors: [], questions: [], web_choices: [] });
+		expect(check.web.map((one) => one.service)).toEqual(['vote', 'result']);
+		expect(check.services.filter((one) => one.built)).toHaveLength(3);
+		expect(check.databases).toMatchObject([{ shared: false, reason: 'not_manageable' }]);
+
+		const made = await at.deploy({ compose_file: 'docker-compose.yml' });
+		expect(made.body.source.compose_file).toBe('docker-compose.yml');
+		expect(await later(at, made.body.id, 16_000)).toMatchObject({ status: 'releasing' });
+		const done = await later(at, made.body.id);
+		expect(done.status).toBe('ready');
+		expect(done.builds.map((one) => one.service_name).sort()).toEqual([
+			'db',
+			'redis',
+			'result',
+			'vote',
+			'worker'
+		]);
+		const app = await at.app();
+		expect(app).toMatchObject({ slug: null, file: 'docker-compose.yml' });
+		expect(app.web.map((one) => one.service_name)).toEqual(['vote', 'result']);
+
+		// Every later deployment runs the file, and no single app of the repository any more.
+		expect((await at.deploy()).body.source.compose_file).toBe('docker-compose.yml');
+		expect((await at.pick('vote')).status).toBe(409);
+	});
+
+	it('says what it needs before anything runs, and what stands in its way', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://github.com/acme/full-stack');
+		const asked = await later(at, (await at.deploy()).body.id);
+		const needs = (all: AppCheck) =>
+			all.questions.filter((one) => !one.optional).map((one) => one.name);
+		expect(needs((await at.check(asked.id)).body)).toEqual([
+			'FIRST_SUPERUSER',
+			'FIRST_SUPERUSER_PASSWORD'
+		]);
+		const values = { FIRST_SUPERUSER: 'rani@example.com' };
+		const without = await at.deploy({ compose_file: 'compose.yml', values });
+		const failed = await later(at, without.body.id);
+		expect(failed).toMatchObject({
+			status_message: 'config_invalid',
+			status_detail: '`compose.yml` needs a value for FIRST_SUPERUSER_PASSWORD'
+		});
+		// What was answered is not asked again.
+		expect(needs((await at.check(failed.id)).body)).toEqual(['FIRST_SUPERUSER_PASSWORD']);
+		expect((await at.check(asked.id)).status).toBe(422);
+		const rest = { FIRST_SUPERUSER_PASSWORD: 'correct horse' };
+		const made = await at.deploy({ compose_file: 'compose.yml', values: rest });
+		await later(at, made.body.id);
+		expect((await later(at, made.body.id)).status).toBe('ready');
+		expect((await at.app()).databases).toMatchObject([{ shared: true }]);
+
+		const other = demo();
+		await other.link('https://github.com/acme/homelab');
+		const refused = await later(other, (await other.deploy()).body.id);
+		expect(refused.choice?.apps).toEqual([]);
+		const { errors } = (await other.check(refused.id)).body;
+		expect(errors.map((one) => one.code)).toEqual(['docker_socket']);
 	});
 });

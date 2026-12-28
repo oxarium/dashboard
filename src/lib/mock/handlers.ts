@@ -92,6 +92,7 @@ import { applyDataApiApproval, dataApiRoutes } from './data-api';
 import { alertRoutes, firingAlerts } from './alerts';
 import { addonRoutes, addToPreview, dropAddons, tickAddons } from './addons';
 import { addonsOn, appRoutes, appsOn, tickApps } from './apps';
+import { tickFiles } from './repository-file';
 import { importRoutes } from './imports';
 import { instanceRoutes } from './instance';
 import { releaseRoutes } from './release';
@@ -2007,6 +2008,7 @@ export async function handle(db: MockDb, req: Request, url: URL): Promise<Respon
 	tick(db);
 	tickDatabases(db);
 	tickCompute(db);
+	tickFiles(db);
 	tickApps(db);
 	tickAddons(db);
 	try {
