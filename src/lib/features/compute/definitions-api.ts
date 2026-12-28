@@ -72,6 +72,7 @@ export const foundQuery = (projectId: string) =>
 			).found ?? []
 	});
 
+/** Held for approval (`202`) only when an API token asks, as in the next one. */
 export function createDefinition(
 	projectId: string,
 	body: DefinitionInput & { name: string; kind: DefinitionKind }
@@ -81,7 +82,7 @@ export function createDefinition(
 			params: { path: { project_id: projectId } },
 			body: body as Schemas['CreateServiceRequest']
 		})
-	);
+	) as Promise<ServiceDefinition>;
 }
 
 /** Applies from the next deployment. Keys the repository's oxarium.toml sets cannot be sent. */
@@ -94,7 +95,7 @@ export function updateDefinition(
 			params: { path: { service_id: serviceId } },
 			body: body as Schemas['UpdateServiceRequest']
 		})
-	);
+	) as Promise<ServiceDefinition>;
 }
 
 /** Refused with 409 while any environment still runs the service. */
