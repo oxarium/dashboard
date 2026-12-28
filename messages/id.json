@@ -4098,6 +4098,8 @@
 	"apps_choose_file": "Pilih berkas",
 	"apps_file_too_large": "Berkas paling besar 256 KiB.",
 	"apps_settings_invalid": "oxarium.json bukan JSON yang benar.",
+	"apps_runs_before": "Jalankan sebelum {service} mulai",
+	"apps_runs_nothing": "Tidak ada yang dijalankan",
 	"apps_web_question": "Service mana yang jadi halaman web?",
 	"apps_web_required": "Pilih salah satu.",
 	"apps_apply": "Perbarui",

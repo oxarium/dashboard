@@ -22,6 +22,7 @@ export type AppSource = S['AppSource'];
 export type CheckSource = Omit<S['CheckAppRequest'], 'project_id'>;
 export type AppCheck = S['AppCheck'];
 export type AppPort = S['AppPort'];
+export type AppRelease = S['AppRelease'];
 export type AppFinding = S['AppFinding'];
 export type AppDatabase = S['AppDatabase'];
 export type AppInstalled = S['AppInstalled'];

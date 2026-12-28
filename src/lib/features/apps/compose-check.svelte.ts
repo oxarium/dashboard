@@ -10,6 +10,7 @@ import {
 	type AppCheck,
 	type AppPort,
 	type AppQuestion,
+	type AppRelease,
 	type AppSettings,
 	type CheckSource
 } from './api';
@@ -33,6 +34,10 @@ export class ComposeCheck {
 	offered = $state.raw<readonly AppPort[]>([]);
 	/** Nothing in the file says which of them it is. */
 	unclear = $state(false);
+	/** What runs once before a new version of a service starts, as it was found. */
+	commands = $state.raw<readonly AppRelease[]>([]);
+	/** Compose service → what somebody has put in place of that. Nothing: nothing runs. */
+	changed = $state<Record<string, string>>({});
 	/** The pages as somebody has put them: the first is the app's address. */
 	#pages = $state.raw<readonly AppPort[]>([]);
 	#asked = $state.raw<CheckSource | null>(null);
@@ -69,6 +74,8 @@ export class ComposeCheck {
 		$effect(() => {
 			const { answer } = this;
 			if (!answer) return;
+			// Afterwards the answer is about what was typed.
+			if (Object.keys(this.changed).length === 0) this.commands = answer.release;
 			const chosen = this.#pages[0];
 			if (answer.web_choices.length > 0) {
 				this.offered = answer.web_choices;
@@ -133,18 +140,31 @@ export class ComposeCheck {
 		const others = (this.answer?.web ?? []).filter((one) => one.service !== chosen.service);
 		this.#pages = [chosen, ...others];
 	}
-	/** The content of `oxarium.json`: that of the file, with the page that somebody has chosen. */
+	/** What runs before the services start, once somebody has changed something about it. */
+	get #release(): Record<string, string> | undefined {
+		const now = this.commands.map(
+			({ service, command }) => [service, (this.changed[service] ?? command).trim()] as const
+		);
+		if (now.every(([, command], i) => command === this.commands[i].command)) return undefined;
+		return Object.fromEntries(now.filter(([, command]) => command !== ''));
+	}
+	/** The content of `oxarium.json`: that of the file, with what somebody has chosen here. */
 	get settings(): AppSettings | undefined {
 		const settings = this.#file()?.settings;
-		return this.#pages.length > 0 ? { ...settings, web: this.#pages } : settings;
+		const release = this.#release;
+		if (this.#pages.length === 0 && !release) return settings;
+		return {
+			...settings,
+			...(this.#pages.length > 0 ? { web: this.#pages } : {}),
+			...(release ? { release } : {})
+		};
 	}
 
 	/** Whether it asks for anything at all. */
 	get asks(): boolean {
 		const { answer } = this;
-		return (
-			(answer?.questions.length ?? 0) + (answer?.variables.length ?? 0) + this.offered.length > 0
-		);
+		const asked = (answer?.questions.length ?? 0) + (answer?.variables.length ?? 0);
+		return asked + this.offered.length + this.commands.length > 0;
 	}
 	/** What has to be answered first, by the names of a form's fields. */
 	missing(questions: readonly AppQuestion[]): Record<string, string> {
@@ -160,6 +180,7 @@ export class ComposeCheck {
 		this.managed = {};
 		this.offered = [];
 		this.#pages = [];
+		this.changed = {};
 	}
 	/** The answers that are worth sending. */
 	get given(): Record<string, string> {

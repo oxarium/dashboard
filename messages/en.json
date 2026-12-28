@@ -4098,6 +4098,8 @@
 	"apps_choose_file": "Choose files",
 	"apps_file_too_large": "A file may be 256 KiB at most.",
 	"apps_settings_invalid": "oxarium.json is not valid JSON.",
+	"apps_runs_before": "Run before {service} starts",
+	"apps_runs_nothing": "Nothing runs",
 	"apps_web_question": "Which service is the web page?",
 	"apps_web_required": "Choose one.",
 	"apps_apply": "Update",
