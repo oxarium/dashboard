@@ -7,7 +7,8 @@
 		deployments: () => import('#lib/features/compute/DeploymentsView.svelte'),
 		domains: () => import('#lib/features/compute/DomainsView.svelte'),
 		logs: () => import('#lib/features/compute/LogsView.svelte'),
-		terminal: () => import('#lib/features/compute/TerminalView.svelte')
+		terminal: () => import('#lib/features/compute/TerminalView.svelte'),
+		sandboxes: () => import('#lib/features/sandboxes/SandboxesView.svelte')
 	};
 	const onintent = tabIntent(VIEWS);
 </script>
@@ -24,6 +25,7 @@
 	import AddonsCard from '#lib/features/addons/AddonsCard.svelte';
 	import { projectAppQuery } from '#lib/features/apps/api.js';
 	import { domainsQuery, servicesQuery } from '#lib/features/compute/api.js';
+	import { deploySettingsQuery } from '#lib/features/compute/deploys-api.js';
 	import DisksCard from '#lib/features/compute/DisksCard.svelte';
 	import RecentDeploys from '#lib/features/compute/RecentDeploys.svelte';
 	import ServicesView from '#lib/features/compute/ServicesView.svelte';
@@ -48,7 +50,8 @@
 		deployments: m.compute_tab_deployments,
 		domains: m.compute_tab_domains,
 		logs: m.compute_tab_logs,
-		terminal: m.compute_tab_terminal
+		terminal: m.compute_tab_terminal,
+		sandboxes: m.sandboxes_title
 	};
 	const production = $derived(env?.kind === 'production');
 
@@ -67,6 +70,7 @@
 			(!project.app || Boolean(app.data?.file))
 	);
 	let addingDomain = $state(false);
+	let making = $state(false);
 	// The deployment that serves: the same request as the shell's, answered from the cache.
 	const summary = createQuery(() => ({
 		...projectSummaryQuery(project.id, data.environmentId),
@@ -88,12 +92,25 @@
 		...domainsQuery(data.environmentId),
 		enabled: tab === 'domains' && shell.has('domains')
 	}));
+	// The same request as the list's: a project can have them switched off.
+	const deploys = createQuery(() => ({
+		...deploySettingsQuery(project.id),
+		enabled: tab === 'sandboxes' && shell.has('sandboxes') && shell.has('deploys')
+	}));
+	const canMake = $derived(
+		tab === 'sandboxes' &&
+			shell.has('sandboxes') &&
+			shell.can('developer') &&
+			deploys.data?.sandboxes !== 'off'
+	);
 </script>
 
 <svelte:document onpointerover={onintent} onfocusin={onintent} ontouchstart={onintent} />
 
 {#if !shell.has('compute')}
 	<PillarUnavailable name={m.nav_compute()} />
+{:else if tab === 'sandboxes' && !shell.has('sandboxes')}
+	<PillarUnavailable name={m.sandboxes_title()} />
 {:else if env}
 	<PageHeader title={(TITLE[tab] ?? m.compute_tab_overview)()}>
 		{#snippet actions()}
@@ -111,6 +128,9 @@
 			{/if}
 			{#if tab === 'domains' && addressed && shell.can('admin') && shell.has('domains') && !notOnServer(domains.error)}
 				<Button onclick={() => (addingDomain = true)}>{m.compute_domain_add()}</Button>
+			{/if}
+			{#if canMake}
+				<Button onclick={() => (making = true)}>{m.sandbox_new()}</Button>
 			{/if}
 		{/snippet}
 	</PageHeader>
@@ -144,6 +164,12 @@
 			<Lazy load={VIEWS.terminal}>
 				{#snippet children(TerminalView)}
 					<TerminalView environmentId={env.id} environmentName={env.name} {production} />
+				{/snippet}
+			</Lazy>
+		{:else if tab === 'sandboxes'}
+			<Lazy load={VIEWS.sandboxes}>
+				{#snippet children(SandboxesView)}
+					<SandboxesView environmentId={env.id} environmentName={env.name} bind:making />
 				{/snippet}
 			</Lazy>
 		{:else}
