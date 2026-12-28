@@ -31,6 +31,10 @@ export interface TerminalSession {
 	close(): void;
 }
 
+/** Where a shell can be opened: in a service's container, or in a sandbox. */
+export type TerminalPlace =
+	{ environmentId: string; serviceId: string; instanceId: string | null } | { sandboxId: string };
+
 const PROTOCOL = 'oxarium-exec.v1';
 /** Channels of a binary message, its first byte. */
 const STDIN = 0;
@@ -43,25 +47,27 @@ const PIECE = 32 * 1024;
 const HIGH = 1024 * 1024;
 const LOW = 128 * 1024;
 
-function address(environmentId: string, serviceId: string): string {
-	const url = new URL(
-		`/v1/environments/${encodeURIComponent(environmentId)}/services/${encodeURIComponent(serviceId)}/terminal`,
-		PUBLIC_API_URL || window.location.origin
-	);
+function address(place: TerminalPlace): string {
+	const path =
+		'sandboxId' in place
+			? `/v1/sandboxes/${encodeURIComponent(place.sandboxId)}`
+			: `/v1/environments/${encodeURIComponent(place.environmentId)}/services/${encodeURIComponent(place.serviceId)}`;
+	const url = new URL(`${path}/terminal`, PUBLIC_API_URL || window.location.origin);
 	url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
 	return url.href;
 }
 
 /**
- * A shell in a service's running container (`GET …/terminal`, contract `exec.md`): the first
- * message says what to start, then bytes go both ways, each message with its channel in front.
+ * A shell in a service's running container or in a sandbox (`GET …/terminal`, contract `exec.md`
+ * and `sandboxes.md`): the first message says what to start, then bytes go both ways, each message
+ * with its channel in front.
  */
 export function openTerminal(
-	target: { environmentId: string; serviceId: string; instanceId: string | null },
+	place: TerminalPlace,
 	size: { cols: number; rows: number },
 	handlers: TerminalHandlers
 ): TerminalSession {
-	const socket = new WebSocket(address(target.environmentId, target.serviceId), PROTOCOL);
+	const socket = new WebSocket(address(place), PROTOCOL);
 	socket.binaryType = 'arraybuffer';
 	const encoder = new TextEncoder();
 	let over = false;
@@ -111,7 +117,7 @@ export function openTerminal(
 			start: {
 				command: null,
 				terminal: { cols: size.cols, rows: size.rows },
-				instance_id: target.instanceId
+				...('sandboxId' in place ? {} : { instance_id: place.instanceId })
 			}
 		})
 	);
