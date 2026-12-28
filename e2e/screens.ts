@@ -146,6 +146,7 @@ export const PROJECT = (project: string) => [
 	`${project}/env/production/compute/domains`,
 	`${project}/env/production/compute/logs`,
 	`${project}/env/production/compute/terminal`,
+	`${project}/env/production/compute/sandboxes`,
 	// A free environment: its services sleep when idle, and their rows say so.
 	`${project}/env/preview/compute`,
 	`${project}/auth`,
