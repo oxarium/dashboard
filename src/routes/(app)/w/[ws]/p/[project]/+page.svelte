@@ -279,6 +279,10 @@
 		...repositoryQuery(project.id),
 		enabled: linkable && (firstDeploy || Boolean(first))
 	}));
+	/** The first release comes out of the project's repository, and the card of its build says how far it is. */
+	const firstBuild = $derived(
+		linkable && Boolean(first) && (repository.isPending || Boolean(repository.data))
+	);
 	let linking = $state(false);
 	let linkWanted = $state(false);
 	const loadLinkDialog = patient(
@@ -649,6 +653,7 @@
 			environmentId={env.id}
 			environmentName={env.name}
 			release={summary.data && (compute?.active_deployment?.id ?? null)}
+			first={firstBuild}
 			compute={to.compute(ws.slug, project.id, env.name)}
 		/>
 	{/if}
