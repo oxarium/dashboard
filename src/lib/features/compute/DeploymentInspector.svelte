@@ -199,7 +199,7 @@
 		</dl>
 
 		{#if staged}
-			<DeployStages status={current.status} source={current.source.type} labels />
+			<DeployStages status={current.status} source={current.source} labels />
 		{/if}
 
 		{#if choice.open}

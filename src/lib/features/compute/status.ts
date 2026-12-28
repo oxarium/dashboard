@@ -142,14 +142,19 @@ const STAGE_OF: Partial<Record<DeploymentStatus, Stage>> = {
 };
 /** Index of the stage a deployment is in; -1 once it ended without becoming ready. */
 export const stageIndex = (status: DeploymentStatus): number => stageOf(STAGES, status);
-/** An app from a compose file: its images are finished and it brings no migrations. */
+/** What a compose file lists brings no migrations. Its images are finished, or its repository has them built. */
 const APP_STAGES: readonly Stage[] = ['queued', 'releasing', 'ready'];
-export const stagesOf = (source: Deployment['source']['type']): readonly Stage[] =>
-	source === 'compose' ? APP_STAGES : STAGES;
+const BUILT_APP_STAGES: readonly Stage[] = ['queued', 'building', 'releasing', 'ready'];
+export type DeploymentOrigin = Pick<Deployment['source'], 'type' | 'compose_file'>;
+export const stagesOf = ({ type, compose_file }: DeploymentOrigin): readonly Stage[] =>
+	type === 'compose' ? APP_STAGES : compose_file ? BUILT_APP_STAGES : STAGES;
 /** Where in `stages` a deployment is, as `stageIndex` says it for all of them. */
 export function stageOf(stages: readonly Stage[], status: DeploymentStatus): number {
 	const stage = STAGE_OF[status];
-	return stage ? stages.indexOf(stage) : -1;
+	if (!stage) return -1;
+	const at = stages.indexOf(stage);
+	// Where others migrate, an app waits for the backup before its update.
+	return at < 0 ? stages.indexOf('releasing') : at;
 }
 export const STAGE_LABEL: Record<Stage, () => string> = {
 	queued: m.compute_deploy_status_queued,

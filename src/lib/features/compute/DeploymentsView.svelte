@@ -142,7 +142,7 @@
 						{#if active}
 							<DeployStages
 								status={deployment.status}
-								source={deployment.source.type}
+								source={deployment.source}
 								class="w-full max-w-xs pt-1 pl-12"
 							/>
 							{#if deployment.awaited_images}
