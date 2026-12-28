@@ -39,7 +39,7 @@ function fitIn(db: MockDb, project: MockProject, state: MockCompute, item: Deplo
 			status_detail: detail,
 			finished_at: now()
 		});
-	const source = repositorySource(found.compose, file);
+	const source = repositorySource(found, file);
 	let result: ReturnType<typeof checked>;
 	try {
 		result = checked(source);
@@ -89,6 +89,8 @@ function fitIn(db: MockDb, project: MockProject, state: MockCompute, item: Deplo
 	// From here on it waits for its images and starts them one after the other.
 	(state.holds ??= {})[item.id] = hold ?? { until: Date.now() };
 	item.status = hold ? 'planned' : 'releasing';
+	const broken = result.release.find((one) => one.command.includes('exit 1'));
+	if (broken) (state.breaks ??= {})[item.id] = `${broken.service}-release`;
 }
 
 /** The file of each build that has come to its end. Before each call, after ./compute's own. */

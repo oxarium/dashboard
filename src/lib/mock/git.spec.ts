@@ -440,6 +440,37 @@ describe('a compose file of a repository in the mock', () => {
 		await later(at, made.body.id);
 		expect((await later(at, made.body.id)).status).toBe('ready');
 		expect((await at.app()).databases).toMatchObject([{ shared: true }]);
+	});
+
+	it('runs what people do by hand before the service that needs it, unless told otherwise', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const at = demo();
+		await at.link('https://github.com/acme/full-stack');
+		const asked = await later(at, (await at.deploy()).body.id);
+		const found = { service: 'backend', command: 'bash scripts/prestart.sh' };
+		expect((await at.check(asked.id)).body.release).toEqual([found]);
+		const values = { FIRST_SUPERUSER: 'rani@example.com', FIRST_SUPERUSER_PASSWORD: 'horse' };
+		const release = { backend: 'exit 1' };
+		const said = { compose_file: 'compose.yml', values, settings: { release } };
+		const failed = await at.deploy(said);
+		await later(at, failed.body.id);
+		const ended = await later(at, failed.body.id);
+		expect(ended).toMatchObject({
+			status_message: 'release_command_failed',
+			status_detail: 'service `backend`: the release command exited with code 1'
+		});
+		expect((await at.check(ended.id)).body.release).toEqual([{ ...found, command: 'exit 1' }]);
+
+		const without = await at.deploy({ compose_file: 'compose.yml', settings: { release: {} } });
+		await later(at, without.body.id);
+		const done = await later(at, without.body.id);
+		expect(done.status).toBe('ready');
+		// Its database is one of the server's own, so that is no service here.
+		expect(done.builds.map((one) => one.service_name).sort()).toEqual(['backend', 'frontend']);
+	});
+
+	it('says at once what no server allows', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
 
 		const other = demo();
 		await other.link('https://github.com/acme/homelab');

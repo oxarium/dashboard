@@ -72,6 +72,8 @@ export type Settings = {
 	values?: Record<string, Value>;
 	/** What a project gets when this is added to it (./addons). */
 	gives?: Record<string, string>;
+	/** What runs once before a service starts in a new version, by its name in the file. */
+	release?: Record<string, string>;
 	login?: { user?: string; password?: string; note?: string };
 	translations?: AppSummary['translations'];
 };
@@ -217,6 +219,8 @@ type Source = {
 	own: boolean;
 	/** It lies in the project's repository, beside the code that it builds. */
 	repository?: boolean;
+	/** What the repository's documents have people run by hand before a service works. */
+	byHand?: Record<string, string>;
 };
 
 const REFUSED: Record<string, AppFinding['code']> = {
@@ -375,6 +379,21 @@ function check(source: Source): AppCheck {
 			waits_for: pairs(get('depends_on')?.value).map((one) => one.key)
 		});
 	}
+	const release: AppCheck['release'] = [];
+	for (const [service, command] of Object.entries(source.settings.release ?? source.byHand ?? {})) {
+		const at = services.findIndex((one) => one.compose_name === service);
+		if (at < 0) {
+			const key = { key: `settings.release.${service}`, line: 0 };
+			say(errors, 'invalid', null, key, 'no service of this name');
+			continue;
+		}
+		// It is a service like the others, as if the file had it.
+		const { name, kind: _, ...of } = services[at];
+		const job = `${name}-release`;
+		services[at].waits_for = [...of.waits_for, job];
+		services.splice(at, 0, { ...of, name: job, compose_name: job, kind: 'worker', job: true });
+		release.push({ service, command });
+	}
 
 	for (const [disk, users] of volumes)
 		for (const name of users.slice(1)) {
@@ -453,6 +472,7 @@ function check(source: Source): AppCheck {
 		web_choices: choices,
 		questions,
 		variables,
+		release,
 		notes,
 		errors,
 		memory_mb: memory,
@@ -472,7 +492,7 @@ function inRepository(ctx: Ctx, id: string): ReturnType<typeof sourceOf> {
 	return {
 		slug: null,
 		revision: null,
-		...repositorySource(found.compose, {
+		...repositorySource(found, {
 			settings: { ...state.file?.settings, ...(ctx.body.settings as object | undefined) },
 			values: { ...state.file?.values, ...(ctx.body.values as object | undefined) },
 			managed: { ...state.file?.managed, ...(ctx.body.managed as object | undefined) }
@@ -480,10 +500,11 @@ function inRepository(ctx: Ctx, id: string): ReturnType<typeof sourceOf> {
 	};
 }
 export const repositorySource = (
-	compose: string,
+	{ compose, byHand }: NonNullable<ReturnType<typeof composeIn>>,
 	{ settings, values, managed }: Omit<RepositoryAnswers, 'without_backup'>
 ): Source => ({
 	compose,
+	byHand,
 	settings,
 	values,
 	managed,
