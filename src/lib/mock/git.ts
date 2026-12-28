@@ -3,7 +3,9 @@
 // - `private` in its path: it opens with a key or a token only;
 // - `locked`: with neither of them, as when nobody has added the key yet;
 // - `empty`: there is nothing in it that the builder knows;
-// - `monorepo`: there are several apps in it, and a person says which ones run.
+// - `monorepo`: there are several apps in it, and a person says which ones run;
+// - `voting`: the same, and a compose file starts all of them with what they work with. In `stack` it
+//   asks for something first, and in `homelab` it wants more than an app gets (./repository-file).
 // Off with sessionStorage['oxarium-mock-git'] = '0', as on a server from before, or with why it does
 // not build (`Meta.cannot_build`): 'too_small', 'switched_off', …
 import type { CannotBuild } from '#lib/api/types.js';
@@ -25,6 +27,7 @@ import {
 	type Ctx,
 	type Handler
 } from './context';
+import { entry, readYaml, scalar } from './compose-file';
 import { uuid, type MockProject } from './db';
 import { hosts } from './hosts';
 
@@ -132,10 +135,119 @@ const found = (name: string, framework: string, kind: 'web' | 'worker' = 'web') 
 	framework,
 	build: null
 });
-const SEVERAL = {
+const SEVERAL: DeploymentChoice = {
 	service_name: 'web',
 	apps: [found('docs', 'Astro'), found('mailer', 'go', 'worker'), found('web', 'Next.js')]
 };
+
+type DeploymentChoice = NonNullable<Deployment['choice']>;
+/** Repositories with a compose file: the apps in them, and the file itself. */
+const FILES: Record<string, { file: string; compose: string; apps: DeploymentChoice['apps'] }> = {
+	voting: {
+		file: 'docker-compose.yml',
+		apps: [
+			{ ...found('result', 'Express'), root: 'result' },
+			{ ...found('vote', 'Flask'), root: 'vote' },
+			{ ...found('worker', 'dotnet', 'worker'), root: 'worker' }
+		],
+		compose: `services:
+  vote:
+    build: ./vote
+    depends_on: [redis]
+    volumes:
+      - ./vote:/usr/local/app
+    ports:
+      - "8080:80"
+  result:
+    build: ./result
+    depends_on: [db]
+    ports:
+      - "8081:80"
+  worker:
+    build: ./worker
+    depends_on: [redis, db]
+  redis:
+    image: redis:alpine
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+  seed:
+    build: ./seed-data
+    profiles: [seed]
+volumes:
+  db-data:
+`
+	},
+	stack: {
+		file: 'compose.yml',
+		apps: [
+			{ ...found('backend', 'FastAPI'), root: 'backend' },
+			{ ...found('frontend', 'Vite'), root: 'frontend' }
+		],
+		compose: `services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+    volumes:
+      - app-db-data:/var/lib/postgresql/data
+  backend:
+    build: ./backend
+    depends_on: [db]
+    environment:
+      POSTGRES_SERVER: db
+      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+      SECRET_KEY: \${SECRET_KEY}
+      FIRST_SUPERUSER: \${FIRST_SUPERUSER:?The e-mail address of the first account}
+      FIRST_SUPERUSER_PASSWORD: \${FIRST_SUPERUSER_PASSWORD:?Its password}
+      LOG_LEVEL: \${LOG_LEVEL:-info}
+    ports:
+      - "8000:8000"
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+volumes:
+  app-db-data:
+`
+	},
+	homelab: {
+		file: 'docker-compose.yml',
+		apps: [],
+		compose: `services:
+  panel:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+`
+	}
+};
+/** The compose file of a repository, where it has one. */
+export const composeIn = (link: RepositoryLink) =>
+	Object.entries(FILES).find(([word]) => link.repository.includes(word))?.[1];
+
+/** What a build says about it, for whoever chooses. */
+export function offered(link: RepositoryLink): DeploymentChoice['compose'] {
+	const one = composeIn(link);
+	if (!one) return null;
+	const services = entry(readYaml(one.compose), 'services')?.value;
+	return {
+		file: one.file,
+		services: (services?.kind === 'map' ? services.entries : []).map(({ key, value }) => ({
+			name: key,
+			built: entry(value, 'build') !== undefined,
+			image: scalar(entry(value, 'image')?.value) || null,
+			started: entry(value, 'profiles') === undefined
+		}))
+	};
+}
 
 /**
  * Why the builder cannot have the source, or cannot do anything with it. `chosen`: somebody said
@@ -158,6 +270,13 @@ function refused(link: RepositoryLink, git: GitLink, chosen: boolean): Partial<D
 			status_detail:
 				'service web: apps/docs, apps/mailer and apps/web each hold an app: name them in oxarium.toml, or set the root of this one',
 			choice: SEVERAL
+		};
+	const compose = chosen ? null : offered(link);
+	if (compose)
+		return {
+			status_message: 'detection_failed',
+			status_detail: `${compose.file} lists what this repository runs`,
+			choice: { service_name: 'web', apps: composeIn(link)?.apps ?? [], compose }
 		};
 	return name.includes('empty')
 		? {

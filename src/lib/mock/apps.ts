@@ -32,7 +32,14 @@ import {
 import catalogue from './apps-catalog.json';
 import { ComposeError, entry, pairs, placeholders, readYaml, scalar } from './compose-file';
 import type { Entry } from './compose-file';
-import { computeOf, deployApp, freeActiveLimit, startAgain, type MockCompute } from './compute';
+import {
+	computeOf,
+	deployApp,
+	freeActiveLimit,
+	startAgain,
+	type MockCompute,
+	type RepositoryAnswers
+} from './compute';
 import {
 	actorOf,
 	audit,
@@ -55,6 +62,7 @@ import {
 import { createDatabase, databaseView } from './databases';
 import { randomToken, uuid, type MockDb, type MockProject } from './db';
 import { loseDisks, savingOf } from './disks';
+import { composeIn } from './git';
 
 export type Settings = {
 	name?: string;
@@ -117,6 +125,8 @@ export type MockApp = {
 	managed: Record<string, boolean>;
 	volumes: ProjectApp['volumes'];
 	databases: AppDatabase[];
+	/** The path of its file in the project's repository. */
+	file?: string;
 	/** What it was before the update that is on its way: a canceled one leaves nothing behind. */
 	before?: { deployment: string; state: Partial<MockApp> } | undefined;
 	saves?: MockSaves;
@@ -205,6 +215,8 @@ type Source = {
 	images: Listed['images'];
 	/** Somebody's own file: a plain Postgres in it is proposed as shared. */
 	own: boolean;
+	/** It lies in the project's repository, beside the code that it builds. */
+	repository?: boolean;
 };
 
 const REFUSED: Record<string, AppFinding['code']> = {
@@ -274,11 +286,12 @@ function check(source: Source): AppCheck {
 		const get = (key: string): Entry | undefined => entry(body, key);
 		const text = (key: string) => scalar(get(key)?.value);
 		if (get('profiles')) {
-			say(notes, 'not_started', name, get('profiles')!, 'has a profile');
+			say(notes, 'not_started', name, get('profiles')!, 'It has a profile');
 			continue;
 		}
+		const built = source.repository === true && get('build') !== undefined;
 		for (const [key, code] of Object.entries(REFUSED)) {
-			const found = get(key);
+			const found = key === 'build' && built ? undefined : get(key);
 			if (found && scalar(found.value) !== 'false')
 				say(errors, code, name, found, `${key} is refused`);
 		}
@@ -296,16 +309,20 @@ function check(source: Source): AppCheck {
 				say(errors, 'capability', name, get('cap_add')!, `${capability} is refused`);
 
 		const image = text('image');
-		if (!image) {
+		if (!image && !built) {
 			if (!get('build'))
 				say(errors, 'image_missing', name, { key: 'image', line: body.line }, 'no image');
 			continue;
 		}
 		const mounts = pairs(get('volumes')?.value);
-		const environment = pairs(get('environment')?.value).map((one) => one.key);
 		const wanted = source.settings.managed?.[name] !== undefined || source.own;
 		if (POSTGRES.test(image) && wanted) {
-			const manageable = environment.includes('POSTGRES_PASSWORD');
+			// A password that the code of a repository has in it is the one that its own Postgres has.
+			const password = pairs(get('environment')?.value).find(
+				(one) => one.key === 'POSTGRES_PASSWORD'
+			);
+			const manageable =
+				password !== undefined && (!source.repository || password.value.includes('$'));
 			const shared = manageable && source.managed[name] !== false;
 			databases.push({
 				service: name,
@@ -316,17 +333,19 @@ function check(source: Source): AppCheck {
 			});
 			if (shared) continue;
 		}
-		images.push(image);
+		if (!built) images.push(image);
 		for (const mount of mounts) {
 			const [from = '', to, mode = ''] = mount.key.split(':');
 			const at = { key: 'volumes', line: mount.line };
-			if (/docker\.sock/.test(mount.key)) say(errors, 'docker_socket', name, at, 'the socket');
+			if (built && from.startsWith('.'))
+				say(notes, 'for_developing', name, at, 'The image has the code already');
+			else if (/docker\.sock/.test(mount.key)) say(errors, 'docker_socket', name, at, 'the socket');
 			else if (/^\/etc\/(localtime|timezone)$/.test(from))
 				say(notes, 'not_followed', name, at, `${from} is left out`);
 			else if (to !== undefined && /^[/~]/.test(from))
 				say(errors, 'host_path', name, at, `${from} is a folder of the server`);
 			else if (to !== undefined && from.startsWith('.') && isFile(from, to, mode))
-				say(errors, 'file_not_here', name, at, `${from} is only on your computer`);
+				say(errors, source.repository ? 'file_missing' : 'file_not_here', name, at, `no ${from}`);
 			else {
 				const folder = from.startsWith('.');
 				if (folder) say(notes, 'folder_to_disk', name, at, `${from} becomes a disk`);
@@ -351,6 +370,7 @@ function check(source: Source): AppCheck {
 			compose_name: name,
 			kind: 'worker',
 			image,
+			...(source.repository ? { built } : {}),
 			job: ['no', 'on-failure'].includes(text('restart').split(':')[0] ?? ''),
 			waits_for: pairs(get('depends_on')?.value).map((one) => one.key)
 		});
@@ -368,9 +388,16 @@ function check(source: Source): AppCheck {
 	const candidates = published.filter(
 		(one, i) => published.findIndex((other) => other.service === one.service) === i
 	);
-	const web = source.settings.web ?? (candidates.length === 1 ? candidates : []);
-	// One service with several ports: the first is taken, and the others could be it as well.
-	const choices = source.settings.web || published.length < 2 ? [] : published;
+	const web =
+		source.settings.web ?? (candidates.length === 1 || source.repository ? candidates : []);
+	// One service with several ports: the first is taken, and the others could be it as well. Of a
+	// repository each service that publishes one has an address of its own.
+	const choices =
+		source.settings.web ||
+		published.length < 2 ||
+		(source.repository && published.length === web.length)
+			? []
+			: published;
 	if (web.length === 0 && choices.length > 0)
 		say(errors, 'needs_answer', null, { key: 'web', line: 0 }, 'which service is the web page');
 	for (const service of services) {
@@ -434,10 +461,43 @@ function check(source: Source): AppCheck {
 	};
 }
 
+/** The compose file that the newest build of a project has found in its repository. */
+function inRepository(ctx: Ctx, id: string): ReturnType<typeof sourceOf> {
+	const state = Object.values(ctx.db.compute ?? {}).find((one) =>
+		one.deployments.some((item) => item.id === id)
+	);
+	const found = state?.repository && composeIn(state.repository);
+	if (!found || state.deployments[0]?.id !== id)
+		return fail(422, 'validation_failed', [{ field: 'deployment_id', code: 'not_found' }]);
+	return {
+		slug: null,
+		revision: null,
+		...repositorySource(found.compose, {
+			settings: { ...state.file?.settings, ...(ctx.body.settings as object | undefined) },
+			values: { ...state.file?.values, ...(ctx.body.values as object | undefined) },
+			managed: { ...state.file?.managed, ...(ctx.body.managed as object | undefined) }
+		})
+	};
+}
+export const repositorySource = (
+	compose: string,
+	{ settings, values, managed }: Omit<RepositoryAnswers, 'without_backup'>
+): Source => ({
+	compose,
+	settings,
+	values,
+	managed,
+	images: {},
+	own: true,
+	repository: true
+});
+
 /** The file of a request: an app of the catalogue, or somebody's own text. */
 function sourceOf(ctx: Ctx): Source & { slug: string | null; revision: string | null } {
 	const slug = str(ctx.body, 'slug');
 	const compose = str(ctx.body, 'compose');
+	const deployment = str(ctx.body, 'deployment_id');
+	if (deployment) return inRepository(ctx, deployment);
 	validate([
 		['compose', Boolean(slug) !== Boolean(compose), 'required'],
 		['compose', compose.length <= 262_144, 'too_long']
@@ -524,6 +584,18 @@ const appOf = (db: MockDb, project: MockProject): MockApp =>
 const sharedPostgres = (db: MockDb, workspaceId: string) =>
 	db.databases.find((one) => one.kind === 'apps' && one.workspace_id === workspaceId);
 
+export function bringPostgres(db: MockDb, workspaceId: string, result: AppCheck): void {
+	if (!result.databases.some((one) => one.shared) || sharedPostgres(db, workspaceId)) return;
+	createDatabase(db, {
+		kind: 'apps',
+		workspace_id: workspaceId,
+		project_id: null,
+		environment_id: null,
+		catalog: 'starter',
+		tier: 'paid'
+	});
+}
+
 export const services = (result: AppCheck) =>
 	// What others wait for comes first, as the release does it.
 	[...result.services]
@@ -533,6 +605,7 @@ export const services = (result: AppCheck) =>
 			compose_name: one.compose_name,
 			kind: one.kind,
 			image: one.image,
+			built: one.built === true,
 			job: one.job,
 			disk: result.volumes.some((volume) => volume.services.includes(one.compose_name))
 		}));
@@ -554,10 +627,10 @@ export const disks = (result: AppCheck, old: MockApp['volumes'] = []): MockApp['
 		.map((volume) => ({ ...volume, service_names: [], in_use: false }))
 ];
 
-const places = (result: AppCheck): MockApp['managed'] =>
+export const places = (result: AppCheck): MockApp['managed'] =>
 	Object.fromEntries(result.databases.map((one) => [one.service, one.shared]));
 
-const databasesIn = (result: AppCheck): AppDatabase[] =>
+export const databasesIn = (result: AppCheck): AppDatabase[] =>
 	result.databases.map((one) => ({ ...one, bytes_used: one.shared ? 8_912_896 : null }));
 
 /** `${NAME}` of the settings, from what was typed, generated or taken as a default. */
@@ -581,7 +654,8 @@ function itself(app: MockApp): { one: Listed | null; settings: Settings; result:
 		values: app.values,
 		managed: app.managed,
 		images: {},
-		own: one === null && settings.managed === undefined
+		own: one === null && settings.managed === undefined,
+		repository: app.file !== undefined
 	});
 	return { one, settings, result };
 }
@@ -650,6 +724,7 @@ function view(ctx: Ctx, project: MockProject): ProjectApp {
 	const login = settings.login;
 	return {
 		slug: app.slug,
+		file: app.file ?? null,
 		name: one?.settings.name ?? settings.name ?? project.name,
 		revision: app.revision,
 		update: old ? { revision: one.revision, updated_at: one.updated_at } : null,
@@ -709,6 +784,12 @@ export const generated = (
 
 type Body = { project_id?: string };
 
+/** What a project that runs a file of its repository has answered already. */
+const settledIn = (ctx: Ctx): Record<string, string> =>
+	Object.values(ctx.db.compute ?? {}).find((one) =>
+		one.deployments.some((item) => item.id === ctx.body.deployment_id)
+	)?.file?.values ?? {};
+
 const about = (project: MockProject) => ({ type: 'project', id: project.id, name: project.name });
 
 export const appRoutes: [method: string, pattern: string, handler: Handler][] = [
@@ -740,7 +821,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const { project_id: projectId } = ctx.body as Body;
 			// As an update: what the project has answered already is not asked again. It is a
 			// variable of the project now, and changed there.
-			const known = projectId ? appOf(ctx.db, projectById(ctx, projectId)).values : {};
+			const known = projectId ? appOf(ctx.db, projectById(ctx, projectId)).values : settledIn(ctx);
 			const result = checked({ ...source, values: { ...known, ...source.values } });
 			const open = <T extends { name: string }>(list: T[]) =>
 				list.filter((one) => !(one.name in known));
@@ -803,15 +884,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 				volumes: disks(result),
 				databases: databasesIn(result)
 			};
-			if (result.databases.some((one) => one.shared) && !sharedPostgres(ctx.db, ws.id))
-				createDatabase(ctx.db, {
-					kind: 'apps',
-					workspace_id: ws.id,
-					project_id: null,
-					environment_id: null,
-					catalog: 'starter',
-					tier: 'paid'
-				});
+			bringPostgres(ctx.db, ws.id, result);
 			const actor = actorOf(ctx.principal!);
 			for (const [key, value] of Object.entries(values))
 				ctx.db.variables.push({
@@ -874,6 +947,7 @@ export const appRoutes: [method: string, pattern: string, handler: Handler][] = 
 			const project = projectById(ctx, ctx.params.project ?? '');
 			requireRole(ctx, project.workspace_id, 'developer');
 			const app = appOf(ctx.db, project);
+			if (app.file) fail(409, 'conflict');
 			const gone = lostIn(computeOf(ctx.db, project));
 			if (gone && ctx.body.empty_disks !== true) fail(409, 'disks_lost');
 			const one = app.slug ? listed(app.slug) : null;

@@ -47,7 +47,15 @@ import type { Saving } from './app-backups';
 import { chooseSize, isCloud, withSize } from './cloud';
 import { diskRules, disksLostIn, disksView, emptyDisks, mountDisks, type MockDisk } from './disks';
 import { fitsOn, freeMemoryOn } from './fleet';
-import { FETCHED_AFTER, fetched, FINGERPRINT, linkByAddress, publicKey } from './git';
+import {
+	composeIn,
+	FETCHED_AFTER,
+	fetched,
+	FINGERPRINT,
+	linkByAddress,
+	offered,
+	publicKey
+} from './git';
 import { builtWith, startedWith } from './needs';
 import { planNameOf } from './platform';
 import { projectRef, random } from './ref';
@@ -88,6 +96,8 @@ export type MockCompute = {
 	repository?: RepositoryLink;
 	/** Pull sign-ins for external registries; the password is never kept. */
 	registries?: RegistryCredential[];
+	/** The compose file of its repository that it runs, and what was said about it (./repository-file). */
+	file?: { path: string } & RepositoryAnswers;
 	/** What an app's deployment waits for, by its id. */
 	holds?: Record<string, Hold>;
 	/** Services of an app that only do their work and end. */
@@ -95,6 +105,13 @@ export type MockCompute = {
 	/** Those of its own services, and their backups (./disks). */
 	disks?: MockDisk[];
 	saving?: Saving;
+};
+export type RepositoryAnswers = {
+	settings: Record<string, unknown>;
+	values: Record<string, string>;
+	managed: Record<string, boolean>;
+	/** An update without the backup of its disks. */
+	without_backup?: boolean;
 };
 /** Its disks come first: a backup of them before an update, or those of a restore (./app-backups). */
 export type Hold = {
@@ -229,6 +246,41 @@ function choose(state: MockCompute, names: string[]): void {
 	state.runtimes = state.runtimes.filter((one) => gone.every(({ id }) => id !== one.service_id));
 	for (const one of found)
 		if (names.includes(one.name)) define(state, one.name, one.kind, 'node').root = one.root;
+}
+
+/** The compose file of its repository that a deployment builds, with what somebody said about it. */
+function chooseFile(ctx: Ctx, state: MockCompute, env: MockEnvironment): void {
+	const source = (ctx.body.source ?? {}) as Record<string, unknown>;
+	const project = ctx.db.projects.find((one) => one.id === env.project_id)!;
+	const link = state.repository;
+	const file = str(source, 'compose_file') || state.file?.path;
+	if (!file || !link) return;
+	validate([['source.compose_file', composeIn(link)?.file === file, 'invalid_value']]);
+	const own = state.services.some((one) => one.root || one.created_at);
+	if ((project.app && !state.file) || own) fail(409, 'conflict');
+	if (!state.file) {
+		// The one that stood for whatever the builder would find.
+		state.services = [];
+		state.runtimes = [];
+		state.domains = [];
+	}
+	const values = (source.values ?? {}) as Record<string, string>;
+	state.file = {
+		path: file,
+		settings: { ...state.file?.settings, ...(source.settings as object | undefined) },
+		values: { ...state.file?.values, ...values },
+		managed: { ...state.file?.managed, ...(source.managed as object | undefined) },
+		without_backup: ctx.body.without_backup === true
+	};
+	for (const [key, value] of Object.entries(values))
+		ctx.db.variables.push({
+			environment_id: env.id,
+			key,
+			value,
+			managed: false,
+			updated_at: now(),
+			updated_by: actorOf(ctx.principal!)
+		});
 }
 
 function runtimeFor(
@@ -796,6 +848,8 @@ const START_MS = 6 * SEC;
 const APP_SERVICE_MS = 3 * SEC;
 /** An app's update has every image fetched before it stops anything; each takes this long. */
 const APP_IMAGE_MS = 3 * SEC;
+/** When the images of a deployment are built. */
+export const BUILT_AFTER = 14 * SEC;
 /** The app deployment whose last service will not come up (./apps). */
 const APP_FAILS = 'mock: does not come up';
 
@@ -803,29 +857,27 @@ const APP_FAILS = 'mock: does not come up';
 const NO_KEY = 'service `api`: exited with code 2';
 const NO_KEY_SAYS = ['listening on :8080', 'panic: MIDTRANS_SERVER_KEY is not set'];
 
-/**
- * An app from a compose file: nothing is built, its images are downloaded and started in the
- * order of `depends_on`.
- */
-export function deployApp(
-	db: MockDb,
-	project: MockProject,
+type AppService = {
+	name: string;
+	kind: ServiceKind;
+	image: string;
+	disk: boolean;
+	job?: boolean;
+	memory?: number;
+	/** Out of the project's repository. */
+	built?: boolean;
+};
+
+/** What a compose file lists, as services of its project and as what one deployment brings of them. */
+export function fitApp(
+	state: MockCompute,
 	env: MockEnvironment,
-	services: {
-		name: string;
-		kind: ServiceKind;
-		image: string;
-		disk: boolean;
-		job?: boolean;
-		memory?: number;
-	}[],
-	actor: Actor,
-	fails = false,
-	hold?: Hold
-): Deployment {
-	const state = computeOf(db, project);
+	services: AppService[]
+): { definitions: Definition[]; builds: DeploymentBuild[] } {
 	const rand = random(Date.now() % 100_000);
-	const definitions = services.map((one) => define(state, one.name, one.kind, 'image'));
+	const definitions = services.map((one) =>
+		define(state, one.name, one.kind, one.built ? 'dockerfile' : 'image')
+	);
 	state.jobs = definitions.filter((_, i) => services[i].job).map((one) => one.id);
 	for (const [i, definition] of definitions.entries())
 		if (!state.runtimes.some((r) => r.environment_id === env.id && r.service_id === definition.id))
@@ -840,7 +892,36 @@ export function deployApp(
 					memory_max_bytes: null
 				}
 			});
-	const deployment = deploy(state, rand, {
+	const builds = definitions.map((definition, i) =>
+		services[i].built
+			? build(state, definition, rand, { location: 'platform', duration_ms: 3_400, strategy: null })
+			: build(state, definition, rand, {
+					state: 'pending',
+					builder: null,
+					image: `${services[i].image}@sha256:${hex(rand, 64)}`,
+					duration_ms: null,
+					strategy: null
+				})
+	);
+	return { definitions, builds };
+}
+
+/**
+ * An app from a compose file: nothing is built, its images are downloaded and started in the
+ * order of `depends_on`.
+ */
+export function deployApp(
+	db: MockDb,
+	project: MockProject,
+	env: MockEnvironment,
+	services: AppService[],
+	actor: Actor,
+	fails = false,
+	hold?: Hold
+): Deployment {
+	const state = computeOf(db, project);
+	const { definitions, builds } = fitApp(state, env, services);
+	const deployment = deploy(state, random(Date.now() % 100_000), {
 		env,
 		project,
 		definitions,
@@ -852,15 +933,7 @@ export function deployApp(
 			git: null,
 			migrations: null,
 			status_detail: fails ? APP_FAILS : null,
-			builds: definitions.map((definition, i) =>
-				build(state, definition, rand, {
-					state: 'pending',
-					builder: null,
-					image: `${services[i].image}@sha256:${hex(rand, 64)}`,
-					duration_ms: null,
-					strategy: null
-				})
-			),
+			builds,
 			started_at: now(),
 			finished_at: null
 		}
@@ -929,15 +1002,21 @@ export function tickCompute(db: MockDb): void {
 	for (const state of Object.values(db.compute ?? {})) {
 		for (const item of state.deployments) {
 			if (!MOVING.has(item.status)) continue;
-			if (item.source.type === 'compose') {
+			const file = item.source.compose_file;
+			if (item.source.type === 'compose' || (file && item.builds.length > 0)) {
 				tickApp(state, item);
 				continue;
 			}
 			const age = Date.now() - Date.parse(item.started_at ?? item.created_at);
 			const link = item.source.type === 'git' ? state.repository : undefined;
-			const chosen = state.services.some((one) => one.root);
+			const chosen = Boolean(file) || state.services.some((one) => one.root);
 			const looks = link?.git && !item.git?.author && age >= FETCHED_AFTER;
 			if (looks && !fetched(link, item, chosen)) continue;
+			if (file) {
+				// What it lists stands there once it is built (./repository-file).
+				item.status = age < 2 * SEC ? 'queued' : 'building';
+				continue;
+			}
 			const stage = STAGES.find(([, until]) => age < until)?.[0];
 			const built = age >= 14 * SEC || item.source.type === 'deployment';
 			const before = item.builds.every((entry) => entry.state === 'succeeded');
@@ -1097,7 +1176,7 @@ function logPage(ctx: Ctx, lines: LogLine[]) {
 	});
 }
 
-function buildLogs(item: Deployment): LogLine[] {
+function buildLogs(item: Deployment, link?: RepositoryLink): LogLine[] {
 	const start = Date.parse(item.started_at ?? item.created_at);
 	const lines: LogLine[] = [];
 	let at = start;
@@ -1125,13 +1204,19 @@ function buildLogs(item: Deployment): LogLine[] {
 		say('build', null, item.status_detail ?? '', 300);
 		return lines;
 	}
+	const file = item.source.compose_file;
+	if (file && item.builds.length === 0 && link && item.git?.author) {
+		const built = offered(link)?.services.filter((one) => one.built && one.started) ?? [];
+		for (const { name } of built) {
+			const of = { service_name: name, service_id: null } as unknown as DeploymentBuild;
+			say('build', of, `Detected dockerfile in ${file}`);
+			say('build', of, 'Installing dependencies', 1_400);
+		}
+	}
 	for (const entry of item.builds) {
-		if (entry.reused || entry.state === 'pending') continue;
-		say(
-			'build',
-			entry,
-			`Detected ${entry.builder ?? 'dockerfile'} (${entry.runtime ?? 'container'})`
-		);
+		// An image of somebody else is not built here.
+		if (entry.reused || entry.state === 'pending' || entry.builder === null) continue;
+		say('build', entry, `Detected ${entry.builder} (${entry.runtime ?? 'container'})`);
 		say('build', entry, 'Restoring layer cache');
 		say('build', entry, 'Installing dependencies', 2_400);
 		// The one that failed fetched everything anew: an output longer than a page.
@@ -1503,14 +1588,20 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					['source.sha', !sha || /^[0-9a-f]{40}$/.test(sha), 'invalid_format'],
 					['source.branch', (branch ?? '').length <= 255, 'too_long']
 				]);
-				choose(state, Array.isArray(ctx.body.apps) ? ctx.body.apps.map(String) : []);
+				const names = Array.isArray(ctx.body.apps) ? ctx.body.apps.map(String) : [];
+				if (names.length > 0) {
+					if (project.app) return fail(409, 'conflict');
+					delete state.file;
+				} else chooseFile(ctx, state, env);
+				choose(state, names);
+				const listed = state.file?.path;
 				// A project without services gets the one that the builder finds in the repository.
-				if (state.services.length === 0) define(state, 'web', 'web', 'node');
-				definitions = state.services;
+				if (state.services.length === 0 && !listed) define(state, 'web', 'web', 'node');
+				definitions = listed ? [] : state.services;
 				// By its address nobody has looked at it before the builder does.
 				const unseen = Boolean(state.repository.git);
 				extra = {
-					source: { type: 'git' },
+					source: { type: 'git', ...(listed ? { compose_file: listed } : {}) },
 					git: {
 						repository: state.repository.repository,
 						sha: sha || (unseen ? null : hex(rand, 40)),
@@ -1519,7 +1610,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 						author: unseen ? null : actor.name,
 						pull_request: null
 					},
-					builds: state.services.map((d) =>
+					builds: definitions.map((d) =>
 						build(state, d, rand, {
 							state: 'pending',
 							location: 'platform',
@@ -1565,7 +1656,7 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			} else {
 				return fail(422, 'validation_failed', [{ field: 'source.type', code: 'invalid_format' }]);
 			}
-			if (definitions.length === 0)
+			if (definitions.length === 0 && !extra.source?.compose_file)
 				return fail(422, 'validation_failed', [{ field: 'source', code: 'required' }]);
 			for (const definition of definitions) {
 				const exists = state.runtimes.some(
@@ -1928,8 +2019,9 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 		'GET',
 		'/v1/deployments/:deployment/logs',
 		(ctx) => {
-			const { item } = owning(ctx, (s) => s.deployments, ctx.params.deployment ?? '', 'developer');
-			const lines = buildLogs(item);
+			const id = ctx.params.deployment ?? '';
+			const { item, state } = owning(ctx, (s) => s.deployments, id, 'developer');
+			const lines = buildLogs(item, state.repository);
 			if (ctx.url.searchParams.get('direction') === 'backward') lines.reverse();
 			return logPage(ctx, lines);
 		}
