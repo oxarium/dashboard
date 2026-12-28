@@ -105,7 +105,8 @@
 			{/await}
 		{/if}
 		<EnvironmentsCard projectId={project.id} bind:creating={creatingEnvironment} />
-		{#if shell.has('compute')}
+		<!-- Those of an app are what its compose file says. -->
+		{#if shell.has('compute') && !project.app}
 			{#await loadDefinitionsCard() then { default: DefinitionsCard }}
 				<DefinitionsCard projectId={project.id} />
 			{/await}
