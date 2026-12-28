@@ -9,6 +9,7 @@
 	import RecoveryKeyCard from '#lib/features/instance/RecoveryKeyCard.svelte';
 	import { releaseQuery } from '#lib/features/instance/release.js';
 	import ReleaseCard from '#lib/features/instance/ReleaseCard.svelte';
+	import SandboxesCard from '#lib/features/instance/SandboxesCard.svelte';
 	import { storageQuery } from '#lib/features/instance/settings.js';
 	import { signInQuery } from '#lib/features/instance/sign-in.js';
 	import SignInNotice from '#lib/features/instance/SignInNotice.svelte';
@@ -46,6 +47,8 @@
 	});
 	let storageOpen = $state(false);
 	const onServer = $derived(storage.data?.source === 'server');
+	/** Of a server that has them, or knows why it does not. */
+	const sandboxes = $derived(shell.has('sandboxes') || shell.cannotSandbox !== undefined);
 	// With attempts the state runs across the page and the key and the bucket stand beside the
 	// attempts; without, beside the state.
 	const attempts = $derived((backups.data?.data.length ?? 0) > 0);
@@ -55,7 +58,10 @@
 
 {#if signIn.data}<SignInNotice signIn={signIn.data} />{/if}
 {#if !backed}
-	<StorageCard bind:open={storageOpen} alone />
+	<div class="grid gap-6">
+		<StorageCard bind:open={storageOpen} alone />
+		{#if sandboxes}<SandboxesCard />{/if}
+	</div>
 {:else if !shown}
 	<!-- These answers decide what stands where: nothing moves once it is there. -->
 	<div class="rounded-lg border border-line bg-sheet p-5">
@@ -73,7 +79,7 @@
 			!onServer && 'lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]'
 		]}
 	>
-		<div class={['min-w-0', attempts && !onServer && 'lg:col-span-2']}>
+		<div class={['grid min-w-0 gap-6', attempts && !onServer && 'lg:col-span-2']}>
 			{#if backups.isError}
 				<QueryError error={backups.error} retry={() => backups.refetch()} />
 			{:else if backups.data}
@@ -88,6 +94,7 @@
 					<div class="px-5"><RowsSkeleton rows={1} /></div>
 				</Card>
 			{/if}
+			{#if sandboxes && onServer}<SandboxesCard />{/if}
 		</div>
 		<!-- On the server itself only the form is left of it, which opens over the page. -->
 		<div
@@ -99,6 +106,7 @@
 				<RecoveryKeyCard backups={backups.data} />
 			{/if}
 			<StorageCard bind:open={storageOpen} />
+			{#if sandboxes && !onServer}<SandboxesCard />{/if}
 		</div>
 		{#if backups.data && attempts}
 			<div class={['min-w-0', !onServer && 'lg:col-start-1 lg:row-start-2']}>
