@@ -16,6 +16,7 @@ import { newCheckout } from './pay';
 import { seedDemoWebhooks, type MockWebhooks } from './webhooks';
 import type { MockAlerts, MockStatus } from './alerts';
 import type { MockInstallation } from './instance';
+import { seedDemoSandboxes, type MockSandbox } from './sandboxes';
 import type { MockUpgrade } from './release';
 import { addNode, createJoinToken, newWorkload, setNodeState, settle } from './fleet';
 import type {
@@ -413,6 +414,10 @@ export type MockDb = {
 	apps?: Record<string, MockApp>;
 	/** What was added to projects from the catalogue: its services stand in `compute` by its id. */
 	addons?: MockAddon[];
+	/** Those that live and those of the last seven days (see ./sandboxes). */
+	sandboxes?: MockSandbox[];
+	/** What all of them have together on a server, in MiB; null or absent: a quarter of it. */
+	sandboxes_mb?: number | null;
 	/** Default payment connections by workspace id. */
 	workspace_connections?: Record<string, Connection[]>;
 	/** Webhook endpoints and deliveries by environment id; signing keys by project id. */
@@ -829,6 +834,10 @@ export function demoDb(): MockDb {
 	seedDemoCompute(db);
 	seedDemoPillars(db);
 	seedDemoWebhooks(db);
+	seedDemoSandboxes(db, prodOf('Storefront').env, {
+		owner: { type: 'account', id: owner.id, name: owner.name },
+		agent: { type: 'token', id: agentToken.id, name: agentToken.name }
+	});
 	seedDemoLedgers(db);
 	seedPlatformDemo(db, ws.id);
 	db.audit.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));

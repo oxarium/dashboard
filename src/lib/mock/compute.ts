@@ -58,6 +58,7 @@ import {
 } from './git';
 import { builtWith, startedWith } from './needs';
 import { planNameOf } from './platform';
+import { endSandboxes } from './sandboxes';
 import { projectRef, random } from './ref';
 import { hosts } from './hosts';
 import { SHOP_MEMORY_MIB, shop } from './sample';
@@ -2308,7 +2309,8 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const {
 				production_deploys: mode,
 				preview_variables_from: from,
-				preview_ttl_days: ttl
+				preview_ttl_days: ttl,
+				sandboxes: use
 			} = ctx.body;
 			const environments = ctx.db.environments.filter((e) => e.project_id === project.id);
 			validate([
@@ -2326,14 +2328,21 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 					'preview_ttl_days',
 					ttl === undefined || (Number.isInteger(ttl) && Number(ttl) >= 1 && Number(ttl) <= 90),
 					'invalid_format'
+				],
+				[
+					'sandboxes',
+					use === undefined || use === 'off' || use === 'people' || use === 'people_and_app',
+					'invalid_format'
 				]
 			]);
 			state.deploySettings = {
 				production_deploys: mode === undefined ? current.production_deploys : (mode as 'auto'),
 				preview_variables_from:
 					from === undefined ? current.preview_variables_from : (from as string | null),
-				preview_ttl_days: ttl === undefined ? current.preview_ttl_days : Number(ttl)
+				preview_ttl_days: ttl === undefined ? current.preview_ttl_days : Number(ttl),
+				sandboxes: use === undefined ? current.sandboxes : (use as 'off')
 			};
+			if (use !== undefined) endSandboxes(ctx.db, project.id, use as 'off');
 			return json(200, deploySettings(state));
 		}
 	],
@@ -2576,6 +2585,7 @@ function deploySettings(state: MockCompute): DeploySettings {
 		production_deploys: 'auto',
 		preview_variables_from: null,
 		preview_ttl_days: 7,
+		sandboxes: 'people',
 		...state.deploySettings,
 		preview_limit: PREVIEW_LIMIT
 	};

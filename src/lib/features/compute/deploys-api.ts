@@ -10,6 +10,8 @@ import './errors';
 type Schemas = components['schemas'];
 export type DeploySettings = Schemas['DeploySettings'];
 export type UpdateDeploySettings = Schemas['UpdateDeploySettingsRequest'];
+/** Who may start sandboxes in a project (contract sandboxes.md, "Who may"). */
+export type SandboxUse = NonNullable<DeploySettings['sandboxes']>;
 export type RepositoryLink = Schemas['RepositoryLink'];
 export type LinkRepository = Schemas['LinkRepositoryRequest'];
 export type PreviewMode = RepositoryLink['previews'];

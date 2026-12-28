@@ -1,9 +1,12 @@
 // The terminal's WebSocket (contract exec.md, `oxarium-exec.v1`), answered in the browser: a
-// small shell that knows enough words to look around in a container of the sample workspace.
+// small shell that knows enough words to look around in a container of the sample workspace, or in
+// a sandbox (contract sandboxes.md).
 import type { ServiceRuntime } from '#lib/features/compute/api.js';
 import type { MockDb } from './db';
+import type { MockSandbox } from './sandboxes';
 
 const PATH = /^\/v1\/environments\/([^/]+)\/services\/([^/]+)\/terminal$/;
+const SANDBOX = /^\/v1\/sandboxes\/([^/]+)\/terminal$/;
 
 interface Place {
 	user: string;
@@ -28,6 +31,24 @@ function placeOf(service: ServiceRuntime): Place {
 		files: ['node_modules/', 'package.json', 'public/', 'server.js'],
 		env: { NODE_ENV: 'production', PORT: '8080' }
 	};
+}
+
+/** A sandbox has nothing of the project: what its image brings, and what somebody has put into it. */
+const sandboxPlace = (sandbox: MockSandbox): Place => ({
+	user: 'root',
+	folder: sandbox.folder,
+	files: sandbox.labels.task ? ['data.csv', 'main.py'] : [],
+	env: {}
+});
+
+/** What a terminal is opened in. */
+interface Target {
+	/** Its name in the prompt. */
+	name: string;
+	place: Place;
+	/** How long it takes until the shell is there (ms). */
+	wait: number;
+	instance: string | null;
 }
 
 const BLUE = '\x1b[1;34m';
@@ -116,6 +137,11 @@ class Shell {
 				return folder;
 			case 'stty':
 				return `${this.#rows} ${this.#cols}`;
+			case 'python3': {
+				const said = /^-c\s+(['"])print\((.*)\)\1$/.exec(rest.join(' '))?.[2];
+				const [, a, b] = /^(\d+)\s*\*\s*(\d+)$/.exec(said ?? '') ?? [];
+				return a ? String(Number(a) * Number(b)) : (said ?? 'Python 3.14.2').replace(/['"]/g, '');
+			}
 			case 'whoami':
 				return user;
 			default:
@@ -137,21 +163,42 @@ export function mockWebSocket(real: typeof WebSocket, db: () => MockDb): typeof 
 
 		constructor(url: string | URL, protocols?: string | string[]) {
 			super();
-			const path = PATH.exec(new URL(url).pathname);
-			if (!path) return new real(url, protocols) as unknown as MockWebSocket;
-			const [, environmentId, serviceId] = path;
+			const { pathname } = new URL(url);
+			const [path, sandbox] = [PATH.exec(pathname), SANDBOX.exec(pathname)];
+			if (!path && !sandbox) return new real(url, protocols) as unknown as MockWebSocket;
 			setTimeout(() => {
 				if (this.readyState !== 0) return;
 				this.readyState = 1;
 				this.dispatchEvent(new Event('open'));
 			}, 60);
-			this.#find = () =>
-				Object.values(db().compute ?? {})
-					.flatMap((state) => state.runtimes)
-					.find((one) => one.environment_id === environmentId && one.service_id === serviceId);
+			if (path) {
+				const [, environmentId, serviceId] = path;
+				this.#find = () => {
+					const service = Object.values(db().compute ?? {})
+						.flatMap((state) => state.runtimes)
+						.find((one) => one.environment_id === environmentId && one.service_id === serviceId);
+					if (!service || service.status === 'paused') return 'service_not_running';
+					return {
+						name: service.service_name,
+						place: placeOf(service),
+						// A sleeping one takes the time it needs to wake up.
+						wait: service.status === 'sleeping' ? 500 : 80,
+						instance: service.instances[0]?.id ?? null
+					};
+				};
+			} else {
+				this.#find = () => {
+					const one = db().sandboxes?.find((each) => each.id === sandbox?.[1]);
+					if (one?.state === 'starting') return 'sandbox_starting';
+					if (one?.state !== 'running') return 'sandbox_ended';
+					const name = one.id.replaceAll('-', '').slice(0, 12);
+					return { name, place: sandboxPlace(one), wait: 80, instance: null };
+				};
+			}
 		}
 
-		#find: () => ServiceRuntime | undefined = () => undefined;
+		/** Where it opens, or the code of the refusal. */
+		#find: () => Target | string = () => 'service_not_running';
 
 		send(data: string | Uint8Array): void {
 			if (this.readyState !== 1) return;
@@ -175,42 +222,33 @@ export function mockWebSocket(real: typeof WebSocket, db: () => MockDb): typeof 
 		}
 
 		#start(size: { cols: number; rows: number }): void {
-			const service = this.#find();
-			if (!service || service.status === 'paused') {
+			const target = this.#find();
+			if (typeof target === 'string') {
 				this.#say({
-					refused: {
-						status: 409,
-						code: 'service_not_running',
-						title: 'Conflict',
-						type: 'about:blank'
-					}
+					refused: { status: 409, code: target, title: 'Conflict', type: 'about:blank' }
 				});
 				return this.close();
 			}
-			// A sleeping one takes the time it needs to wake up.
-			setTimeout(
-				() => {
-					if (this.readyState !== 1) return;
-					this.#say({ started: { instance_id: service.instances[0]?.id ?? null } });
-					this.#shell = new Shell(
-						service.service_name,
-						placeOf(service),
-						(text) => {
-							const bytes = new TextEncoder().encode(text);
-							const piece = new Uint8Array(bytes.length + 1);
-							piece[0] = 1;
-							piece.set(bytes, 1);
-							this.dispatchEvent(new MessageEvent('message', { data: piece.buffer }));
-						},
-						(code) => {
-							this.#say({ ended: { exit_code: code, problem: null } });
-							this.close();
-						}
-					);
-					this.#shell.size(size.cols, size.rows);
-				},
-				service.status === 'sleeping' ? 500 : 80
-			);
+			setTimeout(() => {
+				if (this.readyState !== 1) return;
+				this.#say({ started: { instance_id: target.instance } });
+				this.#shell = new Shell(
+					target.name,
+					target.place,
+					(text) => {
+						const bytes = new TextEncoder().encode(text);
+						const piece = new Uint8Array(bytes.length + 1);
+						piece[0] = 1;
+						piece.set(bytes, 1);
+						this.dispatchEvent(new MessageEvent('message', { data: piece.buffer }));
+					},
+					(code) => {
+						this.#say({ ended: { exit_code: code, problem: null } });
+						this.close();
+					}
+				);
+				this.#shell.size(size.cols, size.rows);
+			}, target.wait);
 		}
 
 		#say(message: unknown): void {
