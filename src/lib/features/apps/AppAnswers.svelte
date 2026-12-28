@@ -25,6 +25,7 @@
 		check,
 		form,
 		named = true,
+		fresh = named,
 		own = false,
 		nameError,
 		nameMax = PROJECT_NAME_MAX,
@@ -41,6 +42,8 @@
 		form: FormController;
 		/** An app that is changed has its name already. */
 		named?: boolean;
+		/** Nothing of it runs yet. */
+		fresh?: boolean;
 		/** Somebody's own file. */
 		own?: boolean;
 		/** What is known to be wrong with the name before it is sent. */
@@ -55,7 +58,7 @@
 	// Only where there is a choice: a Postgres that cannot be shared is a fact, not a question, and
 	// an app that runs already keeps the one its data are in.
 	const databases = $derived(
-		named && managed
+		fresh && managed
 			? (check?.databases ?? []).filter((one) => one.shared || one.reason === 'chosen')
 			: []
 	);

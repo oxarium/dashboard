@@ -107,22 +107,27 @@ export async function deleteDefinition(serviceId: string, confirmName: string): 
 	);
 }
 
+/** A compose file of the repository that runs from now on, and what somebody says about it. */
+export type ChosenFile = { compose_file: string } & Pick<
+	Schemas['CreateDeploymentRequest']['source'],
+	'settings' | 'values' | 'managed'
+>;
 /** What a person can deploy from the dashboard: a commit or branch, or images built elsewhere. */
 export type DeploySource =
-	| { type: 'git' }
-	| { type: 'git'; branch: string }
-	| { type: 'git'; sha: string }
+	| (({ type: 'git' } | { type: 'git'; branch: string } | { type: 'git'; sha: string }) &
+			Partial<ChosenFile>)
 	| { type: 'images'; images: Record<string, string> };
 
 /**
  * Always answers the deployment (201): one that needs approval is built and planned first and
  * then waits at `awaiting_approval`. `empty_disks`: those that went with a lost server do not come
- * back from the newest backup first. `apps`: of several in one repository, the ones that run.
+ * back from the newest backup first. `without_backup`: what runs a compose file begins without the
+ * one of its disks. `apps`: of several in one repository, the ones that run.
  */
 export function createDeployment(
 	environmentId: string,
 	source: DeploySource,
-	more: { empty_disks?: true; apps?: string[] } = {}
+	more: { empty_disks?: boolean; without_backup?: boolean; apps?: string[] } = {}
 ): Promise<CreatedDeployment> {
 	return unwrap(
 		draftApi.POST('/v1/environments/{environment_id}/deployments', {
