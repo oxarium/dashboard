@@ -2663,7 +2663,7 @@ export interface paths {
         put?: never;
         /**
          * Deploy the catalogue's newest revision, or a changed file of one's own
-         * @description Values that exist are kept. New ones are generated, or asked for (`needs_answer`). With nothing newer and no `compose` it is the same again with the variables as they are now, which is how a failed install is tried once more.
+         * @description Values that exist are kept. New ones are generated, or asked for (`needs_answer`). With nothing newer and no `compose` it is the same again with the variables as they are now, which is how a failed install is tried once more. `conflict` where the file comes from the project's repository (0.3.0).
          */
         post: {
             parameters: {
@@ -17422,8 +17422,8 @@ export interface components {
              * @enum {string|null}
              */
             cannot_build?: "agent_too_old" | "too_small" | "no_sandbox" | "switched_off" | "no_server" | "not_set_up" | null;
-            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
-            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons")[];
+            /** @description What this instance can do now; the dashboard shows navigation from it and the CLI explains a missing one. `compute` = the compute settings are in place; `deploys` and `registries` come with it; `builds` = a builder or the system node may build and `BUILDER_IMAGE` is set; `git` = such a node builds a repository linked by its address (0.2.0, compute.md "Any other Git"), also without a bucket; `domains` = a certificate issuer is in place; `logs` = object storage is configured; `github` = the instance's GitHub App is registered; `analytics_v2` = `ANALYTICS_V2=on` or embedded (insights.md "Web analytics v2"; its routes answer `501` without it); `analytics_v2_embedded` = embedded analytics, the self-host default (insights.md "Self-host modes"): only overview (unfiltered) and realtime answer, the other v2 routes answer `501`; `alerts` = this server has workspace alerts (always, since insights.md OB-02; an older server lacks it); `people` = the workspace's accounts and people as auth.md describes them (`/v1/workspaces/{workspace_id}/users…`); `auth_accounts` = one account of a project (`/v1/projects/{project_id}/users/{user_id}…` and adding one); `instance_backups` = the platform's own backup (`/v1/instance/backups…`); `instance_release` = whether a newer release is out (`/v1/instance/release…`); `apps` = apps from docker-compose and their catalogue (apps.md); `addons` = Redis, MySQL and others added to a project (addons.md); `compose_builds` = what a compose file of a repository builds runs too (0.3.0, apps.md "A compose file in a repository"): where there are `apps`, and `builds` or `git`; `auth_custom_domain` = a workspace's sign-in pages may move to a name of its own (`custom_domain` in its sign-in settings; no server has it yet). An endpoint whose feature is absent answers `501 not_supported` (domains, logs, deploy settings, registry credentials), `409 builds_unavailable` (builds), `409 github_not_configured` (GitHub endpoints) or `409 compute_not_ready` (the other compute endpoints). */
+            features: ("projects" | "environments" | "variables" | "members" | "tokens" | "approvals" | "audit" | "mfa" | "fleet" | "alerts" | "databases" | "compute" | "deploys" | "registries" | "builds" | "git" | "domains" | "logs" | "github" | "auth" | "billing" | "ledger" | "analytics" | "platform_billing" | "analytics_v2" | "analytics_v2_embedded" | "people" | "auth_accounts" | "instance_backups" | "instance_release" | "auth_custom_domain" | "apps" | "addons" | "compose_builds")[];
         };
         /** @enum {string} */
         Role: "owner" | "admin" | "developer" | "viewer";
@@ -19891,7 +19891,7 @@ export interface components {
             slug?: string;
             /** @description The text of somebody's own docker-compose.yml */
             compose?: string;
-            /** @description Only with `compose`: the content of oxarium.json, 64 KiB at most */
+            /** @description With `compose`, and with `deployment_id`, where it lies over the oxarium.json of the repository: the content of oxarium.json, 64 KiB at most */
             settings?: {
                 [key: string]: unknown;
             };
@@ -19910,6 +19910,11 @@ export interface components {
              * @description As an update of this project: values that exist are not asked again
              */
             project_id?: string;
+            /**
+             * Format: uuid
+             * @description In place of `slug` and `compose`: the compose file that the build of this deployment has found in its repository, for its project (0.3.0). `422` with the code `not_found` for this field when it has none, or a newer deployment has been built since
+             */
+            deployment_id?: string;
         };
         /** @description A name that the file mentions with a default and that nobody has set */
         AppVariable: {
@@ -19934,7 +19939,7 @@ export interface components {
             line: number | null;
             column: number | null;
             /** @enum {string} */
-            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "folder_to_disk" | "disk_added" | "env_file" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "too_much_memory" | "disk_full";
+            code: "host_path" | "docker_socket" | "privileged" | "host_network" | "capability" | "build_not_here" | "file_not_here" | "outside_repository" | "dockerfile_missing" | "stage_missing" | "code_missing" | "file_missing" | "file_unfit" | "image_missing" | "image_not_found" | "image_wrong_platform" | "invalid" | "not_allowed" | "not_manageable" | "shared_disk" | "folder_to_disk" | "disk_added" | "env_file" | "for_developing" | "own_address" | "needs_answer" | "port_not_opened" | "not_followed" | "not_started" | "replaced" | "not_needed" | "too_much_memory" | "disk_full";
             message: string;
         };
         AppCheck: {
@@ -19944,6 +19949,8 @@ export interface components {
                 /** @enum {string} */
                 kind: "web" | "api" | "worker";
                 image: string;
+                /** @description Out of the repository; `image` is the name that the file has for it, or empty. Absent on an older server */
+                built?: boolean;
                 /** @description It runs once to its end and others wait for it */
                 job: boolean;
                 waits_for: string[];
@@ -20386,6 +20393,11 @@ export interface components {
             /** @description null: somebody's own file */
             slug: string | null;
             name: string;
+            /**
+             * @description The path of its file in the project's repository. null for an app of the catalogue and for a file that somebody has sent. Absent on an older server
+             * @example docker-compose.yml
+             */
+            file?: string | null;
             revision: string | null;
             /** @description A newer revision in the catalogue */
             update: {
@@ -20437,6 +20449,8 @@ export interface components {
              * @enum {string|null}
              */
             kind?: "promote" | "rollback" | "restart" | null;
+            /** @description git and upload: the compose file of the repository that says what runs (0.3.0). Absent on an older server */
+            compose_file?: string | null;
         };
         /** @description Informational for upload and images sources; authoritative for git */
         DeploymentGit: {
@@ -20483,6 +20497,20 @@ export interface components {
             /** @description The service that the build looked for */
             service_name: string;
             apps: components["schemas"]["FoundApp"][];
+            /** @description A compose file that can run in place of these apps: `source.compose_file` runs all of it, and `apps` may be empty then. null without one. Absent on an older server */
+            compose?: {
+                /** @example docker-compose.yml */
+                file: string;
+                services: {
+                    /** @description Its name in the file */
+                    name: string;
+                    built: boolean;
+                    /** @description null: it is built and the file gives it no name */
+                    image: string | null;
+                    /** @description false: behind a profile that is off, or only for developing */
+                    started: boolean;
+                }[];
+            } | null;
         };
         FoundApp: {
             /** @description The service that it becomes */
@@ -20703,6 +20731,8 @@ export interface components {
         CreateDeploymentRequest: {
             /** @description true: begin with empty disks where those of the services went with a lost server. Without it they come back from the newest backup first. Not for `compose` (0.2.0) */
             empty_disks?: boolean;
+            /** @description As in `UpdateAppRequest`, for a project with a `compose_file`; any other has `not_allowed` (0.3.0) */
+            without_backup?: boolean;
             /** @description git and upload: names out of the `choice` of the project's newest deployment that has one. Each becomes a service before the deployment begins (0.3.0) */
             apps?: string[];
             source: {
@@ -20716,6 +20746,11 @@ export interface components {
                 sha256?: string;
                 /** @description upload: archive size */
                 size_bytes?: number;
+                /**
+                 * @description git and upload: this compose file of the repository is built and run, from now on by every push too (0.3.0). A project that has services of its own code is a `conflict`. `settings`, `values` and `managed` belong to it as to `compose`
+                 * @example docker-compose.yml
+                 */
+                compose_file?: string;
                 /** @description images: service name → image@sha256:… */
                 images?: {
                     [key: string]: string;
@@ -20728,15 +20763,15 @@ export interface components {
                 seed?: string;
                 /** @description compose: the text of docker-compose.yml */
                 compose?: string;
-                /** @description compose: the content of oxarium.json, 64 KiB at most */
+                /** @description compose, and git and upload in a project with a `compose_file`, where it lies over the oxarium.json of the repository: the content of oxarium.json, 64 KiB at most */
                 settings?: {
                     [key: string]: unknown;
                 };
-                /** @description compose: as in AppSource */
+                /** @description As `settings`; as in AppSource */
                 values?: {
                     [key: string]: string;
                 };
-                /** @description compose: as in AppSource */
+                /** @description As `settings`; as in AppSource */
                 managed?: {
                     [key: string]: boolean;
                 };
