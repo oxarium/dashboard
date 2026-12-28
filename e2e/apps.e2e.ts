@@ -62,7 +62,8 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 
 	// What its services may take stands in the compose file, and the database with its disk runs once:
 	// there is nothing of it to scale.
-	await page.goto(page.url() + '/env/production/compute/services');
+	const home = page.url();
+	await page.goto(home + '/env/production/compute/services');
 	const actions = (name: string) => page.getByRole('button', { name: `Actions: ${name}` });
 	await actions('wordpress').click();
 	await page.getByRole('menuitem', { name: 'Scale' }).click();
@@ -74,7 +75,13 @@ test('an app from the store: found, installed with one click, open', async ({ pa
 	await actions('db').click();
 	await expect(page.getByRole('menuitem', { name: 'Restart' })).toBeVisible();
 	await expect(page.getByRole('menuitem', { name: 'Scale' })).toHaveCount(0);
+	// Nor to change or delete alone.
+	await expect(page.getByRole('menuitem', { name: 'Settings' })).toHaveCount(0);
+	await expect(page.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
+	await page.goto(home + '/settings');
+	await expect(page.getByRole('heading', { name: 'Environments' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add service' })).toHaveCount(0);
 
 	// A second one gets a name that is free.
 	await page.goto('/w/acme/apps/wordpress');
