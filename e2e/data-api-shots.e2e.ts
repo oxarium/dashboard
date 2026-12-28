@@ -148,6 +148,20 @@ for (const theme of ['light', 'dark'] as const) {
 			'Terbuka tanpa perlindungan: RLS mati'
 		);
 		await shot('5b-tables-unprotected', false);
+		// Realtime: what switching it on means, then a switch at each table.
+		await settle(page, settings);
+		await page.getByRole('switch', { name: 'Realtime' }).click();
+		await expect(page.getByRole('alertdialog')).toBeVisible();
+		await shot('11-realtime', false);
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Aktifkan' }).click();
+		await expect(page.getByRole('switch', { name: 'Realtime' })).toBeChecked();
+		await settle(page, `${project}/env/production/database/tables`);
+		await page.getByRole('button', { name: /^products(\s|$)/ }).click();
+		await page.getByRole('switch', { name: 'Realtime' }).click();
+		await expect(page.getByRole('switch', { name: 'Realtime' })).toBeChecked();
+		await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 });
+		await shot('12-table-realtime', false);
+		await shot('12-table-realtime', false, 390);
 
 		// A new table with automatic RLS on: RLS on, a ready policy chosen, its SQL open.
 		await page.getByRole('button', { name: 'Tabel baru' }).click();

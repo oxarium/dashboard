@@ -295,6 +295,61 @@ test('data API: the figures of its traffic choose the chart, and a request has a
 	expect(problems).toEqual([]);
 });
 
+test('data API: realtime is switched on for the project, then for one table', async ({ page }) => {
+	const problems = watch(page);
+	const project = await storefront(page);
+	await switchOn(page, project);
+	const tables = `${project}/env/production/database/tables`;
+	const settings = `${project}/env/production/database/settings`;
+	const table = page.getByRole('switch', { name: 'Realtime' });
+
+	// While the project has it off, no table offers it.
+	await page.goto(tables);
+	await page.getByRole('button', { name: /^products(\s|$)/ }).click();
+	await expect(page.getByTestId('table-api-state')).toHaveText('Data API: Open');
+	await expect(table).toHaveCount(0);
+
+	// Every channel is public, so it says that before, and asks for a recent sign-in.
+	await page.goto(settings);
+	const whole = card(page).getByRole('switch', { name: 'Realtime' });
+	await expect(whole).not.toBeChecked();
+	await whole.click();
+	const ask = page.getByRole('alertdialog');
+	await expect(ask).toContainText('Anyone with the publishable key can join any channel');
+	expect(await axe(page)).toEqual([]);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await ask.getByRole('button', { name: 'Turn on' }).click();
+	await recent(page).getByLabel('Authenticator code or recovery code').fill('demo-rec1-0001');
+	await recent(page).getByRole('button', { name: 'Confirm' }).click();
+	await expect(ask).toHaveCount(0);
+	await expect(whole).toBeChecked();
+
+	// One switch per table; a view has none, and a table's own stays after a reload.
+	await page.goto(tables);
+	await page.getByRole('button', { name: /^products(\s|$)/ }).click();
+	await expect(table).not.toBeChecked();
+	await table.click();
+	await expect(table).toBeChecked();
+	expect(await axe(page)).toEqual([]);
+	await page.reload();
+	await expect(table).toBeChecked();
+	await page.getByRole('button', { name: /^active_customers(\s|$)/ }).click();
+	await expect(table).toHaveCount(0);
+	await page.getByRole('button', { name: /^products(\s|$)/ }).click();
+	await table.click();
+	await expect(table).not.toBeChecked();
+
+	// Off ends what is open: it warns, and asks for no sign-in.
+	await page.goto(settings);
+	await page.evaluate(() => sessionStorage.setItem('oxarium-mock-stale-sign-in', '1'));
+	await whole.click();
+	await expect(ask).toContainText('Open connections end');
+	await ask.getByRole('button', { name: 'Turn off' }).click();
+	await expect(recent(page)).toHaveCount(0);
+	await expect(whole).not.toBeChecked();
+	expect(problems).toEqual([]);
+});
+
 test("data API: an agent's request says what it opens before it is approved", async ({ page }) => {
 	const problems = watch(page);
 	const project = await storefront(page);
