@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { cn } from '#lib/utils.js';
-	import type { Deployment, DeploymentStatus } from './api';
-	import { STAGE_LABEL, stageOf, stagesOf } from './status';
+	import type { DeploymentStatus } from './api';
+	import { STAGE_LABEL, stageOf, stagesOf, type DeploymentOrigin } from './status';
 
 	/**
 	 * Where a deployment is on its way: queued → building → migrating → releasing → ready. An app
-	 * from a compose file has nothing to build and nothing to migrate.
+	 * from a compose file has nothing to migrate, and nothing to build but its repository's own.
 	 */
 	let {
 		status,
@@ -14,7 +14,7 @@
 		class: className = ''
 	}: {
 		status: DeploymentStatus;
-		source: Deployment['source']['type'];
+		source: DeploymentOrigin;
 		labels?: boolean;
 		class?: string;
 	} = $props();

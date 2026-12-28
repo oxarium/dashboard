@@ -92,11 +92,18 @@ describe('deployment stages', () => {
 		expect(stageIndex('awaiting_upload')).toBe(0);
 	});
 	it('has nothing to build and nothing to migrate for an app from a compose file', () => {
-		const stages = stagesOf('compose');
+		const stages = stagesOf({ type: 'compose' });
 		expect(stages).toEqual(['queued', 'releasing', 'ready']);
 		expect(stageOf(stages, 'releasing')).toBe(1);
 		expect(stageOf(stages, 'failed')).toBe(-1);
-		expect(stagesOf('images')).toBe(STAGES);
+		expect(stagesOf({ type: 'images' })).toBe(STAGES);
+	});
+	it('builds what a compose file of the repository lists, and backs up where others migrate', () => {
+		const stages = stagesOf({ type: 'git', compose_file: 'docker-compose.yml' });
+		expect(stages).toEqual(['queued', 'building', 'releasing', 'ready']);
+		expect(stageOf(stages, 'planned')).toBe(2);
+		expect(stageOf(stagesOf({ type: 'compose' }), 'planned')).toBe(1);
+		expect(stagesOf({ type: 'git', compose_file: null })).toBe(STAGES);
 	});
 	it('has no stage once a deployment ended without becoming ready', () => {
 		for (const status of ['failed', 'canceled', 'superseded'] as const)

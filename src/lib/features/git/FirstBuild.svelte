@@ -220,7 +220,7 @@
 			{/if}
 		{:else}
 			<div class="px-5 py-4">
-				<DeployStages status={current.status} source={current.source.type} labels />
+				<DeployStages status={current.status} source={current.source} labels />
 			</div>
 		{/if}
 		{#if lines.length > 0 && !choice.open}
