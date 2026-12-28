@@ -13,7 +13,10 @@ async function axe(page: Page): Promise<string[]> {
 				.map((animation) => animation.finished)
 		)
 	);
-	const result = await new AxeBuilder({ page })
+	const builder = new AxeBuilder({ page });
+	// Nobody reaches the page behind a dialog, and what the dialog covers of it depends on how far it was scrolled.
+	if (await page.getByRole('dialog').count()) builder.include('[role="dialog"]');
+	const result = await builder
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.analyze();
 	return result.violations.flatMap((violation) =>
