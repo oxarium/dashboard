@@ -22,6 +22,7 @@
 	import PillarUnavailable from '#lib/components/common/PillarUnavailable.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AddonsCard from '#lib/features/addons/AddonsCard.svelte';
+	import { projectAppQuery } from '#lib/features/apps/api.js';
 	import { domainsQuery, servicesQuery } from '#lib/features/compute/api.js';
 	import DisksCard from '#lib/features/compute/DisksCard.svelte';
 	import RecentDeploys from '#lib/features/compute/RecentDeploys.svelte';
@@ -55,8 +56,15 @@
 	let deploying = $state(false);
 	let deployWanted = $state(false);
 	const loadDeploy = patient(() => import('#lib/features/compute/DeployDialog.svelte'), true);
+	// An app gets a new version on its own page, unless a compose file of the repository says what it is.
+	const app = createQuery(() => ({
+		...projectAppQuery(project.id),
+		enabled: shell.has('apps') && Boolean(project.app)
+	}));
 	const canDeploy = $derived(
-		(tab === '' || tab === 'services' || tab === 'deployments') && shell.can('developer')
+		(tab === '' || tab === 'services' || tab === 'deployments') &&
+			shell.can('developer') &&
+			(!project.app || Boolean(app.data?.file))
 	);
 	let addingDomain = $state(false);
 	// The deployment that serves: the same request as the shell's, answered from the cache.

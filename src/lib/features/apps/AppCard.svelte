@@ -66,6 +66,8 @@
 	const admin = $derived(shell.can('admin'));
 	const query = createQuery(() => projectAppQuery(project.id));
 	const app = $derived(query.data);
+	/** Somebody has sent its file, so it is changed here. One of a repository is changed there. */
+	const editable = $derived(app?.slug === null && !app.file);
 	const services = createQuery(() => ({
 		...servicesQuery(environmentId),
 		// Until everything answers the list moves by itself.
@@ -77,7 +79,7 @@
 	const failed = $derived(!live && latest?.status === 'failed');
 
 	const refresh = () => refreshApp(project.id, environmentId);
-	const holder = $derived(appDisks(project.id));
+	const holder = $derived(appDisks(project.id, environmentId));
 	const life = useLife(() => ({ holder, live, latest, services: services.data, refresh }));
 	const list = $derived(to.projectBackups(ws.slug, project.id));
 
@@ -191,7 +193,7 @@
 					<Button size="sm" variant="outline" onclick={() => (updating = true)}>
 						{m.apps_update()}
 					</Button>
-				{:else if app.slug === null}
+				{:else if editable}
 					<Button
 						size="sm"
 						variant="outline"
@@ -214,7 +216,7 @@
 				backups={list}
 				mayStart={developer}
 				mayRestore={admin}
-				file={app.slug === null
+				file={editable
 					? withQuery(to.appsCompose(ws.slug), { project: project.id, without_backup: '1' })
 					: undefined}
 				onchange={refresh}
@@ -239,8 +241,12 @@
 						{/if}
 					</div>
 				{/if}
-				{#if live && (app.databases.length > 0 || app.volumes.length > 0)}
+				{#if live && (app.file || app.databases.length > 0 || app.volumes.length > 0)}
 					<dl class={[FACTS, 'px-5 py-4']}>
+						{#if app.file}
+							<dt class={TERM}>{m.apps_compose_file()}</dt>
+							<dd class="truncate font-mono text-[13px]">{app.file}</dd>
+						{/if}
 						{#each app.databases as database (database.service)}
 							<dt class={TERM}>{m.apps_database()}</dt>
 							<dd>

@@ -139,7 +139,9 @@
 			{:else if definitions.isError}
 				<QueryError error={definitions.error} retry={() => definitions.refetch()} />
 			{:else}
-				{#if linked}
+				{#if linked && shell.project?.app}
+					<!-- What a compose file lists has no other source. -->
+				{:else if linked}
 					<Choice
 						bind:value={kind}
 						name="deploy-source"

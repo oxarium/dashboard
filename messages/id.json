@@ -4080,6 +4080,7 @@
 	"apps_blocked": "Belum bisa dipasang",
 	"apps_fix_first": "Perbaiki dulu",
 	"apps_differs": "Dikerjakan berbeda",
+	"apps_compose_file": "Berkas compose",
 	"apps_change_first": "Ubah dulu",
 	"apps_database": "Database",
 	"apps_db_shared": "Postgres bersama",
