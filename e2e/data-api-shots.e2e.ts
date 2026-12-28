@@ -155,6 +155,13 @@ for (const theme of ['light', 'dark'] as const) {
 		await shot('11-realtime', false);
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Aktifkan' }).click();
 		await expect(page.getByRole('switch', { name: 'Realtime' })).toBeChecked();
+		await page.getByRole('switch', { name: 'Hanya channel privat' }).click();
+		await expect(page.getByRole('alertdialog')).toBeVisible();
+		await shot('11b-private-only', false);
+		await page.getByRole('alertdialog').getByRole('button', { name: 'Batal' }).click();
+		await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 });
+		await shot('11c-realtime-on', false);
+		await shot('11c-realtime-on', false, 390);
 		await settle(page, `${project}/env/production/database/tables`);
 		await page.getByRole('button', { name: /^products(\s|$)/ }).click();
 		await page.getByRole('switch', { name: 'Realtime' }).click();
