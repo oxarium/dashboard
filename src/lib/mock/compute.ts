@@ -1572,8 +1572,10 @@ export const computeRoutes: [method: string, pattern: string, handler: Handler][
 			const { definition, state } = definitionOf(ctx, 'admin');
 			if (ctx.principal?.kind === 'token') fail(403, 'forbidden');
 			if (str(ctx.body, 'confirm_name') !== definition.name) fail(422, 'confirmation_mismatch');
-			// Refused while any environment still runs it.
-			if (state.runtimes.some((r) => r.service_id === definition.id)) fail(409, 'conflict');
+			// Refused while any environment still runs it, unless it is to stop everywhere.
+			const runs = (r: { service_id: string }) => r.service_id === definition.id;
+			if (ctx.body.everywhere !== true && state.runtimes.some(runs)) fail(409, 'conflict');
+			state.runtimes = state.runtimes.filter((r) => !runs(r));
 			state.services = state.services.filter((d) => d !== definition);
 			return empty();
 		}

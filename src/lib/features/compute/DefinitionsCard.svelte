@@ -2,23 +2,15 @@
 	import Card from '#lib/components/common/Card.svelte';
 	import { patient } from '#lib/patient.js';
 	import { notOnServer } from '#lib/api/errors.js';
-	import { queryClient } from '#lib/api/query-client.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
-	import TypeToConfirm from '#lib/components/common/TypeToConfirm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { toast } from 'svelte-sonner';
-	import {
-		definitionKeys,
-		definitionsQuery,
-		deleteDefinition,
-		type DefinitionKind,
-		type ServiceDefinition
-	} from './definitions-api';
+	import { definitionsQuery, type DefinitionKind, type ServiceDefinition } from './definitions-api';
+	import DeleteService from './DeleteService.svelte';
 
 	/** What the project builds and runs: one row per service definition. */
 	let { projectId }: { projectId: string } = $props();
@@ -48,16 +40,6 @@
 
 	let removing = $state<ServiceDefinition | null>(null);
 	let removeOpen = $state(false);
-	async function remove(typed: string) {
-		const target = removing;
-		if (!target) return;
-		await deleteDefinition(target.id, typed);
-		queryClient.setQueryData<ServiceDefinition[]>(definitionKeys.list(projectId), (list) =>
-			list?.filter((d) => d.id !== target.id)
-		);
-		void queryClient.invalidateQueries({ queryKey: definitionKeys.found(projectId) });
-		toast.success(m.definitions_deleted({ name: target.name }));
-	}
 
 	/** One line of what matters: how it is built, where it lives, when it runs. */
 	function summary(definition: ServiceDefinition): string {
@@ -153,12 +135,5 @@
 	{/await}
 {/if}
 {#if removing}
-	<TypeToConfirm
-		bind:open={removeOpen}
-		title={m.definitions_delete_title({ name: removing.name })}
-		description={m.definitions_delete_body()}
-		name={removing.name}
-		confirmLabel={m.definitions_delete_action()}
-		onConfirm={remove}
-	/>
+	<DeleteService bind:open={removeOpen} {projectId} id={removing.id} name={removing.name} />
 {/if}

@@ -31,6 +31,7 @@
 		servicesQuery,
 		type ServiceRuntime
 	} from './api';
+	import DeleteService from './DeleteService.svelte';
 	import FoundApps from './FoundApps.svelte';
 	import ScaleDialog from './ScaleDialog.svelte';
 	import ServiceSettings from './ServiceSettings.svelte';
@@ -65,11 +66,14 @@
 	const developer = $derived(shell.can('developer'));
 	/** Changing what production runs is for admins (compute.md, permissions). */
 	const mayScale = $derived(shell.can(production ? 'admin' : 'developer'));
+	const mayDelete = $derived(shell.can('admin'));
 
 	let scaling = $state<ServiceRuntime | null>(null);
 	let scaleOpen = $state(false);
 	let setting = $state<string | null>(null);
 	let settingsOpen = $state(false);
+	let deleting = $state<ServiceRuntime | null>(null);
+	let deleteOpen = $state(false);
 	let busy = $state<string | null>(null);
 
 	const refresh = () => queryClient.invalidateQueries({ queryKey: computeKeys.all(environmentId) });
@@ -385,7 +389,7 @@
 						>
 							{m.compute_resume()}
 						</Button>
-					{:else if developer && service.deployment_id}
+					{:else if developer && (service.deployment_id || (project && mayDelete))}
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
@@ -401,16 +405,17 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end">
-								{#if service.kind === 'cron'}
+								<!-- One whose first deployment came to nothing has nothing to start again. -->
+								{#if service.deployment_id && service.kind === 'cron'}
 									<DropdownMenu.Item onSelect={() => run(service)}>
 										{m.compute_run_now()}
 									</DropdownMenu.Item>
-								{:else}
+								{:else if service.deployment_id}
 									<DropdownMenu.Item onSelect={() => restartService(service.service_id)}>
 										{m.compute_restart()}
 									</DropdownMenu.Item>
 								{/if}
-								{#if mayScale && canScale(service)}
+								{#if service.deployment_id && mayScale && canScale(service)}
 									<DropdownMenu.Item
 										onSelect={() => {
 											scaling = service;
@@ -435,7 +440,7 @@
 										{m.nav_settings()}
 									</DropdownMenu.Item>
 								{/if}
-								{#if !service.ended}
+								{#if service.deployment_id && !service.ended}
 									<DropdownMenu.Separator />
 									<DropdownMenu.Item
 										onSelect={() => {
@@ -444,6 +449,18 @@
 										}}
 									>
 										{m.compute_pause()}
+									</DropdownMenu.Item>
+								{/if}
+								{#if project && mayDelete}
+									{#if !service.deployment_id || service.ended}<DropdownMenu.Separator />{/if}
+									<DropdownMenu.Item
+										variant="destructive"
+										onSelect={() => {
+											deleting = service;
+											deleteOpen = true;
+										}}
+									>
+										{m.action_delete()}
 									</DropdownMenu.Item>
 								{/if}
 							</DropdownMenu.Content>
@@ -465,6 +482,14 @@
 	{#key setting}
 		<ServiceSettings bind:open={settingsOpen} projectId={project.id} name={setting} />
 	{/key}
+{/if}
+{#if deleting && project}
+	<DeleteService
+		bind:open={deleteOpen}
+		projectId={project.id}
+		id={deleting.service_id}
+		name={deleting.service_name}
+	/>
 {/if}
 {#if deployWanted && shell.project && shell.workspace}
 	{@const project = shell.project}

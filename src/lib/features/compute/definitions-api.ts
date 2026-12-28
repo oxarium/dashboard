@@ -98,12 +98,12 @@ export function updateDefinition(
 	) as Promise<ServiceDefinition>;
 }
 
-/** Refused with 409 while any environment still runs the service. */
-export async function deleteDefinition(serviceId: string, confirmName: string): Promise<void> {
+/** It stops in every environment in the same step. 409 while a deployment with it is under way. */
+export async function deleteService(serviceId: string, confirmName: string): Promise<void> {
 	await unwrap(
 		draftApi.DELETE('/v1/services/{service_id}', {
 			params: { path: { service_id: serviceId } },
-			body: { confirm_name: confirmName }
+			body: { confirm_name: confirmName, everywhere: true }
 		})
 	);
 }
