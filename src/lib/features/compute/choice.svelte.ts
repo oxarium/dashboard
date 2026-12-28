@@ -11,6 +11,10 @@ export function likely(apps: readonly Pick<FoundApp, 'name'>[]): string | undefi
 	return (one ?? apps.find(({ name }) => name !== 'docs') ?? apps[0])?.name;
 }
 
+/** It failed at something that its compose file can be asked about: a value, or what runs first. */
+export const asksAgain = (failure: string | null | undefined): boolean =>
+	failure === 'config_invalid' || failure === 'release_command_failed';
+
 /**
  * What of a repository runs (contract compute.md): some of its apps, or everything that a compose
  * file in it lists.
@@ -68,11 +72,11 @@ export class Choice {
 
 	/**
 	 * The compose file that the next deployment is about, and the one that has found it: it was
-	 * picked just now, or the project runs it and it wants to know something.
+	 * picked just now, or the project runs it and something in it has to be answered or changed.
 	 */
 	get file(): { deployment: string; path: string } | null {
 		const one = this.#failed();
-		const asks = one?.status_message === 'config_invalid' ? one.source.compose_file : null;
+		const asks = asksAgain(one?.status_message) ? one?.source.compose_file : null;
 		const path = this.whole ? this.compose?.file : asks;
 		return one && path ? { deployment: one.id, path } : null;
 	}

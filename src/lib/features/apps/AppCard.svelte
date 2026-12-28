@@ -10,6 +10,8 @@
 	import { toastFailure } from '#lib/components/common/failure-toast.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { IN_FLIGHT, servicesQuery, type DeploymentStatus } from '#lib/features/compute/api.js';
+	import { asksAgain } from '#lib/features/compute/choice.svelte.js';
+	import { createDeployment } from '#lib/features/compute/definitions-api.js';
 	import { deploymentFailure, serviceStatusView } from '#lib/features/compute/status.js';
 	import StatusBadge from '#lib/features/fleet/StatusBadge.svelte';
 	import { bytes } from '#lib/features/fleet/units.js';
@@ -17,6 +19,7 @@
 	import { formatNumber } from '#lib/i18n/format.js';
 	import { getLocale } from '#lib/i18n/locale.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import { patient } from '#lib/patient.js';
 	import { to, withQuery } from '#lib/routes.js';
 	import type { ResolvedPathname } from '$app/types';
 	import EyeIcon from '@lucide/svelte/icons/eye';
@@ -29,6 +32,7 @@
 	import { appDisks } from './backups';
 	import { useLife } from './life.svelte.js';
 	import { textsIn } from './model';
+	import { RepositoryFile } from './repository-file.svelte.js';
 	import { databaseText } from './words';
 
 	/**
@@ -82,6 +86,15 @@
 	const holder = $derived(appDisks(project.id, environmentId));
 	const life = useLife(() => ({ holder, live, latest, services: services.data, refresh }));
 	const list = $derived(to.projectBackups(ws.slug, project.id));
+	/** What its repository's file asks before the first version can run, or runs before it. */
+	const file = new RepositoryFile(
+		() => ws.id,
+		() =>
+			failed && developer && latest && app?.file && asksAgain(latest.status_message)
+				? { deployment: latest.id, path: app.file }
+				: null
+	);
+	const loadQuestions = patient(() => import('./FileQuestions.svelte'));
 
 	let shown = $state(false);
 	let updating = $state(false);
@@ -89,11 +102,15 @@
 	let dropping = $state<ProjectApp['volumes'][number] | null>(null);
 	let dropOpen = $state(false);
 
-	/** The same install once more, with the variables as they are now. */
+	/** The same install once more, with the variables as they are now and what was answered here. */
 	async function retry() {
 		retrying = true;
 		try {
-			await life.update();
+			await file.send(async (chosen) => {
+				if (!chosen) return life.update();
+				await createDeployment(environmentId, { type: 'git', ...chosen });
+				await refresh();
+			});
 		} catch (error) {
 			toastFailure(error);
 		} finally {
@@ -150,7 +167,9 @@
 					</Button>
 				{/if}
 				{#if failed && developer}
-					<Button size="sm" disabled={retrying} onclick={retry}>{m.action_retry()}</Button>
+					<Button size="sm" disabled={retrying} onclick={retry}>
+						{file.answered ? m.missing_save_retry() : m.action_retry()}
+					</Button>
 				{/if}
 			</div>
 		{/snippet}
@@ -158,6 +177,16 @@
 			<p class="border-b border-line px-5 py-3 text-sm text-danger-text" role="alert">
 				{deploymentFailure(latest.status_message as Failure, shell.cloud) ?? m.error_unknown()}
 			</p>
+			{#if file.open}
+				{#await loadQuestions() then { default: FileQuestions }}
+					<FileQuestions
+						{file}
+						fresh
+						onsubmit={() => void retry()}
+						class="border-b border-line px-5 py-4"
+					/>
+				{/await}
+			{/if}
 		{/if}
 		{#if services.isError}
 			<div class="px-5 py-4">
