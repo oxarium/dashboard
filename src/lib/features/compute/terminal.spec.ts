@@ -50,14 +50,14 @@ class FakeSocket extends EventTarget {
 
 const target = { environmentId: 'env-1', serviceId: 'svc-1', instanceId: null };
 const size = { cols: 120, rows: 40 };
-function open() {
+function open(place: Parameters<typeof openTerminal>[0] = target) {
 	const handlers = {
 		started: vi.fn(),
 		output: vi.fn<(bytes: Uint8Array, shown: () => void) => void>(),
 		ended: vi.fn(),
 		refused: vi.fn()
 	};
-	const session = openTerminal(target, size, handlers);
+	const session = openTerminal(place, size, handlers);
 	return { session, handlers, socket: FakeSocket.last };
 }
 
@@ -110,6 +110,15 @@ describe('openTerminal', () => {
 		expect(socket.words()).toEqual([{ pause: true }]);
 		for (const done of shown) done();
 		expect(socket.words()).toEqual([{ pause: true }, { pause: false }]);
+	});
+
+	it("asks for one in a sandbox at the sandbox's own address", () => {
+		const { socket } = open({ sandboxId: 'box-1' });
+		expect(socket.url).toBe('wss://api.example.com/v1/sandboxes/box-1/terminal');
+		socket.opens();
+		expect(socket.words()).toEqual([
+			{ start: { command: null, terminal: { cols: 120, rows: 40 } } }
+		]);
 	});
 
 	it('ends once, with the code or with what happened', () => {
