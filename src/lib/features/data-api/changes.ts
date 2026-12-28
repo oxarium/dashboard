@@ -59,6 +59,14 @@ export function changesOf(now: DataApi, asked: DataApiSetting): Change[] {
 		}
 	);
 	say('auto_rls', m.data_api_auto_rls(), now.auto_rls, asked.auto_rls, onOff);
+	say(
+		'realtime',
+		m.data_api_realtime(),
+		now.realtime,
+		asked.realtime,
+		onOff,
+		asked.realtime ? { risk: m.data_api_realtime_risk() } : {}
+	);
 	say('max_rows', m.data_api_max_rows(), now.max_rows, asked.max_rows, (n) => formatNumber(n));
 	say(
 		'anon_exact_count',

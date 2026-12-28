@@ -38,6 +38,9 @@
 	let offOpen = $state(false);
 	let obeyOpen = $state(false);
 	let limitsOpen = $state(false);
+	let realtimeOpen = $state(false);
+	/** What the question about realtime is for; it stays the same while its dialog closes. */
+	let realtimeNext = $state(true);
 	let saving = $state<keyof DataApiUpdate>();
 
 	function settled(next: DataApi) {
@@ -237,6 +240,23 @@
 						/>
 					</dd>
 				</div>
+				{#if data.realtime !== undefined}
+					<div class="row gap-3">
+						<dt id="data-api-realtime" class="flex-1 text-gray-11">{m.data_api_realtime()}</dt>
+						<dd>
+							<!-- Both ways ask first: on opens channels to everybody, off ends open connections. -->
+							<Switch
+								checked={data.realtime}
+								labelledby="data-api-realtime"
+								disabled={!admin || saving !== undefined}
+								onchange={(next) => {
+									realtimeNext = next;
+									realtimeOpen = true;
+								}}
+							/>
+						</dd>
+					</div>
+				{/if}
 				{#if admin}
 					<div class="row gap-3">
 						<dt class="flex-1 text-gray-11">
@@ -271,6 +291,18 @@
 		if (!api.data) return;
 		settled(await updateDataApi(projectId, api.data, { enabled: false }));
 		toast.success(m.data_api_turned_off());
+	}}
+/>
+<ConfirmDialog
+	bind:open={realtimeOpen}
+	tone={realtimeNext ? 'default' : 'danger'}
+	title={realtimeNext ? m.data_api_realtime_on_title() : m.data_api_realtime_off_title()}
+	description={realtimeNext ? m.data_api_realtime_on_body() : m.data_api_realtime_off_body()}
+	confirmLabel={realtimeNext ? m.data_api_turn_on() : m.data_api_turn_off()}
+	onConfirm={async () => {
+		if (!api.data) return;
+		settled(await updateDataApi(projectId, api.data, { realtime: realtimeNext }));
+		toast.success(m.data_api_saved());
 	}}
 />
 <ConfirmDialog
