@@ -133,7 +133,7 @@ test('an app that needs Postgres shares one, or brings its own', async ({ page }
 	await card.getByRole('link', { name: 'Shared Postgres' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Postgres for apps' })).toBeVisible();
 	await expect(page.getByTestId('apps-database').getByRole('listitem')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Restore' }).waitFor();
+	await page.getByRole('button', { name: 'Restore', exact: true }).waitFor();
 	await page.getByTestId('apps-database').getByRole('link', { name: 'Nextcloud' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Nextcloud' })).toBeVisible();
 	expect(problems).toEqual([]);
