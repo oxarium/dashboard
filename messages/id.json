@@ -1404,6 +1404,7 @@
 	"data_api_policy_signed_in_read": "Pengguna yang masuk bisa membaca",
 	"data_api_policy_signed_in_read_line": "Yang belum masuk tidak melihat apa pun.",
 	"data_api_realtime": "Realtime",
+	"data_api_realtime_needs_key": "Butuh kunci utama",
 	"data_api_realtime_off_body": "Koneksi yang terbuka diputus, dan aplikasi tidak lagi menerima pesan atau perubahan.",
 	"data_api_realtime_off_title": "Matikan Realtime?",
 	"data_api_realtime_on_body": "Siapa pun yang punya kunci publik bisa masuk ke channel mana pun, mendengar, dan mengirim. Baris yang berubah hanya sampai ke orang yang boleh membacanya.",
