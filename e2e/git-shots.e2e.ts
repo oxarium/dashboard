@@ -282,6 +282,25 @@ for (const run of RUNS) {
 		await shot('7-unset-deployment', false);
 	});
 
+	test(`a service that goes, ${locale} ${theme} ${width}`, async ({ page }) => {
+		const { shot, dialog } = await open(page, run, 'goes');
+		await page.goto('/w/acme/projects');
+		await page.getByRole('link', { name: 'Storefront' }).first().click();
+		await page.waitForURL(/\/p\/[^/]+$/);
+		await page.goto(`${new URL(page.url()).pathname}/env/production/compute/services`);
+		const worker = page.locator('ul.rows > li').filter({ hasText: 'worker' });
+		await worker.locator('button[aria-haspopup="menu"]').click();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await shot('0-menu', false);
+		await page.getByRole('menuitem').last().click();
+		await expect(dialog).toBeVisible();
+		await shot('1-dialog', false);
+		await dialog.getByRole('textbox').fill('worker');
+		await dialog.locator('button[type="submit"]').click();
+		await expect(worker).toHaveCount(0);
+		await shot('2-gone', false);
+	});
+
 	test(`the disks of a project, ${locale} ${theme} ${width}`, async ({ page }) => {
 		test.setTimeout(420_000);
 		page.setDefaultTimeout(30_000);
