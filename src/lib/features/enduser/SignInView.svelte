@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { queryClient } from '#lib/api/query-client.js';
-	import ConfirmDialog from '#lib/components/common/ConfirmDialog.svelte';
 	import Card from '#lib/components/common/Card.svelte';
 	import CopyButton from '#lib/components/common/CopyButton.svelte';
 	import Field from '#lib/components/common/Field.svelte';
@@ -8,9 +7,7 @@
 	import { FormController } from '#lib/components/common/form.svelte.js';
 	import QueryError from '#lib/components/common/QueryError.svelte';
 	import RowsSkeleton from '#lib/components/common/RowsSkeleton.svelte';
-	import SecretValue from '#lib/components/common/SecretValue.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { useShell } from '#lib/features/shell/context.svelte.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -19,13 +16,13 @@
 	import {
 		authKeys,
 		projectAuthQuery,
-		rotateSecretKey,
 		updateProjectAuth,
 		type ProjectAuth,
 		type ProjectAuthUpdate
 	} from './api';
 	import { HEX_COLOUR } from './labels';
 	import LoginPreview from './LoginPreview.svelte';
+	import NewSecretKey from './NewSecretKey.svelte';
 	import SignInState from './SignInState.svelte';
 	import UriList from './UriList.svelte';
 
@@ -100,20 +97,8 @@
 		});
 	}
 
-	// --- the backend's secret key belongs to an environment; a new one is shown once
+	// The backend's secret key belongs to an environment.
 	const env = $derived(shell.environment);
-	let rotateOpen = $state(false);
-	let secret = $state<string>();
-	let secretOpen = $state(false);
-	async function rotate() {
-		if (!env) return;
-		secret = (await rotateSecretKey(env.id)).secret_key;
-		secretOpen = true;
-	}
-	$effect(() => {
-		// Gone from memory once the dialog closes.
-		if (!secretOpen) secret = undefined;
-	});
 </script>
 
 {#if settings.isPending}
@@ -274,11 +259,7 @@
 						<div class="row gap-3">
 							<dt class="flex-1 text-[13px] text-gray-11">{m.enduser_secret_key()}</dt>
 							<dd>
-								{#if admin}
-									<Button variant="outline" size="sm" onclick={() => (rotateOpen = true)}>
-										{m.enduser_secret_rotate()}
-									</Button>
-								{/if}
+								{#if admin}<NewSecretKey {projectId} environment={env} />{/if}
 							</dd>
 						</div>
 					{/if}
@@ -287,26 +268,3 @@
 		</div>
 	</div>
 {/if}
-
-{#if env}
-	<ConfirmDialog
-		bind:open={rotateOpen}
-		tone="default"
-		title={m.enduser_secret_rotate_title({ env: env.name })}
-		description={m.enduser_secret_rotate_body()}
-		confirmLabel={m.enduser_secret_rotate()}
-		onConfirm={rotate}
-	/>
-{/if}
-<Dialog.Root bind:open={secretOpen}>
-	<Dialog.Content class="sm:max-w-md">
-		<Dialog.Header>
-			<Dialog.Title>{m.enduser_secret_new()}</Dialog.Title>
-			<Dialog.Description>{m.enduser_secret_once()}</Dialog.Description>
-		</Dialog.Header>
-		{#if secret}<SecretValue value={secret} label={m.enduser_secret_new()} />{/if}
-		<Dialog.Footer>
-			<Button onclick={() => (secretOpen = false)}>{m.action_done()}</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
