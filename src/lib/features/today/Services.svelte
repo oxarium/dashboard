@@ -31,6 +31,7 @@
 		environmentId,
 		environmentName,
 		release,
+		first = false,
 		compute,
 		more
 	}: {
@@ -38,6 +39,8 @@
 		environmentName: string;
 		/** The deployment that serves (`null`: none yet, absent: not known): a new one asks again. */
 		release?: string | null;
+		/** Nothing is live yet, and the first build's own card says how far it is: only what runs already is listed. */
+		first?: boolean;
 		/** Where a row leads. */
 		compute: ResolvedPathname;
 		/** A link in the title row, to the full list. */
@@ -48,6 +51,9 @@
 
 	const shell = useShell();
 	const services = createQuery(() => servicesQuery(environmentId));
+	const listed = $derived(
+		(services.data ?? []).filter((service) => !first || service.status !== 'not_deployed')
+	);
 	/** What was added to the project has a page of its own, the others a list. */
 	const pageOf = (service: ServiceRuntime): ResolvedPathname =>
 		service.addon && shell.workspace && shell.project
@@ -83,22 +89,22 @@
 	}
 </script>
 
-{#if services.isPending}
+{#if services.isPending && !first}
 	<Card title={m.compute_tab_services()} flush>
 		<div class="px-5"><RowsSkeleton rows={3} /></div>
 	</Card>
-{:else if services.data && services.data.length > 0}
-	<Card title={m.compute_tab_services()} count={formatNumber(services.data.length)} flush>
+{:else if listed.length > 0}
+	<Card title={m.compute_tab_services()} count={formatNumber(listed.length)} flush>
 		{#snippet actions()}
 			{#if more}<a href={compute} class={LINK}>{more}</a>{/if}
 		{/snippet}
-		<StaleServices {environmentId} {environmentName} services={services.data} />
+		<StaleServices {environmentId} {environmentName} services={listed} />
 		<ul
 			class="rows @container"
 			aria-label={m.compute_tab_services()}
 			data-testid="today-services-list"
 		>
-			{#each services.data as service (service.service_id)}
+			{#each listed as service (service.service_id)}
 				{@const memory = memoryUsed(service)}
 				{@const limit = memoryLimit(service)}
 				{@const cpu = cpuUsed(service)}
