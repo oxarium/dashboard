@@ -367,7 +367,16 @@ export function projectNav(shell: Shell): NavItem[] {
 								id: 'compute-terminal',
 								label: m.compute_tab_terminal(),
 								href: compute('terminal')
-							}
+							},
+							...(shell.has('sandboxes')
+								? [
+										{
+											id: 'compute-sandboxes',
+											label: m.sandboxes_title(),
+											href: compute('sandboxes')
+										}
+									]
+								: [])
 						]
 					}
 				: {})

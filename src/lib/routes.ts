@@ -70,6 +70,13 @@ export const to = {
 			env,
 			...(tab ? { tab } : {})
 		}),
+	sandbox: (ws: string, project: string, env: string, sandbox: string) =>
+		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/sandboxes/[sandbox]', {
+			ws,
+			project,
+			env,
+			sandbox
+		}),
 	addon: (ws: string, project: string, env: string, addon: string) =>
 		resolve('/(app)/w/[ws]/p/[project]/env/[env]/compute/services/[addon]', {
 			ws,
