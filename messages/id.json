@@ -1426,7 +1426,7 @@
 	"data_api_schemas": "Skema",
 	"data_api_server_bypass": "Server aplikasi melewati RLS",
 	"data_api_server_obey": "Patuhi RLS",
-	"data_api_server_obey_body": "Server lalu hanya melihat baris yang diberikan policy kepada role app, dan koneksinya yang terbuka diputus.",
+	"data_api_server_obey_body": "Server lalu hanya melihat baris yang diberikan policy kepada role app, dan tidak bisa lagi membuat atau mengubah tabel: itu tetap lewat migrasi. Koneksinya yang terbuka diputus.",
 	"data_api_server_obey_title": "Server aplikasi mematuhi RLS?",
 	"data_api_server_obeys": "Ya, saya memisahkan pelanggan dengan RLS",
 	"data_api_server_obeys_risk": "Tabel tanpa policy untuk server akan tampak kosong di aplikasi Anda.",

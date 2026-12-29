@@ -1426,7 +1426,7 @@
 	"data_api_schemas": "Schemas",
 	"data_api_server_bypass": "App server skips RLS",
 	"data_api_server_obey": "Obey RLS",
-	"data_api_server_obey_body": "It then sees only the rows a policy gives to the role app, and its open connections are ended.",
+	"data_api_server_obey_body": "It then sees only the rows a policy gives to the role app, and can no longer make or change tables: migrations still do. Its open connections are ended.",
 	"data_api_server_obey_title": "Let your app's server obey RLS?",
 	"data_api_server_obeys": "Yes, I keep customers apart with RLS",
 	"data_api_server_obeys_risk": "Tables without a policy for the server will look empty in your app.",
