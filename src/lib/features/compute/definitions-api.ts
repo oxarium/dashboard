@@ -31,7 +31,8 @@ export const BUILDERS = [
 	'bun',
 	'go',
 	'rust',
-	'python'
+	'python',
+	'ruby'
 ] as const satisfies readonly ServiceBuilder[];
 
 /** `^[a-z][a-z0-9-]{0,19}$`: also part of hostnames and image names. */

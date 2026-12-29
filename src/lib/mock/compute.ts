@@ -1428,7 +1428,8 @@ const BUILDERS = [
 	'go',
 	'rust',
 	'python',
-	'php'
+	'php',
+	'ruby'
 ];
 const IMAGE_DIGEST = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 

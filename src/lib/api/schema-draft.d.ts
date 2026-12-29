@@ -19466,11 +19466,11 @@ export interface components {
         /** @enum {string} */
         ServiceKind: "web" | "api" | "worker" | "cron";
         /** @enum {string} */
-        ServiceBuilder: "auto" | "dockerfile" | "php" | "nextjs" | "vite" | "static" | "node" | "bun" | "go" | "rust" | "python";
+        ServiceBuilder: "auto" | "dockerfile" | "php" | "nextjs" | "vite" | "static" | "node" | "bun" | "go" | "rust" | "python" | "ruby";
         /** @enum {string} */
         ServiceTier: "free" | "paid";
         ServiceHealth: {
-            /** @description null = TCP accept on the port */
+            /** @description null = the port accepts, and in an image of your own something else answers than 502 or 504 */
             path?: string | null;
             /** @default 10 */
             interval_s: number;
